@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Plus, X, Trash2, ChevronDown, CheckCircle2, Circle, Ban } from 'lucide-react';
+import { Search, Plus, X, Trash2, CheckCircle2, Circle, Ban } from 'lucide-react';
 import {
   DEFAULT_COSTUMES,
   getCostumeIconUrl,
@@ -50,7 +50,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   const [newDex, setNewDex] = useState('25');
   const [newCostumeName, setNewCostumeName] = useState('');
   const [newEventHint, setNewEventHint] = useState('');
-  const [expandedDex, setExpandedDex] = useState<Record<number, boolean>>({});
+  const [selectedDex, setSelectedDex] = useState<number | null>(null);
 
   const allCostumes = useMemo(
     () => [...customCostumes, ...DEFAULT_COSTUMES],
@@ -110,6 +110,14 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
     return Array.from(map.values()).sort((a, b) => a.dexId - b.dexId);
   }, [allCostumes, statuses, filterMode, search]);
 
+  const activeGroup = useMemo(
+    () =>
+      selectedDex !== null
+        ? speciesGroups.find((g) => g.dexId === selectedDex) ?? null
+        : null,
+    [selectedDex, speciesGroups]
+  );
+
   const handleCreateCustom = (e: React.FormEvent) => {
     e.preventDefault();
     if (readOnly) return;
@@ -126,44 +134,42 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
       isCustom: true,
     };
     onAddCustomCostume(item);
-    setExpandedDex((prev) => ({ ...prev, [dexNum]: true }));
+    setSelectedDex(dexNum);
     setNewCostumeName('');
     setNewEventHint('');
     setShowAdd(false);
-  };
-
-  const toggleExpand = (dexId: number) => {
-    setExpandedDex((prev) => ({ ...prev, [dexId]: !prev[dexId] }));
   };
 
   const cycleStatus = (item: CostumeItem, current: CostumeStatus) => {
     if (readOnly) return;
     const next: CostumeStatus =
       current === 'wanted' ? 'obtained' : current === 'obtained' ? 'ignored' : 'wanted';
-    onUpdateStatus(item.id, next, `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[next]}`);
+    onUpdateStatus(
+      item.id,
+      next,
+      `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[next]}`
+    );
   };
-
-  const isSearching = search.trim().length > 0;
 
   return (
     <div className="space-y-3">
-      {/* Unified Pokédex-style Search + Compact Pills */}
+      {/* Same Search + Filter Bar as Pokédex */}
       <div className="space-y-2">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Buscar en ${speciesGroups.length} especies / ${allCostumes.length} disfraces...`}
+              placeholder="Buscar disfraz o Pokémon..."
               className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-cyan-400"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -173,267 +179,276 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
             <button
               type="button"
               onClick={() => setShowAdd((v) => !v)}
-              className="px-3 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-cyan-300 flex items-center gap-1 shrink-0"
+              title="Añadir disfraz personalizado"
+              className="px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 flex items-center justify-center shrink-0"
             >
-              <Plus className="w-4 h-4" /> Nuevo
+              <Plus className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-          {([
-            ['all', `Disfraces (${category === 'hundo' ? '100%' : 'Shinies'}) · ${speciesGroups.length} especies`],
-            ['wanted', `Faltan (${counts.wanted})`],
-            ['obtained', `Tengo (${counts.obtained})`],
-            ['ignored', `No quiero (${counts.ignored})`],
-          ] as const).map(([key, label]) => (
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {(
+            [
+              [
+                'all',
+                `Disfraces (${category === 'hundo' ? '100%' : 'Shinies'}) · ${speciesGroups.length} especies`,
+              ],
+              ['wanted', `Me faltan (${counts.wanted})`],
+              ['obtained', `Obtenidos (${counts.obtained})`],
+              ['ignored', `No quiero (${counts.ignored})`],
+            ] as const
+          ).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setFilterMode(key)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                 filterMode === key
-                  ? category === 'hundo'
-                    ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                    : 'bg-amber-400 text-slate-950 border-amber-300'
-                  : 'bg-slate-900 text-slate-300 border-slate-800'
+                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
               }`}
             >
               {label}
             </button>
           ))}
         </div>
+
+        {showAdd && !readOnly && (
+          <form
+            onSubmit={handleCreateCustom}
+            className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-2"
+          >
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min={1}
+                max={1025}
+                value={newDex}
+                onChange={(e) => setNewDex(e.target.value)}
+                placeholder="# Dex"
+                className="w-20 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+              />
+              <input
+                type="text"
+                value={newCostumeName}
+                onChange={(e) => setNewCostumeName(e.target.value)}
+                placeholder="Nombre del disfraz"
+                className="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+              />
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newEventHint}
+                onChange={(e) => setNewEventHint(e.target.value)}
+                placeholder="Evento (opcional)"
+                className="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs"
+              >
+                Guardar
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
-      {showAdd && !readOnly && (
-        <form
-          onSubmit={handleCreateCustom}
-          className="bg-slate-900 border border-cyan-500/40 rounded-2xl p-3.5 space-y-2.5"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-cyan-300">Añadir disfraz personalizado</span>
-            <button type="button" onClick={() => setShowAdd(false)} className="text-slate-400">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <input
-              type="number"
-              min={1}
-              max={1025}
-              value={newDex}
-              onChange={(e) => setNewDex(e.target.value)}
-              placeholder="Nº Dex"
-              className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono"
-              required
-            />
-            <input
-              type="text"
-              value={newCostumeName}
-              onChange={(e) => setNewCostumeName(e.target.value)}
-              placeholder="Nombre del disfraz"
-              className="col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs"
-              required
-            />
-          </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={newEventHint}
-              onChange={(e) => setNewEventHint(e.target.value)}
-              placeholder="Evento (opcional)"
-              className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold"
-            >
-              Guardar
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Species Cards Expanding into Unified 3-Column Pokédex Card Grids */}
-      <div className="space-y-2">
+      {/* Unified 3-column Pokédex Square Card Grid */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
         {speciesGroups.map((group) => {
-          const isExpanded = isSearching || Boolean(expandedDex[group.dexId]);
+          const allDone = group.wantedCount === 0;
           return (
-            <section
+            <button
               key={group.dexId}
-              className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden"
+              type="button"
+              aria-label={`Desplegar ${group.pokemonName}`}
+              onClick={() => setSelectedDex(group.dexId)}
+              className={`relative rounded-2xl border p-2.5 flex flex-col items-center text-center transition active:scale-95 ${
+                allDone
+                  ? 'bg-slate-900/50 border-slate-800/80 opacity-65'
+                  : 'bg-slate-900 border-slate-800 hover:border-cyan-400/60'
+              }`}
             >
-              <div className="p-2.5 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => toggleExpand(group.dexId)}
-                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
-                >
-                  <img
-                    src={getPokemonSpriteUrl(group.dexId, category === 'shiny')}
-                    alt={group.pokemonName}
-                    loading="lazy"
-                    className="w-10 h-10 object-contain bg-slate-950 rounded-xl p-0.5 shrink-0 border border-slate-800"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-xs truncate">{group.pokemonName}</span>
-                      <span className="text-[10px] font-mono text-slate-400">
-                        #{formatDexNumber(group.dexId)}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 text-[10px] text-slate-400">
-                      <span>{group.items.length} disfraces</span>
-                      {group.obtainedCount > 0 && (
-                        <span className="text-emerald-300">· {group.obtainedCount} tengo</span>
-                      )}
-                      {group.ignoredCount > 0 && (
-                        <span className="text-rose-300">· {group.ignoredCount} no quiero</span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewDex(String(group.dexId));
-                        setShowAdd(true);
-                      }}
-                      title={`Añadir disfraz a ${group.pokemonName}`}
-                      className="p-1.5 rounded-lg bg-slate-950 text-cyan-300 border border-slate-800"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => toggleExpand(group.dexId)}
-                    aria-label={`Desplegar ${group.pokemonName}`}
-                    className="p-1.5 rounded-lg bg-slate-950 text-slate-400 border border-slate-800"
-                  >
-                    <ChevronDown
-                      className={`w-4 h-4 transition ${isExpanded ? '' : '-rotate-90'}`}
-                    />
-                  </button>
-                </div>
+              <div className="w-full flex items-center justify-between text-[10px] text-slate-400">
+                <span className="font-mono">#{formatDexNumber(group.dexId)}</span>
+                {allDone ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                ) : (
+                  <span className="font-mono text-[10px] text-slate-300">
+                    {group.items.length}
+                  </span>
+                )}
               </div>
 
-              {isExpanded && (
-                <div className="p-2 border-t border-slate-800/80 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                  {group.items.map((item) => {
-                    const st: CostumeStatus = statuses[item.id] ?? 'wanted';
-                    const fallbackUrl = getPokemonSpriteUrl(item.dexId, category === 'shiny');
-                    const iconUrl =
-                      getCostumeIconUrl(item, category === 'shiny') ?? fallbackUrl;
+              <img
+                src={getPokemonSpriteUrl(group.dexId, category === 'shiny')}
+                alt={group.pokemonName}
+                loading="lazy"
+                className="w-16 h-16 object-contain my-1"
+              />
 
-                    return (
-                      <div
-                        key={item.id}
-                        className={`rounded-xl border p-2 flex flex-col items-center justify-between transition ${
-                          st === 'obtained'
-                            ? 'border-emerald-500/60 bg-emerald-950/35 shadow-md'
-                            : st === 'ignored'
-                            ? 'border-rose-500/50 bg-rose-950/25 opacity-70'
-                            : 'border-cyan-500/45 bg-cyan-950/25'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          disabled={readOnly}
-                          onClick={() => cycleStatus(item, st)}
-                          className="w-full flex flex-col items-center text-center"
-                        >
-                          <div className="w-full flex items-center justify-between text-[9px] font-mono">
-                            <span
-                              className={
-                                st === 'obtained'
-                                  ? 'text-emerald-300'
-                                  : st === 'ignored'
-                                  ? 'text-rose-300'
-                                  : 'text-cyan-300'
-                              }
-                            >
-                              {st === 'wanted' ? 'Falta' : st === 'obtained' ? 'Tengo' : 'No'}
-                            </span>
-                            {st === 'obtained' ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                            ) : st === 'ignored' ? (
-                              <Ban className="w-3.5 h-3.5 text-rose-400" />
-                            ) : (
-                              <Circle className="w-3.5 h-3.5 text-cyan-400" />
-                            )}
-                          </div>
+              <div className="text-xs font-semibold truncate w-full text-slate-100">
+                {group.pokemonName}
+              </div>
 
-                          <img
-                            src={iconUrl}
-                            alt={`${item.pokemonName} ${item.costumeName}`}
-                            loading="lazy"
-                            className="w-14 h-14 object-contain my-0.5 select-none"
-                            onError={(e) => {
-                              const img = e.currentTarget as HTMLImageElement;
-                              if (img.src !== fallbackUrl) img.src = fallbackUrl;
-                            }}
-                          />
-
-                          <div className="text-[11px] font-semibold leading-tight line-clamp-2">
-                            {item.costumeName}
-                          </div>
-                          <div className="text-[9px] text-slate-400 truncate w-full mt-0.5">
-                            {item.eventHint}
-                          </div>
-                        </button>
-
-                        {!readOnly && (
-                          <div className="mt-1.5 grid grid-cols-3 gap-0.5 w-full">
-                            {(['wanted', 'obtained', 'ignored'] as CostumeStatus[]).map((opt) => (
-                              <button
-                                key={opt}
-                                type="button"
-                                onClick={() =>
-                                  onUpdateStatus(
-                                    item.id,
-                                    opt,
-                                    `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[opt]}`
-                                  )
-                                }
-                                className={`py-0.5 rounded text-[9px] font-bold transition ${
-                                  st === opt
-                                    ? opt === 'wanted'
-                                      ? 'bg-cyan-500 text-slate-950'
-                                      : opt === 'obtained'
-                                      ? 'bg-emerald-500 text-slate-950'
-                                      : 'bg-rose-500 text-white'
-                                    : 'bg-slate-950/70 text-slate-500'
-                                }`}
-                              >
-                                {opt === 'wanted' ? 'Falta' : opt === 'obtained' ? 'Tengo' : 'No quiero'}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-
-                        {item.isCustom && !readOnly && (
-                          <button
-                            type="button"
-                            onClick={() => onDeleteCustomCostume(item.id)}
-                            aria-label="Eliminar disfraz personalizado"
-                            className="mt-1 text-[9px] text-rose-400 flex items-center gap-0.5"
-                          >
-                            <Trash2 className="w-2.5 h-2.5" /> Borrar
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
+              <div className="text-[10px] text-slate-400 truncate w-full mt-0.5">
+                {group.wantedCount > 0 ? `Faltan ${group.wantedCount}` : 'Completo'}
+              </div>
+            </button>
           );
         })}
       </div>
+
+      {speciesGroups.length === 0 && (
+        <div className="text-center py-10 text-xs text-slate-400">
+          No hay disfraces que coincidan con el filtro.
+        </div>
+      )}
+
+      {/* Clean Modal Sheet for Selected Species Costumes */}
+      {activeGroup && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+          onClick={() => setSelectedDex(null)}
+        >
+          <div
+            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')}
+                  alt={activeGroup.pokemonName}
+                  className="w-10 h-10 object-contain"
+                />
+                <div>
+                  <h3 className="text-sm font-bold text-slate-100">
+                    #{formatDexNumber(activeGroup.dexId)} {activeGroup.pokemonName}
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    {activeGroup.items.length}{' '}
+                    {activeGroup.items.length === 1 ? 'disfraz' : 'disfraces'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDex(null)}
+                className="p-1.5 rounded-lg bg-slate-800 text-slate-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {activeGroup.items.map((item) => {
+                const st: CostumeStatus = statuses[item.id] ?? 'wanted';
+                const spriteUrl = getCostumeIconUrl(item, category === 'shiny');
+                const fallbackUrl = getPokemonSpriteUrl(item.dexId, category === 'shiny');
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-2xl border p-2 flex flex-col items-center text-center transition ${
+                      st === 'wanted'
+                        ? 'bg-slate-950 border-slate-800'
+                        : st === 'obtained'
+                        ? 'bg-slate-950/60 border-emerald-500/35 opacity-80'
+                        : 'bg-slate-950/40 border-slate-800/60 opacity-50'
+                    }`}
+                  >
+                    <div className="w-full flex items-center justify-between">
+                      {item.isCustom && !readOnly ? (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteCustomCostume(item.id)}
+                          title="Eliminar disfraz"
+                          className="text-slate-500 hover:text-rose-400"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                      {st === 'obtained' ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : st === 'ignored' ? (
+                        <Ban className="w-3.5 h-3.5 text-slate-500" />
+                      ) : (
+                        <Circle className="w-3.5 h-3.5 text-slate-500" />
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={readOnly}
+                      onClick={() => cycleStatus(item, st)}
+                      className="w-full flex flex-col items-center"
+                    >
+                      <img
+                        src={spriteUrl ?? fallbackUrl}
+                        alt={`${item.pokemonName} ${item.costumeName}`}
+                        loading="lazy"
+                        onError={(e) => {
+                          const el = e.currentTarget;
+                          if (el.src !== fallbackUrl) el.src = fallbackUrl;
+                        }}
+                        className="w-14 h-14 object-contain my-1"
+                      />
+                      <div className="text-[11px] font-semibold leading-tight text-slate-100 line-clamp-2 min-h-[26px]">
+                        {item.costumeName}
+                      </div>
+                    </button>
+
+                    {!readOnly && (
+                      <div className="mt-1.5 flex gap-1 w-full">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateStatus(
+                              item.id,
+                              st === 'obtained' ? 'wanted' : 'obtained',
+                              `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[st === 'obtained' ? 'wanted' : 'obtained']}`
+                            )
+                          }
+                          className={`flex-1 py-1 rounded-lg text-[9px] font-semibold border ${
+                            st === 'obtained'
+                              ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                              : 'bg-slate-900 border-slate-800 text-slate-300'
+                          }`}
+                        >
+                          {st === 'obtained' ? 'Falta' : 'Tengo'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateStatus(
+                              item.id,
+                              'ignored',
+                              `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL.ignored}`
+                            )
+                          }
+                          className={`flex-1 py-1 rounded-lg text-[9px] font-semibold border ${
+                            st === 'ignored'
+                              ? 'bg-slate-700 border-slate-500 text-white'
+                              : 'bg-slate-900 border-slate-800 text-slate-400'
+                          }`}
+                        >
+                          No quiero
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

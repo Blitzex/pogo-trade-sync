@@ -55,10 +55,10 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
     const ok = await copyTextToClipboard(code);
     if (ok) {
       setCopied(true);
-      onToast(`Código de ${ownerName} (${categoryLabel}) copiado para Pokémon GO`);
-      setTimeout(() => setCopied(false), 1800);
+      onToast(`Código de ${ownerName} copiado`);
+      setTimeout(() => setCopied(false), 1600);
     } else {
-      onToast('No se pudo copiar automáticamente; ábrelo en "Ver código"');
+      onToast('No se pudo copiar; ábrelo tocando el código');
     }
   };
 
@@ -80,38 +80,36 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
 
   return (
     <>
-      <div className="fixed bottom-0 inset-x-0 z-30 bg-[#0d1428]/95 backdrop-blur-md border-t border-slate-800 px-3 pt-2.5 safe-bottom shadow-2xl">
-        <div className="max-w-3xl mx-auto space-y-2">
+      {/* Minimal 1-row floating code bar above the bottom tab nav */}
+      <div className="fixed bottom-[60px] inset-x-0 z-20 px-3 pb-1.5 pointer-events-none">
+        <div className="max-w-3xl mx-auto space-y-1.5 pointer-events-auto">
           {readOnly && protectedTagsCount > 0 && (
-            <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-[11px] text-indigo-200 cursor-pointer">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
-                Añadir mis {protectedTagsCount} etiquetas protegidas al copiar (!pvp, !alfredo...)
+            <label className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-900/95 border border-slate-800 text-[11px] text-slate-300 cursor-pointer shadow-lg">
+              <span className="flex items-center gap-1.5 truncate">
+                <ShieldCheck className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                Incluir mis {protectedTagsCount} etiquetas protegidas
               </span>
               <input
                 type="checkbox"
                 checked={autoAppendProtected}
                 onChange={onToggleAutoAppendProtected}
-                className="accent-indigo-500"
+                className="accent-cyan-400"
               />
             </label>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#0d1428]/95 backdrop-blur-md border border-slate-800 shadow-xl">
             <button
               type="button"
               onClick={() => setShowCodeModal(true)}
-              className="flex-1 min-w-0 text-left px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition"
+              className="flex-1 min-w-0 text-left px-2.5 py-1.5 rounded-xl hover:bg-slate-800/50 transition"
             >
-              <div className="flex items-center justify-between text-[10px] text-slate-400">
-                <span className="font-semibold text-cyan-300 flex items-center gap-1">
-                  <Code2 className="w-3 h-3" />
-                  Código Pokémon GO ({pokemonCount} Pokémon)
-                </span>
-                <span>{code.length} chars</span>
+              <div className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5 truncate">
+                <Code2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span className="truncate">Código Pokémon GO ({pokemonCount} Pokémon)</span>
               </div>
-              <div className="text-[11px] font-mono text-slate-300 truncate mt-0.5">
-                {code || '(Filtro vacío)'}
+              <div className="text-[10px] font-mono text-slate-400 truncate">
+                {code || 'Vacío'}
               </div>
             </button>
 
@@ -120,9 +118,9 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
                 type="button"
                 onClick={() => setShowImportModal(true)}
                 title="Pegar tu código personalizado de Pokémon GO"
-                className="px-3 py-3 rounded-xl bg-purple-600/90 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 border border-purple-400/40 shrink-0 active:scale-95 transition"
+                className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 font-semibold text-xs flex items-center gap-1 shrink-0 transition"
               >
-                <ClipboardPaste className="w-4 h-4" />
+                <ClipboardPaste className="w-3.5 h-3.5" />
                 Pegar
               </button>
             )}
@@ -130,9 +128,9 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
             <button
               type="button"
               onClick={handleCopy}
-              className="px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-cyan-500/20 active:scale-95 transition"
+              className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1 shrink-0 transition"
             >
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copiado' : 'Copiar'}
             </button>
           </div>
@@ -146,13 +144,13 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
           onClick={() => setShowCodeModal(false)}
         >
           <div
-            className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3"
+            className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold">
-                  Código completo — {ownerName} ({categoryLabel})
+                  {ownerName} · {categoryLabel}
                 </h3>
                 <p className="text-xs text-slate-400">
                   {pokemonCount} Pokémon · {code.length} caracteres
@@ -169,24 +167,24 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
 
             <textarea
               readOnly
-              rows={8}
+              rows={7}
               value={code}
-              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-200 select-all"
+              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 select-all"
             />
 
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={handleCopy}
-                className="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <Copy className="w-4 h-4" />
-                Copiar para Pokémon GO
+                Copiar código
               </button>
               <button
                 type="button"
                 onClick={handleShare}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-100 font-semibold text-xs flex items-center gap-1.5"
               >
                 <Share2 className="w-4 h-4" />
                 Compartir
@@ -196,21 +194,21 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
         </div>
       )}
 
-      {/* Import Existing Pokémon GO Code Modal */}
+      {/* Import Modal */}
       {showImportModal && !readOnly && (
         <div
           className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
           onClick={() => setShowImportModal(false)}
         >
           <div
-            className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3"
+            className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold">Importar código de Pokémon GO</h3>
+                <h3 className="text-sm font-bold">Pegar código de Pokémon GO</h3>
                 <p className="text-xs text-slate-400">
-                  Pega tu filtro actual (con notas //galar, //hembra, etiquetas !pvp y Vivillon !Estepa...)
+                  Mantiene notas //región, etiquetas y Vivillon.
                 </p>
               </div>
               <button
@@ -223,26 +221,24 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
             </div>
 
             <textarea
-              rows={7}
+              rows={6}
               value={importDraft}
               onChange={(e) => setImportDraft(e.target.value)}
               placeholder="026,060,083,//kanto,...&!legendario&!variocolor..."
-              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono focus:outline-none focus:border-cyan-400"
+              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono focus:outline-none focus:border-cyan-400"
             />
 
             {draftPreview && (
-              <div className="px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-[11px] text-purple-200 flex items-center justify-between">
-                <span>
-                  Detectados <strong>{draftPreview.dexCount} Pokémon</strong> ·{' '}
-                  {draftPreview.vivillonCount} Vivillon · {draftPreview.tagsCount} etiquetas
-                </span>
+              <div className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300">
+                Detectados <strong>{draftPreview.dexCount} Pokémon</strong> ·{' '}
+                {draftPreview.vivillonCount} Vivillon · {draftPreview.tagsCount} etiquetas
               </div>
             )}
 
             <button
               type="button"
               onClick={handleImportSubmit}
-              className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
+              className="w-full py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs"
             >
               Guardar código en {categoryLabel}
             </button>

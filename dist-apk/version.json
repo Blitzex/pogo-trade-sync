@@ -1,7 +1,7 @@
 {
-  "versionCode": 9,
-  "versionName": "1.4.4",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v1.4.4/PoGO-Trade-Sync.apk",
-  "changelog": "Arreglado el escaneo automático de valoración IV (evita falsos 15/15/15 en Equipo Valor, usa captura persistente compatible con Android 14/15/16 y lee el nombre real del Pokémon desde la frase de valoración) + modo flotante XXL con OCR.",
-  "publishedAt": "2026-12-02T16:52:00Z"
+  "versionCode": 10,
+  "versionName": "1.5.0",
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v1.5.0/PoGO-Trade-Sync.apk",
+  "changelog": "Rediseño minimalista y limpio en toda la app: barra superior ultrafina, navegación inferior de 3 pestañas (Listas, IV, XXL), sin barras innecesarias en IV/XXL, y exactamente el mismo formato de cuadrícula Pokédex de 3 columnas en Pokédex, Vivillon, Unown, Formas y Disfraces.",
+  "publishedAt": "2026-12-02T17:02:00Z"
 }

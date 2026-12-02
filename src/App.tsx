@@ -2,21 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
 import {
-  Sparkles,
-  Award,
   Wifi,
   WifiOff,
   Users,
   Grid,
-  Bug,
-  SlidersHorizontal,
-  Shirt,
   Undo2,
   Settings,
   BellRing,
   ArrowDownCircle,
-  HelpCircle,
-  Layers,
   Gauge,
   Trophy,
 } from 'lucide-react';
@@ -32,7 +25,6 @@ import {
 } from './services/updaterService';
 import {
   buildBackupPayload,
-  copyTextToClipboard,
   createDefaultHundoState,
   createEmptyHundoState,
   createEmptyShinyState,
@@ -696,259 +688,230 @@ export default function App() {
     }));
   };
 
+  const isToolTab = subTab === 'iv' || subTab === 'xxl';
+
   return (
-    <div className="min-h-screen bg-[#0b1020] text-slate-100 pb-36">
-      {/* Top Header (tinted with user's Team Theme) */}
+    <div
+      className={`min-h-screen bg-[#0b1020] text-slate-100 ${isToolTab ? 'pb-20' : 'pb-36'}`}
+    >
+      {/* Ultra-slim Minimalist Header */}
       <header
         className={`sticky top-0 z-30 ${teamTheme.headerBg} backdrop-blur-md border-b ${teamTheme.headerBorder} safe-top`}
       >
-        <div className="max-w-3xl mx-auto px-3 pb-2.5 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-extrabold tracking-tight truncate">
-                  PoGO Trade Sync
-                </h1>
+        <div className="max-w-3xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="text-[15px] font-bold tracking-tight truncate text-slate-100">
+              PoGO Trade Sync
+            </h1>
+            <button
+              type="button"
+              onClick={() => {
+                setModalTab('sync');
+                setModalOpen(true);
+              }}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
+                connectionState === 'live'
+                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+                  : connectionState === 'polling'
+                  ? 'bg-amber-500/12 border-amber-500/30 text-amber-200'
+                  : connectionState === 'error'
+                  ? 'bg-rose-500/12 border-rose-500/30 text-rose-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
+              }`}
+            >
+              {connectionState === 'live' || connectionState === 'polling' ? (
+                <Wifi className="w-2.5 h-2.5" />
+              ) : (
+                <WifiOff className="w-2.5 h-2.5" />
+              )}
+              {connectionState === 'live'
+                ? 'En vivo'
+                : connectionState === 'polling'
+                ? 'Sync'
+                : connectionState === 'error'
+                ? 'Reconectando'
+                : 'Sala'}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {!isReadOnly && undoStack.length > 0 && (
+              <button
+                type="button"
+                onClick={handleUndo}
+                title="Deshacer último cambio"
+                className="p-2 rounded-xl text-slate-300 hover:bg-slate-800/60"
+              >
+                <Undo2 className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setUnreadRemoteCount(0);
+                setModalTab('history');
+                setModalOpen(true);
+              }}
+              title="Historial de notificaciones"
+              className="relative p-2 rounded-xl text-slate-300 hover:bg-slate-800/60"
+            >
+              <BellRing className="w-4 h-4" />
+              {unreadRemoteCount > 0 && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setModalTab('account');
+                setModalOpen(true);
+              }}
+              title="Cuenta, respaldo y sala"
+              className="p-2 rounded-xl text-slate-300 hover:bg-slate-800/60"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* List Controls — shown ONLY on Listas tabs, NEVER on IV or XXL */}
+        {!isToolTab && (
+          <div className="max-w-3xl mx-auto px-3 pb-2 space-y-2">
+            {/* Compact single row: Category toggle + Owner switcher */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <div className="inline-flex p-0.5 rounded-xl bg-slate-900 border border-slate-800 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCategory('hundo')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                    category === 'hundo'
+                      ? teamTheme.activePill
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Cienes (100%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCategory('shiny')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                    category === 'shiny'
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Shinies
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedOwnerId('me')}
+                className={`shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition ${
+                  selectedOwnerId === 'me'
+                    ? 'bg-slate-100 text-slate-950 border-slate-100'
+                    : 'bg-slate-900 text-slate-300 border-slate-800'
+                }`}
+              >
+                Mi lista ({state.activeProfile.username})
+              </button>
+
+              {remoteList.map(([id, snap]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedOwnerId(id);
+                    setUnreadRemoteCount(0);
+                  }}
+                  className={`shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border flex items-center gap-1.5 transition ${
+                    selectedOwnerId === id
+                      ? 'bg-emerald-400 text-slate-950 border-emerald-400'
+                      : 'bg-slate-900 text-emerald-300 border-slate-800'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  {snap.profile.username}
+                </button>
+              ))}
+
+              {remoteList.length === 0 && (
                 <button
                   type="button"
                   onClick={() => {
                     setModalTab('sync');
                     setModalOpen(true);
                   }}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                    connectionState === 'live'
-                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                      : connectionState === 'polling'
-                      ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
-                      : connectionState === 'error'
-                      ? 'bg-rose-500/15 border-rose-500/40 text-rose-200'
-                      : 'bg-slate-800 border-slate-700 text-slate-300'
-                  }`}
+                  className="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-900 border border-slate-800 text-slate-400 flex items-center gap-1"
                 >
-                  {connectionState === 'live' || connectionState === 'polling' ? (
-                    <Wifi className="w-3 h-3" />
-                  ) : (
-                    <WifiOff className="w-3 h-3" />
-                  )}
-                  {connectionState === 'live'
-                    ? 'En vivo'
-                    : connectionState === 'polling'
-                    ? 'Sync'
-                    : connectionState === 'error'
-                    ? 'Reintentando'
-                    : 'Conectar sala'}
-                </button>
-              </div>
-              <p className="text-[11px] text-slate-300 truncate flex items-center gap-1.5">
-                <span className="truncate">
-                  {state.activeProfile.username} · Nv.{state.activeProfile.trainerLevel ?? 40} ·{' '}
-                  {teamTheme.label} · Sala:
-                </span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await copyTextToClipboard(state.roomConfig.roomCode);
-                    showToast(`Código de sala ${state.roomConfig.roomCode} copiado`);
-                  }}
-                  className={`font-mono font-bold ${teamTheme.accentText} underline decoration-dotted shrink-0`}
-                  title="Toca para copiar el código de sala"
-                >
-                  {state.roomConfig.roomCode}
-                </button>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {!isReadOnly && undoStack.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleUndo}
-                  title="Deshacer último cambio"
-                  className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
-                >
-                  <Undo2 className="w-4 h-4" />
+                  <Users className="w-3 h-3" />
+                  Sala {state.roomConfig.roomCode}
                 </button>
               )}
+            </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setUnreadRemoteCount(0);
-                  setModalTab('history');
-                  setModalOpen(true);
-                }}
-                title="Historial de notificaciones"
-                className="relative p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
-              >
-                <BellRing className="w-4 h-4" />
-                {unreadRemoteCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
-                    {unreadRemoteCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setModalTab('account');
-                  setModalOpen(true);
-                }}
-                title="Cuenta, respaldo y sala"
-                className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
+            {/* Clean minimalist underline sub-tabs */}
+            <div className="flex items-center gap-4 overflow-x-auto no-scrollbar border-t border-slate-800/70 pt-1.5">
+              {(
+                [
+                  ['pokedex', 'Pokédex'],
+                  ['vivillon', 'Vivillon'],
+                  ['unown', 'Unown'],
+                  ['forms', 'Formas'],
+                  ['costumes', 'Disfraces'],
+                  ['tags', 'Filtros'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSubTab(key)}
+                  className={`shrink-0 pb-1 text-xs font-semibold border-b-2 transition ${
+                    subTab === key
+                      ? `border-cyan-400 text-white`
+                      : 'border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
-
-          {/* Primary Category Switch: Cienes (100%) vs Shinies */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setCategory('hundo')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
-                category === 'hundo'
-                  ? teamTheme.activePill
-                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Award className="w-4 h-4" />
-              Cienes (100%)
-            </button>
-            <button
-              type="button"
-              onClick={() => setCategory('shiny')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
-                category === 'shiny'
-                  ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 border-transparent shadow-md shadow-amber-500/20'
-                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Sparkles className="w-4 h-4" />
-              Shinies
-            </button>
-          </div>
-
-          {/* User Switcher: Mi Lista vs Amigos en Tiempo Real */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            <button
-              type="button"
-              onClick={() => setSelectedOwnerId('me')}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
-                selectedOwnerId === 'me'
-                  ? 'bg-slate-100 text-slate-950 border-white'
-                  : 'bg-slate-900 text-slate-300 border-slate-800'
-              }`}
-            >
-              Mi lista ({state.activeProfile.username})
-            </button>
-
-            {remoteList.map(([id, snap]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setSelectedOwnerId(id);
-                  setUnreadRemoteCount(0);
-                }}
-                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 transition ${
-                  selectedOwnerId === id
-                    ? 'bg-emerald-400 text-slate-950 border-emerald-300'
-                    : 'bg-emerald-950/35 text-emerald-200 border-emerald-500/40'
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                {snap.profile.username} ({snap.profile.city})
-              </button>
-            ))}
-
-            {remoteList.length === 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setModalTab('sync');
-                  setModalOpen(true);
-                }}
-                className="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/70 border border-dashed border-slate-700 text-slate-400 hover:text-cyan-300 flex items-center gap-1"
-              >
-                <Users className="w-3.5 h-3.5" />
-                Invitar amigo ({state.roomConfig.roomCode})
-              </button>
-            )}
-          </div>
-
-          {/* Sub-navigation */}
-          <div className="flex gap-1 overflow-x-auto bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-            {([
-              ['pokedex', 'Pokédex', Grid],
-              ['vivillon', 'Vivillon', Bug],
-              ['unown', 'Unown', HelpCircle],
-              ['forms', 'Formas', Layers],
-              ['costumes', 'Disfraces', Shirt],
-              ['iv', 'IV Genie', Gauge],
-              ['xxl', 'XXL', Trophy],
-              ['tags', 'Filtros', SlidersHorizontal],
-            ] as const).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setSubTab(key)}
-                className={`shrink-0 flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition ${
-                  subTab === key
-                    ? 'bg-slate-800 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        )}
       </header>
 
       {/* Main Content */}
       <main className="max-w-3xl mx-auto px-3 py-3 space-y-3">
         {availableUpdate && (
-          <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-950/80 to-cyan-950/70 border border-emerald-400/50 text-xs flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="font-bold text-emerald-200 flex items-center gap-1.5">
-                <ArrowDownCircle className="w-4 h-4 shrink-0" />
-                Actualización disponible ({availableUpdate.versionName})
-              </div>
-              <div className="text-[11px] text-slate-300 truncate">
+          <div className="px-3 py-2.5 rounded-2xl bg-slate-900 border border-emerald-500/40 text-xs flex items-center justify-between gap-2">
+            <div className="min-w-0 flex items-center gap-2">
+              <ArrowDownCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span className="font-semibold text-slate-100 truncate">
                 {updateProgress
-                  ? `Descargando APK... ${updateProgress.percent}%`
-                  : availableUpdate.changelog || 'Nueva versión lista para instalar desde la app'}
-              </div>
+                  ? `Descargando v${availableUpdate.versionName}... ${updateProgress.percent}%`
+                  : `Nueva versión ${availableUpdate.versionName} disponible`}
+              </span>
             </div>
             <button
               type="button"
               disabled={Boolean(updateProgress)}
               onClick={() => void handleInstallUpdate(availableUpdate.apkUrl)}
-              className="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 text-slate-950 font-bold text-xs"
+              className="shrink-0 px-3 py-1 rounded-xl bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs"
             >
               {updateProgress ? `${updateProgress.percent}%` : 'Actualizar'}
             </button>
           </div>
         )}
 
-        {viewingRemote && (
-          <div className="p-3 rounded-2xl bg-emerald-950/35 border border-emerald-500/40 text-xs flex items-center justify-between gap-2">
-            <div>
-              <div className="font-bold text-emerald-200">
-                Viendo la lista en tiempo real de {viewingRemote.profile.username}
-              </div>
-              <div className="text-[11px] text-emerald-300/80">
-                Última actualización:{' '}
-                {new Date(activeCategoryState.updatedAt).toLocaleString('es-ES')}
-                {activeCategoryState.lastChangeNote ? ` · ${activeCategoryState.lastChangeNote}` : ''}
-              </div>
-            </div>
-            <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">
-              Solo lectura
+        {!isToolTab && viewingRemote && (
+          <div className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] flex items-center justify-between gap-2 text-slate-300">
+            <span className="truncate">
+              Lista de <strong className="text-emerald-300">{viewingRemote.profile.username}</strong>{' '}
+              ({viewingRemote.profile.city})
             </span>
+            <span className="shrink-0 text-[10px] text-slate-400">Solo lectura</span>
           </div>
         )}
 
@@ -1147,35 +1110,80 @@ export default function App() {
         </div>
       )}
 
-      {/* Sticky Bottom Export/Import Bar */}
-      <CodeBarAndModal
-        code={generatedCode}
-        pokemonCount={activeCategoryState.filter.dexEntries.length}
-        readOnly={isReadOnly}
-        ownerName={displayedOwnerName}
-        categoryLabel={categoryLabel}
-        protectedTagsCount={state.settings.protectedStorageTags.length}
-        autoAppendProtected={state.settings.autoAppendProtectedTags}
-        openImportTrigger={importModalTrigger}
-        onToggleAutoAppendProtected={() =>
-          setState((prev) => ({
-            ...prev,
-            settings: {
-              ...prev.settings,
-              autoAppendProtectedTags: !prev.settings.autoAppendProtectedTags,
-            },
-          }))
-        }
-        onImportCode={(nextConfig, warnings) => {
-          updateActiveFilter(nextConfig, `Importado filtro (${nextConfig.dexEntries.length} Pokémon)`);
-          showToast(
-            warnings.length > 0
-              ? `Importado (${nextConfig.dexEntries.length} Pokémon) · ${warnings[0]}`
-              : `Código importado (${nextConfig.dexEntries.length} Pokémon)`
-          );
-        }}
-        onToast={showToast}
-      />
+      {/* Sticky Export/Import Bar — shown ONLY in Listas */}
+      {!isToolTab && (
+        <CodeBarAndModal
+          code={generatedCode}
+          pokemonCount={activeCategoryState.filter.dexEntries.length}
+          readOnly={isReadOnly}
+          ownerName={displayedOwnerName}
+          categoryLabel={categoryLabel}
+          protectedTagsCount={state.settings.protectedStorageTags.length}
+          autoAppendProtected={state.settings.autoAppendProtectedTags}
+          openImportTrigger={importModalTrigger}
+          onToggleAutoAppendProtected={() =>
+            setState((prev) => ({
+              ...prev,
+              settings: {
+                ...prev.settings,
+                autoAppendProtectedTags: !prev.settings.autoAppendProtectedTags,
+              },
+            }))
+          }
+          onImportCode={(nextConfig, warnings) => {
+            updateActiveFilter(nextConfig, `Importado filtro (${nextConfig.dexEntries.length} Pokémon)`);
+            showToast(
+              warnings.length > 0
+                ? `Importado (${nextConfig.dexEntries.length} Pokémon) · ${warnings[0]}`
+                : `Código importado (${nextConfig.dexEntries.length} Pokémon)`
+            );
+          }}
+          onToast={showToast}
+        />
+      )}
+
+      {/* Clean 3-Tab Bottom Navigation Bar */}
+      <nav
+        aria-label="Navegación principal"
+        className="fixed bottom-0 inset-x-0 z-30 bg-[#0d1428]/95 backdrop-blur-md border-t border-slate-800 safe-bottom"
+      >
+        <div className="max-w-3xl mx-auto grid grid-cols-3 h-14">
+          <button
+            type="button"
+            onClick={() => {
+              if (isToolTab) setSubTab('pokedex');
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
+              !isToolTab ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Grid className="w-4 h-4" />
+            <span>Listas</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSubTab('iv')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
+              subTab === 'iv' ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Gauge className="w-4 h-4" />
+            <span>IV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSubTab('xxl')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
+              subTab === 'xxl' ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Trophy className="w-4 h-4" />
+            <span>XXL</span>
+          </button>
+        </div>
+      </nav>
 
       {/* Room Sync, Account, Backup & History Modal */}
       <SyncAndAccountModal
