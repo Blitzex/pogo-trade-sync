@@ -1,0 +1,224 @@
+package com.pogotradesync.app;
+
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+@CapacitorPlugin(name = "ApkUpdater")
+public class ApkUpdaterPlugin extends Plugin {
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    @PluginMethod
+    public void getAppVersion(PluginCall call) {
+        try {
+            PackageManager pm = getContext().getPackageManager();
+            String pkg = getContext().getPackageName();
+            PackageInfo info = pm.getPackageInfo(pkg, 0);
+            long versionCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? info.getLongVersionCode()
+                : info.versionCode;
+
+            JSObject ret = new JSObject();
+            ret.put("versionCode", versionCode);
+            ret.put("versionName", info.versionName != null ? info.versionName : "1.0.0");
+            ret.put("packageName", pkg);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("No se pudo obtener la versión de la app: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void canRequestPackageInstalls(PluginCall call) {
+        boolean allowed = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            allowed = getContext().getPackageManager().canRequestPackageInstalls();
+        }
+        JSObject ret = new JSObject();
+        ret.put("allowed", allowed);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openInstallPermissionSettings(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent intent = new Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + getContext().getPackageName())
+            );
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void downloadAndInstall(PluginCall call) {
+        String apkUrl = call.getString("apkUrl");
+        String fileName = call.getString("fileName", "PoGO-Trade-Sync-update.apk");
+
+        if (apkUrl == null || apkUrl.trim().isEmpty()) {
+            call.reject("URL del APK vacía.");
+            return;
+        }
+        final String cleanUrl = apkUrl.trim();
+        if (!cleanUrl.startsWith("https://") && !cleanUrl.startsWith("http://")) {
+            call.reject("La URL debe empezar por https:// o http://");
+            return;
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            && !getContext().getPackageManager().canRequestPackageInstalls()) {
+            Intent permIntent = new Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + getContext().getPackageName())
+            );
+            permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(permIntent);
+
+            JSObject res = new JSObject();
+            res.put("status", "permission_required");
+            res.put("message", "Activa 'Permitir desde esta fuente' en Android y vuelve a pulsar Actualizar.");
+            call.resolve(res);
+            return;
+        }
+
+        executor.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                File updatesDir = new File(getContext().getCacheDir(), "updates");
+                if (!updatesDir.exists() && !updatesDir.mkdirs()) {
+                    call.reject("No se pudo crear la carpeta temporal de actualización.");
+                    return;
+                }
+                String safeName = fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
+                if (!safeName.endsWith(".apk")) safeName = safeName + ".apk";
+                File apkFile = new File(updatesDir, safeName);
+                if (apkFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    apkFile.delete();
+                }
+
+                // Follow up to 6 redirects (GitHub Releases CDN / Drive / etc.)
+                String currentUrl = cleanUrl;
+                int redirects = 0;
+                while (redirects < 6) {
+                    URL url = new URL(currentUrl);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    conn.setRequestProperty("User-Agent", "PoGO-Trade-Sync-Android");
+                    int code = conn.getResponseCode();
+                    if (code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_MOVED_PERM
+                        || code == HttpURLConnection.HTTP_SEE_OTHER
+                        || code == 307
+                        || code == 308) {
+                        String location = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (location == null || location.isEmpty()) {
+                            call.reject("Redirección inválida al descargar la APK.");
+                            return;
+                        }
+                        currentUrl = new URL(url, location).toString();
+                        redirects++;
+                    } else {
+                        break;
+                    }
+                }
+
+                int statusCode = conn.getResponseCode();
+                if (statusCode < 200 || statusCode >= 300) {
+                    call.reject("Error HTTP " + statusCode + " al descargar la APK.");
+                    return;
+                }
+
+                long totalBytes = conn.getContentLengthLong();
+                long downloaded = 0;
+                int lastReportedPercent = -1;
+
+                try (InputStream in = conn.getInputStream();
+                     FileOutputStream out = new FileOutputStream(apkFile)) {
+                    byte[] buffer = new byte[16384];
+                    int bytesRead;
+                    while ((bytesRead = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, bytesRead);
+                        downloaded += bytesRead;
+                        if (totalBytes > 0) {
+                            int pct = (int) ((downloaded * 100L) / totalBytes);
+                            if (pct != lastReportedPercent && (pct % 5 == 0 || pct == 100)) {
+                                lastReportedPercent = pct;
+                                JSObject prog = new JSObject();
+                                prog.put("percent", pct);
+                                prog.put("downloadedBytes", downloaded);
+                                prog.put("totalBytes", totalBytes);
+                                notifyListeners("downloadProgress", prog);
+                            }
+                        }
+                    }
+                    out.flush();
+                }
+
+                // Verify APK is actually a valid ZIP/APK archive (magic bytes PK\x03\x04)
+                if (apkFile.length() < 10240) {
+                    //noinspection ResultOfMethodCallIgnored
+                    apkFile.delete();
+                    call.reject("El archivo descargado es demasiado pequeño o no es una APK válida.");
+                    return;
+                }
+                byte[] header = new byte[4];
+                try (FileInputStream fis = new FileInputStream(apkFile)) {
+                    if (fis.read(header) != 4
+                        || header[0] != 0x50
+                        || header[1] != 0x4B
+                        || header[2] != 0x03
+                        || header[3] != 0x04) {
+                        //noinspection ResultOfMethodCallIgnored
+                        apkFile.delete();
+                        call.reject("El enlace no devolvió una APK válida (puede ser una página HTML o enlace privado).");
+                        return;
+                    }
+                }
+
+                Uri contentUri = FileProvider.getUriForFile(
+                    getContext(),
+                    getContext().getPackageName() + ".fileprovider",
+                    apkFile
+                );
+
+                Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                installIntent.setDataAndType(contentUri, "application/vnd.android.package-archive");
+                installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(installIntent);
+
+                JSObject res = new JSObject();
+                res.put("status", "installer_launched");
+                res.put("bytes", downloaded);
+                call.resolve(res);
+            } catch (Exception e) {
+                call.reject("Error al descargar o instalar la APK: " + e.getMessage());
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+}

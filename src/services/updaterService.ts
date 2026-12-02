@@ -1,0 +1,321 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+
+export interface AppVersionInfo {
+  versionCode: number;
+  versionName: string;
+  packageName: string;
+}
+
+export interface RemoteUpdateInfo {
+  versionCode: number;
+  versionName: string;
+  apkUrl: string;
+  changelog: string;
+  publishedAt?: string;
+  isDirectApk?: boolean;
+}
+
+export interface UpdateCheckResult {
+  hasUpdate: boolean;
+  current: AppVersionInfo;
+  latest?: RemoteUpdateInfo;
+  error?: string;
+}
+
+export interface DownloadProgressEvent {
+  percent: number;
+  downloadedBytes: number;
+  totalBytes: number;
+}
+
+interface ApkUpdaterNativePlugin {
+  getAppVersion(): Promise<AppVersionInfo>;
+  canRequestPackageInstalls(): Promise<{ allowed: boolean }>;
+  openInstallPermissionSettings(): Promise<void>;
+  downloadAndInstall(options: {
+    apkUrl: string;
+    fileName?: string;
+  }): Promise<{ status: 'permission_required' | 'installer_launched'; message?: string; bytes?: number }>;
+  addListener(
+    eventName: 'downloadProgress',
+    listenerFunc: (event: DownloadProgressEvent) => void
+  ): Promise<PluginListenerHandle>;
+}
+
+const ApkUpdaterNative = registerPlugin<ApkUpdaterNativePlugin>('ApkUpdater');
+
+export const DEFAULT_UPDATE_SOURCE = 'Blitzex/pogo-trade-sync';
+
+export const FALLBACK_APP_VERSION: AppVersionInfo = {
+  versionCode: 4,
+  versionName: '1.3.0',
+  packageName: 'com.pogotradesync.app',
+};
+
+export async function getCurrentAppVersion(): Promise<AppVersionInfo> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      return await ApkUpdaterNative.getAppVersion();
+    } catch {
+      return FALLBACK_APP_VERSION;
+    }
+  }
+  return FALLBACK_APP_VERSION;
+}
+
+/**
+ * Compares semver strings like "1.2.0" vs "1.1.0" (handles optional leading "v").
+ * Returns >0 if a > b, <0 if a < b, 0 if equal.
+ */
+export function compareVersionNames(a: string, b: string): number {
+  const parse = (v: string) =>
+    v
+      .trim()
+      .replace(/^v/i, '')
+      .split('.')
+      .map((part) => parseInt(part.replace(/[^0-9].*$/, ''), 10) || 0);
+  const pa = parse(a);
+  const pb = parse(b);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * Normalizes flexible user input into a fetchable update source:
+ * - "usuario/repo" -> GitHub Releases API latest endpoint
+ * - "https://github.com/usuario/repo" -> GitHub Releases API latest endpoint
+ * - "https://.../PoGO-Trade-Sync.apk" -> Direct APK download
+ * - "https://.../version.json" -> Custom JSON manifest
+ */
+export function normalizeUpdateSource(rawInput: string):
+  | { kind: 'manifest'; url: string }
+  | { kind: 'direct-apk'; url: string }
+  | { kind: 'invalid'; error: string } {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return { kind: 'invalid', error: 'Introduce un repositorio (usuario/repo) o una URL.' };
+  }
+
+  // Shorthand GitHub "owner/repo"
+  if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(trimmed)) {
+    return {
+      kind: 'manifest',
+      url: `https://api.github.com/repos/${trimmed}/releases/latest`,
+    };
+  }
+
+  // Full GitHub repo URL
+  const ghMatch = trimmed.match(
+    /^https?:\/\/github\.com\/([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+)(?:\/releases.*)?\/?$/i
+  );
+  if (ghMatch) {
+    return {
+      kind: 'manifest',
+      url: `https://api.github.com/repos/${ghMatch[1]}/${ghMatch[2]}/releases/latest`,
+    };
+  }
+
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return {
+      kind: 'invalid',
+      error: 'Escribe usuario/repositorio de GitHub o una URL que empiece por https://',
+    };
+  }
+
+  if (/\.apk(\?.*)?$/i.test(trimmed)) {
+    return { kind: 'direct-apk', url: trimmed };
+  }
+
+  return { kind: 'manifest', url: trimmed };
+}
+
+/**
+ * Parses either a GitHub Releases API JSON response OR a simple custom version.json manifest.
+ */
+export function parseUpdateManifest(
+  data: unknown
+): { ok: true; info: RemoteUpdateInfo } | { ok: false; error: string } {
+  if (!data || typeof data !== 'object') {
+    return { ok: false, error: 'El servidor no devolvió un JSON de versión válido.' };
+  }
+
+  const obj = data as Record<string, unknown>;
+
+  // Format 1: Custom version.json -> { versionCode, versionName, apkUrl, changelog }
+  if (typeof obj.apkUrl === 'string' && obj.apkUrl.trim()) {
+    const versionCode = Number(obj.versionCode) || 0;
+    const versionName =
+      typeof obj.versionName === 'string' && obj.versionName.trim()
+        ? obj.versionName.trim()
+        : `v${versionCode}`;
+    return {
+      ok: true,
+      info: {
+        versionCode,
+        versionName,
+        apkUrl: obj.apkUrl.trim(),
+        changelog: typeof obj.changelog === 'string' ? obj.changelog : '',
+        publishedAt: typeof obj.publishedAt === 'string' ? obj.publishedAt : undefined,
+      },
+    };
+  }
+
+  // Format 2: GitHub Releases latest JSON
+  if (typeof obj.tag_name === 'string' && Array.isArray(obj.assets)) {
+    const apkAsset = (obj.assets as Array<Record<string, unknown>>).find(
+      (a) =>
+        typeof a.name === 'string' &&
+        a.name.toLowerCase().endsWith('.apk') &&
+        typeof a.browser_download_url === 'string'
+    );
+    if (!apkAsset) {
+      return {
+        ok: false,
+        error: `La release ${obj.tag_name} no contiene ningún archivo .apk adjunto.`,
+      };
+    }
+
+    const cleanName = obj.tag_name.replace(/^v/i, '');
+    const codeMatch =
+      typeof obj.body === 'string' ? obj.body.match(/versionCode[:\s]+(\d+)/i) : null;
+    const versionCode = codeMatch ? parseInt(codeMatch[1], 10) : 0;
+
+    return {
+      ok: true,
+      info: {
+        versionCode,
+        versionName: cleanName,
+        apkUrl: String(apkAsset.browser_download_url),
+        changelog: typeof obj.body === 'string' ? obj.body : `Release ${obj.tag_name}`,
+        publishedAt: typeof obj.published_at === 'string' ? obj.published_at : undefined,
+      },
+    };
+  }
+
+  return {
+    ok: false,
+    error: 'Formato de manifiesto no reconocido (se esperaba version.json o GitHub Releases).',
+  };
+}
+
+export function isRemoteNewer(current: AppVersionInfo, remote: RemoteUpdateInfo): boolean {
+  if (remote.isDirectApk) return true;
+  if (remote.versionCode > 0 && current.versionCode > 0 && remote.versionCode !== current.versionCode) {
+    return remote.versionCode > current.versionCode;
+  }
+  return compareVersionNames(remote.versionName, current.versionName) > 0;
+}
+
+export async function checkForAppUpdate(sourceInput: string): Promise<UpdateCheckResult> {
+  const current = await getCurrentAppVersion();
+  const normalized = normalizeUpdateSource(sourceInput);
+
+  if (normalized.kind === 'invalid') {
+    return { hasUpdate: false, current, error: normalized.error };
+  }
+
+  if (normalized.kind === 'direct-apk') {
+    return {
+      hasUpdate: true,
+      current,
+      latest: {
+        versionCode: current.versionCode + 1,
+        versionName: 'APK directa',
+        apkUrl: normalized.url,
+        changelog: 'Descarga directa desde enlace APK.',
+        isDirectApk: true,
+      },
+    };
+  }
+
+  try {
+    const res = await fetch(normalized.url, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return {
+        hasUpdate: false,
+        current,
+        error:
+          res.status === 404
+            ? 'No se encontró ninguna release o archivo version.json en esa ruta (404).'
+            : `Error HTTP ${res.status} al comprobar actualizaciones.`,
+      };
+    }
+
+    const json: unknown = await res.json();
+    const parsed = parseUpdateManifest(json);
+    if (!parsed.ok) {
+      return { hasUpdate: false, current, error: parsed.error };
+    }
+
+    const hasUpdate = isRemoteNewer(current, parsed.info);
+    return { hasUpdate, current, latest: parsed.info };
+  } catch (err) {
+    return {
+      hasUpdate: false,
+      current,
+      error: `No se pudo comprobar la actualización: ${
+        err instanceof Error ? err.message : 'Error de red'
+      }`,
+    };
+  }
+}
+
+export async function downloadAndInstallApk(
+  apkUrl: string,
+  onProgress?: (event: DownloadProgressEvent) => void
+): Promise<{ ok: boolean; status?: string; message: string }> {
+  if (!Capacitor.isNativePlatform()) {
+    // Browser preview fallback: open download URL in new tab
+    if (typeof window !== 'undefined') {
+      window.open(apkUrl, '_blank', 'noopener,noreferrer');
+    }
+    return {
+      ok: true,
+      status: 'browser_download',
+      message: 'Descarga iniciada en el navegador.',
+    };
+  }
+
+  let listener: PluginListenerHandle | null = null;
+  try {
+    if (onProgress) {
+      listener = await ApkUpdaterNative.addListener('downloadProgress', onProgress);
+    }
+    const result = await ApkUpdaterNative.downloadAndInstall({
+      apkUrl,
+      fileName: 'PoGO-Trade-Sync-update.apk',
+    });
+
+    if (result.status === 'permission_required') {
+      return {
+        ok: false,
+        status: 'permission_required',
+        message:
+          result.message ??
+          'Activa el permiso "Permitir desde esta fuente" en Android y vuelve a pulsar Actualizar.',
+      };
+    }
+
+    return {
+      ok: true,
+      status: result.status,
+      message: 'Instalador de Android abierto. Pulsa "Actualizar" para aplicar la nueva versión.',
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : 'Error al descargar o instalar la APK.',
+    };
+  } finally {
+    if (listener) {
+      await listener.remove().catch(() => {});
+    }
+  }
+}
