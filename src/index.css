@@ -2,48 +2,57 @@
 
 :root,
 html[data-team="mystic"] {
-  --app-bg: #f6f6f0;
-  --app-surface: #ffffff;
-  --app-surface-muted: #efefea;
-  --app-border: rgba(24, 24, 27, 0.08);
-  --app-ink: #18181b;
-  --app-ink-muted: #64748b;
-  --team-accent: #2563eb;
-  --team-accent-hover: #1d4ed8;
+  --app-bg: #071022;
+  --app-bg-glow: radial-gradient(circle at top center, rgba(14, 165, 233, 0.24), transparent 55%);
+  --app-surface: #0f1d38;
+  --app-surface-2: #15284c;
+  --app-surface-muted: #0b162c;
+  --app-border: rgba(56, 189, 248, 0.24);
+  --app-ink: #f8fafc;
+  --app-ink-2: #cbd5e1;
+  --app-ink-muted: #94a3b8;
+  --team-accent: #0ea5e9;
+  --team-accent-hover: #38bdf8;
   --team-accent-ink: #ffffff;
-  --team-pastel: #e0edff;
-  --team-pastel-border: #bfdbfe;
-  --team-pastel-ink: #1d4ed8;
+  --team-pastel: rgba(14, 165, 233, 0.22);
+  --team-pastel-border: rgba(56, 189, 248, 0.45);
+  --team-pastel-ink: #7dd3fc;
 }
 
 html[data-team="valor"] {
-  --app-bg: #f7f5f3;
-  --app-surface: #ffffff;
-  --app-surface-muted: #f0ece9;
-  --app-border: rgba(24, 24, 27, 0.08);
-  --app-ink: #18181b;
-  --app-ink-muted: #64748b;
-  --team-accent: #e11d48;
-  --team-accent-hover: #be123c;
+  --app-bg: #18080c;
+  --app-bg-glow: radial-gradient(circle at top center, rgba(239, 68, 68, 0.28), transparent 55%);
+  --app-surface: #281016;
+  --app-surface-2: #3a1720;
+  --app-surface-muted: #1e0b10;
+  --app-border: rgba(248, 113, 113, 0.28);
+  --app-ink: #fff5f5;
+  --app-ink-2: #fecdd3;
+  --app-ink-muted: #fda4af;
+  --team-accent: #ef4444;
+  --team-accent-hover: #f87171;
   --team-accent-ink: #ffffff;
-  --team-pastel: #ffe4e8;
-  --team-pastel-border: #fecdd3;
-  --team-pastel-ink: #be123c;
+  --team-pastel: rgba(239, 68, 68, 0.24);
+  --team-pastel-border: rgba(248, 113, 113, 0.5);
+  --team-pastel-ink: #fca5a5;
 }
 
 html[data-team="instinct"] {
-  --app-bg: #f7f6ef;
-  --app-surface: #ffffff;
-  --app-surface-muted: #efede4;
-  --app-border: rgba(24, 24, 27, 0.08);
-  --app-ink: #18181b;
-  --app-ink-muted: #64748b;
+  --app-bg: #151105;
+  --app-bg-glow: radial-gradient(circle at top center, rgba(250, 204, 21, 0.24), transparent 55%);
+  --app-surface: #241d0a;
+  --app-surface-2: #34290f;
+  --app-surface-muted: #1b1607;
+  --app-border: rgba(250, 204, 21, 0.28);
+  --app-ink: #fefce8;
+  --app-ink-2: #fef08a;
+  --app-ink-muted: #eab308;
   --team-accent: #facc15;
-  --team-accent-hover: #eab308;
-  --team-accent-ink: #18181b;
-  --team-pastel: #fef3c7;
-  --team-pastel-border: #fde68a;
-  --team-pastel-ink: #a16207;
+  --team-accent-hover: #fde047;
+  --team-accent-ink: #141004;
+  --team-pastel: rgba(250, 204, 21, 0.22);
+  --team-pastel-border: rgba(250, 204, 21, 0.5);
+  --team-pastel-ink: #fde047;
 }
 
 @layer base {
@@ -52,78 +61,182 @@ html[data-team="instinct"] {
   #root {
     min-height: 100%;
     background-color: var(--app-bg);
+    background-image: var(--app-bg-glow);
+    background-attachment: fixed;
     color: var(--app-ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
-    transition: background-color 200ms ease;
+    transition: background-color 220ms ease;
   }
 }
 
 .team-btn {
-  background-color: var(--team-accent);
-  color: var(--team-accent-ink);
+  background-color: var(--team-accent) !important;
+  color: var(--team-accent-ink) !important;
 }
 .team-btn:hover {
-  background-color: var(--team-accent-hover);
+  background-color: var(--team-accent-hover) !important;
 }
 
 .team-pill-active {
-  background-color: var(--team-pastel);
-  border-color: var(--team-pastel-border);
-  color: var(--team-pastel-ink);
+  background-color: var(--team-pastel) !important;
+  border-color: var(--team-pastel-border) !important;
+  color: var(--team-pastel-ink) !important;
 }
 
 .team-text {
-  color: var(--team-pastel-ink);
+  color: var(--team-pastel-ink) !important;
 }
 
 .team-ring {
-  border-color: var(--team-accent);
+  border-color: var(--team-accent) !important;
 }
 
 .soft-card {
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
-  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.04);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
 }
 
-/* Ensure legacy slate-dark utility classes in settings/login modals also render cleanly in warm light v2.0 theme */
+/* Dark Team-Tinted Surface Mapping for the entire v2.0 layout */
+.bg-white,
+.bg-white\/95,
+.bg-white\/90 {
+  background-color: var(--app-surface) !important;
+}
+.bg-zinc-50,
+.bg-zinc-100,
+.bg-zinc-100\/80,
+.bg-zinc-100\/75 {
+  background-color: var(--app-surface-muted) !important;
+}
+.bg-zinc-200,
+.bg-zinc-200\/90,
+.bg-zinc-200\/80,
+.bg-zinc-200\/70 {
+  background-color: var(--app-surface-2) !important;
+}
+.bg-zinc-900 {
+  background-color: var(--team-accent) !important;
+  color: var(--team-accent-ink) !important;
+}
+.border-zinc-100,
+.border-zinc-200,
+.border-zinc-200\/90,
+.border-zinc-200\/80,
+.border-zinc-200\/70,
+.border-zinc-200\/60,
+.border-zinc-300,
+.border-zinc-300\/40,
+.border-white,
+.border-white\/70 {
+  border-color: var(--app-border) !important;
+}
+
+/* Crisp High-Contrast Dark Mode Text */
+.text-zinc-900,
+.text-zinc-800 {
+  color: var(--app-ink) !important;
+}
+.text-zinc-700,
+.text-zinc-600 {
+  color: var(--app-ink-2) !important;
+}
+.text-zinc-500,
+.text-zinc-400 {
+  color: var(--app-ink-muted) !important;
+}
+
+/* Rich dark pastel stat cards & icon badges */
+.bg-indigo-100\/80,
+.bg-sky-100,
+.bg-blue-100 {
+  background-color: rgba(56, 189, 248, 0.16) !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+}
+.text-indigo-700,
+.text-indigo-950\/75,
+.text-sky-700,
+.text-blue-700 {
+  color: #7dd3fc !important;
+}
+
+.bg-amber-100\/85,
+.bg-amber-100\/75,
+.bg-amber-100,
+.bg-amber-50,
+.bg-yellow-100 {
+  background-color: rgba(250, 204, 21, 0.16) !important;
+  border-color: rgba(250, 204, 21, 0.36) !important;
+}
+.text-amber-600,
+.text-amber-700,
+.text-amber-800,
+.text-amber-800\/80,
+.text-amber-900,
+.text-amber-900\/75,
+.text-amber-950\/75,
+.text-yellow-700 {
+  color: #fde047 !important;
+}
+
+.bg-emerald-100\/80,
+.bg-emerald-100,
+.bg-emerald-50,
+.bg-teal-100 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(16, 185, 129, 0.38) !important;
+}
+.text-emerald-700,
+.text-emerald-800,
+.text-emerald-900,
+.text-emerald-950\/75,
+.text-teal-700 {
+  color: #6ee7b7 !important;
+}
+
+.bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.18) !important;
+  border-color: rgba(244, 63, 94, 0.38) !important;
+}
+.text-rose-700 {
+  color: #fda4af !important;
+}
+
+.bg-violet-100 {
+  background-color: rgba(167, 139, 250, 0.18) !important;
+  border-color: rgba(167, 139, 250, 0.38) !important;
+}
+.text-violet-700 {
+  color: #c4b5fd !important;
+}
+
+/* Legacy slate surfaces (Login & Settings modal) tinted seamlessly with Team Dark Theme */
 [class*="bg-[#0b1020]"],
 .bg-\[\#0b1020\] {
   background-color: var(--app-bg) !important;
+  background-image: var(--app-bg-glow);
   color: var(--app-ink) !important;
 }
 [class*="bg-slate-900"] {
-  background-color: #ffffff !important;
-  color: #18181b !important;
+  background-color: var(--app-surface) !important;
 }
 [class*="bg-slate-950"] {
-  background-color: #f4f4f0 !important;
-  color: #18181b !important;
+  background-color: var(--app-surface-muted) !important;
 }
 [class*="bg-slate-800"] {
-  background-color: #efefe9 !important;
-  color: #18181b !important;
+  background-color: var(--app-surface-2) !important;
 }
 [class*="border-slate-800"],
 [class*="border-slate-700"] {
-  border-color: rgba(24, 24, 27, 0.1) !important;
+  border-color: var(--app-border) !important;
 }
-.text-slate-100,
-.text-slate-200 {
-  color: #18181b !important;
-}
-.text-slate-300,
-.text-slate-400 {
-  color: #52525b !important;
-}
-.text-cyan-200,
-.text-cyan-300,
-.text-cyan-400,
-.text-emerald-200,
-.text-emerald-300 {
-  color: var(--team-pastel-ink) !important;
+
+/* Emphasize active pill inside segmented controls with Team Color */
+.segmented-active {
+  background-color: var(--team-accent) !important;
+  color: var(--team-accent-ink) !important;
 }
 
 .safe-top {
@@ -152,6 +265,6 @@ html[data-team="instinct"] {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(24, 24, 27, 0.16);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }

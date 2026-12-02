@@ -33,9 +33,15 @@ SPECIES_OVERRIDES = {
     (7, "SUMMER_2018"): ("Gafas de sol", "Día de la Comunidad / Verano"),
     (8, "SUMMER_2018"): ("Gafas de sol", "Día de la Comunidad / Verano"),
     (9, "SUMMER_2018"): ("Gafas de sol", "Día de la Comunidad / Verano"),
+    (3, "COPY_2019"): ("Venusaur Clon (Película)", "Película Mewtwo Contraataca · Clones"),
+    (6, "COPY_2019"): ("Charizard Clon (Película)", "Película Mewtwo Contraataca · Clones"),
+    (9, "COPY_2019"): ("Blastoise Clon (Película)", "Película Mewtwo Contraataca · Clones"),
+    (25, "COPY_2019"): ("Pikachu Clon (Película)", "Película Mewtwo Contraataca · Clones"),
+    (150, "A"): ("Mewtwo Acorazado (Película)", "Película Mewtwo Contraataca · Clones"),
+    (249, "S"): ("Lugia Oscuro Apex", "Tour de Johto · Apex"),
+    (250, "S"): ("Ho-Oh Oscuro Apex", "Tour de Johto · Apex"),
     (25, "FALL_2019"): ("Disfraz de Mimikyu", "Halloween 2019"),
     (25, "VS_2019"): ("Pikachu Libre", "Liga Combates GO"),
-    (25, "COPY_2019"): ("Pikachu Clon", "Evento Mewtwo Acorazado"),
     (25, "MAY_2019_NOEVOLVE"): ("Detective Pikachu", "Detective Pikachu"),
     (25, "ONE_YEAR_ANNIVERSARY"): ("Gorra de Ash", "1.er Aniversario"),
     (25, "HOLIDAY_2016"): ("Gorro de Navidad (2016)", "Fiestas de Invierno"),
@@ -295,10 +301,11 @@ def main():
         if m2:
             dex = int(m2.group(1))
             form = m2.group(2).upper()
-            if form in IGNORED_TOKENS:
+            special_iconic = (dex, form) in ((150, "A"), (249, "S"), (250, "S"))
+            if form in IGNORED_TOKENS and not special_iconic:
                 continue
             is_gm_c = any(gf == form or gf.endswith("_" + form) for gf in gm_costume_forms.get(dex, set()))
-            event_kw = any(k in form for k in [
+            event_kw = special_iconic or any(k in form for k in [
                 "COSTUME","FALL_","WINTER_","SPRING_","SUMMER_","HOLIDAY","PARTY","ANNIV",
                 "HALLOWEEN","FASHION","GOFEST","GOTOUR","WILDAREA","WCS_","FLYING","TSHIRT",
                 "KARIYUSHI","POP_STAR","ROCK_STAR","DOCTOR","DIWALI","SARI","KURTA","SWIM_",

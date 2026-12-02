@@ -1,7 +1,7 @@
 {
-  "versionCode": 12,
-  "versionName": "2.0.0",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.0.0/PoGO-Trade-Sync.apk",
-  "changelog": "Rediseño completo v2.0 estilo claro, limpio y amigable (inspirado en Playus y Pokémon HOME): nuevo Inicio con menús ordenados, desplegable rápido de salas arriba, tarjeta clara de amigo conectado en vivo, menú rápido circular, barra inferior unificada sin solapamientos en ningún móvil y tarjetas Pokédex unificadas en todas las secciones.",
-  "publishedAt": "2026-12-02T17:20:00Z"
+  "versionCode": 13,
+  "versionName": "2.0.1",
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.0.1/PoGO-Trade-Sync.apk",
+  "changelog": "Restaurado el tema oscuro en toda la app con colores de equipo enfatizados (Sabiduría azul, Valor carmesí, Instinto dorado) sobre el diseño v2.0 + añadidos Mewtwo Acorazado, Lugia/Ho-Oh Apex y mejorados los Clones de la película (Venusaur, Charizard, Blastoise y Pikachu) con vista directa de sprite al buscar.",
+  "publishedAt": "2026-12-02T17:27:00Z"
 }

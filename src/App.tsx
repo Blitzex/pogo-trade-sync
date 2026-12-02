@@ -265,7 +265,7 @@ export default function App() {
     document.documentElement.dataset.team = team;
     if (Capacitor.isNativePlatform()) {
       const palette = getTeamTheme(team);
-      void StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+      void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
       void StatusBar.setBackgroundColor({ color: palette.statusBarHex }).catch(() => {});
     }
   }, [state.activeProfile?.team]);
@@ -766,7 +766,7 @@ export default function App() {
     {
       key: 'costumes' as const,
       title: 'Disfraces',
-      subtitle: '332 eventos',
+      subtitle: '335 eventos',
       icon: Shirt,
       pastel: 'bg-rose-100 text-rose-700',
     },
@@ -1203,7 +1203,7 @@ export default function App() {
                   onClick={() => setCategory('hundo')}
                   className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
                     category === 'hundo'
-                      ? 'bg-white text-zinc-900 shadow-xs'
+                      ? 'segmented-active shadow-xs'
                       : 'text-zinc-600'
                   }`}
                 >
@@ -1214,7 +1214,7 @@ export default function App() {
                   onClick={() => setCategory('shiny')}
                   className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
                     category === 'shiny'
-                      ? 'bg-white text-zinc-900 shadow-xs'
+                      ? 'segmented-active shadow-xs'
                       : 'text-zinc-600'
                   }`}
                 >
@@ -1413,10 +1413,10 @@ export default function App() {
         </div>
       )}
 
-      {/* Pokémon HOME-style Full-Screen Quick Menu Overlay */}
+      {/* Pokémon HOME-style Full-Screen Quick Menu Overlay (Dark Team-Tinted) */}
       {radialMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#f6f6f0]/95 backdrop-blur-md flex flex-col items-center justify-end pb-8 px-6"
+          className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex flex-col items-center justify-end pb-8 px-6"
           onClick={() => setRadialMenuOpen(false)}
         >
           <div
@@ -1602,7 +1602,7 @@ export default function App() {
                 onClick={() => setSubTab('home')}
                 className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                   !isToolTab
-                    ? 'bg-white text-zinc-900 shadow-sm'
+                    ? 'segmented-active shadow-sm'
                     : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
@@ -1615,7 +1615,7 @@ export default function App() {
                 onClick={() => setSubTab('iv')}
                 className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                   subTab === 'iv'
-                    ? 'bg-white text-zinc-900 shadow-sm'
+                    ? 'segmented-active shadow-sm'
                     : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
@@ -1628,7 +1628,7 @@ export default function App() {
                 onClick={() => setSubTab('xxl')}
                 className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                   subTab === 'xxl'
-                    ? 'bg-white text-zinc-900 shadow-sm'
+                    ? 'segmented-active shadow-sm'
                     : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >

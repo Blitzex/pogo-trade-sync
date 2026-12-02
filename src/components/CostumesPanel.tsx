@@ -260,6 +260,12 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
         {speciesGroups.map((group) => {
           const allDone = group.wantedCount === 0;
+          const previewUrl =
+            group.items.length === 1
+              ? getCostumeIconUrl(group.items[0], category === 'shiny') ??
+                getPokemonSpriteUrl(group.dexId, category === 'shiny')
+              : getPokemonSpriteUrl(group.dexId, category === 'shiny');
+          const fallbackUrl = getPokemonSpriteUrl(group.dexId, category === 'shiny');
           return (
             <button
               key={group.dexId}
@@ -282,9 +288,13 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               </div>
 
               <img
-                src={getPokemonSpriteUrl(group.dexId, category === 'shiny')}
+                src={previewUrl}
                 alt={group.pokemonName}
                 loading="lazy"
+                onError={(e) => {
+                  const el = e.currentTarget;
+                  if (el.src !== fallbackUrl) el.src = fallbackUrl;
+                }}
                 className="w-16 h-16 object-contain my-1"
               />
 
@@ -293,7 +303,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               </div>
 
               <div className="text-[10px] text-zinc-500 truncate w-full mt-0.5">
-                {group.wantedCount > 0 ? `Faltan ${group.wantedCount}` : 'Completo'}
+                {group.items.length === 1
+                  ? group.items[0].costumeName
+                  : group.wantedCount > 0
+                  ? `Faltan ${group.wantedCount}`
+                  : 'Completo'}
               </div>
             </button>
           );
