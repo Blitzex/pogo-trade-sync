@@ -72,4 +72,16 @@ public class CoreEnginesUnitTest {
         assertEquals(10, hist.size());
         assertTrue(hist.getAll().get(0).summary.contains("Mon14"));
     }
+
+    @Test
+    public void testUpdateCheckWorkerManifestParser() {
+        UpdateCheckWorker.ParsedRelease parsed = UpdateCheckWorker.parseRemoteVersionJson(
+            "{\"versionCode\":20,\"versionName\":\"3.0.2\",\"releaseNotes\":\"Mejoras\"}"
+        );
+        assertNotNull(parsed);
+        assertEquals(20, parsed.versionCode);
+        assertEquals("3.0.2", parsed.versionName);
+        assertEquals("Mejoras", parsed.releaseNotes);
+        assertNull(UpdateCheckWorker.parseRemoteVersionJson("{}"));
+    }
 }

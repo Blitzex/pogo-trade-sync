@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 1,
+  "targetRelease": "4.0.0",
+  "appliedToApp": false,
+  "updatedAt": "2026-12-02T21:14:51Z",
+  "completedSpeciesCount": 50,
+  "totalTargetSpecies": 1025,
+  "totalSvgFiles": 100,
+  "nextStartDexId": 51,
+  "entries": [
+    {
+      "dexId": 1,
+      "name": "Bulbasaur",
+      "archetype": "bulb_quad",
+      "normal": "svg/0001-normal.svg",
+      "shiny": "svg/0001-shiny.svg"
+    },
+    {
+      "dexId": 2,
+      "name": "Ivysaur",
+      "archetype": "bulb_quad",
+      "normal": "svg/0002-normal.svg",
+      "shiny": "svg/0002-shiny.svg"
+    },
+    {
+      "dexId": 3,
+      "name": "Venusaur",
+      "archetype": "bulb_quad",
+      "normal": "svg/0003-normal.svg",
+      "shiny": "svg/0003-shiny.svg"
+    },
+    {
+      "dexId": 4,
+      "name": "Charmander",
+      "archetype": "flame_biped",
+      "normal": "svg/0004-normal.svg",
+      "shiny": "svg/0004-shiny.svg"
+    },
+    {
+      "dexId": 5,
+      "name": "Charmeleon",
+      "archetype": "flame_biped",
+      "normal": "svg/0005-normal.svg",
+      "shiny": "svg/0005-shiny.svg"
+    },
+    {
+      "dexId": 6,
+      "name": "Charizard",
+      "archetype": "winged_drake",
+      "normal": "svg/0006-normal.svg",
+      "shiny": "svg/0006-shiny.svg"
+    },
+    {
+      "dexId": 7,
+      "name": "Squirtle",
+      "archetype": "shell_biped",
+      "normal": "svg/0007-normal.svg",
+      "shiny": "svg/0007-shiny.svg"
+    },
+    {
+      "dexId": 8,
+      "name": "Wartortle",
+      "archetype": "shell_biped",
+      "normal": "svg/0008-normal.svg",
+      "shiny": "svg/0008-shiny.svg"
+    },
+    {
+      "dexId": 9,
+      "name": "Blastoise",
+      "archetype": "shell_biped",
+      "normal": "svg/0009-normal.svg",
+      "shiny": "svg/0009-shiny.svg"
+    },
+    {
+      "dexId": 10,
+      "name": "Caterpie",
+      "archetype": "larva",
+      "normal": "svg/0010-normal.svg",
+      "shiny": "svg/0010-shiny.svg"
+    },
+    {
+      "dexId": 11,
+      "name": "Metapod",
+      "archetype": "cocoon",
+      "normal": "svg/0011-normal.svg",
+      "shiny": "svg/0011-shiny.svg"
+    },
+    {
+      "dexId": 12,
+      "name": "Butterfree",
+      "archetype": "butterfly",
+      "normal": "svg/0012-normal.svg",
+      "shiny": "svg/0012-shiny.svg"
+    },
+    {
+      "dexId": 13,
+      "name": "Weedle",
+      "archetype": "larva",
+      "normal": "svg/0013-normal.svg",
+      "shiny": "svg/0013-shiny.svg"
+    },
+    {
+      "dexId": 14,
+      "name": "Kakuna",
+      "archetype": "cocoon",
+      "normal": "svg/0014-normal.svg",
+      "shiny": "svg/0014-shiny.svg"
+    },
+    {
+      "dexId": 15,
+      "name": "Beedrill",
+      "archetype": "wasp",
+      "normal": "svg/0015-normal.svg",
+      "shiny": "svg/0015-shiny.svg"
+    },
+    {
+      "dexId": 16,
+      "name": "Pidgey",
+      "archetype": "avian",
+      "normal": "svg/0016-normal.svg",
+      "shiny": "svg/0016-shiny.svg"
+    },
+    {
+      "dexId": 17,
+      "name": "Pidgeotto",
+      "archetype": "avian",
+      "normal": "svg/0017-normal.svg",
+      "shiny": "svg/0017-shiny.svg"
+    },
+    {
+      "dexId": 18,
+      "name": "Pidgeot",
+      "archetype": "avian",
+      "normal": "svg/0018-normal.svg",
+      "shiny": "svg/0018-shiny.svg"
+    },
+    {
+      "dexId": 19,
+      "name": "Rattata",
+      "archetype": "rodent",
+      "normal": "svg/0019-normal.svg",
+      "shiny": "svg/0019-shiny.svg"
+    },
+    {
+      "dexId": 20,
+      "name": "Raticate",
+      "archetype": "rodent",
+      "normal": "svg/0020-normal.svg",
+      "shiny": "svg/0020-shiny.svg"
+    },
+    {
+      "dexId": 21,
+      "name": "Spearow",
+      "archetype": "avian",
+      "normal": "svg/0021-normal.svg",
+      "shiny": "svg/0021-shiny.svg"
+    },
+    {
+      "dexId": 22,
+      "name": "Fearow",
+      "archetype": "avian",
+      "normal": "svg/0022-normal.svg",
+      "shiny": "svg/0022-shiny.svg"
+    },
+    {
+      "dexId": 23,
+      "name": "Ekans",
+      "archetype": "serpent",
+      "normal": "svg/0023-normal.svg",
+      "shiny": "svg/0023-shiny.svg"
+    },
+    {
+      "dexId": 24,
+      "name": "Arbok",
+      "archetype": "serpent",
+      "normal": "svg/0024-normal.svg",
+      "shiny": "svg/0024-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "name": "Pikachu",
+      "archetype": "elec_mouse",
+      "normal": "svg/0025-normal.svg",
+      "shiny": "svg/0025-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "name": "Raichu",
+      "archetype": "elec_mouse",
+      "normal": "svg/0026-normal.svg",
+      "shiny": "svg/0026-shiny.svg"
+    },
+    {
+      "dexId": 27,
+      "name": "Sandshrew",
+      "archetype": "pangolin",
+      "normal": "svg/0027-normal.svg",
+      "shiny": "svg/0027-shiny.svg"
+    },
+    {
+      "dexId": 28,
+      "name": "Sandslash",
+      "archetype": "pangolin",
+      "normal": "svg/0028-normal.svg",
+      "shiny": "svg/0028-shiny.svg"
+    },
+    {
+      "dexId": 29,
+      "name": "Nidoran♀",
+      "archetype": "spiked_quad",
+      "normal": "svg/0029-normal.svg",
+      "shiny": "svg/0029-shiny.svg"
+    },
+    {
+      "dexId": 30,
+      "name": "Nidorina",
+      "archetype": "spiked_quad",
+      "normal": "svg/0030-normal.svg",
+      "shiny": "svg/0030-shiny.svg"
+    },
+    {
+      "dexId": 31,
+      "name": "Nidoqueen",
+      "archetype": "armored_biped",
+      "normal": "svg/0031-normal.svg",
+      "shiny": "svg/0031-shiny.svg"
+    },
+    {
+      "dexId": 32,
+      "name": "Nidoran♂",
+      "archetype": "spiked_quad",
+      "normal": "svg/0032-normal.svg",
+      "shiny": "svg/0032-shiny.svg"
+    },
+    {
+      "dexId": 33,
+      "name": "Nidorino",
+      "archetype": "spiked_quad",
+      "normal": "svg/0033-normal.svg",
+      "shiny": "svg/0033-shiny.svg"
+    },
+    {
+      "dexId": 34,
+      "name": "Nidoking",
+      "archetype": "armored_biped",
+      "normal": "svg/0034-normal.svg",
+      "shiny": "svg/0034-shiny.svg"
+    },
+    {
+      "dexId": 35,
+      "name": "Clefairy",
+      "archetype": "star_puff",
+      "normal": "svg/0035-normal.svg",
+      "shiny": "svg/0035-shiny.svg"
+    },
+    {
+      "dexId": 36,
+      "name": "Clefable",
+      "archetype": "star_puff",
+      "normal": "svg/0036-normal.svg",
+      "shiny": "svg/0036-shiny.svg"
+    },
+    {
+      "dexId": 37,
+      "name": "Vulpix",
+      "archetype": "fox",
+      "normal": "svg/0037-normal.svg",
+      "shiny": "svg/0037-shiny.svg"
+    },
+    {
+      "dexId": 38,
+      "name": "Ninetales",
+      "archetype": "fox",
+      "normal": "svg/0038-normal.svg",
+      "shiny": "svg/0038-shiny.svg"
+    },
+    {
+      "dexId": 39,
+      "name": "Jigglypuff",
+      "archetype": "round_singer",
+      "normal": "svg/0039-normal.svg",
+      "shiny": "svg/0039-shiny.svg"
+    },
+    {
+      "dexId": 40,
+      "name": "Wigglytuff",
+      "archetype": "round_singer",
+      "normal": "svg/0040-normal.svg",
+      "shiny": "svg/0040-shiny.svg"
+    },
+    {
+      "dexId": 41,
+      "name": "Zubat",
+      "archetype": "bat",
+      "normal": "svg/0041-normal.svg",
+      "shiny": "svg/0041-shiny.svg"
+    },
+    {
+      "dexId": 42,
+      "name": "Golbat",
+      "archetype": "bat",
+      "normal": "svg/0042-normal.svg",
+      "shiny": "svg/0042-shiny.svg"
+    },
+    {
+      "dexId": 43,
+      "name": "Oddish",
+      "archetype": "plant_orb",
+      "normal": "svg/0043-normal.svg",
+      "shiny": "svg/0043-shiny.svg"
+    },
+    {
+      "dexId": 44,
+      "name": "Gloom",
+      "archetype": "plant_orb",
+      "normal": "svg/0044-normal.svg",
+      "shiny": "svg/0044-shiny.svg"
+    },
+    {
+      "dexId": 45,
+      "name": "Vileplume",
+      "archetype": "plant_orb",
+      "normal": "svg/0045-normal.svg",
+      "shiny": "svg/0045-shiny.svg"
+    },
+    {
+      "dexId": 46,
+      "name": "Paras",
+      "archetype": "mushroom_bug",
+      "normal": "svg/0046-normal.svg",
+      "shiny": "svg/0046-shiny.svg"
+    },
+    {
+      "dexId": 47,
+      "name": "Parasect",
+      "archetype": "mushroom_bug",
+      "normal": "svg/0047-normal.svg",
+      "shiny": "svg/0047-shiny.svg"
+    },
+    {
+      "dexId": 48,
+      "name": "Venonat",
+      "archetype": "fluff_moth",
+      "normal": "svg/0048-normal.svg",
+      "shiny": "svg/0048-shiny.svg"
+    },
+    {
+      "dexId": 49,
+      "name": "Venomoth",
+      "archetype": "butterfly",
+      "normal": "svg/0049-normal.svg",
+      "shiny": "svg/0049-shiny.svg"
+    },
+    {
+      "dexId": 50,
+      "name": "Diglett",
+      "archetype": "mole",
+      "normal": "svg/0050-normal.svg",
+      "shiny": "svg/0050-shiny.svg"
+    }
+  ]
+}

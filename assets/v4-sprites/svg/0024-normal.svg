@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Arbok Normal (TradeSync PG Original v4)">
+  <defs>
+    <radialGradient id="g24n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2b1a3d" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2b1a3d" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="g24n_body" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#7e22ce"/>
+      <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g24n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.02) translate(-256 -264)">
+    <path d="M168,368 C132,368 132,300 206,300 L316,300 C376,300 376,374 282,374 L196,374" fill="none" stroke="#7e22ce" stroke-width="46" stroke-linecap="round"/>
+    <path d="M168,368 C132,368 132,300 206,300 L316,300 C376,300 376,374 282,374 L196,374" fill="none" stroke="#0f172a" stroke-width="54" stroke-linecap="round" opacity="0.22"/>
+    <ellipse cx="256" cy="218" rx="98" ry="82" fill="url(#g24n_body)" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="226" cy="222" rx="18" ry="24" fill="#f43f5e" stroke="#facc15" stroke-width="5"/>
+    <ellipse cx="286" cy="222" rx="18" ry="24" fill="#f43f5e" stroke="#facc15" stroke-width="5"/>
+    <ellipse cx="256" cy="188" rx="64" ry="52" fill="url(#g24n_body)" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="230" cy="182" r="11" fill="#fef08a"/><circle cx="282" cy="182" r="11" fill="#fef08a"/>
+    <path d="M256,228 L256,254 L246,266 M256,254 L266,266" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  
+</svg>

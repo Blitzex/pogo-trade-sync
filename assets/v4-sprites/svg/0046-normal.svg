@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Paras Normal (TradeSync PG Original v4)">
+  <defs>
+    <radialGradient id="g46n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3b2516" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3b2516" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="g46n_body" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g46n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.86) translate(-256 -264)">
+    <path d="M162,226 C162,162 246,162 246,226 Z" fill="#ef4444" stroke="#0f172a" stroke-width="8"/>
+    <path d="M266,226 C266,162 350,162 350,226 Z" fill="#ef4444" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="204" cy="196" r="10" fill="#fde047"/><circle cx="308" cy="196" r="10" fill="#fde047"/>
+    <ellipse cx="256" cy="316" rx="108" ry="74" fill="url(#g46n_body)" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="220" cy="308" r="15" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="292" cy="308" r="15" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+  </g>
+  
+</svg>

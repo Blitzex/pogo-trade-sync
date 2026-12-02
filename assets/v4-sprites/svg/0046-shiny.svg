@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Paras Shiny (TradeSync PG Original v4)">
+  <defs>
+    <radialGradient id="g46s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3b1c18" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3b1c18" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="g46s_body" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g46s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.86) translate(-256 -264)">
+    <path d="M162,226 C162,162 246,162 246,226 Z" fill="#f59e0b" stroke="#0f172a" stroke-width="8"/>
+    <path d="M266,226 C266,162 350,162 350,226 Z" fill="#f59e0b" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="204" cy="196" r="10" fill="#fef08a"/><circle cx="308" cy="196" r="10" fill="#fef08a"/>
+    <ellipse cx="256" cy="316" rx="108" ry="74" fill="url(#g46s_body)" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="220" cy="308" r="15" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="292" cy="308" r="15" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

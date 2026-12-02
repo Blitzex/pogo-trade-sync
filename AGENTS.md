@@ -40,8 +40,8 @@ Before every APK build, verify:
 - Run both `npm test` (Vitest) and `./gradlew testSideloadDebugUnitTest` (or `./gradlew testDebugUnitTest`) covering all engines, migrations, UI flows, and Android calculators.
 - **Never compile or publish an APK if any test fails.**
 
-## 7. Synchronized Documentation
-- Update `README.md` and `dist-apk/version.json` with accurate, real shipped features before closing any release.
+## 7. Synchronized Documentation (Every Release & Patch)
+- On **every** update (major, minor, or patch `x.y.z`), update `README.md` and `dist-apk/version.json` with the real shipped changes and push the updated `README.md` to the repository before closing the release.
 
 ## 8. Visual Design Flexibility & Consistency
 - Navigation and layout may evolve to accommodate new tools, while preserving **≥80% of the core visual identity**: Pokémon HOME-inspired 3-column grid structure, Discord-grade dark surfaces adapted to the trainer's Team color (`Sabiduría`, `Valor`, `Instinto`), and the unified bottom code/navigation bar.

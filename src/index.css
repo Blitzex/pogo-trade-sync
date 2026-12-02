@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 :root,
 html[data-team="mystic"] {
   --app-bg: #15171e;

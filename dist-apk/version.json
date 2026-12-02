@@ -1,12 +1,11 @@
 {
-  "versionName": "3.0.1",
-  "versionCode": 19,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.1/PoGO-Trade-Sync.apk",
-  "releaseNotes": "TradeSync PG v3.0.1: Fin al bucle de notificaciones repetidas en salas, añadidas las formas de Dialga/Palkia Origen, Rockruff Crepuscular, Urshifu (Brusco/Fluido), las 63 variantes de Alcremie y formas legendarias; y ocultadas las etiquetas de forma en Pokémon sin formas alternas.",
+  "versionName": "3.0.2",
+  "versionCode": 20,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.2/PoGO-Trade-Sync.apk",
+  "releaseNotes": "TradeSync PG v3.0.2: Corregido el desplazamiento horizontal de la barra superior en móvil y añadidas notificaciones automáticas de nuevas versiones en segundo plano mediante Android WorkManager (avisa aunque no hayas abierto la app).",
   "highlights": [
-    "Arreglo: Corregido el bucle de notificaciones repetidas en salas (comparación estricta anti ping-pong entre relays, normalización v2→v3 y deduplicación persistente)",
-    "Arreglo: Los Pokémon sin formas alternas ya no muestran botones falsos de formas en la Pokédex; solo aparecen formas reales y etiquetas de género (//macho, //hembra) en especies con diferencia destacable (Frillish, Basculegion, Hippopotas, Unfezant, Combee, Salandit, etc.)",
-    "Nuevo: Añadidas las formas de Dialga Origen, Palkia Origen, Rockruff (Normal y Crepuscular), Urshifu (Estilo Brusco y Fluido), Gimmighoul (Andante y Cofre), las 63 variantes de Alcremie, Kyurem Negro/Blanco, Hoopa Desatado, Necrozma Melena/Alas y Zacian/Zamazenta Supremos"
+    "Diseño: Corregida la barra superior para que todos los iconos (sala, perfil, campana, info y ajustes) encajen sin desplazar nunca la pantalla hacia la derecha",
+    "Nuevo: Comprobación automática de actualizaciones en segundo plano (Android WorkManager cada 4h, sin drenar batería) que notifica cuando salga una nueva versión aunque la app esté cerrada"
   ],
-  "publishedAt": "2026-12-02T21:36:00Z"
+  "publishedAt": "2026-12-02T22:16:00Z"
 }

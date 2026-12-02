@@ -18,9 +18,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(FloatingOverlayPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // Clean stale downloaded APKs on app startup (sideload channel)
+        // Clean stale downloaded APKs & schedule battery-friendly background update checks (sideload channel)
         if (BuildConfig.ENABLE_SIDELOAD_UPDATER) {
             ApkUpdaterPlugin.cleanUpdateCache(this);
+            UpdateCheckWorker.schedulePeriodicCheck(this);
         }
 
         // Intercept BOTH Android back gesture and tactile back button:

@@ -1108,19 +1108,19 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen text-zinc-900 ${isToolTab ? 'pb-28' : 'pb-44'}`}
+      className={`min-h-screen overflow-x-clip text-zinc-900 ${isToolTab ? 'pb-28' : 'pb-44'}`}
     >
       {/* Clean Playus-style Top Bar */}
       <header
         className={`sticky top-0 z-30 ${teamTheme.headerBg} backdrop-blur-md border-b ${teamTheme.headerBorder} safe-top`}
       >
-        <div className="max-w-2xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+        <div className="max-w-2xl mx-auto px-3 py-2 flex items-center justify-between gap-1.5 min-w-0">
           {isHome ? (
             /* Room Dropdown Pill */
             <button
               type="button"
               onClick={() => setRoomMenuOpen((v) => !v)}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-xs font-bold text-zinc-800 max-w-[60%]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 min-w-0 flex-1 max-w-[44%]"
             >
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
@@ -1137,30 +1137,30 @@ export default function App() {
               <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
             </button>
           ) : (
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setSubTab('home')}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-xs font-bold text-zinc-800 shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 Inicio
               </button>
-              <h1 className="text-sm font-extrabold tracking-tight text-zinc-900 truncate">
+              <h1 className="text-xs font-extrabold tracking-tight text-zinc-900 truncate">
                 {SECTION_TITLES[subTab]}
               </h1>
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             {!isReadOnly && undoStack.length > 0 && (
               <button
                 type="button"
                 onClick={handleUndo}
                 title="Deshacer último cambio"
-                className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+                className="p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
               >
-                <Undo2 className="w-4 h-4" />
+                <Undo2 className="w-3.5 h-3.5" />
               </button>
             )}
 
@@ -1172,9 +1172,9 @@ export default function App() {
                 setModalOpen(true);
               }}
               title="Historial de notificaciones"
-              className="relative p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+              className="relative p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
             >
-              <BellRing className="w-4 h-4" />
+              <BellRing className="w-3.5 h-3.5" />
               {unreadRemoteCount > 0 && (
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
               )}
@@ -1184,19 +1184,19 @@ export default function App() {
               type="button"
               onClick={() => setProfileModalOpen(true)}
               title="Mi perfil de entrenador y código QR"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-xs font-bold text-zinc-800"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 max-w-[94px]"
             >
-              <UserCircle2 className="w-3.5 h-3.5" />
-              <span>@{state.activeProfile.username}</span>
+              <UserCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">@{state.activeProfile.username}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setAppInfoOpen(true)}
               title="Información, privacidad y reportar fallo"
-              className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+              className="p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
             >
-              <Info className="w-4 h-4" />
+              <Info className="w-3.5 h-3.5" />
             </button>
 
             <button
@@ -1206,9 +1206,9 @@ export default function App() {
                 setModalOpen(true);
               }}
               title="Ajustes, cuenta y respaldo"
-              className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+              className="p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
