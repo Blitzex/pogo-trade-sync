@@ -1,15 +1,119 @@
 @import "tailwindcss";
 
+:root,
+html[data-team="mystic"] {
+  --team-bg: #071022;
+  --team-bg-glow: radial-gradient(circle at top center, rgba(14, 165, 233, 0.2), transparent 55%);
+  --team-surface: rgba(13, 25, 48, 0.88);
+  --team-surface-deep: rgba(7, 15, 32, 0.92);
+  --team-border: rgba(56, 189, 248, 0.24);
+  --team-accent: #38bdf8;
+  --team-accent-strong: #0ea5e9;
+  --team-accent-2: #2563eb;
+  --team-accent-text: #7dd3fc;
+  --team-accent-soft: rgba(14, 165, 233, 0.16);
+}
+
+html[data-team="valor"] {
+  --team-bg: #1a090d;
+  --team-bg-glow: radial-gradient(circle at top center, rgba(239, 68, 68, 0.24), transparent 55%);
+  --team-surface: rgba(40, 15, 20, 0.88);
+  --team-surface-deep: rgba(24, 8, 12, 0.92);
+  --team-border: rgba(248, 113, 113, 0.28);
+  --team-accent: #fb7185;
+  --team-accent-strong: #ef4444;
+  --team-accent-2: #f97316;
+  --team-accent-text: #fca5a5;
+  --team-accent-soft: rgba(239, 68, 68, 0.18);
+}
+
+html[data-team="instinct"] {
+  --team-bg: #171307;
+  --team-bg-glow: radial-gradient(circle at top center, rgba(245, 158, 11, 0.22), transparent 55%);
+  --team-surface: rgba(38, 30, 11, 0.88);
+  --team-surface-deep: rgba(23, 18, 7, 0.92);
+  --team-border: rgba(251, 191, 36, 0.28);
+  --team-accent: #facc15;
+  --team-accent-strong: #f59e0b;
+  --team-accent-2: #eab308;
+  --team-accent-text: #fde047;
+  --team-accent-soft: rgba(245, 158, 11, 0.18);
+}
+
 @layer base {
   html,
   body,
   #root {
     min-height: 100%;
-    background-color: #0b1020;
+    background-color: var(--team-bg);
+    background-image: var(--team-bg-glow);
+    background-attachment: fixed;
     color: #f1f5f9;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
+    transition: background-color 220ms ease;
   }
+}
+
+/* Full-app team surface & accent overrides for Valor (red/orange) and Instinct (gold/amber) */
+html[data-team="valor"] .bg-\[\#0b1020\],
+html[data-team="instinct"] .bg-\[\#0b1020\] {
+  background-color: var(--team-bg) !important;
+  background-image: var(--team-bg-glow);
+}
+
+html[data-team="valor"] .bg-\[\#0d1428\]\/95,
+html[data-team="instinct"] .bg-\[\#0d1428\]\/95 {
+  background-color: var(--team-surface-deep) !important;
+  border-color: var(--team-border) !important;
+}
+
+html[data-team="valor"] [class*="bg-slate-900"],
+html[data-team="instinct"] [class*="bg-slate-900"] {
+  background-color: var(--team-surface) !important;
+}
+
+html[data-team="valor"] [class*="bg-slate-950"],
+html[data-team="instinct"] [class*="bg-slate-950"] {
+  background-color: var(--team-surface-deep) !important;
+}
+
+html[data-team="valor"] [class*="border-slate-800"],
+html[data-team="instinct"] [class*="border-slate-800"] {
+  border-color: var(--team-border) !important;
+}
+
+html[data-team="valor"] [class*="from-cyan-500"],
+html[data-team="instinct"] [class*="from-cyan-500"] {
+  background-image: linear-gradient(to right, var(--team-accent-strong), var(--team-accent-2)) !important;
+}
+
+html[data-team="instinct"] [class*="from-cyan-500"] {
+  color: #0b1020 !important;
+}
+
+html[data-team="valor"] .bg-cyan-500,
+html[data-team="instinct"] .bg-cyan-500 {
+  background-color: var(--team-accent-strong) !important;
+}
+
+html[data-team="valor"] .text-cyan-300,
+html[data-team="valor"] .text-cyan-400,
+html[data-team="valor"] .text-cyan-200,
+html[data-team="instinct"] .text-cyan-300,
+html[data-team="instinct"] .text-cyan-400,
+html[data-team="instinct"] .text-cyan-200 {
+  color: var(--team-accent-text) !important;
+}
+
+html[data-team="valor"] [class*="border-cyan-"],
+html[data-team="instinct"] [class*="border-cyan-"] {
+  border-color: var(--team-accent) !important;
+}
+
+html[data-team="valor"] [class*="bg-cyan-950"],
+html[data-team="instinct"] [class*="bg-cyan-950"] {
+  background-color: var(--team-accent-soft) !important;
 }
 
 .safe-top {
@@ -20,7 +124,6 @@
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
 }
 
-/* Subtle custom scrollbars for code boxes */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;

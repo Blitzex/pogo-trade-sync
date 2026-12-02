@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar } from '@capacitor/status-bar';
 import {
   Sparkles,
   Award,
@@ -225,6 +227,16 @@ export default function App() {
     if (!hydrated) return;
     void savePersistedState(state);
   }, [state, hydrated]);
+
+  // Apply full-app Team Color Theme to <html> and Android native StatusBar
+  useEffect(() => {
+    const team = state.activeProfile?.team ?? 'mystic';
+    document.documentElement.dataset.team = team;
+    if (Capacitor.isNativePlatform()) {
+      const palette = getTeamTheme(team);
+      void StatusBar.setBackgroundColor({ color: palette.statusBarHex }).catch(() => {});
+    }
+  }, [state.activeProfile?.team]);
 
   // Initialize native notifications once logged in
   useEffect(() => {

@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.4.1",
+  "versionCode": 7,
+  "versionName": "1.4.2",
   "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/latest/download/PoGO-Trade-Sync.apk",
-  "changelog": "Aviso automático de actualización al volver a la app (ventana emergente + notificación Android) sin tener que pulsar Buscar a mano."
+  "changelog": "Tema de color de equipo aplicado a TODA la interfaz (fondos, tarjetas, bordes, barra inferior, botones y barra de estado de Android) + aviso emergente automático de actualizaciones."
 }

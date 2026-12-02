@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Shield,
   Upload,
@@ -62,6 +62,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [showBackupInput, setShowBackupInput] = useState(false);
   const [backupJson, setBackupJson] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.team = team;
+  }, [team]);
 
   const pastedPreviewCount = useMemo(() => {
     if (listMode !== 'paste' || !initialHundoCode.trim()) return 0;

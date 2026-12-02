@@ -75,7 +75,7 @@ export const UnownPanel: React.FC<UnownPanelProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+      <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-2.5">
         {visible.map((letter) => {
           const has = Boolean(obtained[letter.id]);
           const iconUrl =
@@ -88,14 +88,14 @@ export const UnownPanel: React.FC<UnownPanelProps> = ({
               type="button"
               disabled={readOnly}
               onClick={() => onToggleLetter(letter.id, letter.label, !has)}
-              className={`relative rounded-xl border p-2 flex flex-col items-center transition ${
+              className={`relative rounded-xl border p-2.5 flex flex-col items-center transition ${
                 has
                   ? 'bg-emerald-950/40 border-emerald-500/60 shadow-md shadow-emerald-500/10'
                   : 'bg-slate-900/75 border-slate-800 hover:border-indigo-400/50'
               }`}
             >
               <div className="w-full flex items-center justify-between">
-                <span className="text-xs font-black font-mono text-slate-200">{letter.label}</span>
+                <span className="text-sm font-black font-mono text-slate-100">{letter.label}</span>
                 {has && (
                   <span className="w-4 h-4 rounded-full bg-emerald-500/25 text-emerald-300 flex items-center justify-center">
                     <Check className="w-2.5 h-2.5" />
@@ -103,19 +103,21 @@ export const UnownPanel: React.FC<UnownPanelProps> = ({
                 )}
               </div>
 
-              <img
-                src={iconUrl}
-                alt={`Unown ${letter.label}`}
-                loading="lazy"
-                className={`w-12 h-12 object-contain my-0.5 ${has ? 'opacity-100' : 'opacity-80'}`}
-                onError={(e) => {
-                  const img = e.currentTarget as HTMLImageElement;
-                  if (img.src !== fallbackUrl) img.src = fallbackUrl;
-                }}
-              />
+              <div className="w-20 h-20 flex items-center justify-center overflow-hidden my-0.5">
+                <img
+                  src={iconUrl}
+                  alt={`Unown ${letter.label}`}
+                  loading="lazy"
+                  className={`w-20 h-20 object-contain scale-135 ${has ? 'opacity-100' : 'opacity-90'}`}
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (img.src !== fallbackUrl) img.src = fallbackUrl;
+                  }}
+                />
+              </div>
 
               <span
-                className={`text-[10px] font-semibold ${
+                className={`text-[11px] font-semibold ${
                   has ? 'text-emerald-300' : 'text-slate-400'
                 }`}
               >
