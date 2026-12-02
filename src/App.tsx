@@ -1046,7 +1046,13 @@ export default function App() {
           />
         )}
 
-        {subTab === 'xxl' && <ShowcasePanel />}
+        {subTab === 'xxl' && (
+          <ShowcasePanel
+            rules={state.settings.ivRenameRules ?? DEFAULT_IV_RENAME_RULES}
+            team={state.activeProfile.team}
+            onToast={showToast}
+          />
+        )}
 
         {subTab === 'tags' && (
           <TagsAndFiltersPanel

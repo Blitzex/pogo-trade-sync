@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Check, Bug, Edit3, Sparkles } from 'lucide-react';
-import { VIVILLON_PATTERNS, type VivillonPattern } from '../data/vivillon';
+import React, { useMemo, useState } from 'react';
+import { CheckCircle2, Circle, Edit3, Search, Sparkles, X } from 'lucide-react';
+import { VIVILLON_PATTERNS, normalizeToken, type VivillonPattern } from '../data/vivillon';
 import type { FilterConfig } from '../engine/pogoFilterEngine';
 
 interface VivillonPanelProps {
@@ -14,6 +14,8 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
   readOnly,
   onChange,
 }) => {
+  const [search, setSearch] = useState('');
+  const [filterMode, setFilterMode] = useState<'all' | 'missing' | 'obtained'>('all');
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
   const [customTagText, setCustomTagText] = useState('');
 
@@ -21,6 +23,21 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
     (e) => e.dex === 664 || e.dex === 665 || e.dex === 666
   );
   const excludedCount = Object.keys(config.excludedVivillon).length;
+
+  const visiblePatterns = useMemo(() => {
+    const q = normalizeToken(search);
+    return VIVILLON_PATTERNS.filter((p) => {
+      const has = Boolean(config.excludedVivillon[p.id]);
+      if (filterMode === 'missing' && has) return false;
+      if (filterMode === 'obtained' && !has) return false;
+      if (!q) return true;
+      return (
+        normalizeToken(p.name).includes(q) ||
+        normalizeToken(p.regionHint).includes(q) ||
+        normalizeToken(p.defaultTag).includes(q)
+      );
+    });
+  }, [search, filterMode, config.excludedVivillon]);
 
   const togglePattern = (pattern: VivillonPattern) => {
     if (readOnly) return;
@@ -75,43 +92,69 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold flex items-center gap-2">
-              <Bug className="w-4 h-4 text-pink-400" />
-              Patrones de Scatterbug / Vivillon
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Marca los patrones que <strong>YA TIENES</strong> para añadir automáticamente su excepción (<code className="text-pink-300">!Floral</code>, <code className="text-pink-300">!Estepa</code>...) y que los Scatterbug nombrados así por tu amigo no aparezcan en el filtro.
-            </p>
-          </div>
-          <span className="shrink-0 px-2.5 py-1 rounded-full bg-pink-500/15 border border-pink-500/35 text-xs font-bold text-pink-300">
-            {excludedCount} / {VIVILLON_PATTERNS.length}
-          </span>
+    <div className="space-y-3">
+      {/* Unified Pokédex-style Search + Compact Pills */}
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar motivo Vivillon o país (Floral, España, Japón...)"
+            className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-cyan-400"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {!readOnly && (
-          <button
-            type="button"
-            onClick={toggleScatterbugDex}
-            className={`w-full py-2 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-2 ${
-              hasScatterbugFamily
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/25'
-                : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-cyan-400'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            {hasScatterbugFamily
-              ? '664, 665, 666 activos en la búsqueda (toca para quitar si ya tienes todos)'
-              : 'Activar Scatterbug, Spewpa y Vivillon (664, 665, 666)'}
-          </button>
-        )}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {([
+            ['all', `Todos (${VIVILLON_PATTERNS.length})`],
+            ['missing', `Me faltan (${VIVILLON_PATTERNS.length - excludedCount})`],
+            ['obtained', `Ya tengo (${excludedCount})`],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilterMode(key)}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                filterMode === key
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                  : 'bg-slate-900 text-slate-300 border-slate-800'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={toggleScatterbugDex}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1 transition ${
+                hasScatterbugFamily
+                  ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
+              }`}
+            >
+              <Sparkles className="w-3 h-3" />
+              {hasScatterbugFamily ? '664-666 activos' : '+ Activar 664-666'}
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-        {VIVILLON_PATTERNS.map((pattern) => {
+      {/* Unified 3-Column Pokédex Card Grid */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+        {visiblePatterns.map((pattern) => {
           const activeTag = config.excludedVivillon[pattern.id];
           const isExcluded = Boolean(activeTag);
           const isEditing = editingTagId === pattern.id;
@@ -119,52 +162,45 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
           return (
             <div
               key={pattern.id}
-              className={`rounded-xl border p-3 transition ${
+              className={`relative rounded-xl border p-2 flex flex-col items-center transition ${
                 isExcluded
-                  ? 'bg-emerald-950/35 border-emerald-500/50'
-                  : 'bg-slate-900/70 border-slate-800'
+                  ? 'border-emerald-500/60 bg-emerald-950/35 shadow-md'
+                  : 'border-slate-800/90 bg-slate-900/60'
               }`}
             >
               <button
                 type="button"
                 disabled={readOnly}
                 onClick={() => togglePattern(pattern)}
-                className="w-full text-left space-y-1.5"
+                className="w-full flex flex-col items-center text-center focus:outline-none"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-4 h-4 rounded-full border border-white/20 shrink-0"
-                      style={{
-                        background: `linear-gradient(135deg, ${pattern.colors[0]}, ${pattern.colors[1]})`,
-                      }}
-                    />
-                    <span className="text-xs font-bold leading-tight">{pattern.name}</span>
-                    {pattern.isEvent && (
-                      <span className="px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-semibold">
-                        Evento
-                      </span>
-                    )}
-                  </div>
-                  {isExcluded && (
-                    <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
-                      <Check className="w-3 h-3" />
-                    </span>
+                <div className="w-full flex items-center justify-between text-[10px] font-mono">
+                  <span className={isExcluded ? 'text-emerald-300 font-bold' : 'text-slate-400'}>
+                    {isExcluded ? `!${activeTag}` : pattern.isEvent ? 'Evento' : 'Falta'}
+                  </span>
+                  {isExcluded ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  ) : (
+                    <Circle className="w-3.5 h-3.5 text-slate-600" />
                   )}
                 </div>
 
-                <div className="text-[10px] text-slate-400">{pattern.regionHint}</div>
-
-                <div className="flex items-center justify-between pt-0.5">
-                  <span
-                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                      isExcluded
-                        ? 'bg-emerald-500/20 text-emerald-200'
-                        : 'bg-slate-800 text-slate-400'
-                    }`}
-                  >
-                    {isExcluded ? `!${activeTag}` : 'Buscando'}
+                <div
+                  className="w-12 h-12 rounded-2xl border border-white/20 my-1.5 shadow-inner flex items-center justify-center"
+                  style={{
+                    background: `linear-gradient(135deg, ${pattern.colors[0]}, ${pattern.colors[1]})`,
+                  }}
+                >
+                  <span className="text-[10px] font-black text-white drop-shadow">
+                    {pattern.name.slice(0, 3).toUpperCase()}
                   </span>
+                </div>
+
+                <div className="text-xs font-semibold truncate w-full leading-tight">
+                  {pattern.name}
+                </div>
+                <div className="text-[9px] text-slate-400 line-clamp-2 leading-tight mt-0.5">
+                  {pattern.regionHint}
                 </div>
               </button>
 
@@ -175,26 +211,26 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
                     setEditingTagId(pattern.id);
                     setCustomTagText(activeTag);
                   }}
-                  className="mt-2 text-[10px] text-slate-400 hover:text-cyan-300 flex items-center gap-1"
+                  className="mt-1.5 w-full py-1 rounded-lg bg-slate-950/70 hover:bg-slate-800 text-[9px] text-slate-300 flex items-center justify-center gap-1 border border-slate-800"
                 >
                   <Edit3 className="w-2.5 h-2.5" />
-                  Cambiar texto (!{activeTag})
+                  !{activeTag}
                 </button>
               )}
 
               {isEditing && !readOnly && (
-                <div className="mt-2 flex gap-1">
+                <div className="mt-1.5 flex gap-1 w-full">
                   <input
                     type="text"
                     value={customTagText}
                     onChange={(e) => setCustomTagText(e.target.value)}
-                    className="w-full px-2 py-1 rounded bg-slate-950 border border-cyan-500/50 text-[11px] font-mono"
-                    placeholder="Ej: Floral"
+                    className="w-full px-1.5 py-1 rounded bg-slate-950 border border-cyan-500/50 text-[10px] font-mono"
+                    placeholder="Tag"
                   />
                   <button
                     type="button"
                     onClick={() => saveCustomTag(pattern)}
-                    className="px-2 py-1 rounded bg-cyan-500 text-slate-950 text-[10px] font-bold"
+                    className="px-1.5 py-1 rounded bg-cyan-500 text-slate-950 text-[10px] font-bold"
                   >
                     OK
                   </button>

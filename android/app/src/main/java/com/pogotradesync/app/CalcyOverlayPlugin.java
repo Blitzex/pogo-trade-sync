@@ -151,7 +151,22 @@ public class CalcyOverlayPlugin extends Plugin {
         svc.putExtra("level40Threshold", call.getInt("level40Threshold", 40));
         svc.putExtra("level50Threshold", call.getInt("level50Threshold", 50));
         svc.putExtra("maxLength", call.getInt("maxLength", 12));
-        svc.putExtra("defaultSpecies", call.getString("defaultSpecies", "Kyurem"));
+        svc.putExtra("defaultSpecies", call.getString("defaultSpecies", "Garchomp"));
         svc.putExtra("team", call.getString("team", "mystic"));
+        if (call.hasOption("initialTab")) {
+            svc.putExtra("initialTab", call.getString("initialTab", "iv"));
+        }
+        if (call.hasOption("defaultHeightM")) {
+            Double h = call.getDouble("defaultHeightM");
+            if (h != null) svc.putExtra("defaultHeightM", h.doubleValue());
+        }
+        if (call.hasOption("defaultWeightKg")) {
+            Double w = call.getDouble("defaultWeightKg");
+            if (w != null) svc.putExtra("defaultWeightKg", w.doubleValue());
+        }
+        if (call.hasOption("defaultIsXxl")) {
+            Boolean xxl = call.getBoolean("defaultIsXxl");
+            if (xxl != null) svc.putExtra("defaultIsXxl", xxl.booleanValue());
+        }
     }
 }

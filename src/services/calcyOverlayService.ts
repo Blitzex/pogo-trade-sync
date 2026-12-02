@@ -2,10 +2,19 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { IvRenameRules } from '../engine/ivRenameEngine';
 import type { TrainerTeam } from '../types/appTypes';
 
+export type OverlayTabMode = 'iv' | 'xxl';
+
 export interface OverlayStatus {
   running: boolean;
   hasOverlayPermission: boolean;
   hasScreenScanPermission: boolean;
+}
+
+export interface OverlayLaunchExtras {
+  initialTab?: OverlayTabMode;
+  defaultHeightM?: number;
+  defaultWeightKg?: number;
+  defaultIsXxl?: boolean;
 }
 
 interface CalcyOverlayNativePlugin {
@@ -19,6 +28,10 @@ interface CalcyOverlayNativePlugin {
     maxLength: number;
     defaultSpecies: string;
     team: TrainerTeam;
+    initialTab?: OverlayTabMode;
+    defaultHeightM?: number;
+    defaultWeightKg?: number;
+    defaultIsXxl?: boolean;
   }): Promise<{ running: boolean; permissionRequired?: boolean; message?: string }>;
   stopOverlay(): Promise<{ running: boolean }>;
   requestScreenScanPermission(): Promise<{ granted: boolean; message?: string }>;
@@ -30,6 +43,10 @@ interface CalcyOverlayNativePlugin {
     maxLength: number;
     defaultSpecies: string;
     team: TrainerTeam;
+    initialTab?: OverlayTabMode;
+    defaultHeightM?: number;
+    defaultWeightKg?: number;
+    defaultIsXxl?: boolean;
   }): Promise<void>;
 }
 
@@ -57,7 +74,8 @@ export async function getOverlayStatus(): Promise<OverlayStatus> {
 export async function startFloatingOverlay(
   rules: IvRenameRules,
   defaultSpecies = 'Kyurem',
-  team: TrainerTeam = 'mystic'
+  team: TrainerTeam = 'mystic',
+  extras?: OverlayLaunchExtras
 ): Promise<{ ok: boolean; running: boolean; message: string }> {
   if (!Capacitor.isNativePlatform()) {
     return {
@@ -75,6 +93,7 @@ export async function startFloatingOverlay(
       maxLength: rules.maxLength,
       defaultSpecies,
       team,
+      ...extras,
     });
     if (res.permissionRequired) {
       return {
@@ -85,10 +104,11 @@ export async function startFloatingOverlay(
           'Activa "Mostrar sobre otras aplicaciones" para PoGO Trade Sync y vuelve a pulsar Activar.',
       };
     }
+    const modeLabel = extras?.initialTab === 'xxl' ? 'XXL (Exhibiciones)' : 'IV + XXL';
     return {
       ok: true,
       running: res.running,
-      message: 'Botón flotante IV activo. Abre Pokémon GO y tócalo para evaluar y copiar nombres.',
+      message: `Botón flotante ${modeLabel} activo. Abre Pokémon GO y tócalo sobre cualquier Pokémon.`,
     };
   } catch (err) {
     return {
@@ -118,7 +138,7 @@ export async function enableOverlayScreenScan(): Promise<{ ok: boolean; message:
   if (!Capacitor.isNativePlatform()) {
     return {
       ok: false,
-      message: 'El escaneo de valoración en pantalla funciona en la APK Android.',
+      message: 'El escaneo en pantalla (IV + altura/peso XXL) funciona en la APK Android.',
     };
   }
   try {
@@ -128,7 +148,7 @@ export async function enableOverlayScreenScan(): Promise<{ ok: boolean; message:
       message:
         res.message ??
         (res.granted
-          ? 'Escaneo automático de barras de valoración activado.'
+          ? 'Escaneo automático (IV + altura/peso XXL) activado.'
           : 'Permiso de captura cancelado; el modo manual flotante sigue activo.'),
     };
   } catch (err) {
@@ -142,7 +162,8 @@ export async function enableOverlayScreenScan(): Promise<{ ok: boolean; message:
 export async function syncOverlayConfig(
   rules: IvRenameRules,
   defaultSpecies: string,
-  team: TrainerTeam = 'mystic'
+  team: TrainerTeam = 'mystic',
+  extras?: OverlayLaunchExtras
 ): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
@@ -154,6 +175,7 @@ export async function syncOverlayConfig(
       maxLength: rules.maxLength,
       defaultSpecies,
       team,
+      ...extras,
     });
   } catch {
     // ignore if overlay not started

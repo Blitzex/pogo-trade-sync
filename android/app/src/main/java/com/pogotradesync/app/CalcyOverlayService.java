@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -25,6 +26,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -32,19 +34,23 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.app.NotificationCompat;
 import java.nio.ByteBuffer;
+import java.util.Locale;
 
 /**
  * Native Android floating overlay (PokeGenie-style) that hovers over Pokémon GO:
- * - Draggable team-colored "IV" bubble
- * - 1-tap screen appraisal scan (when MediaProjection granted) OR instant manual IV sliders
- * - Formats nickname using user's exact hierarchy (e.g. Kyurem¹⁰⁰✓✓) and auto-copies to clipboard
+ * - Draggable team-colored "IV" / "XXL" bubble
+ * - Dual-mode floating panel:
+ *   1) IV / Nombre: 1-tap appraisal bar scan + nickname formatter (e.g. Kyurem¹⁰⁰✓✓)
+ *   2) XXL Exhibición: 1-tap OCR scan (species, height m, weight kg, XXL tag) + exact Niantic/PokemonDB score
  */
 public class CalcyOverlayService extends Service {
 
@@ -65,26 +71,42 @@ public class CalcyOverlayService extends Service {
     public static volatile boolean hasProjection = false;
 
     private WindowManager windowManager;
-    private View bubbleView;
+    private TextView bubbleView;
     private WindowManager.LayoutParams bubbleParams;
     private View panelView;
     private WindowManager.LayoutParams panelParams;
 
     private MediaProjection mediaProjection;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private boolean projectionCallbackRegistered = false;
 
-    // Current config & evaluator state
+    // Active overlay mode ("iv" or "xxl")
+    private String activeTab = "iv";
+
+    // Current config & IV evaluator state
     private String ivStyle = "superscript";
     private String tickSymbol = "✓";
     private int level40Threshold = 40;
     private int level50Threshold = 50;
     private int maxLength = 12;
     private String teamColor = "mystic";
-    private String currentSpecies = "Kyurem";
+    private String currentSpecies = "Garchomp";
     private int currentAtk = 15;
     private int currentDef = 15;
     private int currentSta = 15;
     private int currentLevel = 50;
+
+    // XXL Showcase state
+    private double currentHeightM = 3.25;
+    private double currentWeightKg = 195.0;
+    private boolean currentIsXxl = true;
+    private boolean currentBuddyMode = false;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        ShowcaseCalculator.ensureLoaded(this);
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -113,14 +135,26 @@ public class CalcyOverlayService extends Service {
                     mediaProjection.stop();
                 }
                 mediaProjection = mpm.getMediaProjection(resultCode, data);
+                projectionCallbackRegistered = false;
+                if (mediaProjection != null) {
+                    mediaProjection.registerCallback(new MediaProjection.Callback() {
+                        @Override
+                        public void onStop() {
+                            hasProjection = false;
+                            mediaProjection = null;
+                            projectionCallbackRegistered = false;
+                        }
+                    }, mainHandler);
+                    projectionCallbackRegistered = true;
+                }
                 hasProjection = mediaProjection != null;
-                Toast.makeText(this, "Escaneo de valoración activado", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Escaneo automático (IV + XXL) activado", Toast.LENGTH_SHORT).show();
             }
             return START_STICKY;
         }
 
         if (ACTION_UPDATE_CONFIG.equals(action)) {
-            refreshBubbleTheme();
+            refreshBubbleAppearance();
             return START_STICKY;
         }
 
@@ -129,7 +163,7 @@ public class CalcyOverlayService extends Service {
         if (bubbleView == null) {
             createFloatingBubble();
         } else {
-            refreshBubbleTheme();
+            refreshBubbleAppearance();
         }
         isRunning = true;
         return START_STICKY;
@@ -149,13 +183,30 @@ public class CalcyOverlayService extends Service {
             String t = intent.getStringExtra("team");
             if (t != null && !t.isEmpty()) teamColor = t;
         }
+        if (intent.hasExtra("initialTab")) {
+            String tab = intent.getStringExtra("initialTab");
+            if ("xxl".equals(tab) || "iv".equals(tab)) {
+                activeTab = tab;
+            }
+        }
+        if (intent.hasExtra("defaultHeightM")) {
+            double h = intent.getDoubleExtra("defaultHeightM", -1.0);
+            if (h > 0) currentHeightM = h;
+        }
+        if (intent.hasExtra("defaultWeightKg")) {
+            double w = intent.getDoubleExtra("defaultWeightKg", -1.0);
+            if (w > 0) currentWeightKg = w;
+        }
+        if (intent.hasExtra("defaultIsXxl")) {
+            currentIsXxl = intent.getBooleanExtra("defaultIsXxl", true);
+        }
     }
 
     private void startForegroundWithType(boolean withMediaProjection) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID,
-                "Botón flotante IV (PokeGenie)",
+                "Botón flotante IV + XXL",
                 NotificationManager.IMPORTANCE_LOW
             );
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -163,8 +214,8 @@ public class CalcyOverlayService extends Service {
         }
 
         Notification notif = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("PoGO Trade Sync · Evaluador IV activo")
-            .setContentText("Toca el botón flotante IV sobre Pokémon GO para evaluar y copiar")
+            .setContentTitle("PoGO Trade Sync · Flotante IV + XXL activo")
+            .setContentText("Toca la burbuja sobre Pokémon GO para evaluar IVs o Exhibiciones XXL")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setOngoing(true)
             .build();
@@ -195,14 +246,12 @@ public class CalcyOverlayService extends Service {
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
 
         TextView btn = new TextView(this);
-        btn.setText("IV");
         btn.setTextColor(Color.WHITE);
-        btn.setTextSize(15);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setGravity(Gravity.CENTER);
         btn.setElevation(dp(6));
-        applyBubbleBackground(btn);
 
-        int size = dp(52);
+        int size = dp(54);
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
@@ -254,21 +303,20 @@ public class CalcyOverlayService extends Service {
         });
 
         bubbleView = btn;
+        refreshBubbleAppearance();
         windowManager.addView(bubbleView, bubbleParams);
     }
 
-    private void applyBubbleBackground(View v) {
+    private void refreshBubbleAppearance() {
+        if (bubbleView == null) return;
+        boolean isXxlMode = "xxl".equals(activeTab);
+        bubbleView.setText(isXxlMode ? "XXL" : "IV");
+        bubbleView.setTextSize(isXxlMode ? 13 : 15);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(getTeamPrimaryColor());
+        bg.setColor(isXxlMode ? Color.parseColor("#D97706") : getTeamPrimaryColor());
         bg.setStroke(dp(2), Color.WHITE);
-        v.setBackground(bg);
-    }
-
-    private void refreshBubbleTheme() {
-        if (bubbleView != null) {
-            applyBubbleBackground(bubbleView);
-        }
+        bubbleView.setBackground(bg);
     }
 
     private void onBubbleTapped() {
@@ -279,80 +327,161 @@ public class CalcyOverlayService extends Service {
         if (mediaProjection != null) {
             captureAndScanThenOpenPanel();
         } else {
-            openEvaluatorPanel(false);
+            openFloatingPanel(null);
         }
     }
 
     private void captureAndScanThenOpenPanel() {
-        try {
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            int width = dm.widthPixels;
-            int height = dm.heightPixels;
-            int density = dm.densityDpi;
-
-            ImageReader reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
-            VirtualDisplay vd = mediaProjection.createVirtualDisplay(
-                "PoGOIvScan",
-                width,
-                height,
-                density,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                reader.getSurface(),
-                null,
-                mainHandler
-            );
-
-            mainHandler.postDelayed(() -> {
-                boolean scanned = false;
-                try {
-                    Image img = reader.acquireLatestImage();
-                    if (img != null) {
-                        Image.Plane[] planes = img.getPlanes();
-                        ByteBuffer buffer = planes[0].getBuffer();
-                        int pixelStride = planes[0].getPixelStride();
-                        int rowStride = planes[0].getRowStride();
-                        int rowPadding = rowStride - pixelStride * width;
-                        Bitmap bmp = Bitmap.createBitmap(
-                            width + rowPadding / pixelStride,
-                            height,
-                            Bitmap.Config.ARGB_8888
-                        );
-                        bmp.copyPixelsFromBuffer(buffer);
-                        img.close();
-
-                        AppraisalScanner.ScanResult res = AppraisalScanner.scanAppraisalBitmap(bmp);
-                        bmp.recycle();
-                        if (res.found) {
-                            currentAtk = res.atk;
-                            currentDef = res.def;
-                            currentSta = res.sta;
-                            scanned = true;
-                            copyNicknameToClipboard();
-                        }
-                    }
-                } catch (Exception ignored) {
-                    // Fallback to manual panel cleanly
-                } finally {
-                    vd.release();
-                    reader.close();
-                }
-                openEvaluatorPanel(scanned);
-            }, 180);
-        } catch (Exception e) {
-            openEvaluatorPanel(false);
+        closePanel();
+        if (bubbleView != null) {
+            bubbleView.setVisibility(View.INVISIBLE);
         }
+
+        mainHandler.postDelayed(() -> {
+            if (mediaProjection == null) {
+                if (bubbleView != null) bubbleView.setVisibility(View.VISIBLE);
+                openFloatingPanel(null);
+                return;
+            }
+            try {
+                DisplayMetrics dm = getResources().getDisplayMetrics();
+                int width = dm.widthPixels;
+                int height = dm.heightPixels;
+                int density = dm.densityDpi;
+
+                if (!projectionCallbackRegistered) {
+                    mediaProjection.registerCallback(new MediaProjection.Callback() {
+                        @Override
+                        public void onStop() {
+                            hasProjection = false;
+                            mediaProjection = null;
+                            projectionCallbackRegistered = false;
+                        }
+                    }, mainHandler);
+                    projectionCallbackRegistered = true;
+                }
+
+                ImageReader reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+                VirtualDisplay vd = mediaProjection.createVirtualDisplay(
+                    "PoGOScreenScan",
+                    width,
+                    height,
+                    density,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                    reader.getSurface(),
+                    null,
+                    mainHandler
+                );
+
+                mainHandler.postDelayed(() -> {
+                    Bitmap capturedBmp = null;
+                    try {
+                        Image img = reader.acquireLatestImage();
+                        if (img != null) {
+                            Image.Plane[] planes = img.getPlanes();
+                            ByteBuffer buffer = planes[0].getBuffer();
+                            int pixelStride = planes[0].getPixelStride();
+                            int rowStride = planes[0].getRowStride();
+                            int rowPadding = rowStride - pixelStride * width;
+                            capturedBmp = Bitmap.createBitmap(
+                                width + rowPadding / pixelStride,
+                                height,
+                                Bitmap.Config.ARGB_8888
+                            );
+                            capturedBmp.copyPixelsFromBuffer(buffer);
+                            img.close();
+                        }
+                    } catch (Exception ignored) {
+                        capturedBmp = null;
+                    } finally {
+                        try { vd.release(); } catch (Exception ignored) {}
+                        try { reader.close(); } catch (Exception ignored) {}
+                        if (bubbleView != null) bubbleView.setVisibility(View.VISIBLE);
+                    }
+
+                    if (capturedBmp == null) {
+                        openFloatingPanel(null);
+                        return;
+                    }
+
+                    // 1) Fast pixel scan for Appraisal IV bars
+                    AppraisalScanner.ScanResult ivRes = AppraisalScanner.scanAppraisalBitmap(capturedBmp);
+                    final boolean ivFound = ivRes.found;
+                    if (ivFound) {
+                        currentAtk = ivRes.atk;
+                        currentDef = ivRes.def;
+                        currentSta = ivRes.sta;
+                    }
+
+                    // 2) On-device ML Kit OCR for Species, Height (m), Weight (kg), and XXL badge
+                    final Bitmap bmpForOcr = capturedBmp;
+                    PokemonScreenOcr.scanBitmap(bmpForOcr, ocrRes -> {
+                        try {
+                            if (!bmpForOcr.isRecycled()) bmpForOcr.recycle();
+                        } catch (Exception ignored) {}
+
+                        StringBuilder scanBanner = new StringBuilder();
+                        if (ocrRes.species != null) {
+                            currentSpecies = ocrRes.species.name;
+                        }
+                        if (ocrRes.heightM != null) {
+                            currentHeightM = ocrRes.heightM;
+                        }
+                        if (ocrRes.weightKg != null) {
+                            currentWeightKg = ocrRes.weightKg;
+                        }
+                        if (ocrRes.isXxl != null) {
+                            currentIsXxl = ocrRes.isXxl;
+                        } else if (ocrRes.heightM != null && ocrRes.species != null) {
+                            currentIsXxl = (ocrRes.heightM / ocrRes.species.heightM) >= 1.5;
+                        }
+
+                        if (ivFound) {
+                            scanBanner.append("IV ").append(currentAtk).append("/")
+                                .append(currentDef).append("/").append(currentSta);
+                            if ("iv".equals(activeTab)) {
+                                copyNicknameToClipboard();
+                            }
+                        }
+                        if (ocrRes.hasSizeData()) {
+                            if (scanBanner.length() > 0) scanBanner.append(" · ");
+                            scanBanner.append("Tamaño detectado");
+                            if (ocrRes.species != null) {
+                                scanBanner.append(" (").append(ocrRes.species.name).append(")");
+                            }
+                        } else if (ocrRes.species != null && !ivFound) {
+                            scanBanner.append("Detectado: ").append(ocrRes.species.name);
+                        }
+
+                        mainHandler.post(() ->
+                            openFloatingPanel(scanBanner.length() > 0 ? scanBanner.toString() : null)
+                        );
+                    });
+                }, 180);
+            } catch (Exception e) {
+                if (bubbleView != null) bubbleView.setVisibility(View.VISIBLE);
+                openFloatingPanel(null);
+            }
+        }, 90);
     }
 
-    private void openEvaluatorPanel(boolean autoScanned) {
+    private void openFloatingPanel(String scanStatusNote) {
         if (panelView != null) closePanel();
+        refreshBubbleAppearance();
+
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setVerticalScrollBarEnabled(false);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(14), dp(12), dp(14), dp(12));
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.parseColor("#EE0F172A"));
+        cardBg.setColor(Color.parseColor("#F00F172A"));
         cardBg.setCornerRadius(dp(16));
-        cardBg.setStroke(dp(2), getTeamPrimaryColor());
+        cardBg.setStroke(
+            dp(2),
+            "xxl".equals(activeTab) ? Color.parseColor("#F59E0B") : getTeamPrimaryColor()
+        );
         root.setBackground(cardBg);
 
         // Header Row
@@ -361,37 +490,126 @@ public class CalcyOverlayService extends Service {
         header.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView title = new TextView(this);
-        title.setText(autoScanned ? "IV detectado (auto-copiado)" : "Evaluador IV · Renombrado");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(13);
+        title.setText(scanStatusNote != null ? "✓ " + scanStatusNote : "PoGO Trade Sync · Flotante");
+        title.setTextColor(scanStatusNote != null ? Color.parseColor("#6EE7B7") : Color.WHITE);
+        title.setTextSize(12);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
+
+        if (mediaProjection != null) {
+            Button rescanBtn = new Button(this);
+            rescanBtn.setText("Escanear");
+            rescanBtn.setTextSize(10);
+            rescanBtn.setAllCaps(false);
+            rescanBtn.setTextColor(Color.parseColor("#67E8F9"));
+            GradientDrawable rsBg = new GradientDrawable();
+            rsBg.setColor(Color.parseColor("#1E293B"));
+            rsBg.setCornerRadius(dp(8));
+            rsBg.setStroke(dp(1), Color.parseColor("#0891B2"));
+            rescanBtn.setBackground(rsBg);
+            LinearLayout.LayoutParams rsLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dp(30)
+            );
+            rsLp.setMargins(dp(4), 0, dp(4), 0);
+            rescanBtn.setLayoutParams(rsLp);
+            rescanBtn.setPadding(dp(8), 0, dp(8), 0);
+            rescanBtn.setOnClickListener(v -> captureAndScanThenOpenPanel());
+            header.addView(rescanBtn);
+        }
 
         Button closeBtn = new Button(this);
         closeBtn.setText("✕");
         closeBtn.setTextColor(Color.WHITE);
         closeBtn.setBackgroundColor(Color.TRANSPARENT);
-        closeBtn.setMinWidth(dp(32));
-        closeBtn.setMinimumWidth(dp(32));
+        closeBtn.setMinWidth(dp(30));
+        closeBtn.setMinimumWidth(dp(30));
         closeBtn.setOnClickListener(v -> closePanel());
         header.addView(closeBtn);
         root.addView(header);
 
+        // Mode Switch Tabs: [ IV / Nombre ]  [ XXL Exhibición ]
+        LinearLayout tabRow = new LinearLayout(this);
+        tabRow.setOrientation(LinearLayout.HORIZONTAL);
+        tabRow.setPadding(0, dp(6), 0, dp(8));
+
+        Button ivTabBtn = buildTabButton("IV / Nombre", "iv".equals(activeTab), getTeamPrimaryColor());
+        ivTabBtn.setOnClickListener(v -> {
+            if (!"iv".equals(activeTab)) {
+                activeTab = "iv";
+                openFloatingPanel(null);
+            }
+        });
+
+        Button xxlTabBtn = buildTabButton("XXL Exhibición", "xxl".equals(activeTab), Color.parseColor("#F59E0B"));
+        xxlTabBtn.setOnClickListener(v -> {
+            if (!"xxl".equals(activeTab)) {
+                activeTab = "xxl";
+                openFloatingPanel(null);
+            }
+        });
+
+        tabRow.addView(ivTabBtn);
+        tabRow.addView(xxlTabBtn);
+        root.addView(tabRow);
+
+        if ("xxl".equals(activeTab)) {
+            buildXxlTabContent(root);
+        } else {
+            buildIvTabContent(root);
+        }
+
+        scrollView.addView(root);
+
+        int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            : WindowManager.LayoutParams.TYPE_PHONE;
+
+        int maxPanelHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.78f);
+        panelParams = new WindowManager.LayoutParams(
+            dp(312),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            type,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        );
+        panelParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        panelParams.y = dp(64);
+
+        scrollView.setLayoutParams(new LinearLayout.LayoutParams(dp(312), maxPanelHeight));
+        panelView = scrollView;
+        windowManager.addView(panelView, panelParams);
+    }
+
+    private Button buildTabButton(String label, boolean active, int activeColor) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(12);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(active ? Color.parseColor("#0B1020") : Color.parseColor("#CBD5E1"));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(active ? activeColor : Color.parseColor("#1E293B"));
+        bg.setCornerRadius(dp(10));
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private void buildIvTabContent(LinearLayout root) {
         // Preview Nickname
         TextView previewTv = new TextView(this);
         previewTv.setTextColor(Color.parseColor("#67E8F9"));
-        previewTv.setTextSize(19);
-        previewTv.setPadding(0, dp(4), 0, dp(6));
+        previewTv.setTextSize(18);
+        previewTv.setTypeface(Typeface.DEFAULT_BOLD);
+        previewTv.setPadding(0, dp(2), 0, dp(6));
         root.addView(previewTv);
 
         // Species Input
-        EditText speciesEt = new EditText(this);
-        speciesEt.setText(currentSpecies);
-        speciesEt.setHint("Nombre Pokémon (ej: Kyurem)");
-        speciesEt.setTextColor(Color.WHITE);
-        speciesEt.setHintTextColor(Color.parseColor("#94A3B8"));
-        speciesEt.setTextSize(14);
-        speciesEt.setSingleLine(true);
+        EditText speciesEt = styledInput(currentSpecies, "Nombre Pokémon (ej: Kyurem)", InputType.TYPE_CLASS_TEXT);
         root.addView(speciesEt);
 
         Runnable updatePreview = () -> {
@@ -400,74 +618,335 @@ public class CalcyOverlayService extends Service {
             previewTv.setText(nick + "   (" + currentAtk + "/" + currentDef + "/" + currentSta + " · " + pct + "%)");
         };
 
-        speciesEt.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                currentSpecies = s.toString().trim();
-                updatePreview.run();
-            }
-            @Override public void afterTextChanged(Editable s) {}
-        });
+        speciesEt.addTextChangedListener(new SimpleWatcher(s -> {
+            currentSpecies = s.trim();
+            updatePreview.run();
+        }));
 
-        // 3 IV SeekBars (Ataque / Defensa / Salud)
+        // 3 IV SeekBars
         addIvSlider(root, "ATQ", currentAtk, val -> { currentAtk = val; updatePreview.run(); });
         addIvSlider(root, "DEF", currentDef, val -> { currentDef = val; updatePreview.run(); });
-        addIvSlider(root, "SAL", currentSta, val -> { currentSta = val; updatePreview.run(); });
+        addIvSlider(root, "EST", currentSta, val -> { currentSta = val; updatePreview.run(); });
 
-        // Level Quick Buttons (<40, 40+ ✓, 50 ✓✓)
+        // Level Quick Buttons
         LinearLayout levelRow = new LinearLayout(this);
         levelRow.setOrientation(LinearLayout.HORIZONTAL);
-        levelRow.setPadding(0, dp(6), 0, dp(6));
-
+        levelRow.setPadding(0, dp(6), 0, dp(8));
         addSmallBtn(levelRow, "<40", v -> { currentLevel = 25; updatePreview.run(); });
         addSmallBtn(levelRow, "40+ " + tickSymbol, v -> { currentLevel = 40; updatePreview.run(); });
         addSmallBtn(levelRow, "50 " + tickSymbol + tickSymbol, v -> { currentLevel = 50; updatePreview.run(); });
         root.addView(levelRow);
 
-        // Action Buttons (Copiar / Quitar burbuja)
+        // Actions
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button copyBtn = new Button(this);
-        copyBtn.setText("Copiar nombre");
-        copyBtn.setTextColor(Color.parseColor("#0B1020"));
-        GradientDrawable copyBg = new GradientDrawable();
-        copyBg.setColor(getTeamPrimaryColor());
-        copyBg.setCornerRadius(dp(10));
-        copyBtn.setBackground(copyBg);
-        copyBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(40), 1f));
+        Button copyBtn = buildPrimaryButton("Copiar nombre", getTeamPrimaryColor());
         copyBtn.setOnClickListener(v -> {
             copyNicknameToClipboard();
             closePanel();
         });
         actions.addView(copyBtn);
-
-        Button stopBtn = new Button(this);
-        stopBtn.setText("Ocultar");
-        stopBtn.setTextColor(Color.parseColor("#FDA4AF"));
-        stopBtn.setBackgroundColor(Color.TRANSPARENT);
-        stopBtn.setOnClickListener(v -> stopSelf());
-        actions.addView(stopBtn);
+        actions.addView(buildHideButton());
 
         root.addView(actions);
         updatePreview.run();
+    }
 
-        int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            : WindowManager.LayoutParams.TYPE_PHONE;
+    private void buildXxlTabContent(LinearLayout root) {
+        // Score Card
+        LinearLayout scoreBox = new LinearLayout(this);
+        scoreBox.setOrientation(LinearLayout.VERTICAL);
+        scoreBox.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable scoreBg = new GradientDrawable();
+        scoreBg.setColor(Color.parseColor("#2A1F0D"));
+        scoreBg.setCornerRadius(dp(12));
+        scoreBg.setStroke(dp(1), Color.parseColor("#F59E0B"));
+        scoreBox.setBackground(scoreBg);
 
-        panelParams = new WindowManager.LayoutParams(
-            dp(300),
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            type,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
+        TextView scoreLabel = new TextView(this);
+        scoreLabel.setText("PUNTUACIÓN EN EXHIBICIÓN XXL");
+        scoreLabel.setTextColor(Color.parseColor("#FCD34D"));
+        scoreLabel.setTextSize(10);
+        scoreLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        scoreBox.addView(scoreLabel);
+
+        TextView scoreMainTv = new TextView(this);
+        scoreMainTv.setTextColor(Color.parseColor("#FDE68A"));
+        scoreMainTv.setTextSize(24);
+        scoreMainTv.setTypeface(Typeface.DEFAULT_BOLD);
+        scoreBox.addView(scoreMainTv);
+
+        TextView breakdownTv = new TextView(this);
+        breakdownTv.setTextColor(Color.parseColor("#CBD5E1"));
+        breakdownTv.setTextSize(11);
+        scoreBox.addView(breakdownTv);
+
+        TextView speciesInfoTv = new TextView(this);
+        speciesInfoTv.setTextColor(Color.parseColor("#94A3B8"));
+        speciesInfoTv.setTextSize(10);
+        speciesInfoTv.setPadding(0, dp(2), 0, 0);
+        scoreBox.addView(speciesInfoTv);
+
+        root.addView(scoreBox);
+
+        // Mode Switch (Especie / Tipo vs Gran Compañero Wailord)
+        LinearLayout modeRow = new LinearLayout(this);
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        modeRow.setPadding(0, dp(8), 0, dp(6));
+
+        Button speciesModeBtn = new Button(this);
+        Button buddyModeBtn = new Button(this);
+        modeRow.addView(speciesModeBtn);
+        modeRow.addView(buddyModeBtn);
+        root.addView(modeRow);
+
+        // Species Input
+        TextView spLbl = fieldLabel("Pokémon (1.025 especies)");
+        root.addView(spLbl);
+        EditText speciesEt = styledInput(currentSpecies, "Ej: Garchomp, Wailord, Snorlax", InputType.TYPE_CLASS_TEXT);
+        root.addView(speciesEt);
+
+        // Height (m) & Weight (kg) Row
+        LinearLayout hwRow = new LinearLayout(this);
+        hwRow.setOrientation(LinearLayout.HORIZONTAL);
+        hwRow.setPadding(0, dp(6), 0, dp(4));
+
+        LinearLayout hCol = new LinearLayout(this);
+        hCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        colLp.setMargins(0, 0, dp(4), 0);
+        hCol.setLayoutParams(colLp);
+        hCol.addView(fieldLabel("Altura (m)"));
+        EditText heightEt = styledInput(
+            String.format(Locale.US, "%.2f", currentHeightM),
+            "3.25",
+            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
         );
-        panelParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        panelParams.y = dp(90);
+        hCol.addView(heightEt);
 
-        panelView = root;
-        windowManager.addView(panelView, panelParams);
+        LinearLayout wCol = new LinearLayout(this);
+        wCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams colLp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        colLp2.setMargins(dp(4), 0, 0, 0);
+        wCol.setLayoutParams(colLp2);
+        wCol.addView(fieldLabel("Peso (kg)"));
+        EditText weightEt = styledInput(
+            String.format(Locale.US, "%.2f", currentWeightKg),
+            "195.00",
+            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
+        );
+        wCol.addView(weightEt);
+
+        hwRow.addView(hCol);
+        hwRow.addView(wCol);
+        root.addView(hwRow);
+
+        // XXL Bonus Checkbox
+        CheckBox xxlCheck = new CheckBox(this);
+        xxlCheck.setText("Etiqueta XXL en Pokémon GO (+178 pts)");
+        xxlCheck.setTextColor(Color.parseColor("#FDE68A"));
+        xxlCheck.setTextSize(12);
+        xxlCheck.setChecked(currentIsXxl);
+        root.addView(xxlCheck);
+
+        // Compact IV Preset Strip (IV is 0–50 pts)
+        LinearLayout ivQuickRow = new LinearLayout(this);
+        ivQuickRow.setOrientation(LinearLayout.HORIZONTAL);
+        ivQuickRow.setGravity(Gravity.CENTER_VERTICAL);
+        ivQuickRow.setPadding(0, dp(2), 0, dp(8));
+
+        TextView ivSummaryTv = new TextView(this);
+        ivSummaryTv.setTextColor(Color.parseColor("#94A3B8"));
+        ivSummaryTv.setTextSize(11);
+        ivSummaryTv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f));
+        ivQuickRow.addView(ivSummaryTv);
+
+        // Action row declared early so updateXxlScore can update copy button text
+        Button copyBtn = buildPrimaryButton("Copiar pts", Color.parseColor("#F59E0B"));
+
+        final ShowcaseCalculator.ScoreResult[] latestScore = new ShowcaseCalculator.ScoreResult[1];
+
+        Runnable styleModeBtns = () -> {
+            styleMiniToggle(speciesModeBtn, "Especie / Tipo", !currentBuddyMode);
+            styleMiniToggle(buddyModeBtn, "Gran Comp. (Wailord)", currentBuddyMode);
+        };
+
+        Runnable updateXxlScore = () -> {
+            ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
+            ShowcaseCalculator.ScoreResult res = ShowcaseCalculator.calculate(
+                sp,
+                currentHeightM,
+                currentWeightKg,
+                currentAtk,
+                currentDef,
+                currentSta,
+                currentIsXxl,
+                currentBuddyMode
+            );
+            latestScore[0] = res;
+            scoreMainTv.setText(res.rangeText() + " pts");
+            breakdownTv.setText(
+                "Alt " + res.heightPoints + " · Peso " + res.weightPoints +
+                " · IV " + res.ivPoints + " · +" + res.xxlBonus + " XXL"
+            );
+            String spTag = sp != null
+                ? (res.species.name + " · Media " + res.species.heightM + "m / " + res.species.weightKg +
+                    "kg · Est: " + res.sizeCategory)
+                : ("Especie no encontrada (usando " + res.species.name + ")");
+            speciesInfoTv.setText(spTag);
+            ivSummaryTv.setText("IV " + currentAtk + "/" + currentDef + "/" + currentSta + " (" + res.ivPoints + "p)");
+            copyBtn.setText("Copiar XXL" + res.exactPoints);
+        };
+
+        addSmallBtn(ivQuickRow, "100%", v -> {
+            currentAtk = 15; currentDef = 15; currentSta = 15;
+            updateXxlScore.run();
+        });
+        addSmallBtn(ivQuickRow, "~50%", v -> {
+            currentAtk = 8; currentDef = 8; currentSta = 8;
+            updateXxlScore.run();
+        });
+        addSmallBtn(ivQuickRow, "0%", v -> {
+            currentAtk = 0; currentDef = 0; currentSta = 0;
+            updateXxlScore.run();
+        });
+        root.addView(ivQuickRow);
+
+        speciesModeBtn.setOnClickListener(v -> {
+            currentBuddyMode = false;
+            styleModeBtns.run();
+            updateXxlScore.run();
+        });
+        buddyModeBtn.setOnClickListener(v -> {
+            currentBuddyMode = true;
+            styleModeBtns.run();
+            updateXxlScore.run();
+        });
+
+        speciesEt.addTextChangedListener(new SimpleWatcher(s -> {
+            currentSpecies = s.trim();
+            updateXxlScore.run();
+        }));
+        heightEt.addTextChangedListener(new SimpleWatcher(s -> {
+            currentHeightM = parseDoubleSafe(s, 0.0);
+            updateXxlScore.run();
+        }));
+        weightEt.addTextChangedListener(new SimpleWatcher(s -> {
+            currentWeightKg = parseDoubleSafe(s, 0.0);
+            updateXxlScore.run();
+        }));
+        xxlCheck.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            currentIsXxl = isChecked;
+            updateXxlScore.run();
+        });
+
+        // Bottom Actions
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        copyBtn.setOnClickListener(v -> {
+            ShowcaseCalculator.ScoreResult r = latestScore[0];
+            String tag = r != null ? ("XXL" + r.exactPoints) : "XXL";
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("PoGO XXL Score", tag));
+            Toast.makeText(this, "Copiado: " + tag, Toast.LENGTH_SHORT).show();
+            closePanel();
+        });
+        actions.addView(copyBtn);
+        actions.addView(buildHideButton());
+        root.addView(actions);
+
+        styleModeBtns.run();
+        updateXxlScore.run();
+    }
+
+    private void styleMiniToggle(Button b, String text, boolean active) {
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(10);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(active ? Color.parseColor("#0B1020") : Color.parseColor("#CBD5E1"));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(active ? Color.parseColor("#FBBF24") : Color.parseColor("#1E293B"));
+        bg.setCornerRadius(dp(8));
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(30), 1f);
+        lp.setMargins(dp(2), 0, dp(2), 0);
+        b.setLayoutParams(lp);
+    }
+
+    private TextView fieldLabel(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(Color.parseColor("#94A3B8"));
+        tv.setTextSize(10);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        return tv;
+    }
+
+    private EditText styledInput(String initial, String hint, int inputType) {
+        EditText et = new EditText(this);
+        et.setText(initial);
+        et.setHint(hint);
+        et.setInputType(inputType);
+        et.setTextColor(Color.WHITE);
+        et.setHintTextColor(Color.parseColor("#64748B"));
+        et.setTextSize(14);
+        et.setSingleLine(true);
+        et.setPadding(dp(8), dp(6), dp(8), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#0B1222"));
+        bg.setCornerRadius(dp(8));
+        bg.setStroke(dp(1), Color.parseColor("#334155"));
+        et.setBackground(bg);
+        return et;
+    }
+
+    private Button buildPrimaryButton(String text, int bgColor) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(Color.parseColor("#0B1020"));
+        GradientDrawable copyBg = new GradientDrawable();
+        copyBg.setColor(bgColor);
+        copyBg.setCornerRadius(dp(10));
+        b.setBackground(copyBg);
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(40), 1f));
+        return b;
+    }
+
+    private Button buildHideButton() {
+        Button stopBtn = new Button(this);
+        stopBtn.setText("Ocultar");
+        stopBtn.setAllCaps(false);
+        stopBtn.setTextColor(Color.parseColor("#FDA4AF"));
+        stopBtn.setBackgroundColor(Color.TRANSPARENT);
+        stopBtn.setOnClickListener(v -> stopSelf());
+        return stopBtn;
+    }
+
+    private double parseDoubleSafe(String raw, double fallback) {
+        if (raw == null || raw.trim().isEmpty()) return fallback;
+        try {
+            return Double.parseDouble(raw.trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private interface StringConsumer {
+        void accept(String val);
+    }
+
+    private static final class SimpleWatcher implements TextWatcher {
+        private final StringConsumer consumer;
+        SimpleWatcher(StringConsumer consumer) { this.consumer = consumer; }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+            consumer.accept(s != null ? s.toString() : "");
+        }
+        @Override public void afterTextChanged(Editable s) {}
     }
 
     private interface IntConsumer {
@@ -506,14 +985,16 @@ public class CalcyOverlayService extends Service {
     private void addSmallBtn(LinearLayout parent, String text, View.OnClickListener listener) {
         Button b = new Button(this);
         b.setText(text);
-        b.setTextSize(11);
+        b.setAllCaps(false);
+        b.setTextSize(10);
         b.setTextColor(Color.WHITE);
+        b.setPadding(dp(2), 0, dp(2), 0);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.parseColor("#1E293B"));
         bg.setCornerRadius(dp(8));
         b.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
-        lp.setMargins(dp(3), 0, dp(3), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(32), 1f);
+        lp.setMargins(dp(2), 0, dp(2), 0);
         b.setLayoutParams(lp);
         b.setOnClickListener(listener);
         parent.addView(b);
@@ -582,6 +1063,7 @@ public class CalcyOverlayService extends Service {
             mediaProjection.stop();
             mediaProjection = null;
         }
+        projectionCallbackRegistered = false;
         hasProjection = false;
         isRunning = false;
     }

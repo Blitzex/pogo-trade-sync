@@ -1,14 +1,27 @@
-import React, { useMemo, useState } from 'react';
-import { Trophy, Search, Plus, Trash2, Info } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Trophy, Search, Plus, Trash2, Info, Layers, Power, ScanEye } from 'lucide-react';
 import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
 import { getPokemonSizeData, type PokemonTypeId } from '../data/showcaseSizes';
 import { normalizeToken } from '../data/vivillon';
+import {
+  DEFAULT_IV_RENAME_RULES,
+  type IvRenameRules,
+} from '../engine/ivRenameEngine';
 import {
   POKEMON_TYPES_ES,
   calculateShowcaseScore,
   getTopShowcaseSpecies,
   type ShowcaseMode,
 } from '../engine/showcaseEngine';
+import {
+  enableOverlayScreenScan,
+  getOverlayStatus,
+  startFloatingOverlay,
+  stopFloatingOverlay,
+  syncOverlayConfig,
+  type OverlayStatus,
+} from '../services/calcyOverlayService';
+import type { TrainerTeam } from '../types/appTypes';
 
 interface SavedCandidate {
   id: string;
@@ -21,7 +34,17 @@ interface SavedCandidate {
   maxPoints: number;
 }
 
-export const ShowcasePanel: React.FC = () => {
+interface ShowcasePanelProps {
+  rules?: IvRenameRules;
+  team?: TrainerTeam;
+  onToast?: (msg: string) => void;
+}
+
+export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
+  rules = DEFAULT_IV_RENAME_RULES,
+  team = 'mystic',
+  onToast,
+}) => {
   const [mode, setMode] = useState<ShowcaseMode>('species');
   const [typeFilter, setTypeFilter] = useState<PokemonTypeId>('dragon');
   const [dexId, setDexId] = useState<number>(445); // Garchomp default
@@ -33,9 +56,61 @@ export const ShowcasePanel: React.FC = () => {
   const [sta, setSta] = useState(15);
   const [isXxl, setIsXxl] = useState(true);
   const [candidates, setCandidates] = useState<SavedCandidate[]>([]);
+  const [overlayStatus, setOverlayStatus] = useState<OverlayStatus>({
+    running: false,
+    hasOverlayPermission: false,
+    hasScreenScanPermission: false,
+  });
 
   const selectedSpecies = POKEDEX_BY_ID.get(dexId);
   const baseSize = useMemo(() => getPokemonSizeData(dexId), [dexId]);
+
+  const parsedHeight = parseFloat(heightInput.replace(',', '.')) || 0;
+  const parsedWeight = parseFloat(weightInput.replace(',', '.')) || 0;
+
+  useEffect(() => {
+    void getOverlayStatus().then(setOverlayStatus);
+  }, []);
+
+  useEffect(() => {
+    if (overlayStatus.running) {
+      void syncOverlayConfig(rules, selectedSpecies?.name ?? 'Garchomp', team, {
+        defaultHeightM: parsedHeight > 0 ? parsedHeight : undefined,
+        defaultWeightKg: parsedWeight > 0 ? parsedWeight : undefined,
+        defaultIsXxl: isXxl,
+      });
+    }
+  }, [rules, selectedSpecies?.name, team, parsedHeight, parsedWeight, isXxl, overlayStatus.running]);
+
+  const handleToggleXxlOverlay = async () => {
+    if (overlayStatus.running) {
+      const res = await stopFloatingOverlay();
+      onToast?.(res.message);
+      setOverlayStatus((s) => ({ ...s, running: false }));
+      return;
+    }
+    const res = await startFloatingOverlay(
+      rules,
+      selectedSpecies?.name ?? 'Garchomp',
+      team,
+      {
+        initialTab: 'xxl',
+        defaultHeightM: parsedHeight > 0 ? parsedHeight : undefined,
+        defaultWeightKg: parsedWeight > 0 ? parsedWeight : undefined,
+        defaultIsXxl: isXxl,
+      }
+    );
+    onToast?.(res.message);
+    const refreshed = await getOverlayStatus();
+    setOverlayStatus({ ...refreshed, running: res.running });
+  };
+
+  const handleEnableScreenScan = async () => {
+    const res = await enableOverlayScreenScan();
+    onToast?.(res.message);
+    const refreshed = await getOverlayStatus();
+    setOverlayStatus(refreshed);
+  };
 
   const searchResults = useMemo(() => {
     const q = normalizeToken(speciesSearch);
@@ -47,9 +122,6 @@ export const ShowcasePanel: React.FC = () => {
         formatDexNumber(p.id).includes(q)
     ).slice(0, 8);
   }, [speciesSearch]);
-
-  const parsedHeight = parseFloat(heightInput.replace(',', '.')) || 0;
-  const parsedWeight = parseFloat(weightInput.replace(',', '.')) || 0;
 
   const score = useMemo(
     () =>
@@ -109,6 +181,66 @@ export const ShowcasePanel: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      {/* Floating XXL Overlay Controller */}
+      <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/45 border border-amber-500/40 rounded-2xl p-4 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold flex items-center gap-2 text-amber-200">
+              <Layers className="w-4 h-4 text-amber-400" />
+              Modo Flotante XXL sobre Pokémon GO
+            </h2>
+            <p className="text-xs text-slate-300 mt-0.5">
+              Activa la burbuja flotante <strong>XXL</strong> para calcular la puntuación de Exhibiciones directamente encima de Pokémon GO (y alternar entre <strong>XXL</strong> e <strong>IV</strong> con un toque).
+            </p>
+          </div>
+          <span
+            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+              overlayStatus.running
+                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                : 'bg-slate-800 border-slate-700 text-slate-400'
+            }`}
+          >
+            {overlayStatus.running ? 'Activo' : 'Apagado'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={handleToggleXxlOverlay}
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${
+              overlayStatus.running
+                ? 'bg-rose-500/20 border border-rose-500/50 text-rose-200 hover:bg-rose-500/30'
+                : 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20'
+            }`}
+          >
+            <Power className="w-4 h-4" />
+            {overlayStatus.running
+              ? 'Desactivar botón flotante'
+              : 'Activar botón flotante XXL'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleEnableScreenScan}
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-2 transition ${
+              overlayStatus.hasScreenScanPermission
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
+                : 'bg-slate-950 border-slate-700 text-slate-200 hover:border-amber-400'
+            }`}
+          >
+            <ScanEye className="w-4 h-4 text-amber-400" />
+            {overlayStatus.hasScreenScanPermission
+              ? 'Escaneo automático activo'
+              : 'Activar escaneo en pantalla'}
+          </button>
+        </div>
+
+        <p className="text-[11px] text-slate-400">
+          Con el escaneo en pantalla activo, abre cualquier Pokémon en Pokémon GO y toca la burbuja <strong>XXL</strong>: leerá automáticamente el <strong>nombre, altura (m), peso (kg) y etiqueta XXL</strong> y te mostrará los puntos exactos al instante.
+        </p>
+      </div>
+
       <div className="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div>
           <h2 className="text-sm font-bold flex items-center gap-2">

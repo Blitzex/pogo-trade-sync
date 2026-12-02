@@ -101,7 +101,7 @@ export const CalcyPanel: React.FC<CalcyPanelProps> = ({
       setOverlayStatus((s) => ({ ...s, running: false }));
       return;
     }
-    const res = await startFloatingOverlay(rules, speciesInput, team);
+    const res = await startFloatingOverlay(rules, speciesInput, team, { initialTab: 'iv' });
     onToast(res.message);
     const refreshed = await getOverlayStatus();
     setOverlayStatus({ ...refreshed, running: res.running });
@@ -179,7 +179,7 @@ export const CalcyPanel: React.FC<CalcyPanelProps> = ({
         </div>
 
         <p className="text-[11px] text-slate-400">
-          Con el escaneo activo, abre la <strong>Valoración</strong> en Pokémon GO y pulsa la burbuja flotante <strong>IV</strong>: leerá las barras (Atq / Def / Est) automáticamente y copiará el nombre al portapapeles.
+          Con el escaneo activo, abre la ficha o la <strong>Valoración</strong> en Pokémon GO y pulsa la burbuja flotante: leerá las barras IV (Atq / Def / Est) y también <strong>especie, altura, peso y etiqueta XXL</strong> para Exhibiciones.
         </p>
       </div>
 

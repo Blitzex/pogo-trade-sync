@@ -1,6 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "1.4.2",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/latest/download/PoGO-Trade-Sync.apk",
-  "changelog": "Tema de color de equipo aplicado a TODA la interfaz (fondos, tarjetas, bordes, barra inferior, botones y barra de estado de Android) + aviso emergente automático de actualizaciones."
+  "versionCode": 8,
+  "versionName": "1.4.3",
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v1.4.3/PoGO-Trade-Sync.apk",
+  "changelog": "Calculadora de Exhibiciones XXL en modo flotante sobre Pokémon GO (con escaneo OCR automático de especie, altura, peso y etiqueta XXL + pestañas IV/XXL en la misma burbuja) y diseño unificado en cuadrícula estilo Pokédex para Vivillon, Unown, Formas y Disfraces.",
+  "publishedAt": "2026-12-02T16:45:00Z"
 }
