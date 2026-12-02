@@ -153,23 +153,23 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* Same Search + Filter Bar as Pokédex */}
-      <div className="space-y-2">
+      {/* Unified Light Search + Filter Pills */}
+      <div className="space-y-2.5">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar disfraz o Pokémon..."
-              className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-cyan-400"
+              className="w-full pl-10 pr-10 py-2.5 rounded-full bg-white border border-zinc-200/90 text-sm text-zinc-900 placeholder:text-zinc-400 shadow-xs focus:outline-none focus:border-zinc-400"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -180,7 +180,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               type="button"
               onClick={() => setShowAdd((v) => !v)}
               title="Añadir disfraz personalizado"
-              className="px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-full bg-white border border-zinc-200 text-zinc-700 shadow-xs flex items-center justify-center shrink-0"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -203,10 +203,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               key={key}
               type="button"
               onClick={() => setFilterMode(key)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
                 filterMode === key
-                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                  : 'bg-slate-900 border-slate-800 text-slate-400'
+                  ? 'team-btn border-transparent'
+                  : 'bg-white border-zinc-200 text-zinc-600'
               }`}
             >
               {label}
@@ -217,7 +217,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         {showAdd && !readOnly && (
           <form
             onSubmit={handleCreateCustom}
-            className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-2"
+            className="soft-card rounded-3xl p-3.5 space-y-2"
           >
             <div className="flex gap-2">
               <input
@@ -227,14 +227,14 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                 value={newDex}
                 onChange={(e) => setNewDex(e.target.value)}
                 placeholder="# Dex"
-                className="w-20 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                className="w-20 px-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
               />
               <input
                 type="text"
                 value={newCostumeName}
                 onChange={(e) => setNewCostumeName(e.target.value)}
                 placeholder="Nombre del disfraz"
-                className="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
               />
             </div>
             <div className="flex gap-2">
@@ -243,11 +243,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                 value={newEventHint}
                 onChange={(e) => setNewEventHint(e.target.value)}
                 placeholder="Evento (opcional)"
-                className="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
               />
               <button
                 type="submit"
-                className="px-3.5 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs"
+                className="px-4 py-2 rounded-full team-btn font-bold text-xs"
               >
                 Guardar
               </button>
@@ -256,7 +256,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         )}
       </div>
 
-      {/* Unified 3-column Pokédex Square Card Grid */}
+      {/* Unified 3-column White Card Grid */}
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
         {speciesGroups.map((group) => {
           const allDone = group.wantedCount === 0;
@@ -266,20 +266,18 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               type="button"
               aria-label={`Desplegar ${group.pokemonName}`}
               onClick={() => setSelectedDex(group.dexId)}
-              className={`relative rounded-2xl border p-2.5 flex flex-col items-center text-center transition active:scale-95 ${
+              className={`rounded-3xl border p-2.5 flex flex-col items-center text-center transition shadow-xs active:scale-95 ${
                 allDone
-                  ? 'bg-slate-900/50 border-slate-800/80 opacity-65'
-                  : 'bg-slate-900 border-slate-800 hover:border-cyan-400/60'
+                  ? 'bg-zinc-100/80 border-zinc-200/70 opacity-65'
+                  : 'bg-white border-zinc-200/90'
               }`}
             >
-              <div className="w-full flex items-center justify-between text-[10px] text-slate-400">
+              <div className="w-full flex items-center justify-between text-[10px] text-zinc-400">
                 <span className="font-mono">#{formatDexNumber(group.dexId)}</span>
                 {allDone ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                 ) : (
-                  <span className="font-mono text-[10px] text-slate-300">
-                    {group.items.length}
-                  </span>
+                  <span className="font-mono font-bold text-zinc-600">{group.items.length}</span>
                 )}
               </div>
 
@@ -290,11 +288,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                 className="w-16 h-16 object-contain my-1"
               />
 
-              <div className="text-xs font-semibold truncate w-full text-slate-100">
+              <div className="text-xs font-bold truncate w-full text-zinc-900">
                 {group.pokemonName}
               </div>
 
-              <div className="text-[10px] text-slate-400 truncate w-full mt-0.5">
+              <div className="text-[10px] text-zinc-500 truncate w-full mt-0.5">
                 {group.wantedCount > 0 ? `Faltan ${group.wantedCount}` : 'Completo'}
               </div>
             </button>
@@ -302,20 +300,14 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         })}
       </div>
 
-      {speciesGroups.length === 0 && (
-        <div className="text-center py-10 text-xs text-slate-400">
-          No hay disfraces que coincidan con el filtro.
-        </div>
-      )}
-
-      {/* Clean Modal Sheet for Selected Species Costumes */}
+      {/* Modal Sheet for Selected Species Costumes */}
       {activeGroup && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+          className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
           onClick={() => setSelectedDex(null)}
         >
           <div
-            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"
+            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-white border border-zinc-200 rounded-3xl p-5 space-y-3 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -326,10 +318,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                   className="w-10 h-10 object-contain"
                 />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-100">
+                  <h3 className="text-sm font-extrabold text-zinc-900">
                     #{formatDexNumber(activeGroup.dexId)} {activeGroup.pokemonName}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-zinc-500">
                     {activeGroup.items.length}{' '}
                     {activeGroup.items.length === 1 ? 'disfraz' : 'disfraces'}
                   </p>
@@ -338,7 +330,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedDex(null)}
-                className="p-1.5 rounded-lg bg-slate-800 text-slate-300"
+                className="p-2 rounded-full bg-zinc-100 text-zinc-600"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -355,10 +347,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                     key={item.id}
                     className={`rounded-2xl border p-2 flex flex-col items-center text-center transition ${
                       st === 'wanted'
-                        ? 'bg-slate-950 border-slate-800'
+                        ? 'bg-zinc-50 border-zinc-200/90'
                         : st === 'obtained'
-                        ? 'bg-slate-950/60 border-emerald-500/35 opacity-80'
-                        : 'bg-slate-950/40 border-slate-800/60 opacity-50'
+                        ? 'bg-emerald-50 border-emerald-200'
+                        : 'bg-zinc-100 border-zinc-200 opacity-55'
                     }`}
                   >
                     <div className="w-full flex items-center justify-between">
@@ -367,7 +359,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                           type="button"
                           onClick={() => onDeleteCustomCostume(item.id)}
                           title="Eliminar disfraz"
-                          className="text-slate-500 hover:text-rose-400"
+                          className="text-zinc-400 hover:text-rose-500"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -375,11 +367,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                         <span />
                       )}
                       {st === 'obtained' ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                       ) : st === 'ignored' ? (
-                        <Ban className="w-3.5 h-3.5 text-slate-500" />
+                        <Ban className="w-3.5 h-3.5 text-zinc-400" />
                       ) : (
-                        <Circle className="w-3.5 h-3.5 text-slate-500" />
+                        <Circle className="w-3.5 h-3.5 text-zinc-300" />
                       )}
                     </div>
 
@@ -399,7 +391,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                         }}
                         className="w-14 h-14 object-contain my-1"
                       />
-                      <div className="text-[11px] font-semibold leading-tight text-slate-100 line-clamp-2 min-h-[26px]">
+                      <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2 min-h-[26px]">
                         {item.costumeName}
                       </div>
                     </button>
@@ -415,10 +407,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                               `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[st === 'obtained' ? 'wanted' : 'obtained']}`
                             )
                           }
-                          className={`flex-1 py-1 rounded-lg text-[9px] font-semibold border ${
+                          className={`flex-1 py-1 rounded-full text-[9px] font-bold border ${
                             st === 'obtained'
-                              ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                              : 'bg-slate-900 border-slate-800 text-slate-300'
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-white border-zinc-200 text-zinc-700'
                           }`}
                         >
                           {st === 'obtained' ? 'Falta' : 'Tengo'}
@@ -432,10 +424,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                               `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL.ignored}`
                             )
                           }
-                          className={`flex-1 py-1 rounded-lg text-[9px] font-semibold border ${
+                          className={`flex-1 py-1 rounded-full text-[9px] font-bold border ${
                             st === 'ignored'
-                              ? 'bg-slate-700 border-slate-500 text-white'
-                              : 'bg-slate-900 border-slate-800 text-slate-400'
+                              ? 'bg-zinc-700 border-zinc-700 text-white'
+                              : 'bg-white border-zinc-200 text-zinc-500'
                           }`}
                         >
                           No quiero

@@ -1,17 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { StatusBar } from '@capacitor/status-bar';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import {
   Wifi,
   WifiOff,
   Users,
   Grid,
+  Bug,
+  HelpCircle,
+  Layers,
+  Shirt,
+  SlidersHorizontal,
   Undo2,
   Settings,
   BellRing,
   ArrowDownCircle,
   Gauge,
   Trophy,
+  ChevronDown,
+  ChevronLeft,
+  Menu,
+  X,
+  Plus,
+  Copy,
+  Home,
+  Check,
+  ClipboardPaste,
 } from 'lucide-react';
 import {
   DEFAULT_UPDATE_SOURCE,
@@ -25,6 +39,7 @@ import {
 } from './services/updaterService';
 import {
   buildBackupPayload,
+  copyTextToClipboard,
   createDefaultHundoState,
   createEmptyHundoState,
   createEmptyShinyState,
@@ -66,14 +81,38 @@ import { DEFAULT_IV_RENAME_RULES } from './engine/ivRenameEngine';
 import { getTeamTheme } from './theme/teamTheme';
 import { normalizeRoomCode } from './sync/roomCrypto';
 
-type SubTab = 'pokedex' | 'vivillon' | 'unown' | 'forms' | 'costumes' | 'iv' | 'xxl' | 'tags';
+type SubTab =
+  | 'home'
+  | 'pokedex'
+  | 'vivillon'
+  | 'unown'
+  | 'forms'
+  | 'costumes'
+  | 'iv'
+  | 'xxl'
+  | 'tags';
+
+const SECTION_TITLES: Record<SubTab, string> = {
+  home: 'PoGO Trade Sync',
+  pokedex: 'Pokédex',
+  vivillon: 'Vivillon',
+  unown: 'Unown',
+  forms: 'Formas',
+  costumes: 'Disfraces',
+  tags: 'Filtros',
+  iv: 'Evaluador IV',
+  xxl: 'Exhibiciones XXL',
+};
 
 export default function App() {
   const [state, setState] = useState<PersistedAppState>(createInitialAppState);
   const [hydrated, setHydrated] = useState(false);
   const [category, setCategory] = useState<FilterCategory>('hundo');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('me');
-  const [subTab, setSubTab] = useState<SubTab>('pokedex');
+  const [subTab, setSubTab] = useState<SubTab>('home');
+  const [roomMenuOpen, setRoomMenuOpen] = useState(false);
+  const [quickRoomInput, setQuickRoomInput] = useState('');
+  const [radialMenuOpen, setRadialMenuOpen] = useState(false);
   const [connectionState, setConnectionState] = useState<ConnectionState>('offline');
   const [connectionMessage, setConnectionMessage] = useState('Modo local');
   const [modalOpen, setModalOpen] = useState(false);
@@ -226,6 +265,7 @@ export default function App() {
     document.documentElement.dataset.team = team;
     if (Capacitor.isNativePlatform()) {
       const palette = getTeamTheme(team);
+      void StatusBar.setStyle({ style: Style.Light }).catch(() => {});
       void StatusBar.setBackgroundColor({ color: palette.statusBarHex }).catch(() => {});
     }
   }, [state.activeProfile?.team]);
@@ -689,58 +729,119 @@ export default function App() {
   };
 
   const isToolTab = subTab === 'iv' || subTab === 'xxl';
+  const isHome = subTab === 'home';
+  const myInitials = (state.activeProfile.username || 'YO').slice(0, 2).toUpperCase();
+  const hundoCount = (viewingRemote ? viewingRemote.hundo : state.myHundo).filter.dexEntries.length;
+  const shinyCount = (viewingRemote ? viewingRemote.shiny : state.myShiny).filter.dexEntries.length;
+
+  const menuCards = [
+    {
+      key: 'pokedex' as const,
+      title: 'Pokédex',
+      subtitle: `${activeCategoryState.filter.dexEntries.length} en lista`,
+      icon: Grid,
+      pastel: 'bg-sky-100 text-sky-700',
+    },
+    {
+      key: 'vivillon' as const,
+      title: 'Vivillon',
+      subtitle: `${Object.keys(activeCategoryState.filter.excludedVivillon).length}/20 obtenidos`,
+      icon: Bug,
+      pastel: 'bg-emerald-100 text-emerald-700',
+    },
+    {
+      key: 'unown' as const,
+      title: 'Unown',
+      subtitle: `${Object.values(activeCategoryState.unownObtained ?? {}).filter(Boolean).length}/28 letras`,
+      icon: HelpCircle,
+      pastel: 'bg-violet-100 text-violet-700',
+    },
+    {
+      key: 'forms' as const,
+      title: 'Formas',
+      subtitle: 'Regionales y formas',
+      icon: Layers,
+      pastel: 'bg-amber-100 text-amber-700',
+    },
+    {
+      key: 'costumes' as const,
+      title: 'Disfraces',
+      subtitle: '332 eventos',
+      icon: Shirt,
+      pastel: 'bg-rose-100 text-rose-700',
+    },
+    {
+      key: 'tags' as const,
+      title: 'Filtros',
+      subtitle: `${activeCategoryState.filter.customTags.length} etiquetas`,
+      icon: SlidersHorizontal,
+      pastel: 'bg-teal-100 text-teal-700',
+    },
+  ];
+
+  const handleQuickRoomSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = normalizeRoomCode(quickRoomInput);
+    if (clean.length < 4) return;
+    handleSelectOrCreateRoom(clean, clean);
+    setQuickRoomInput('');
+    setRoomMenuOpen(false);
+    showToast(`Sala cambiada a ${clean}`);
+  };
 
   return (
     <div
-      className={`min-h-screen bg-[#0b1020] text-slate-100 ${isToolTab ? 'pb-20' : 'pb-36'}`}
+      className={`min-h-screen text-zinc-900 ${isToolTab ? 'pb-28' : 'pb-44'}`}
     >
-      {/* Ultra-slim Minimalist Header */}
+      {/* Clean Playus-style Top Bar */}
       <header
         className={`sticky top-0 z-30 ${teamTheme.headerBg} backdrop-blur-md border-b ${teamTheme.headerBorder} safe-top`}
       >
-        <div className="max-w-3xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-[15px] font-bold tracking-tight truncate text-slate-100">
-              PoGO Trade Sync
-            </h1>
+        <div className="max-w-2xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+          {isHome ? (
+            /* Room Dropdown Pill */
             <button
               type="button"
-              onClick={() => {
-                setModalTab('sync');
-                setModalOpen(true);
-              }}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
-                connectionState === 'live'
-                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
-                  : connectionState === 'polling'
-                  ? 'bg-amber-500/12 border-amber-500/30 text-amber-200'
-                  : connectionState === 'error'
-                  ? 'bg-rose-500/12 border-rose-500/30 text-rose-200'
-                  : 'bg-slate-900 border-slate-800 text-slate-400'
-              }`}
+              onClick={() => setRoomMenuOpen((v) => !v)}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-xs font-bold text-zinc-800 max-w-[60%]"
             >
-              {connectionState === 'live' || connectionState === 'polling' ? (
-                <Wifi className="w-2.5 h-2.5" />
-              ) : (
-                <WifiOff className="w-2.5 h-2.5" />
-              )}
-              {connectionState === 'live'
-                ? 'En vivo'
-                : connectionState === 'polling'
-                ? 'Sync'
-                : connectionState === 'error'
-                ? 'Reconectando'
-                : 'Sala'}
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  remoteList.length > 0
+                    ? 'bg-emerald-500 animate-pulse'
+                    : connectionState === 'live'
+                    ? 'bg-emerald-400'
+                    : connectionState === 'polling'
+                    ? 'bg-amber-400'
+                    : 'bg-zinc-400'
+                }`}
+              />
+              <span className="truncate font-mono">{state.roomConfig.roomCode}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
             </button>
-          </div>
+          ) : (
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => setSubTab('home')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-xs font-bold text-zinc-800 shrink-0"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Inicio
+              </button>
+              <h1 className="text-sm font-extrabold tracking-tight text-zinc-900 truncate">
+                {SECTION_TITLES[subTab]}
+              </h1>
+            </div>
+          )}
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!isReadOnly && undoStack.length > 0 && (
               <button
                 type="button"
                 onClick={handleUndo}
                 title="Deshacer último cambio"
-                className="p-2 rounded-xl text-slate-300 hover:bg-slate-800/60"
+                className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
               >
                 <Undo2 className="w-4 h-4" />
               </button>
@@ -754,7 +855,7 @@ export default function App() {
                 setModalOpen(true);
               }}
               title="Historial de notificaciones"
-              className="relative p-2 rounded-xl text-slate-300 hover:bg-slate-800/60"
+              className="relative p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
             >
               <BellRing className="w-4 h-4" />
               {unreadRemoteCount > 0 && (
@@ -769,55 +870,53 @@ export default function App() {
                 setModalOpen(true);
               }}
               title="Cuenta, respaldo y sala"
-              className="p-2 rounded-xl text-slate-300 hover:bg-slate-800/60"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-xs font-bold text-zinc-800"
             >
-              <Settings className="w-4 h-4" />
+              <span>@{state.activeProfile.username}</span>
             </button>
           </div>
         </div>
 
-        {/* List Controls — shown ONLY on Listas tabs, NEVER on IV or XXL */}
-        {!isToolTab && (
-          <div className="max-w-3xl mx-auto px-3 pb-2 space-y-2">
-            {/* Compact single row: Category toggle + Owner switcher */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <div className="inline-flex p-0.5 rounded-xl bg-slate-900 border border-slate-800 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setCategory('hundo')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
-                    category === 'hundo'
-                      ? teamTheme.activePill
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Cienes (100%)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCategory('shiny')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
-                    category === 'shiny'
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Shinies
-                </button>
-              </div>
+        {/* Sub-page compact context bar (ONLY inside collection sections, NOT on Home/IV/XXL) */}
+        {!isHome && !isToolTab && (
+          <div className="max-w-2xl mx-auto px-4 pb-2.5 flex items-center justify-between gap-2">
+            <div className="inline-flex p-0.5 rounded-full bg-zinc-200/80 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCategory('hundo')}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                  category === 'hundo'
+                    ? 'bg-white text-zinc-900 shadow-xs'
+                    : 'text-zinc-600'
+                }`}
+              >
+                Cienes (100%)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCategory('shiny')}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                  category === 'shiny'
+                    ? 'bg-white text-zinc-900 shadow-xs'
+                    : 'text-zinc-600'
+                }`}
+              >
+                Shinies
+              </button>
+            </div>
 
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setSelectedOwnerId('me')}
-                className={`shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition ${
+                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
                   selectedOwnerId === 'me'
-                    ? 'bg-slate-100 text-slate-950 border-slate-100'
-                    : 'bg-slate-900 text-slate-300 border-slate-800'
+                    ? 'team-btn border-transparent'
+                    : 'bg-white text-zinc-600 border-zinc-200'
                 }`}
               >
-                Mi lista ({state.activeProfile.username})
+                Mi lista
               </button>
-
               {remoteList.map(([id, snap]) => (
                 <button
                   key={id}
@@ -826,55 +925,14 @@ export default function App() {
                     setSelectedOwnerId(id);
                     setUnreadRemoteCount(0);
                   }}
-                  className={`shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border flex items-center gap-1.5 transition ${
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border flex items-center gap-1 transition ${
                     selectedOwnerId === id
-                      ? 'bg-emerald-400 text-slate-950 border-emerald-400'
-                      : 'bg-slate-900 text-emerald-300 border-slate-800'
+                      ? 'bg-emerald-600 text-white border-transparent'
+                      : 'bg-white text-emerald-700 border-emerald-200'
                   }`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   {snap.profile.username}
-                </button>
-              ))}
-
-              {remoteList.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setModalTab('sync');
-                    setModalOpen(true);
-                  }}
-                  className="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-900 border border-slate-800 text-slate-400 flex items-center gap-1"
-                >
-                  <Users className="w-3 h-3" />
-                  Sala {state.roomConfig.roomCode}
-                </button>
-              )}
-            </div>
-
-            {/* Clean minimalist underline sub-tabs */}
-            <div className="flex items-center gap-4 overflow-x-auto no-scrollbar border-t border-slate-800/70 pt-1.5">
-              {(
-                [
-                  ['pokedex', 'Pokédex'],
-                  ['vivillon', 'Vivillon'],
-                  ['unown', 'Unown'],
-                  ['forms', 'Formas'],
-                  ['costumes', 'Disfraces'],
-                  ['tags', 'Filtros'],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setSubTab(key)}
-                  className={`shrink-0 pb-1 text-xs font-semibold border-b-2 transition ${
-                    subTab === key
-                      ? `border-cyan-400 text-white`
-                      : 'border-transparent text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {label}
                 </button>
               ))}
             </div>
@@ -882,36 +940,344 @@ export default function App() {
         )}
       </header>
 
+      {/* Room Quick Dropdown Popover */}
+      {roomMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-zinc-950/25 backdrop-blur-[1px]"
+          onClick={() => setRoomMenuOpen(false)}
+        >
+          <div
+            className="max-w-sm mx-4 mt-16 bg-white border border-zinc-200 rounded-3xl p-4 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
+                Mis Salas
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await copyTextToClipboard(state.roomConfig.roomCode);
+                  showToast(`Código ${state.roomConfig.roomCode} copiado`);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-100 text-[11px] font-semibold text-zinc-700"
+              >
+                <Copy className="w-3 h-3" />
+                Copiar actual
+              </button>
+            </div>
+
+            <div className="space-y-1.5 max-h-48 overflow-y-auto">
+              {savedRooms.map((r) => {
+                const isCurrent =
+                  normalizeRoomCode(r.code) === normalizeRoomCode(state.roomConfig.roomCode);
+                return (
+                  <button
+                    key={r.code}
+                    type="button"
+                    onClick={() => {
+                      handleSelectOrCreateRoom(r.code, r.label);
+                      setRoomMenuOpen(false);
+                      showToast(`Conectando a ${r.code}`);
+                    }}
+                    className={`w-full px-3 py-2.5 rounded-2xl border flex items-center justify-between text-left transition ${
+                      isCurrent
+                        ? 'team-pill-active font-bold'
+                        : 'bg-zinc-50 border-zinc-200/80 text-zinc-700 hover:bg-zinc-100'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-mono font-bold truncate">{r.code}</div>
+                      {r.label && r.label !== r.code && (
+                        <div className="text-[10px] opacity-75 truncate">{r.label}</div>
+                      )}
+                    </div>
+                    {isCurrent && <Check className="w-4 h-4 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleQuickRoomSubmit} className="flex gap-1.5 pt-1 border-t border-zinc-100">
+              <input
+                type="text"
+                value={quickRoomInput}
+                onChange={(e) => setQuickRoomInput(e.target.value.toUpperCase())}
+                placeholder="Unirse o crear sala..."
+                className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs font-mono text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-2 rounded-full team-btn text-xs font-bold flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Ir
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
-      <main className="max-w-3xl mx-auto px-3 py-3 space-y-3">
+      <main className="max-w-2xl mx-auto px-4 py-4 space-y-4">
         {availableUpdate && (
-          <div className="px-3 py-2.5 rounded-2xl bg-slate-900 border border-emerald-500/40 text-xs flex items-center justify-between gap-2">
+          <div className="px-4 py-3 rounded-3xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2 shadow-xs">
             <div className="min-w-0 flex items-center gap-2">
-              <ArrowDownCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="font-semibold text-slate-100 truncate">
+              <ArrowDownCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="font-bold text-emerald-900 truncate">
                 {updateProgress
                   ? `Descargando v${availableUpdate.versionName}... ${updateProgress.percent}%`
-                  : `Nueva versión ${availableUpdate.versionName} disponible`}
+                  : `Actualización v${availableUpdate.versionName} lista`}
               </span>
             </div>
             <button
               type="button"
               disabled={Boolean(updateProgress)}
               onClick={() => void handleInstallUpdate(availableUpdate.apkUrl)}
-              className="shrink-0 px-3 py-1 rounded-xl bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs"
+              className="shrink-0 px-3.5 py-1.5 rounded-full bg-emerald-600 disabled:opacity-50 text-white font-bold text-xs"
             >
               {updateProgress ? `${updateProgress.percent}%` : 'Actualizar'}
             </button>
           </div>
         )}
 
-        {!isToolTab && viewingRemote && (
-          <div className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] flex items-center justify-between gap-2 text-slate-300">
+        {/* HOME MENU HUB (Playus + Pokémon HOME aesthetic) */}
+        {isHome && (
+          <div className="space-y-4">
+            {/* Live Friend Connection Hero Card */}
+            <div className="soft-card rounded-3xl p-4 space-y-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {/* Overlapping Avatars */}
+                  <div className="flex -space-x-2.5 shrink-0">
+                    <div
+                      className={`w-11 h-11 rounded-full border-2 border-white flex items-center justify-center text-xs font-extrabold shadow-xs ${teamTheme.avatarBg}`}
+                    >
+                      {myInitials}
+                    </div>
+                    {remoteList.length > 0 ? (
+                      remoteList.slice(0, 2).map(([id, snap]) => (
+                        <div
+                          key={id}
+                          className="w-11 h-11 rounded-full border-2 border-white bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-extrabold shadow-xs"
+                        >
+                          {snap.profile.username.slice(0, 2).toUpperCase()}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="w-11 h-11 rounded-full border-2 border-white bg-zinc-100 text-zinc-400 flex items-center justify-center">
+                        <Users className="w-4 h-4" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      {remoteList.length > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          Conectado en vivo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-bold">
+                          {connectionState === 'live' ? (
+                            <Wifi className="w-3 h-3 text-emerald-500" />
+                          ) : (
+                            <WifiOff className="w-3 h-3 text-zinc-400" />
+                          )}
+                          {connectionState === 'live' ? 'Sala lista' : 'Conectando...'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-sm font-extrabold text-zinc-900 truncate mt-0.5">
+                      {remoteList.length > 0
+                        ? `Con ${remoteList.map(([, s]) => s.profile.username).join(', ')}`
+                        : `Sala ${state.roomConfig.roomCode}`}
+                    </div>
+                    <div className="text-[11px] text-zinc-500 truncate">
+                      {remoteList.length > 0
+                        ? `${remoteList[0][1].profile.city || 'Conectado'} · Sincronizado`
+                        : 'Comparte el código para conectar en tiempo real'}
+                    </div>
+                  </div>
+                </div>
+
+                {remoteList.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await copyTextToClipboard(state.roomConfig.roomCode);
+                      showToast(`Código ${state.roomConfig.roomCode} copiado`);
+                    }}
+                    className="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold flex items-center gap-1"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    Invitar
+                  </button>
+                )}
+              </div>
+
+              {/* Owner Switcher Pills (Mi lista vs Amigo) */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedOwnerId('me')}
+                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+                    selectedOwnerId === 'me'
+                      ? 'bg-zinc-900 text-white border-zinc-900'
+                      : 'bg-zinc-100 text-zinc-700 border-transparent'
+                  }`}
+                >
+                  Mi lista ({state.activeProfile.username})
+                </button>
+                {remoteList.map(([id, snap]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedOwnerId(id);
+                      setUnreadRemoteCount(0);
+                    }}
+                    className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 transition ${
+                      selectedOwnerId === id
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    {snap.profile.username} ({snap.profile.city})
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 3 Playus-style Pastel Stat Tiles */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory('hundo');
+                  setSubTab('pokedex');
+                }}
+                className="rounded-3xl bg-indigo-100/80 border border-indigo-200/70 p-3.5 text-center transition active:scale-95"
+              >
+                <div className="text-2xl font-black text-indigo-700 leading-none">{hundoCount}</div>
+                <div className="text-[11px] font-semibold text-indigo-950/75 mt-1.5 leading-tight">
+                  Cienes 100%
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory('shiny');
+                  setSubTab('pokedex');
+                }}
+                className="rounded-3xl bg-amber-100/85 border border-amber-200/70 p-3.5 text-center transition active:scale-95"
+              >
+                <div className="text-2xl font-black text-amber-600 leading-none">{shinyCount}</div>
+                <div className="text-[11px] font-semibold text-amber-950/75 mt-1.5 leading-tight">
+                  Shinies
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRoomMenuOpen(true)}
+                className="rounded-3xl bg-emerald-100/80 border border-emerald-200/70 p-3.5 text-center transition active:scale-95"
+              >
+                <div className="text-2xl font-black text-emerald-700 leading-none">
+                  {remoteList.length + 1}
+                </div>
+                <div className="text-[11px] font-semibold text-emerald-950/75 mt-1.5 leading-tight">
+                  En sala
+                </div>
+              </button>
+            </div>
+
+            {/* Playus-style Centered Segmented Switch (Cienes 100% | Shinies) */}
+            <div className="flex justify-center">
+              <div className="inline-flex p-1 rounded-full bg-zinc-200/80 border border-zinc-300/40">
+                <button
+                  type="button"
+                  onClick={() => setCategory('hundo')}
+                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
+                    category === 'hundo'
+                      ? 'bg-white text-zinc-900 shadow-xs'
+                      : 'text-zinc-600'
+                  }`}
+                >
+                  Cienes (100%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCategory('shiny')}
+                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
+                    category === 'shiny'
+                      ? 'bg-white text-zinc-900 shadow-xs'
+                      : 'text-zinc-600'
+                  }`}
+                >
+                  Shinies
+                </button>
+              </div>
+            </div>
+
+            {/* Empty List Quick CTA */}
+            {!isReadOnly && activeCategoryState.filter.dexEntries.length === 0 && (
+              <div className="soft-card rounded-3xl p-4 text-center space-y-2.5">
+                <div className="text-sm font-bold text-zinc-900">
+                  Tu lista está vacía (0 Pokémon)
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Pega tu código de Pokémon GO o entra a Pokédex para ir marcándolos.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setImportModalTrigger((n) => n + 1)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full team-btn text-xs font-bold"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5" />
+                  Pegar mi código personalizado de Pokémon GO
+                </button>
+              </div>
+            )}
+
+            {/* 2-Column Playus Visual Menu Grid */}
+            <div className="grid grid-cols-2 gap-3">
+              {menuCards.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <button
+                    key={card.key}
+                    type="button"
+                    onClick={() => setSubTab(card.key)}
+                    className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                  >
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
+                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {!isHome && !isToolTab && viewingRemote && (
+          <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2 text-emerald-900">
             <span className="truncate">
-              Lista de <strong className="text-emerald-300">{viewingRemote.profile.username}</strong>{' '}
-              ({viewingRemote.profile.city})
+              Viendo lista de <strong>{viewingRemote.profile.username}</strong>
             </span>
-            <span className="shrink-0 text-[10px] text-slate-400">Solo lectura</span>
+            <span className="shrink-0 text-[10px] font-semibold text-emerald-700">
+              Solo lectura
+            </span>
           </div>
         )}
 
@@ -1040,46 +1406,121 @@ export default function App() {
 
       {/* Live Toast */}
       {toast && (
-        <div className="fixed top-20 inset-x-3 z-50 flex justify-center pointer-events-none">
-          <div className="px-4 py-2.5 rounded-full bg-slate-900/95 border border-cyan-500/50 text-xs font-semibold text-cyan-100 shadow-2xl">
+        <div className="fixed top-16 inset-x-4 z-50 flex justify-center pointer-events-none">
+          <div className="px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold shadow-xl">
             {toast}
           </div>
         </div>
       )}
 
-      {/* Automatic Update Available Popup Modal (unmissable when a newer GitHub release exists) */}
+      {/* Pokémon HOME-style Full-Screen Quick Menu Overlay */}
+      {radialMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#f6f6f0]/95 backdrop-blur-md flex flex-col items-center justify-end pb-8 px-6"
+          onClick={() => setRadialMenuOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm space-y-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="text-xs font-extrabold uppercase tracking-widest text-zinc-400">
+                Menú rápido
+              </div>
+              <div className="text-lg font-black text-zinc-900 mt-0.5">
+                {state.activeProfile.username} · {state.roomConfig.roomCode}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              {[
+                { label: 'Pokédex', icon: Grid, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('pokedex') },
+                { label: 'Vivillon', icon: Bug, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('vivillon') },
+                { label: 'Unown', icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
+                { label: 'Formas', icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
+                { label: 'Disfraces', icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
+                { label: 'Filtros', icon: SlidersHorizontal, bg: 'bg-teal-100 text-teal-700', onClick: () => setSubTab('tags') },
+                { label: 'IV', icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
+                { label: 'XXL', icon: Trophy, bg: 'bg-yellow-100 text-yellow-700', onClick: () => setSubTab('xxl') },
+                {
+                  label: 'Ajustes',
+                  icon: Settings,
+                  bg: 'bg-zinc-200 text-zinc-700',
+                  onClick: () => {
+                    setModalTab('account');
+                    setModalOpen(true);
+                  },
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      item.onClick();
+                      setRadialMenuOpen(false);
+                    }}
+                    className="flex flex-col items-center gap-1.5 transition active:scale-95"
+                  >
+                    <div
+                      className={`w-14 h-14 rounded-full flex items-center justify-center shadow-sm border border-white ${item.bg}`}
+                    >
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <span className="text-xs font-bold text-zinc-800">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-center pt-2 safe-bottom">
+              <button
+                type="button"
+                aria-label="Cerrar menú"
+                onClick={() => setRadialMenuOpen(false)}
+                className="w-13 h-13 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center active:scale-95 transition"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Automatic Update Available Popup Modal */}
       {availableUpdate && dismissedUpdateVersion !== availableUpdate.versionName && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-slate-900 border border-emerald-400/60 rounded-2xl p-5 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white border border-zinc-200 rounded-3xl p-5 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                 <ArrowDownCircle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-sm font-extrabold text-emerald-200">
+                <h3 className="text-sm font-extrabold text-zinc-900">
                   Nueva actualización disponible
                 </h3>
-                <p className="text-xs text-slate-400 font-mono">
+                <p className="text-xs text-zinc-500 font-mono">
                   v{appVersion.versionName} → v{availableUpdate.versionName}
                 </p>
               </div>
             </div>
 
             {availableUpdate.changelog && (
-              <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 max-h-40 overflow-y-auto whitespace-pre-line">
+              <div className="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-700 max-h-40 overflow-y-auto whitespace-pre-line">
                 {availableUpdate.changelog}
               </div>
             )}
 
             {updateProgress && (
               <div className="space-y-1">
-                <div className="flex justify-between text-[11px] font-mono text-emerald-300">
+                <div className="flex justify-between text-[11px] font-mono text-emerald-700">
                   <span>Descargando APK...</span>
                   <span>{updateProgress.percent}%</span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-zinc-200 overflow-hidden">
                   <div
-                    className="h-full bg-emerald-400 transition-all"
+                    className="h-full bg-emerald-500 transition-all"
                     style={{ width: `${updateProgress.percent}%` }}
                   />
                 </div>
@@ -1091,7 +1532,7 @@ export default function App() {
                 type="button"
                 disabled={Boolean(updateProgress)}
                 onClick={() => setDismissedUpdateVersion(availableUpdate.versionName)}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+                className="px-4 py-2.5 rounded-full bg-zinc-100 text-zinc-700 text-xs font-semibold"
               >
                 Más tarde
               </button>
@@ -1099,91 +1540,114 @@ export default function App() {
                 type="button"
                 disabled={Boolean(updateProgress)}
                 onClick={() => void handleInstallUpdate(availableUpdate.apkUrl)}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-extrabold text-xs"
+                className="flex-1 py-2.5 rounded-full bg-emerald-600 disabled:opacity-50 text-white font-extrabold text-xs"
               >
                 {updateProgress
                   ? `Descargando (${updateProgress.percent}%)...`
-                  : 'Descargar e instalar ahora'}
+                  : 'Descargar e instalar'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Sticky Export/Import Bar — shown ONLY in Listas */}
-      {!isToolTab && (
-        <CodeBarAndModal
-          code={generatedCode}
-          pokemonCount={activeCategoryState.filter.dexEntries.length}
-          readOnly={isReadOnly}
-          ownerName={displayedOwnerName}
-          categoryLabel={categoryLabel}
-          protectedTagsCount={state.settings.protectedStorageTags.length}
-          autoAppendProtected={state.settings.autoAppendProtectedTags}
-          openImportTrigger={importModalTrigger}
-          onToggleAutoAppendProtected={() =>
-            setState((prev) => ({
-              ...prev,
-              settings: {
-                ...prev.settings,
-                autoAppendProtectedTags: !prev.settings.autoAppendProtectedTags,
-              },
-            }))
-          }
-          onImportCode={(nextConfig, warnings) => {
-            updateActiveFilter(nextConfig, `Importado filtro (${nextConfig.dexEntries.length} Pokémon)`);
-            showToast(
-              warnings.length > 0
-                ? `Importado (${nextConfig.dexEntries.length} Pokémon) · ${warnings[0]}`
-                : `Código importado (${nextConfig.dexEntries.length} Pokémon)`
-            );
-          }}
-          onToast={showToast}
-        />
-      )}
+      {/* SINGLE UNIFIED BOTTOM STACK (CodeBar + Playus Floating Pill Nav + HOME Menu Btn)
+          Never overlaps on 3-button Android nav bars OR gesture bars! */}
+      <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none safe-bottom">
+        <div className="flex flex-col items-center gap-2 pt-1 pb-1.5">
+          {!isToolTab && (
+            <div className="w-full pointer-events-auto">
+              <CodeBarAndModal
+                code={generatedCode}
+                pokemonCount={activeCategoryState.filter.dexEntries.length}
+                readOnly={isReadOnly}
+                ownerName={displayedOwnerName}
+                categoryLabel={categoryLabel}
+                protectedTagsCount={state.settings.protectedStorageTags.length}
+                autoAppendProtected={state.settings.autoAppendProtectedTags}
+                openImportTrigger={importModalTrigger}
+                onToggleAutoAppendProtected={() =>
+                  setState((prev) => ({
+                    ...prev,
+                    settings: {
+                      ...prev.settings,
+                      autoAppendProtectedTags: !prev.settings.autoAppendProtectedTags,
+                    },
+                  }))
+                }
+                onImportCode={(nextConfig, warnings) => {
+                  updateActiveFilter(
+                    nextConfig,
+                    `Importado filtro (${nextConfig.dexEntries.length} Pokémon)`
+                  );
+                  showToast(
+                    warnings.length > 0
+                      ? `Importado (${nextConfig.dexEntries.length} Pokémon) · ${warnings[0]}`
+                      : `Código importado (${nextConfig.dexEntries.length} Pokémon)`
+                  );
+                }}
+                onToast={showToast}
+              />
+            </div>
+          )}
 
-      {/* Clean 3-Tab Bottom Navigation Bar */}
-      <nav
-        aria-label="Navegación principal"
-        className="fixed bottom-0 inset-x-0 z-30 bg-[#0d1428]/95 backdrop-blur-md border-t border-slate-800 safe-bottom"
-      >
-        <div className="max-w-3xl mx-auto grid grid-cols-3 h-14">
-          <button
-            type="button"
-            onClick={() => {
-              if (isToolTab) setSubTab('pokedex');
-            }}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
-              !isToolTab ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-200'
-            }`}
+          {/* Playus Floating Pill Navigation + Pokémon HOME circular Menu Button */}
+          <nav
+            aria-label="Navegación principal"
+            className="pointer-events-auto flex items-center gap-2 px-3 w-full max-w-md justify-center"
           >
-            <Grid className="w-4 h-4" />
-            <span>Listas</span>
-          </button>
+            <div className="flex-1 flex items-center p-1.5 rounded-full bg-zinc-200/90 backdrop-blur-xl border border-white/70 shadow-lg">
+              <button
+                type="button"
+                onClick={() => setSubTab('home')}
+                className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  !isToolTab
+                    ? 'bg-white text-zinc-900 shadow-sm'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                <Home className="w-4 h-4" />
+                <span>Inicio</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setSubTab('iv')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
-              subTab === 'iv' ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Gauge className="w-4 h-4" />
-            <span>IV</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('iv')}
+                className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  subTab === 'iv'
+                    ? 'bg-white text-zinc-900 shadow-sm'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                <Gauge className="w-4 h-4" />
+                <span>IV</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setSubTab('xxl')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
-              subTab === 'xxl' ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Trophy className="w-4 h-4" />
-            <span>XXL</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('xxl')}
+                className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  subTab === 'xxl'
+                    ? 'bg-white text-zinc-900 shadow-sm'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                <Trophy className="w-4 h-4" />
+                <span>XXL</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              aria-label="Abrir menú rápido"
+              onClick={() => setRadialMenuOpen(true)}
+              className="w-12 h-12 rounded-full team-btn shadow-lg flex items-center justify-center shrink-0 active:scale-95 transition border-2 border-white"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </nav>
         </div>
-      </nav>
+      </div>
 
       {/* Room Sync, Account, Backup & History Modal */}
       <SyncAndAccountModal

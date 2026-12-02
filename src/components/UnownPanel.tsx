@@ -20,40 +20,42 @@ export const UnownPanel: React.FC<UnownPanelProps> = ({
   const [filterMode, setFilterMode] = useState<'all' | 'missing' | 'obtained'>('all');
 
   const obtainedCount = useMemo(
-    () => UNOWN_ALPHABET.filter((u) => Boolean(obtained[u.id])).length,
+    () => UNOWN_ALPHABET.filter((l) => obtained[l.id]).length,
     [obtained]
   );
 
-  const visible = useMemo(() => {
-    return UNOWN_ALPHABET.filter((u) => {
-      const has = Boolean(obtained[u.id]);
-      if (filterMode === 'missing') return !has;
-      if (filterMode === 'obtained') return has;
-      return true;
-    });
-  }, [obtained, filterMode]);
+  const visible = useMemo(
+    () =>
+      UNOWN_ALPHABET.filter((l) => {
+        const has = Boolean(obtained[l.id]);
+        if (filterMode === 'missing') return !has;
+        if (filterMode === 'obtained') return has;
+        return true;
+      }),
+    [obtained, filterMode]
+  );
 
-  const fallbackUrl = getPokemonSpriteUrl(201, category === 'shiny');
+  const fallbackSprite = getPokemonSpriteUrl(201, category === 'shiny');
 
   return (
     <div className="space-y-3">
-      {/* Compact Pokédex-style Filter Pills */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-        {([
-          ['all', `Todas (28)`],
-          ['missing', `Me faltan (${28 - obtainedCount})`],
-          ['obtained', `Ya tengo (${obtainedCount})`],
-        ] as const).map(([key, label]) => (
+      {/* Unified Light Filter Pills */}
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        {(
+          [
+            ['all', `Todas (${UNOWN_ALPHABET.length})`],
+            ['missing', `Me faltan (${UNOWN_ALPHABET.length - obtainedCount})`],
+            ['obtained', `Obtenidas (${obtainedCount})`],
+          ] as const
+        ).map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => setFilterMode(key)}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+            className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
               filterMode === key
-                ? category === 'hundo'
-                  ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                  : 'bg-amber-400 text-slate-950 border-amber-300'
-                : 'bg-slate-900 text-slate-300 border-slate-800'
+                ? 'team-btn border-transparent'
+                : 'bg-white border-zinc-200 text-zinc-600'
             }`}
           >
             {label}
@@ -61,13 +63,13 @@ export const UnownPanel: React.FC<UnownPanelProps> = ({
         ))}
       </div>
 
-      {/* Unified 3-Column Pokédex Card Grid */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+      {/* Unified 3-column White Card Grid (large crisp Unown sprites) */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
         {visible.map((letter) => {
           const has = Boolean(obtained[letter.id]);
-          const iconUrl =
+          const imgUrl =
             getFormAssetUrl(letter.iconFile, letter.shinyIconFile, category === 'shiny') ??
-            fallbackUrl;
+            fallbackSprite;
 
           return (
             <button
@@ -75,37 +77,37 @@ export const UnownPanel: React.FC<UnownPanelProps> = ({
               type="button"
               disabled={readOnly}
               onClick={() => onToggleLetter(letter.id, letter.label, !has)}
-              className={`relative rounded-xl border p-2 flex flex-col items-center text-center transition ${
+              className={`rounded-3xl border p-2.5 flex flex-col items-center text-center transition shadow-xs active:scale-95 ${
                 has
-                  ? 'border-emerald-500/60 bg-emerald-950/35 shadow-md'
-                  : 'border-slate-800/90 bg-slate-900/60 opacity-85 hover:opacity-100'
+                  ? 'bg-zinc-100/80 border-zinc-200/70 opacity-65'
+                  : 'bg-white border-zinc-200/90'
               }`}
             >
-              <div className="w-full flex items-center justify-between text-[10px] font-mono text-slate-400">
-                <span className="font-black text-xs text-slate-200">{letter.label}</span>
+              <div className="w-full flex items-center justify-between text-[10px] text-zinc-400">
+                <span className="font-mono">#201</span>
                 {has ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                 ) : (
-                  <Circle className="w-3.5 h-3.5 text-slate-600" />
+                  <Circle className="w-4 h-4 text-zinc-300" />
                 )}
               </div>
 
-              <div className="w-20 h-20 flex items-center justify-center overflow-hidden my-0.5">
+              <div className="w-20 h-20 my-1 flex items-center justify-center overflow-hidden">
                 <img
-                  src={iconUrl}
+                  src={imgUrl}
                   alt={`Unown ${letter.label}`}
                   loading="lazy"
-                  className="w-20 h-20 object-contain scale-135 select-none"
+                  className="w-20 h-20 object-contain scale-[1.35]"
                   onError={(e) => {
-                    const img = e.currentTarget as HTMLImageElement;
-                    if (img.src !== fallbackUrl) img.src = fallbackUrl;
+                    const el = e.currentTarget;
+                    if (el.src !== fallbackSprite) el.src = fallbackSprite;
                   }}
                 />
               </div>
 
-              <div className="text-xs font-semibold leading-tight">Unown {letter.label}</div>
-              <div className={`text-[10px] ${has ? 'text-emerald-300' : 'text-slate-400'}`}>
-                {has ? 'Ya lo tengo' : 'Me falta'}
+              <div className="text-xs font-bold text-zinc-900">Unown {letter.label}</div>
+              <div className="text-[10px] text-zinc-500 mt-0.5">
+                {has ? 'Obtenido' : 'Me falta'}
               </div>
             </button>
           );

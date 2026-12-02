@@ -61,8 +61,8 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     });
     expect(screen.getByText(/Código Pokémon GO \(5 Pokémon\)/i)).toBeInTheDocument();
 
-    // Go to Vivillon tab and mark Floral as obtained -> `&!Taiga&!Floral` appears in generated code
-    fireEvent.click(screen.getByRole('button', { name: 'Vivillon' }));
+    // Go to Vivillon via Home Menu Hub and mark Floral as obtained -> `&!Taiga&!Floral` appears in generated code
+    fireEvent.click(screen.getByRole('button', { name: /Vivillon/i }));
     const floralBtn = await screen.findByRole('button', { name: /Floral/i });
     fireEvent.click(floralBtn);
 
@@ -76,13 +76,14 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
       expect(screen.queryByText(/!Taiga&!Floral/)).not.toBeInTheDocument();
     });
 
-    // Go to Disfraces tab and verify species-grouped cards (130+ species, 330+ costumes)
-    fireEvent.click(screen.getByRole('button', { name: /Disfraces/i }));
+    // Open Pokémon HOME quick menu and go to Disfraces (131 species, 332 costumes)
+    fireEvent.click(screen.getByRole('button', { name: /Abrir menú rápido/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Disfraces' }));
     expect(await screen.findByText(/131 especies/i)).toBeInTheDocument();
     expect(screen.getAllByText('Pikachu').length).toBe(1);
     expect(screen.getAllByText('Snorlax').length).toBe(1);
 
-    // Expand Snorlax card -> shows all 3 Snorlax costumes inside the same card
+    // Open Snorlax modal sheet -> shows all 3 Snorlax costumes
     fireEvent.click(screen.getByRole('button', { name: /Desplegar Snorlax/i }));
     expect(await screen.findByText('Chaqueta de cuero')).toBeInTheDocument();
     expect(screen.getByText('Sombrero de cowboy')).toBeInTheDocument();
@@ -93,7 +94,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.getByText(/No quiero \(1\)/i)).toBeInTheDocument();
 
     // Switch to Shinies category -> starts clean with 0 Pokémon and independent costume statuses
-    fireEvent.click(screen.getByRole('button', { name: /Shinies/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shinies' }));
     expect(await screen.findByText(/Disfraces \(Shinies\)/i)).toBeInTheDocument();
     expect(screen.getByText(/No quiero \(0\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Código Pokémon GO \(0 Pokémon\)/i)).toBeInTheDocument();

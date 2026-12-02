@@ -123,22 +123,22 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* Same Search + Filter Bar as Pokédex */}
-      <div className="space-y-2">
+      {/* Unified Light Search + Filter Pills */}
+      <div className="space-y-2.5">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar forma, Pokémon o región..."
-            className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-cyan-400"
+            className="w-full pl-10 pr-10 py-2.5 rounded-full bg-white border border-zinc-200/90 text-sm text-zinc-900 placeholder:text-zinc-400 shadow-xs focus:outline-none focus:border-zinc-400"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
             >
               <X className="w-4 h-4" />
             </button>
@@ -157,10 +157,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
               key={k}
               type="button"
               onClick={() => setKindFilter(k)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
                 kindFilter === k
-                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                  : 'bg-slate-900 border-slate-800 text-slate-400'
+                  ? 'team-btn border-transparent'
+                  : 'bg-white border-zinc-200 text-zinc-600'
               }`}
             >
               {label}
@@ -169,10 +169,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter((s) => (s === 'missing' ? 'all' : 'missing'))}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+            className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
               statusFilter === 'missing'
-                ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                : 'bg-slate-900 border-slate-800 text-slate-400'
+                ? 'team-btn border-transparent'
+                : 'bg-white border-zinc-200 text-zinc-600'
             }`}
           >
             Me faltan
@@ -180,19 +180,18 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter((s) => (s === 'obtained' ? 'all' : 'obtained'))}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+            className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
               statusFilter === 'obtained'
-                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                : 'bg-slate-900 border-slate-800 text-slate-400'
+                ? 'bg-emerald-600 text-white border-transparent'
+                : 'bg-white border-zinc-200 text-zinc-600'
             }`}
           >
             Obtenidas
           </button>
         </div>
 
-        {/* Regional global code chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className="text-[10px] text-slate-500 shrink-0">Código:</span>
+          <span className="text-[11px] font-semibold text-zinc-400 shrink-0">Excluir:</span>
           {GLOBAL_REGIONAL_EXCEPTIONS.map((token) => {
             const active = activeBuiltIns.has(normalizeToken(token));
             return (
@@ -201,10 +200,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 type="button"
                 disabled={readOnly}
                 onClick={() => toggleGlobalRegionExclusion(token)}
-                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono border transition ${
+                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border transition ${
                   active
-                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-400'
+                    ? 'team-pill-active'
+                    : 'bg-white border-zinc-200 text-zinc-500'
                 }`}
               >
                 {token}
@@ -214,7 +213,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
         </div>
       </div>
 
-      {/* Unified 3-column Pokédex Square Card Grid */}
+      {/* Unified 3-column White Card Grid */}
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
         {filteredGroups.map((group) => {
           const obtainedInGroup = group.variants.filter((v) => formsObtained[v.id]).length;
@@ -226,18 +225,18 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
               type="button"
               aria-label={`Desplegar ${group.pokemonName}`}
               onClick={() => setSelectedDex(group.dexId)}
-              className={`relative rounded-2xl border p-2.5 flex flex-col items-center text-center transition active:scale-95 ${
+              className={`rounded-3xl border p-2.5 flex flex-col items-center text-center transition shadow-xs active:scale-95 ${
                 allDone
-                  ? 'bg-slate-900/50 border-slate-800/80 opacity-65'
-                  : 'bg-slate-900 border-slate-800 hover:border-cyan-400/60'
+                  ? 'bg-zinc-100/80 border-zinc-200/70 opacity-65'
+                  : 'bg-white border-zinc-200/90'
               }`}
             >
-              <div className="w-full flex items-center justify-between text-[10px] text-slate-400">
+              <div className="w-full flex items-center justify-between text-[10px] text-zinc-400">
                 <span className="font-mono">#{formatDexNumber(group.dexId)}</span>
                 {allDone ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                 ) : (
-                  <span className="font-mono text-[10px] text-slate-300">
+                  <span className="font-mono font-bold text-zinc-600">
                     {obtainedInGroup}/{group.variants.length}
                   </span>
                 )}
@@ -250,11 +249,11 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 className="w-16 h-16 object-contain my-1"
               />
 
-              <div className="text-xs font-semibold truncate w-full text-slate-100">
+              <div className="text-xs font-bold truncate w-full text-zinc-900">
                 {group.pokemonName}
               </div>
 
-              <div className="text-[10px] text-slate-400 truncate w-full mt-0.5">
+              <div className="text-[10px] text-zinc-500 truncate w-full mt-0.5">
                 {locHint ? locHint : group.kind === 'regional' ? 'Regional' : `${group.variants.length} formas`}
               </div>
             </button>
@@ -262,20 +261,14 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
         })}
       </div>
 
-      {filteredGroups.length === 0 && (
-        <div className="text-center py-10 text-xs text-slate-400">
-          No hay formas que coincidan con el filtro.
-        </div>
-      )}
-
-      {/* Clean Modal Sheet for Selected Species Forms (exact same 3-col Pokédex cards inside) */}
+      {/* Modal Sheet for Selected Species Variants */}
       {activeGroup && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+          className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
           onClick={() => setSelectedDex(null)}
         >
           <div
-            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"
+            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-white border border-zinc-200 rounded-3xl p-5 space-y-3 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -286,18 +279,18 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                   className="w-10 h-10 object-contain"
                 />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-100">
+                  <h3 className="text-sm font-extrabold text-zinc-900">
                     #{formatDexNumber(activeGroup.dexId)} {activeGroup.pokemonName}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Toca cada forma para marcarla como obtenida
+                  <p className="text-[11px] text-zinc-500">
+                    Toca una forma para marcarla como obtenida
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDex(null)}
-                className="p-1.5 rounded-lg bg-slate-800 text-slate-300"
+                className="p-2 rounded-full bg-zinc-100 text-zinc-600"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -319,8 +312,8 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                     key={variant.id}
                     className={`rounded-2xl border p-2 flex flex-col items-center text-center transition ${
                       has
-                        ? 'bg-slate-950/60 border-slate-800/80 opacity-65'
-                        : 'bg-slate-950 border-slate-800'
+                        ? 'bg-zinc-100 border-zinc-200 opacity-65'
+                        : 'bg-zinc-50 border-zinc-200/90'
                     }`}
                   >
                     <button
@@ -337,9 +330,9 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                     >
                       <div className="w-full flex justify-end">
                         {has ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                         ) : (
-                          <Circle className="w-3.5 h-3.5 text-slate-500" />
+                          <Circle className="w-3.5 h-3.5 text-zinc-300" />
                         )}
                       </div>
                       <img
@@ -360,11 +353,11 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                           );
                         }}
                       />
-                      <div className="text-[11px] font-semibold leading-tight text-slate-100 line-clamp-2">
+                      <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2">
                         {variant.label}
                       </div>
                       {formLoc && (
-                        <div className="mt-0.5 text-[9px] text-slate-400 flex items-center justify-center gap-0.5 line-clamp-1">
+                        <div className="mt-0.5 text-[9px] text-zinc-500 flex items-center justify-center gap-0.5 line-clamp-1">
                           <Globe className="w-2.5 h-2.5 shrink-0" />
                           <span className="truncate">{formLoc}</span>
                         </div>
@@ -381,10 +374,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                             variant.regionTag!
                           )
                         }
-                        className={`mt-1.5 w-full py-0.5 rounded-lg text-[10px] font-mono border ${
+                        className={`mt-1.5 w-full py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
                           hasRegionNote
-                            ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                            : 'bg-slate-900 border-slate-800 text-slate-400'
+                            ? 'team-pill-active'
+                            : 'bg-white border-zinc-200 text-zinc-500'
                         }`}
                       >
                         //{variant.regionTag}

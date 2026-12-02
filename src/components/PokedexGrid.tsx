@@ -9,6 +9,7 @@ import {
   GitBranch,
   Sparkles,
   Trash2,
+  ClipboardPaste,
 } from 'lucide-react';
 import {
   EVOLUTION_CHAINS,
@@ -52,17 +53,16 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
     config.dexEntries.length === 0 && !readOnly ? 'all' : 'wanted'
   );
   const [visibleLimit, setVisibleLimit] = useState(60);
-
-  // Keep status filter sensible when switching between Cienes/Shinies or Mi lista/Amigo
-  useEffect(() => {
-    setStatusFilter(config.dexEntries.length === 0 && !readOnly ? 'all' : 'wanted');
-    setVisibleLimit(60);
-  }, [category, readOnly]);
   const [editingDex, setEditingDex] = useState<number | null>(null);
   const [customNoteInput, setCustomNoteInput] = useState('');
   const [showAddNamed, setShowAddNamed] = useState(false);
   const [newNamedToken, setNewNamedToken] = useState('');
   const [newNamedNote, setNewNamedNote] = useState('');
+
+  useEffect(() => {
+    setStatusFilter(config.dexEntries.length === 0 && !readOnly ? 'all' : 'wanted');
+    setVisibleLimit(60);
+  }, [category, readOnly]);
 
   const wantedMap = useMemo(() => {
     const map = new Map<number, DexFilterEntry>();
@@ -179,19 +179,21 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
     );
   };
 
-  const editingSpecies = editingDex ? POKEDEX_BY_ID.get(editingDex) : null;
-  const editingEntry = editingDex ? wantedMap.get(editingDex) : null;
-  const accentWanted =
-    category === 'hundo'
-      ? 'border-cyan-500/60 bg-cyan-950/35 shadow-cyan-500/10'
-      : 'border-amber-400/60 bg-amber-950/30 shadow-amber-500/10';
+  const editingSpecies = editingDex ? POKEDEX_BY_ID.get(editingDex) ?? null : null;
+  const editingEntry = editingDex ? wantedMap.get(editingDex) : undefined;
+  const editingLocation = editingDex ? getSpeciesLocationHint(editingDex) : undefined;
+
+  const notedCount = useMemo(
+    () => config.dexEntries.filter((e) => e.notes.length > 0).length,
+    [config.dexEntries]
+  );
 
   return (
     <div className="space-y-3">
-      {/* Search + Quick Filters */}
-      <div className="space-y-2">
+      {/* Clean Search + Pill Filters (Pokémon HOME style) */}
+      <div className="space-y-2.5">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
@@ -199,28 +201,29 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
               setSearch(e.target.value);
               setVisibleLimit(60);
             }}
-            placeholder="Buscar Pokémon, nº (083) o nota (galar, hembra, arena)..."
-            className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-cyan-400"
+            placeholder="Buscar Pokémon, nº (083) o nota..."
+            className="w-full pl-10 pr-10 py-2.5 rounded-full bg-white border border-zinc-200/90 text-sm text-zinc-900 placeholder:text-zinc-400 shadow-xs focus:outline-none focus:border-zinc-400"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              aria-label="Limpiar búsqueda"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          {([
-            ['wanted', `Me faltan (${config.dexEntries.length})`],
-            ['noted', `Con notas // (${config.dexEntries.filter((e) => e.notes.length > 0).length})`],
-            ['all', 'Todos (1025)'],
-            ['obtained', `Ya tengo (${1025 - config.dexEntries.length})`],
-          ] as [StatusFilter, string][]).map(([key, label]) => (
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {(
+            [
+              ['wanted', `Me faltan (${config.dexEntries.length})`],
+              ['noted', `Con notas (${notedCount})`],
+              ['all', `Todos (${POKEDEX.length})`],
+              ['obtained', `Ya tengo (${POKEDEX.length - config.dexEntries.length})`],
+            ] as [StatusFilter, string][]
+          ).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -228,12 +231,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
                 setStatusFilter(key);
                 setVisibleLimit(60);
               }}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
                 statusFilter === key
-                  ? category === 'hundo'
-                    ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                    : 'bg-amber-400 text-slate-950 border-amber-300'
-                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+                  ? 'team-btn border-transparent'
+                  : 'bg-white border-zinc-200 text-zinc-600'
               }`}
             >
               {label}
@@ -241,7 +242,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
           ))}
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
           {(['Todas', ...REGIONS] as const).map((r) => (
             <button
               key={r}
@@ -250,10 +251,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
                 setRegion(r);
                 setVisibleLimit(60);
               }}
-              className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+              className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition ${
                 region === r
-                  ? 'bg-slate-700 text-white'
-                  : 'bg-slate-900/70 text-slate-400 hover:text-slate-200'
+                  ? 'team-pill-active'
+                  : 'bg-white border-zinc-200 text-zinc-500'
               }`}
             >
               {r}
@@ -262,19 +263,19 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
         </div>
       </div>
 
-      {/* Special Named / Family Entries (raichu,//alola, +mr.mime,//galar, +yamask,//galar) */}
-      {(config.namedEntries.length > 0 || !readOnly) && (
-        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 space-y-2">
+      {/* Special Named Entries (compact white card, only when present or adding) */}
+      {(config.namedEntries.length > 0 || showAddNamed) && (
+        <div className="soft-card rounded-3xl p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              Entradas por nombre / familia (+mr.mime, raichu...)
+            <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 team-text" />
+              Entradas especiales ({config.namedEntries.length})
             </span>
             {!readOnly && (
               <button
                 type="button"
                 onClick={() => setShowAddNamed((v) => !v)}
-                className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1"
+                className="text-xs font-bold team-text flex items-center gap-0.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Añadir
@@ -282,221 +283,204 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
             )}
           </div>
 
-          {config.namedEntries.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {config.namedEntries.map((n, idx) => (
-                <div
-                  key={`${n.token}-${idx}`}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/35 text-xs text-purple-200"
-                >
-                  <span className="font-mono font-semibold">{n.token}</span>
-                  {n.notes.map((note) => (
-                    <span
-                      key={note}
-                      className="px-1.5 py-0.5 rounded bg-purple-950/80 text-[10px] text-purple-300 font-mono"
-                    >
-                      //{note}
-                    </span>
-                  ))}
-                  {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => removeNamed(idx)}
-                      className="text-purple-300/70 hover:text-red-300 ml-0.5"
-                      aria-label={`Eliminar ${n.token}`}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
           {showAddNamed && !readOnly && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
               <input
                 type="text"
                 value={newNamedToken}
                 onChange={(e) => setNewNamedToken(e.target.value)}
-                placeholder="Ej: +yamask o raichu"
-                className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono"
+                placeholder="Ej: +mr.mime, raichu"
+                className="flex-1 min-w-[120px] px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
               />
               <input
                 type="text"
                 value={newNamedNote}
                 onChange={(e) => setNewNamedNote(e.target.value)}
-                placeholder="Notas (ej: galar, alola)"
-                className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs"
+                placeholder="Nota (galar, alola)"
+                className="flex-1 min-w-[100px] px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
               />
               <button
                 type="button"
                 onClick={handleAddNamed}
-                className="py-1.5 px-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold"
+                className="px-3.5 py-1.5 rounded-full team-btn text-xs font-bold"
               >
-                Guardar entrada
+                OK
               </button>
             </div>
           )}
+
+          <div className="flex flex-wrap gap-1.5">
+            {config.namedEntries.map((ne, idx) => (
+              <span
+                key={`${ne.token}-${idx}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 text-xs font-mono text-zinc-800"
+              >
+                <span>{ne.token}</span>
+                {ne.notes.map((n) => (
+                  <span
+                    key={n}
+                    className="text-[10px] px-1.5 py-0.5 rounded-full team-pill-active font-semibold"
+                  >
+                    //{n}
+                  </span>
+                ))}
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => removeNamed(idx)}
+                    className="text-zinc-400 hover:text-rose-500"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Grid of Pokémon Cards */}
-      {!readOnly && config.dexEntries.length === 0 && (
-        <div className="p-3.5 rounded-2xl bg-cyan-950/30 border border-cyan-500/35 text-xs text-cyan-100 space-y-2.5">
-          <p>
-            Tu lista está vacía (0 Pokémon). Toca los Pokémon que te falten en la cuadrícula o pega directamente tu código personalizado de Pokémon GO:
-          </p>
-          {onRequestImportCode && (
-            <button
-              type="button"
-              onClick={onRequestImportCode}
-              className="w-full py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition"
+      {/* Empty state CTA */}
+      {!readOnly && config.dexEntries.length === 0 && onRequestImportCode && (
+        <div className="soft-card rounded-3xl p-4 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+          <div className="text-xs text-zinc-700 text-center sm:text-left">
+            <strong>Tu lista está vacía (0 Pokémon).</strong> Pega tu código o toca los Pokémon que buscas.
+          </div>
+          <button
+            type="button"
+            onClick={onRequestImportCode}
+            className="shrink-0 px-4 py-2 rounded-full team-btn text-xs font-bold flex items-center gap-1.5"
+          >
+            <ClipboardPaste className="w-3.5 h-3.5" />
+            Pegar mi código personalizado de Pokémon GO
+          </button>
+        </div>
+      )}
+
+      {/* Pokémon HOME-style 3-Column Clean Square Cards */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+        {filteredList.slice(0, visibleLimit).map((p) => {
+          const entry = wantedMap.get(p.id);
+          const isWanted = Boolean(entry);
+          const locHint = getSpeciesLocationHint(p.id);
+
+          return (
+            <div
+              key={p.id}
+              className={`rounded-2xl overflow-hidden border transition shadow-xs flex flex-col ${
+                isWanted
+                  ? 'bg-white border-zinc-200/90'
+                  : 'bg-zinc-100/75 border-zinc-200/60 opacity-65'
+              }`}
             >
-              Pegar mi código personalizado de Pokémon GO
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="text-[11px] text-slate-400 flex items-center justify-between px-0.5">
-        <span>Mostrando {Math.min(visibleLimit, filteredList.length)} de {filteredList.length}</span>
-        {!readOnly && <span>Toca un Pokémon para marcar/desmarcar</span>}
-      </div>
-
-      {filteredList.length === 0 ? (
-        <div className="text-center py-10 bg-slate-900/50 rounded-2xl border border-slate-800 text-sm text-slate-400">
-          No hay Pokémon que coincidan con este filtro.
-        </div>
-      ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-          {filteredList.slice(0, visibleLimit).map((p) => {
-            const entry = wantedMap.get(p.id);
-            const isWanted = Boolean(entry);
-            return (
+              {/* Pokémon HOME pastel top strip: N.° 001 + status + tiny note icon */}
               <div
-                key={p.id}
-                className={`relative rounded-xl border p-2 flex flex-col items-center transition ${
-                  isWanted
-                    ? `${accentWanted} shadow-md`
-                    : 'border-slate-800/90 bg-slate-900/50 opacity-75 hover:opacity-100'
+                className={`px-2 py-1 flex items-center justify-between text-[10px] font-bold ${
+                  isWanted ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
                 }`}
               >
-                <button
-                  type="button"
-                  disabled={readOnly}
-                  onClick={() => togglePokemon(p)}
-                  className="w-full flex flex-col items-center text-center focus:outline-none"
-                >
-                  <div className="w-full flex items-center justify-between text-[10px] font-mono text-slate-400">
-                    <span>#{formatDexNumber(p.id)}</span>
-                    {isWanted ? (
-                      <CheckCircle2
-                        className={`w-3.5 h-3.5 ${
-                          category === 'hundo' ? 'text-cyan-400' : 'text-amber-400'
-                        }`}
-                      />
-                    ) : (
-                      <Circle className="w-3.5 h-3.5 text-slate-600" />
-                    )}
-                  </div>
-
-                  <img
-                    src={getPokemonSpriteUrl(p.id, category === 'shiny')}
-                    alt={p.name}
-                    loading="lazy"
-                    className="w-14 h-14 object-contain my-0.5 select-none"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.opacity = '0.2';
-                    }}
-                  />
-
-                  <div className="text-xs font-semibold truncate w-full leading-tight">
-                    {p.name}
-                  </div>
-                  <div className="text-[10px] text-slate-400">{p.region}</div>
-                  {getSpeciesLocationHint(p.id) && (
-                    <div
-                      title={getSpeciesLocationHint(p.id)}
-                      className="text-[9px] text-cyan-300/90 leading-tight line-clamp-2 mt-0.5"
+                <span className="font-mono">N.° {formatDexNumber(p.id)}</span>
+                <div className="flex items-center gap-1">
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      aria-label={`Notas de ${p.name}`}
+                      onClick={() => {
+                        setEditingDex(p.id);
+                        setCustomNoteInput('');
+                      }}
+                      className="p-0.5 rounded hover:bg-black/10"
+                      title="Notas y familia evolutiva"
                     >
-                      📍 {getSpeciesLocationHint(p.id)}
-                    </div>
+                      <Tag className="w-3 h-3" />
+                    </button>
                   )}
-                </button>
+                  {isWanted ? (
+                    <Circle className="w-3.5 h-3.5" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  )}
+                </div>
+              </div>
 
-                {entry && entry.notes.length > 0 && (
-                  <div className="flex flex-wrap justify-center gap-1 mt-1">
-                    {entry.notes.map((n) => (
+              {/* Clean Sprite + Name tap area */}
+              <button
+                type="button"
+                disabled={readOnly}
+                onClick={() => togglePokemon(p)}
+                className="p-2 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
+              >
+                <img
+                  src={getPokemonSpriteUrl(p.id, category === 'shiny')}
+                  alt={p.name}
+                  loading="lazy"
+                  className="w-16 h-16 object-contain"
+                />
+                <div className="text-xs font-bold text-zinc-900 truncate w-full mt-1">
+                  {p.name}
+                </div>
+                {entry && entry.notes.length > 0 ? (
+                  <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
+                    {entry.notes.slice(0, 2).map((n) => (
                       <span
                         key={n}
-                        className="px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-mono text-indigo-200 leading-none"
+                        className="px-1.5 py-0.2 rounded-full bg-zinc-100 text-[9px] font-mono text-zinc-600"
                       >
                         //{n}
                       </span>
                     ))}
                   </div>
-                )}
+                ) : locHint ? (
+                  <div className="text-[9px] text-zinc-400 truncate w-full mt-0.5">
+                    {locHint}
+                  </div>
+                ) : null}
+              </button>
+            </div>
+          );
+        })}
+      </div>
 
-                {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingDex(p.id);
-                      setCustomNoteInput('');
-                    }}
-                    className="mt-1.5 w-full py-1 rounded-lg bg-slate-950/70 hover:bg-slate-800 text-[10px] text-slate-300 flex items-center justify-center gap-1 border border-slate-800"
-                  >
-                    <Tag className="w-2.5 h-2.5" />
-                    Notas //
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {visibleLimit < filteredList.length && (
+      {filteredList.length > visibleLimit && (
         <button
           type="button"
           onClick={() => setVisibleLimit((n) => n + 90)}
-          className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-cyan-400"
+          className="w-full py-2.5 rounded-full bg-white border border-zinc-200 text-xs font-bold text-zinc-700 shadow-xs"
         >
           Mostrar más ({filteredList.length - visibleLimit} restantes)
         </button>
       )}
 
-      {/* Note & Evolution Family Modal */}
-      {editingSpecies && !readOnly && (
+      {/* Clean Light Detail & Notes Modal */}
+      {editingSpecies && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+          className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
           onClick={() => setEditingDex(null)}
         >
           <div
-            className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-4 shadow-2xl"
+            className="w-full max-w-md bg-white border border-zinc-200 rounded-3xl p-5 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <img
                   src={getPokemonSpriteUrl(editingSpecies.id, category === 'shiny')}
                   alt={editingSpecies.name}
-                  className="w-12 h-12 object-contain bg-slate-950 rounded-xl p-1"
+                  className="w-12 h-12 object-contain"
                 />
                 <div>
-                  <h3 className="font-bold text-sm">
+                  <h3 className="text-base font-extrabold text-zinc-900">
                     #{formatDexNumber(editingSpecies.id)} {editingSpecies.name}
                   </h3>
-                  <p className="text-xs text-slate-400">
-                    Notas de forma (//kanto, //galar, //hembra...) y familia
+                  <p className="text-xs text-zinc-500">
+                    {editingSpecies.region}
+                    {editingLocation ? ` · ${editingLocation}` : ''}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingDex(null)}
-                className="p-1.5 rounded-lg bg-slate-800 text-slate-300"
+                className="p-2 rounded-full bg-zinc-100 text-zinc-600"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -506,99 +490,70 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
               <button
                 type="button"
                 onClick={() => togglePokemon(editingSpecies)}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold border ${
-                  editingEntry
-                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
-                    : 'bg-cyan-500 text-slate-950 border-cyan-400'
+                className={`flex-1 py-2.5 rounded-full text-xs font-bold ${
+                  editingEntry ? 'bg-zinc-100 text-zinc-800' : 'team-btn'
                 }`}
               >
-                {editingEntry ? 'Marcar como Ya obtenido (quitar)' : 'Añadir a Me faltan'}
+                {editingEntry ? 'Marcar obtenido (quitar)' : 'Añadir a mi lista'}
               </button>
               <button
                 type="button"
                 onClick={() => toggleFamily(editingSpecies)}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                className="px-3.5 py-2.5 rounded-full bg-zinc-100 text-zinc-800 text-xs font-bold flex items-center gap-1"
               >
-                <GitBranch className="w-3.5 h-3.5 text-cyan-400" />
+                <GitBranch className="w-3.5 h-3.5" />
                 Familia
               </button>
             </div>
 
-            {editingSpecies.formSuggestions && editingSpecies.formSuggestions.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-slate-300">Formas habituales:</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {editingSpecies.formSuggestions.map((form) => {
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-zinc-700">Notas en código (//región)</div>
+              <div className="flex flex-wrap gap-1.5">
+                {(editingSpecies.formSuggestions ?? ['kanto', 'alola', 'galar', 'hisui', 'paldea', 'hembra', 'macho']).map(
+                  (sug) => {
                     const active = editingEntry?.notes.some(
-                      (n) => normalizeToken(n) === normalizeToken(form)
+                      (n) => normalizeToken(n) === normalizeToken(sug)
                     );
                     return (
                       <button
-                        key={form}
+                        key={sug}
                         type="button"
-                        onClick={() => toggleNoteForDex(editingSpecies.id, form)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono border transition ${
+                        onClick={() => toggleNoteForDex(editingSpecies.id, sug)}
+                        className={`px-3 py-1 rounded-full text-xs font-mono font-semibold border ${
                           active
-                            ? 'bg-indigo-500 text-white border-indigo-400'
-                            : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-indigo-400'
+                            ? 'team-pill-active'
+                            : 'bg-zinc-50 border-zinc-200 text-zinc-600'
                         }`}
                       >
-                        //{form}
+                        //{sug}
                       </button>
                     );
-                  })}
-                </div>
+                  }
+                )}
               </div>
-            )}
 
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-slate-300">Nota personalizada (se exporta como //nota):</p>
-              <div className="flex gap-2">
+              <div className="flex gap-1.5 pt-1">
                 <input
                   type="text"
                   value={customNoteInput}
                   onChange={(e) => setCustomNoteInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      toggleNoteForDex(editingSpecies.id, customNoteInput);
-                      setCustomNoteInput('');
-                    }
-                  }}
-                  placeholder="Ej: galar, hielo, hembra, arena..."
-                  className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono"
+                  placeholder="Otra nota (ej: arena, disfraz)..."
+                  className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    toggleNoteForDex(editingSpecies.id, customNoteInput);
-                    setCustomNoteInput('');
+                    if (customNoteInput.trim()) {
+                      toggleNoteForDex(editingSpecies.id, customNoteInput);
+                      setCustomNoteInput('');
+                    }
                   }}
-                  className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+                  className="px-4 py-2 rounded-full team-btn text-xs font-bold"
                 >
                   Añadir
                 </button>
               </div>
             </div>
-
-            {editingEntry && editingEntry.notes.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-xs text-slate-400">Notas activas (toca para quitar):</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {editingEntry.notes.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => toggleNoteForDex(editingSpecies.id, n)}
-                      className="px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-xs font-mono text-indigo-200 flex items-center gap-1"
-                    >
-                      //{n}
-                      <X className="w-3 h-3" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       )}
