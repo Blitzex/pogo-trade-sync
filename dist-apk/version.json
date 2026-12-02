@@ -1,7 +1,7 @@
 {
-  "versionCode": 10,
-  "versionName": "1.5.0",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v1.5.0/PoGO-Trade-Sync.apk",
-  "changelog": "Rediseño minimalista y limpio en toda la app: barra superior ultrafina, navegación inferior de 3 pestañas (Listas, IV, XXL), sin barras innecesarias en IV/XXL, y exactamente el mismo formato de cuadrícula Pokédex de 3 columnas en Pokédex, Vivillon, Unown, Formas y Disfraces.",
-  "publishedAt": "2026-12-02T17:02:00Z"
+  "versionCode": 11,
+  "versionName": "1.5.1",
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v1.5.1/PoGO-Trade-Sync.apk",
+  "changelog": "Ventana flotante movible (arrastra desde la barra superior para ver las barras de valoración y el tamaño debajo), rediseño minimalista en toda la app con 3 pestañas inferiores (Listas, IV, XXL) y cuadrícula Pokédex unificada en todas las secciones.",
+  "publishedAt": "2026-12-02T17:04:00Z"
 }

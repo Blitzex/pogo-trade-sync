@@ -47,8 +47,8 @@ const ApkUpdaterNative = registerPlugin<ApkUpdaterNativePlugin>('ApkUpdater');
 export const DEFAULT_UPDATE_SOURCE = 'Blitzex/pogo-trade-sync';
 
 export const FALLBACK_APP_VERSION: AppVersionInfo = {
-  versionCode: 10,
-  versionName: '1.5.0',
+  versionCode: 11,
+  versionName: '1.5.1',
   packageName: 'com.pogotradesync.app',
 };
 

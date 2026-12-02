@@ -75,6 +75,8 @@ public class CalcyOverlayService extends Service {
     private WindowManager.LayoutParams bubbleParams;
     private View panelView;
     private WindowManager.LayoutParams panelParams;
+    private int savedPanelX = Integer.MIN_VALUE;
+    private int savedPanelY = -1;
 
     private MediaProjection mediaProjection;
     private ImageReader persistentReader;
@@ -531,24 +533,39 @@ public class CalcyOverlayService extends Service {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(14), dp(12), dp(14), dp(12));
+        root.setPadding(dp(12), dp(8), dp(12), dp(10));
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.parseColor("#F00F172A"));
+        cardBg.setColor(Color.parseColor("#E30F172A"));
         cardBg.setCornerRadius(dp(16));
         cardBg.setStroke(
-            dp(2),
+            dp(1),
             "xxl".equals(activeTab) ? Color.parseColor("#F59E0B") : getTeamPrimaryColor()
         );
         root.setBackground(cardBg);
 
-        // Header Row
+        // Top Drag Handle Pill (makes dragging obvious & effortless)
+        LinearLayout dragHandleWrap = new LinearLayout(this);
+        dragHandleWrap.setOrientation(LinearLayout.VERTICAL);
+        dragHandleWrap.setGravity(Gravity.CENTER_HORIZONTAL);
+        dragHandleWrap.setPadding(0, dp(2), 0, dp(6));
+
+        View handlePill = new View(this);
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setColor(Color.parseColor("#64748B"));
+        pillBg.setCornerRadius(dp(4));
+        handlePill.setBackground(pillBg);
+        handlePill.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(4)));
+        dragHandleWrap.addView(handlePill);
+        root.addView(dragHandleWrap);
+
+        // Header Row (also draggable anywhere on the title)
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView title = new TextView(this);
-        title.setText(scanStatusNote != null ? "✓ " + scanStatusNote : "PoGO Trade Sync · Flotante");
-        title.setTextColor(scanStatusNote != null ? Color.parseColor("#6EE7B7") : Color.WHITE);
+        title.setText(scanStatusNote != null ? "✓ " + scanStatusNote : "Arrastra para mover");
+        title.setTextColor(scanStatusNote != null ? Color.parseColor("#6EE7B7") : Color.parseColor("#CBD5E1"));
         title.setTextSize(12);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -623,18 +640,63 @@ public class CalcyOverlayService extends Service {
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
 
-        int maxPanelHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.78f);
+        int panelW = dp(292);
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int maxPanelHeight = (int) (dm.heightPixels * 0.76f);
+        if (savedPanelX == Integer.MIN_VALUE) {
+            savedPanelX = Math.max(dp(8), (dm.widthPixels - panelW) / 2);
+        }
+        if (savedPanelY < 0) {
+            savedPanelY = dp(48);
+        }
+
         panelParams = new WindowManager.LayoutParams(
-            dp(312),
+            panelW,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         );
-        panelParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        panelParams.y = dp(64);
+        panelParams.gravity = Gravity.TOP | Gravity.START;
+        panelParams.x = savedPanelX;
+        panelParams.y = savedPanelY;
 
-        scrollView.setLayoutParams(new LinearLayout.LayoutParams(dp(312), maxPanelHeight));
+        View.OnTouchListener panelDragListener = new View.OnTouchListener() {
+            private int startX, startY;
+            private float touchX, touchY;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        startX = panelParams.x;
+                        startY = panelParams.y;
+                        touchX = event.getRawX();
+                        touchY = event.getRawY();
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        int nextX = startX + (int) (event.getRawX() - touchX);
+                        int nextY = startY + (int) (event.getRawY() - touchY);
+                        int maxX = Math.max(0, dm.widthPixels - dp(80));
+                        int maxY = Math.max(0, dm.heightPixels - dp(100));
+                        panelParams.x = Math.max(-panelW + dp(80), Math.min(maxX, nextX));
+                        panelParams.y = Math.max(0, Math.min(maxY, nextY));
+                        savedPanelX = panelParams.x;
+                        savedPanelY = panelParams.y;
+                        if (windowManager != null && panelView != null) {
+                            windowManager.updateViewLayout(panelView, panelParams);
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        return true;
+                }
+                return false;
+            }
+        };
+        dragHandleWrap.setOnTouchListener(panelDragListener);
+        title.setOnTouchListener(panelDragListener);
+
+        scrollView.setLayoutParams(new LinearLayout.LayoutParams(panelW, maxPanelHeight));
         panelView = scrollView;
         windowManager.addView(panelView, panelParams);
     }
