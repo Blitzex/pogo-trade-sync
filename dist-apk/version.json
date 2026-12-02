@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "1.4.3",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v1.4.3/PoGO-Trade-Sync.apk",
-  "changelog": "Calculadora de Exhibiciones XXL en modo flotante sobre Pokémon GO (con escaneo OCR automático de especie, altura, peso y etiqueta XXL + pestañas IV/XXL en la misma burbuja) y diseño unificado en cuadrícula estilo Pokédex para Vivillon, Unown, Formas y Disfraces.",
-  "publishedAt": "2026-12-02T16:45:00Z"
+  "versionCode": 9,
+  "versionName": "1.4.4",
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v1.4.4/PoGO-Trade-Sync.apk",
+  "changelog": "Arreglado el escaneo automático de valoración IV (evita falsos 15/15/15 en Equipo Valor, usa captura persistente compatible con Android 14/15/16 y lee el nombre real del Pokémon desde la frase de valoración) + modo flotante XXL con OCR.",
+  "publishedAt": "2026-12-02T16:52:00Z"
 }

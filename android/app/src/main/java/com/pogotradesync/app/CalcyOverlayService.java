@@ -77,6 +77,10 @@ public class CalcyOverlayService extends Service {
     private WindowManager.LayoutParams panelParams;
 
     private MediaProjection mediaProjection;
+    private ImageReader persistentReader;
+    private VirtualDisplay persistentVirtualDisplay;
+    private int captureWidth = 0;
+    private int captureHeight = 0;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean projectionCallbackRegistered = false;
 
@@ -130,25 +134,27 @@ public class CalcyOverlayService extends Service {
             Intent data = intent.getParcelableExtra("resultData");
             if (resultCode == Activity.RESULT_OK && data != null) {
                 startForegroundWithType(true);
+                releaseProjectionResources();
                 MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-                if (mediaProjection != null) {
-                    mediaProjection.stop();
-                }
                 mediaProjection = mpm.getMediaProjection(resultCode, data);
-                projectionCallbackRegistered = false;
                 if (mediaProjection != null) {
                     mediaProjection.registerCallback(new MediaProjection.Callback() {
                         @Override
                         public void onStop() {
-                            hasProjection = false;
-                            mediaProjection = null;
-                            projectionCallbackRegistered = false;
+                            releaseProjectionResources();
                         }
                     }, mainHandler);
                     projectionCallbackRegistered = true;
+                    setupPersistentCapture();
                 }
-                hasProjection = mediaProjection != null;
-                Toast.makeText(this, "Escaneo automático (IV + XXL) activado", Toast.LENGTH_SHORT).show();
+                hasProjection = mediaProjection != null && persistentVirtualDisplay != null;
+                Toast.makeText(
+                    this,
+                    hasProjection
+                        ? "Escaneo automático (IV + XXL) activado"
+                        : "No se pudo iniciar la captura de pantalla",
+                    Toast.LENGTH_SHORT
+                ).show();
             }
             return START_STICKY;
         }
@@ -331,138 +337,189 @@ public class CalcyOverlayService extends Service {
         }
     }
 
+    private void setupPersistentCapture() {
+        if (mediaProjection == null) return;
+        try {
+            WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+            DisplayMetrics dm = new DisplayMetrics();
+            int density = getResources().getDisplayMetrics().densityDpi;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && wm != null) {
+                android.graphics.Rect bounds = wm.getMaximumWindowMetrics().getBounds();
+                captureWidth = bounds.width();
+                captureHeight = bounds.height();
+            } else if (wm != null) {
+                wm.getDefaultDisplay().getRealMetrics(dm);
+                captureWidth = dm.widthPixels;
+                captureHeight = dm.heightPixels;
+                density = dm.densityDpi;
+            } else {
+                DisplayMetrics fallback = getResources().getDisplayMetrics();
+                captureWidth = fallback.widthPixels;
+                captureHeight = fallback.heightPixels;
+            }
+
+            // Use half resolution on huge screens if needed? No — keep full width <= 1080 or scale smoothly
+            // Full physical resolution keeps OCR and 1px bar measurement crisp!
+            persistentReader = ImageReader.newInstance(captureWidth, captureHeight, PixelFormat.RGBA_8888, 3);
+            persistentVirtualDisplay = mediaProjection.createVirtualDisplay(
+                "PoGOScreenScanPersistent",
+                captureWidth,
+                captureHeight,
+                density,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                persistentReader.getSurface(),
+                null,
+                mainHandler
+            );
+        } catch (Exception e) {
+            releaseProjectionResources();
+        }
+    }
+
+    private void releaseProjectionResources() {
+        if (persistentVirtualDisplay != null) {
+            try { persistentVirtualDisplay.release(); } catch (Exception ignored) {}
+            persistentVirtualDisplay = null;
+        }
+        if (persistentReader != null) {
+            try { persistentReader.close(); } catch (Exception ignored) {}
+            persistentReader = null;
+        }
+        if (mediaProjection != null) {
+            try { mediaProjection.stop(); } catch (Exception ignored) {}
+            mediaProjection = null;
+        }
+        projectionCallbackRegistered = false;
+        hasProjection = false;
+    }
+
+    private Bitmap grabLatestBitmapFromReader() {
+        if (persistentReader == null) return null;
+        Image img = null;
+        try {
+            img = persistentReader.acquireLatestImage();
+            if (img == null) return null;
+            Image.Plane[] planes = img.getPlanes();
+            ByteBuffer buffer = planes[0].getBuffer();
+            int pixelStride = planes[0].getPixelStride();
+            int rowStride = planes[0].getRowStride();
+            int rowPadding = rowStride - pixelStride * captureWidth;
+            int paddedWidth = captureWidth + (rowPadding / pixelStride);
+            Bitmap padded = Bitmap.createBitmap(paddedWidth, captureHeight, Bitmap.Config.ARGB_8888);
+            padded.copyPixelsFromBuffer(buffer);
+            if (paddedWidth != captureWidth) {
+                Bitmap cropped = Bitmap.createBitmap(padded, 0, 0, captureWidth, captureHeight);
+                padded.recycle();
+                return cropped;
+            }
+            return padded;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (img != null) {
+                try { img.close(); } catch (Exception ignored) {}
+            }
+        }
+    }
+
     private void captureAndScanThenOpenPanel() {
         closePanel();
         if (bubbleView != null) {
             bubbleView.setVisibility(View.INVISIBLE);
         }
 
+        // Wait 180ms for SurfaceFlinger to composite a fresh frame without the floating overlay
         mainHandler.postDelayed(() -> {
-            if (mediaProjection == null) {
+            if (mediaProjection == null || persistentReader == null || persistentVirtualDisplay == null) {
                 if (bubbleView != null) bubbleView.setVisibility(View.VISIBLE);
-                openFloatingPanel(null);
+                openFloatingPanel("Activa 'Escaneo en pantalla' en la app");
                 return;
             }
-            try {
-                DisplayMetrics dm = getResources().getDisplayMetrics();
-                int width = dm.widthPixels;
-                int height = dm.heightPixels;
-                int density = dm.densityDpi;
 
-                if (!projectionCallbackRegistered) {
-                    mediaProjection.registerCallback(new MediaProjection.Callback() {
-                        @Override
-                        public void onStop() {
-                            hasProjection = false;
-                            mediaProjection = null;
-                            projectionCallbackRegistered = false;
-                        }
-                    }, mainHandler);
-                    projectionCallbackRegistered = true;
-                }
-
-                ImageReader reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
-                VirtualDisplay vd = mediaProjection.createVirtualDisplay(
-                    "PoGOScreenScan",
-                    width,
-                    height,
-                    density,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    reader.getSurface(),
-                    null,
-                    mainHandler
-                );
-
+            Bitmap capturedBmp = grabLatestBitmapFromReader();
+            if (capturedBmp == null) {
+                // Retry once after 140ms if SurfaceFlinger hadn't flushed a new frame yet
                 mainHandler.postDelayed(() -> {
-                    Bitmap capturedBmp = null;
-                    try {
-                        Image img = reader.acquireLatestImage();
-                        if (img != null) {
-                            Image.Plane[] planes = img.getPlanes();
-                            ByteBuffer buffer = planes[0].getBuffer();
-                            int pixelStride = planes[0].getPixelStride();
-                            int rowStride = planes[0].getRowStride();
-                            int rowPadding = rowStride - pixelStride * width;
-                            capturedBmp = Bitmap.createBitmap(
-                                width + rowPadding / pixelStride,
-                                height,
-                                Bitmap.Config.ARGB_8888
-                            );
-                            capturedBmp.copyPixelsFromBuffer(buffer);
-                            img.close();
-                        }
-                    } catch (Exception ignored) {
-                        capturedBmp = null;
-                    } finally {
-                        try { vd.release(); } catch (Exception ignored) {}
-                        try { reader.close(); } catch (Exception ignored) {}
-                        if (bubbleView != null) bubbleView.setVisibility(View.VISIBLE);
-                    }
-
-                    if (capturedBmp == null) {
-                        openFloatingPanel(null);
-                        return;
-                    }
-
-                    // 1) Fast pixel scan for Appraisal IV bars
-                    AppraisalScanner.ScanResult ivRes = AppraisalScanner.scanAppraisalBitmap(capturedBmp);
-                    final boolean ivFound = ivRes.found;
-                    if (ivFound) {
-                        currentAtk = ivRes.atk;
-                        currentDef = ivRes.def;
-                        currentSta = ivRes.sta;
-                    }
-
-                    // 2) On-device ML Kit OCR for Species, Height (m), Weight (kg), and XXL badge
-                    final Bitmap bmpForOcr = capturedBmp;
-                    PokemonScreenOcr.scanBitmap(bmpForOcr, ocrRes -> {
-                        try {
-                            if (!bmpForOcr.isRecycled()) bmpForOcr.recycle();
-                        } catch (Exception ignored) {}
-
-                        StringBuilder scanBanner = new StringBuilder();
-                        if (ocrRes.species != null) {
-                            currentSpecies = ocrRes.species.name;
-                        }
-                        if (ocrRes.heightM != null) {
-                            currentHeightM = ocrRes.heightM;
-                        }
-                        if (ocrRes.weightKg != null) {
-                            currentWeightKg = ocrRes.weightKg;
-                        }
-                        if (ocrRes.isXxl != null) {
-                            currentIsXxl = ocrRes.isXxl;
-                        } else if (ocrRes.heightM != null && ocrRes.species != null) {
-                            currentIsXxl = (ocrRes.heightM / ocrRes.species.heightM) >= 1.5;
-                        }
-
-                        if (ivFound) {
-                            scanBanner.append("IV ").append(currentAtk).append("/")
-                                .append(currentDef).append("/").append(currentSta);
-                            if ("iv".equals(activeTab)) {
-                                copyNicknameToClipboard();
-                            }
-                        }
-                        if (ocrRes.hasSizeData()) {
-                            if (scanBanner.length() > 0) scanBanner.append(" · ");
-                            scanBanner.append("Tamaño detectado");
-                            if (ocrRes.species != null) {
-                                scanBanner.append(" (").append(ocrRes.species.name).append(")");
-                            }
-                        } else if (ocrRes.species != null && !ivFound) {
-                            scanBanner.append("Detectado: ").append(ocrRes.species.name);
-                        }
-
-                        mainHandler.post(() ->
-                            openFloatingPanel(scanBanner.length() > 0 ? scanBanner.toString() : null)
-                        );
-                    });
-                }, 180);
-            } catch (Exception e) {
-                if (bubbleView != null) bubbleView.setVisibility(View.VISIBLE);
-                openFloatingPanel(null);
+                    Bitmap retryBmp = grabLatestBitmapFromReader();
+                    if (bubbleView != null) bubbleView.setVisibility(View.VISIBLE);
+                    processCapturedBitmap(retryBmp);
+                }, 140);
+                return;
             }
-        }, 90);
+
+            if (bubbleView != null) bubbleView.setVisibility(View.VISIBLE);
+            processCapturedBitmap(capturedBmp);
+        }, 180);
+    }
+
+    private void processCapturedBitmap(Bitmap capturedBmp) {
+        if (capturedBmp == null) {
+            openFloatingPanel("Sin imagen · desliza un poco y reintenta");
+            return;
+        }
+
+        // 1) Fast 4-invariant pixel scan for Appraisal IV bars (Valor/Mystic/Instinct safe)
+        AppraisalScanner.ScanResult ivRes = AppraisalScanner.scanAppraisalBitmap(capturedBmp);
+        final boolean ivFound = ivRes.found;
+        if (ivFound) {
+            currentAtk = ivRes.atk;
+            currentDef = ivRes.def;
+            currentSta = ivRes.sta;
+        }
+
+        // 2) On-device ML Kit OCR for Species (including appraisal speech bubble!), Height (m), Weight (kg), XXL
+        final Bitmap bmpForOcr = capturedBmp;
+        PokemonScreenOcr.scanBitmap(bmpForOcr, ocrRes -> {
+            try {
+                if (!bmpForOcr.isRecycled()) bmpForOcr.recycle();
+            } catch (Exception ignored) {}
+
+            StringBuilder scanBanner = new StringBuilder();
+            if (ocrRes.species != null) {
+                currentSpecies = ocrRes.species.name;
+            }
+            if (ocrRes.heightM != null) {
+                currentHeightM = ocrRes.heightM;
+            }
+            if (ocrRes.weightKg != null) {
+                currentWeightKg = ocrRes.weightKg;
+            }
+            if (ocrRes.isXxl != null) {
+                currentIsXxl = ocrRes.isXxl;
+            } else if (ocrRes.heightM != null && ocrRes.species != null) {
+                currentIsXxl = (ocrRes.heightM / ocrRes.species.heightM) >= 1.5;
+            }
+
+            if (ivFound) {
+                if (ocrRes.species != null) {
+                    scanBanner.append(ocrRes.species.name).append(" · ");
+                }
+                scanBanner.append("IV ").append(currentAtk).append("/")
+                    .append(currentDef).append("/").append(currentSta);
+                if ("iv".equals(activeTab)) {
+                    copyNicknameToClipboard();
+                }
+            }
+            if (ocrRes.hasSizeData()) {
+                if (scanBanner.length() > 0) scanBanner.append(" · ");
+                if (ocrRes.species != null && !ivFound) {
+                    scanBanner.append(ocrRes.species.name).append(" · ");
+                }
+                scanBanner.append(String.format(Locale.US, "%.2fm / %.2fkg", currentHeightM, currentWeightKg));
+            } else if (ocrRes.species != null && !ivFound) {
+                scanBanner.append("Detectado: ").append(ocrRes.species.name);
+            }
+
+            mainHandler.post(() ->
+                openFloatingPanel(
+                    scanBanner.length() > 0
+                        ? scanBanner.toString()
+                        : ("xxl".equals(activeTab)
+                            ? "No se vio altura/peso · abre ficha Pokémon"
+                            : "Abre Valoración para leer las barras IV")
+                )
+            );
+        });
     }
 
     private void openFloatingPanel(String scanStatusNote) {
@@ -1059,12 +1116,7 @@ public class CalcyOverlayService extends Service {
             } catch (Exception ignored) {}
             bubbleView = null;
         }
-        if (mediaProjection != null) {
-            mediaProjection.stop();
-            mediaProjection = null;
-        }
-        projectionCallbackRegistered = false;
-        hasProjection = false;
+        releaseProjectionResources();
         isRunning = false;
     }
 }
