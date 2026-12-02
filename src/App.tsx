@@ -13,6 +13,10 @@ import {
   Settings,
   BellRing,
   ArrowDownCircle,
+  HelpCircle,
+  Layers,
+  Gauge,
+  Trophy,
 } from 'lucide-react';
 import {
   FALLBACK_APP_VERSION,
@@ -57,10 +61,17 @@ import { PokedexGrid } from './components/PokedexGrid';
 import { VivillonPanel } from './components/VivillonPanel';
 import { TagsAndFiltersPanel } from './components/TagsAndFiltersPanel';
 import { CostumesPanel } from './components/CostumesPanel';
+import { UnownPanel } from './components/UnownPanel';
+import { FormsPanel } from './components/FormsPanel';
+import { CalcyPanel } from './components/CalcyPanel';
+import { ShowcasePanel } from './components/ShowcasePanel';
 import { CodeBarAndModal } from './components/CodeBarAndModal';
 import { SyncAndAccountModal } from './components/SyncAndAccountModal';
+import { DEFAULT_IV_RENAME_RULES } from './engine/ivRenameEngine';
+import { getTeamTheme } from './theme/teamTheme';
+import { normalizeRoomCode } from './sync/roomCrypto';
 
-type SubTab = 'pokedex' | 'vivillon' | 'tags' | 'costumes';
+type SubTab = 'pokedex' | 'vivillon' | 'unown' | 'forms' | 'costumes' | 'iv' | 'xxl' | 'tags';
 
 export default function App() {
   const [state, setState] = useState<PersistedAppState>(createInitialAppState);
@@ -395,13 +406,23 @@ export default function App() {
         }
       }
 
+      const nextRoom = inviteRoom ?? prev.roomConfig;
+      const prevRooms = prev.savedRooms ?? [];
+      const roomNorm = normalizeRoomCode(nextRoom.roomCode);
+      const savedRooms = prevRooms.some((r) => normalizeRoomCode(r.code) === roomNorm)
+        ? prevRooms.map((r) =>
+            normalizeRoomCode(r.code) === roomNorm ? { ...r, lastUsedAt: Date.now() } : r
+          )
+        : [{ code: roomNorm, label: 'Sala principal', lastUsedAt: Date.now() }, ...prevRooms];
+
       return {
         ...prev,
         activeProfile: profile,
         savedProfiles,
+        savedRooms,
         myHundo: nextHundo,
         myShiny: nextShiny,
-        roomConfig: inviteRoom ?? prev.roomConfig,
+        roomConfig: nextRoom,
         remoteMembers: inviteRoom ? {} : prev.remoteMembers,
         version: nextVersion,
       };
@@ -577,11 +598,54 @@ export default function App() {
   };
 
   const categoryLabel = category === 'hundo' ? 'Cienes 100%' : 'Shinies';
+  const teamTheme = getTeamTheme(state.activeProfile.team);
+  const savedRooms =
+    state.savedRooms && state.savedRooms.length > 0
+      ? state.savedRooms
+      : [{ code: state.roomConfig.roomCode, label: 'Sala principal', lastUsedAt: Date.now() }];
+
+  const handleSelectOrCreateRoom = (rawCode: string, label?: string) => {
+    const code = normalizeRoomCode(rawCode);
+    if (code.length < 4) return;
+    setSelectedOwnerId('me');
+    setState((prev) => {
+      const existing = prev.savedRooms ?? [];
+      const nextRooms = existing.some((r) => normalizeRoomCode(r.code) === code)
+        ? existing.map((r) =>
+            normalizeRoomCode(r.code) === code
+              ? { ...r, label: label || r.label, lastUsedAt: Date.now() }
+              : r
+          )
+        : [{ code, label: label || code, lastUsedAt: Date.now() }, ...existing];
+      return {
+        ...prev,
+        savedRooms: nextRooms,
+        roomConfig: {
+          mode: 'instant',
+          endpointUrl: '',
+          roomCode: code,
+          authSecret: '',
+          pollIntervalMs: 8000,
+        },
+        remoteMembers: {},
+      };
+    });
+  };
+
+  const handleDeleteSavedRoom = (rawCode: string) => {
+    const norm = normalizeRoomCode(rawCode);
+    setState((prev) => ({
+      ...prev,
+      savedRooms: (prev.savedRooms ?? []).filter((r) => normalizeRoomCode(r.code) !== norm),
+    }));
+  };
 
   return (
     <div className="min-h-screen bg-[#0b1020] text-slate-100 pb-36">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-[#0b1020]/95 backdrop-blur-md border-b border-slate-800/90 safe-top">
+      {/* Top Header (tinted with user's Team Theme) */}
+      <header
+        className={`sticky top-0 z-30 ${teamTheme.headerBg} backdrop-blur-md border-b ${teamTheme.headerBorder} safe-top`}
+      >
         <div className="max-w-3xl mx-auto px-3 pb-2.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
@@ -619,9 +683,10 @@ export default function App() {
                     : 'Conectar sala'}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-400 truncate flex items-center gap-1.5">
-                <span>
-                  {state.activeProfile.username} ({state.activeProfile.city}) · Sala:
+              <p className="text-[11px] text-slate-300 truncate flex items-center gap-1.5">
+                <span className="truncate">
+                  {state.activeProfile.username} · Nv.{state.activeProfile.trainerLevel ?? 40} ·{' '}
+                  {teamTheme.label} · Sala:
                 </span>
                 <button
                   type="button"
@@ -629,7 +694,7 @@ export default function App() {
                     await copyTextToClipboard(state.roomConfig.roomCode);
                     showToast(`Código de sala ${state.roomConfig.roomCode} copiado`);
                   }}
-                  className="font-mono font-bold text-cyan-300 hover:text-cyan-200 underline decoration-dotted"
+                  className={`font-mono font-bold ${teamTheme.accentText} underline decoration-dotted shrink-0`}
                   title="Toca para copiar el código de sala"
                 >
                   {state.roomConfig.roomCode}
@@ -688,7 +753,7 @@ export default function App() {
               onClick={() => setCategory('hundo')}
               className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
                 category === 'hundo'
-                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent shadow-md shadow-cyan-500/20'
+                  ? teamTheme.activePill
                   : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -758,18 +823,22 @@ export default function App() {
           </div>
 
           {/* Sub-navigation */}
-          <div className="grid grid-cols-4 gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+          <div className="flex gap-1 overflow-x-auto bg-slate-900/90 p-1 rounded-xl border border-slate-800">
             {([
               ['pokedex', 'Pokédex', Grid],
               ['vivillon', 'Vivillon', Bug],
-              ['tags', 'Filtros', SlidersHorizontal],
+              ['unown', 'Unown', HelpCircle],
+              ['forms', 'Formas', Layers],
               ['costumes', 'Disfraces', Shirt],
+              ['iv', 'IV Genie', Gauge],
+              ['xxl', 'XXL', Trophy],
+              ['tags', 'Filtros', SlidersHorizontal],
             ] as const).map(([key, label, Icon]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setSubTab(key)}
-                className={`py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition ${
+                className={`shrink-0 flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition ${
                   subTab === key
                     ? 'bg-slate-800 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
@@ -845,6 +914,84 @@ export default function App() {
           />
         )}
 
+        {subTab === 'unown' && (
+          <UnownPanel
+            category={category}
+            obtained={activeCategoryState.unownObtained ?? {}}
+            readOnly={isReadOnly}
+            onToggleLetter={(letterId, label, nextObtained) => {
+              if (isReadOnly) return;
+              pushUpdate(
+                (prev) => {
+                  const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+                  return {
+                    ...prev,
+                    [key]: {
+                      ...prev[key],
+                      unownObtained: {
+                        ...(prev[key].unownObtained ?? {}),
+                        [letterId]: nextObtained,
+                      },
+                      updatedAt: Date.now(),
+                      lastChangeNote: `Unown ${label} ${nextObtained ? 'obtenido' : 'marcado como pendiente'}`,
+                    },
+                  };
+                },
+                `Unown ${label} (${category === 'hundo' ? '100%' : 'Shiny'}): ${nextObtained ? 'Ya lo tengo' : 'Me falta'}`,
+                category
+              );
+            }}
+          />
+        )}
+
+        {subTab === 'forms' && (
+          <FormsPanel
+            category={category}
+            config={activeCategoryState.filter}
+            formsObtained={activeCategoryState.formsObtained ?? {}}
+            readOnly={isReadOnly}
+            onToggleFormObtained={(formId, label, nextObtained) => {
+              if (isReadOnly) return;
+              pushUpdate(
+                (prev) => {
+                  const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+                  return {
+                    ...prev,
+                    [key]: {
+                      ...prev[key],
+                      formsObtained: {
+                        ...(prev[key].formsObtained ?? {}),
+                        [formId]: nextObtained,
+                      },
+                      updatedAt: Date.now(),
+                      lastChangeNote: `${label} ${nextObtained ? 'obtenido' : 'marcado como pendiente'}`,
+                    },
+                  };
+                },
+                `Forma (${category === 'hundo' ? '100%' : 'Shiny'}): ${label} -> ${nextObtained ? 'Ya lo tengo' : 'Me falta'}`,
+                category
+              );
+            }}
+            onChangeFilter={updateActiveFilter}
+          />
+        )}
+
+        {subTab === 'iv' && (
+          <CalcyPanel
+            rules={state.settings.ivRenameRules ?? DEFAULT_IV_RENAME_RULES}
+            team={state.activeProfile.team}
+            onUpdateRules={(nextRules) =>
+              setState((prev) => ({
+                ...prev,
+                settings: { ...prev.settings, ivRenameRules: nextRules },
+              }))
+            }
+            onToast={showToast}
+          />
+        )}
+
+        {subTab === 'xxl' && <ShowcasePanel />}
+
         {subTab === 'tags' && (
           <TagsAndFiltersPanel
             config={activeCategoryState.filter}
@@ -911,6 +1058,7 @@ export default function App() {
         initialTab={modalTab}
         profile={state.activeProfile}
         roomConfig={state.roomConfig}
+        savedRooms={savedRooms}
         connectionState={connectionState}
         connectionMessage={connectionMessage}
         settings={state.settings}
@@ -924,7 +1072,8 @@ export default function App() {
         onCheckUpdate={(src) => void handleCheckUpdate(src, false)}
         onInstallUpdate={(url) => void handleInstallUpdate(url)}
         onClose={() => setModalOpen(false)}
-        onSaveRoomConfig={(cfg) => setState((prev) => ({ ...prev, roomConfig: cfg }))}
+        onSelectOrCreateRoom={handleSelectOrCreateRoom}
+        onDeleteSavedRoom={handleDeleteSavedRoom}
         onForceSyncNow={() => {
           const snap = buildMySnapshot(state);
           if (snap && syncClientRef.current) {

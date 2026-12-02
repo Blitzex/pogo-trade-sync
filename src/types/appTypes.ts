@@ -1,5 +1,6 @@
 import type { CostumeItem, CostumeStatus } from '../data/costumes';
 import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
+import type { IvRenameRules } from '../engine/ivRenameEngine';
 
 export type TrainerTeam = 'valor' | 'mystic' | 'instinct';
 
@@ -8,14 +9,25 @@ export interface TrainerProfile {
   username: string;
   city: string;
   team: TrainerTeam;
+  trainerLevel?: number;
   pin?: string; // Optional simple 4-digit PIN for quick local lock / profile switch
   createdAt: number;
+}
+
+export interface SavedRoomEntry {
+  code: string;
+  label: string;
+  lastUsedAt: number;
 }
 
 export interface CategoryState {
   filter: FilterConfig;
   costumeStatuses: Record<string, CostumeStatus>;
   customCostumes: CostumeItem[];
+  /** Visual checklist of obtained Unown letters (A-Z, !, ?) — does not alter PoGO search string */
+  unownObtained?: Record<string, boolean>;
+  /** Visual checklist of obtained Pokémon forms (regional & multi-form) */
+  formsObtained?: Record<string, boolean>;
   updatedAt: number;
   lastChangeNote?: string;
 }
@@ -57,12 +69,15 @@ export interface AppSettings {
   autoAppendProtectedTags: boolean;
   /** Optional GitHub "usuario/repo", version.json URL, or direct APK URL for in-app updates */
   updateSourceUrl: string;
+  /** PokeGenie-style IV renaming hierarchy rules */
+  ivRenameRules?: IvRenameRules;
 }
 
 export interface PersistedAppState {
   schemaVersion: 1;
   activeProfile: TrainerProfile | null;
   savedProfiles: TrainerProfile[];
+  savedRooms?: SavedRoomEntry[];
   myHundo: CategoryState;
   myShiny: CategoryState;
   roomConfig: SyncRoomConfig;

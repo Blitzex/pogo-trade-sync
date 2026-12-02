@@ -1,0 +1,157 @@
+package com.pogotradesync.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "CalcyOverlay")
+public class CalcyOverlayPlugin extends Plugin {
+
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        boolean canDraw = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+            || Settings.canDrawOverlays(getContext());
+
+        JSObject res = new JSObject();
+        res.put("running", CalcyOverlayService.isRunning);
+        res.put("hasOverlayPermission", canDraw);
+        res.put("hasScreenScanPermission", CalcyOverlayService.hasProjection);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void requestOverlayPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(getContext())) {
+            Intent intent = new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getContext().getPackageName())
+            );
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            JSObject res = new JSObject();
+            res.put("granted", false);
+            call.resolve(res);
+            return;
+        }
+        JSObject res = new JSObject();
+        res.put("granted", true);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void startOverlay(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(getContext())) {
+            Intent intent = new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getContext().getPackageName())
+            );
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+
+            JSObject res = new JSObject();
+            res.put("running", false);
+            res.put("permissionRequired", true);
+            res.put("message", "Activa 'Mostrar sobre otras aplicaciones' para PoGO Trade Sync y vuelve a pulsar Activar.");
+            call.resolve(res);
+            return;
+        }
+
+        Intent svc = new Intent(getContext(), CalcyOverlayService.class);
+        svc.setAction(CalcyOverlayService.ACTION_START);
+        putConfigExtras(svc, call);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getContext().startForegroundService(svc);
+        } else {
+            getContext().startService(svc);
+        }
+
+        JSObject res = new JSObject();
+        res.put("running", true);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void stopOverlay(PluginCall call) {
+        Intent svc = new Intent(getContext(), CalcyOverlayService.class);
+        svc.setAction(CalcyOverlayService.ACTION_STOP);
+        getContext().startService(svc);
+
+        JSObject res = new JSObject();
+        res.put("running", false);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void updateConfig(PluginCall call) {
+        if (CalcyOverlayService.isRunning) {
+            Intent svc = new Intent(getContext(), CalcyOverlayService.class);
+            svc.setAction(CalcyOverlayService.ACTION_UPDATE_CONFIG);
+            putConfigExtras(svc, call);
+            getContext().startService(svc);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void requestScreenScanPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(getContext())) {
+            JSObject res = new JSObject();
+            res.put("granted", false);
+            res.put("message", "Activa primero el botón flotante (permiso sobre otras aplicaciones).");
+            call.resolve(res);
+            return;
+        }
+
+        MediaProjectionManager mpm = (MediaProjectionManager)
+            getContext().getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        Intent captureIntent = mpm.createScreenCaptureIntent();
+        startActivityForResult(call, captureIntent, "onScreenCaptureResult");
+    }
+
+    @ActivityCallback
+    private void onScreenCaptureResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+            Intent svc = new Intent(getContext(), CalcyOverlayService.class);
+            svc.setAction(CalcyOverlayService.ACTION_SET_PROJECTION);
+            svc.putExtra("resultCode", result.getResultCode());
+            svc.putExtra("resultData", result.getData());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                getContext().startForegroundService(svc);
+            } else {
+                getContext().startService(svc);
+            }
+            JSObject res = new JSObject();
+            res.put("granted", true);
+            res.put("message", "Escaneo automático de valoración activado.");
+            call.resolve(res);
+        } else {
+            JSObject res = new JSObject();
+            res.put("granted", false);
+            res.put("message", "Permiso de escaneo cancelado. Puedes seguir usando el modo manual flotante.");
+            call.resolve(res);
+        }
+    }
+
+    private void putConfigExtras(Intent svc, PluginCall call) {
+        svc.putExtra("ivStyle", call.getString("ivStyle", "superscript"));
+        svc.putExtra("tickSymbol", call.getString("tickSymbol", "✓"));
+        svc.putExtra("level40Threshold", call.getInt("level40Threshold", 40));
+        svc.putExtra("level50Threshold", call.getInt("level50Threshold", 50));
+        svc.putExtra("maxLength", call.getInt("maxLength", 12));
+        svc.putExtra("defaultSpecies", call.getString("defaultSpecies", "Kyurem"));
+        svc.putExtra("team", call.getString("team", "mystic"));
+    }
+}

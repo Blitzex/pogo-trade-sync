@@ -40,6 +40,10 @@ export const BUILT_IN_FILTERS: BuiltInFilterDef[] = [
   { id: 'not-suerte', token: '!suerte', label: 'Sin Suerte', description: 'Excluye Pokémon con suerte' },
   { id: 'not-xxs', token: '!xxs', label: 'Sin XXS', description: 'Excluye tamaño XXS' },
   { id: 'not-xxl', token: '!xxl', label: 'Sin XXL', description: 'Excluye tamaño XXL' },
+  { id: 'not-alola', token: '!alola', label: 'Sin Alola', description: 'Excluye formas regionales de Alola' },
+  { id: 'not-galar', token: '!galar', label: 'Sin Galar', description: 'Excluye formas regionales de Galar' },
+  { id: 'not-hisui', token: '!hisui', label: 'Sin Hisui', description: 'Excluye formas regionales de Hisui' },
+  { id: 'not-paldea', token: '!paldea', label: 'Sin Paldea', description: 'Excluye formas regionales de Paldea' },
 ];
 
 const BUILT_IN_TOKEN_SET = new Set(BUILT_IN_FILTERS.map((f) => normalizeToken(f.token)));
@@ -525,6 +529,7 @@ export interface SimulatedPokemon {
   lucky?: boolean;
   xxs?: boolean;
   xxl?: boolean;
+  regionalForm?: 'kanto' | 'johto' | 'hoenn' | 'sinnoh' | 'teselia' | 'kalos' | 'alola' | 'galar' | 'hisui' | 'paldea';
 }
 
 const ULTRA_BEAST_DEX = new Set([793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806]);
@@ -568,6 +573,11 @@ function evaluateAtom(rawAtom: string, mon: SimulatedPokemon): boolean {
   if (norm === 'suerte') return Boolean(mon.lucky);
   if (norm === 'xxs') return Boolean(mon.xxs);
   if (norm === 'xxl') return Boolean(mon.xxl);
+  if (['alola', 'galar', 'hisui', 'paldea', 'kanto', 'johto', 'hoenn', 'sinnoh', 'teselia', 'kalos'].includes(norm)) {
+    if (mon.regionalForm) return mon.regionalForm === norm;
+    const speciesRegion = POKEDEX_BY_ID.get(mon.dex)?.region;
+    return speciesRegion ? normalizeToken(speciesRegion) === norm : false;
+  }
 
   // Pure dex number
   if (/^\d{1,4}$/.test(atom)) {

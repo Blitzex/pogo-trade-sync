@@ -51,6 +51,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 }) => {
   const [username, setUsername] = useState('');
   const [city, setCity] = useState('');
+  const [trainerLevel, setTrainerLevel] = useState('40');
   const [team, setTeam] = useState<TrainerTeam>('mystic');
   const [pin, setPin] = useState('');
   const [roomAction, setRoomAction] = useState<'create' | 'join'>('create');
@@ -105,11 +106,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       initialList = { kind: 'blitzex-preset' };
     }
 
+    const parsedLevel = Math.max(1, Math.min(80, parseInt(trainerLevel, 10) || 50));
     const profile: TrainerProfile = {
       id: createProfileId(trimmed),
       username: trimmed,
       city: city.trim() || 'España',
       team,
+      trainerLevel: parsedLevel,
       pin: pin.trim() || undefined,
       createdAt: Date.now(),
     };
@@ -206,21 +209,39 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2">
             <div className="space-y-1.5">
               <label
                 htmlFor="trainer-city"
                 className="text-xs font-semibold text-slate-300 uppercase tracking-wider"
               >
-                Ciudad (opcional)
+                Ciudad
               </label>
               <input
                 id="trainer-city"
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="Madrid / Sevilla"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-cyan-400"
+                placeholder="Madrid"
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="trainer-level"
+                className="text-xs font-semibold text-slate-300 uppercase tracking-wider"
+              >
+                Nivel (1-80)
+              </label>
+              <input
+                id="trainer-level"
+                type="number"
+                min={1}
+                max={80}
+                value={trainerLevel}
+                onChange={(e) => setTrainerLevel(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-mono focus:outline-none focus:border-cyan-400"
               />
             </div>
 
@@ -229,7 +250,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 htmlFor="trainer-pin"
                 className="text-xs font-semibold text-slate-300 uppercase tracking-wider"
               >
-                PIN local (opcional)
+                PIN (opc.)
               </label>
               <input
                 id="trainer-pin"
@@ -238,8 +259,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 maxLength={6}
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                placeholder="4 dígitos"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-cyan-400"
+                placeholder="4 díg."
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-cyan-400"
               />
             </div>
           </div>

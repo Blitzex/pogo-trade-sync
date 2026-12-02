@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3.0",
+  "versionCode": 5,
+  "versionName": "1.4.0",
   "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/latest/download/PoGO-Trade-Sync.apk",
-  "changelog": "Catálogo oficial completo de 332 disfraces en 131 especies con iconos reales normales y shiny, canal de auto-actualización GitHub integrado por defecto, botón Pegar código visible, 20 motivos de Vivillon en español e inicio limpio para nuevos usuarios."
+  "changelog": "Abecedario Unown (28), Pokémon con Formas (95 especies) con ubicaciones regionales (Oricorio, Furfrou, Flabébé, Tropius...), modo flotante IV estilo PokeGenie con tu jerarquía (Garchom¹⁰⁰✓✓), Calculadora de Exhibiciones XXL, Nivel de entrenador 1-80, temas de equipo (Sabiduría/Valor/Instinto) y menú simplificado de salas guardadas."
 }

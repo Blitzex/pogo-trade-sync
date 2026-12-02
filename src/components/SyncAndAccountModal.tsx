@@ -13,24 +13,21 @@ import {
   Check,
   Copy,
   Plus,
-  ChevronDown,
   Lock,
   Sparkles,
   ArrowDownCircle,
+  Trash2,
 } from 'lucide-react';
 import type {
   AccountBackupPayload,
   ActivityLogEntry,
   AppSettings,
-  SyncMode,
+  SavedRoomEntry,
   SyncRoomConfig,
   TrainerProfile,
+  TrainerTeam,
 } from '../types/appTypes';
-import {
-  decodeRoomInviteCode,
-  encodeRoomInviteCode,
-  type ConnectionState,
-} from '../sync/syncEngine';
+import { type ConnectionState } from '../sync/syncEngine';
 import { generateFriendlyRoomCode, normalizeRoomCode } from '../sync/roomCrypto';
 import {
   copyTextToClipboard,
@@ -43,12 +40,14 @@ import type {
   DownloadProgressEvent,
   RemoteUpdateInfo,
 } from '../services/updaterService';
+import { TEAM_THEMES } from '../theme/teamTheme';
 
 interface SyncAndAccountModalProps {
   open: boolean;
   initialTab: 'sync' | 'account' | 'history';
   profile: TrainerProfile;
   roomConfig: SyncRoomConfig;
+  savedRooms: SavedRoomEntry[];
   connectionState: ConnectionState;
   connectionMessage: string;
   settings: AppSettings;
@@ -62,7 +61,8 @@ interface SyncAndAccountModalProps {
   onCheckUpdate: (sourceUrl: string) => void;
   onInstallUpdate: (apkUrl: string) => void;
   onClose: () => void;
-  onSaveRoomConfig: (cfg: SyncRoomConfig) => void;
+  onSelectOrCreateRoom: (code: string, label?: string) => void;
+  onDeleteSavedRoom: (code: string) => void;
   onForceSyncNow: () => void;
   onUpdateSettings: (next: AppSettings) => void;
   onUpdateProfile: (next: TrainerProfile) => void;
@@ -78,6 +78,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   initialTab,
   profile,
   roomConfig,
+  savedRooms,
   connectionState,
   connectionMessage,
   settings,
@@ -91,7 +92,8 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   onCheckUpdate,
   onInstallUpdate,
   onClose,
-  onSaveRoomConfig,
+  onSelectOrCreateRoom,
+  onDeleteSavedRoom,
   onForceSyncNow,
   onUpdateSettings,
   onUpdateProfile,
@@ -103,18 +105,13 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
 }) => {
   const [tab, setTab] = useState<'sync' | 'account' | 'history'>(initialTab);
   const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [joinLabelInput, setJoinLabelInput] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
-
-  const [showAdvanced, setShowAdvanced] = useState(
-    roomConfig.mode === 'firebase' || roomConfig.mode === 'custom'
-  );
-  const [advMode, setAdvMode] = useState<SyncMode>(roomConfig.mode);
-  const [endpointUrl, setEndpointUrl] = useState(roomConfig.endpointUrl);
-  const [advRoomCode, setAdvRoomCode] = useState(roomConfig.roomCode);
-  const [authSecret, setAuthSecret] = useState(roomConfig.authSecret ?? '');
 
   const [editUsername, setEditUsername] = useState(profile.username);
   const [editCity, setEditCity] = useState(profile.city);
+  const [editLevel, setEditLevel] = useState(String(profile.trainerLevel ?? 40));
+  const [editTeam, setEditTeam] = useState<TrainerTeam>(profile.team);
   const [newProtectedTag, setNewProtectedTag] = useState('');
   const [restoreText, setRestoreText] = useState('');
   const [updateSourceDraft, setUpdateSourceDraft] = useState(settings.updateSourceUrl ?? '');
@@ -129,69 +126,48 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
     setUpdateSourceDraft(settings.updateSourceUrl ?? '');
   }, [settings.updateSourceUrl]);
 
+  useEffect(() => {
+    setEditUsername(profile.username);
+    setEditCity(profile.city);
+    setEditLevel(String(profile.trainerLevel ?? 40));
+    setEditTeam(profile.team);
+  }, [profile]);
+
   if (!open) return null;
 
-  const currentInviteCode = encodeRoomInviteCode(roomConfig);
+  const theme = TEAM_THEMES[profile.team];
 
-  const handleCreateNewInstantRoom = () => {
+  const handleCreateNewRoom = () => {
     const newCode = generateFriendlyRoomCode();
-    onSaveRoomConfig({
-      mode: 'instant',
-      endpointUrl: '',
-      roomCode: newCode,
-      authSecret: '',
-      pollIntervalMs: 8000,
-    });
-    setAdvMode('instant');
-    setAdvRoomCode(newCode);
+    onSelectOrCreateRoom(newCode, `Sala ${savedRooms.length + 1}`);
     onToast(`Nueva sala creada: ${newCode}`);
   };
 
-  const handleJoinByCode = (e: React.FormEvent) => {
+  const handleJoinOrCreateByCode = (e: React.FormEvent) => {
     e.preventDefault();
-    const decoded = decodeRoomInviteCode(joinCodeInput);
-    if (!decoded.ok) {
-      onToast(decoded.error);
+    const norm = normalizeRoomCode(joinCodeInput);
+    if (norm.length < 4) {
+      onToast('El código de sala debe tener al menos 4 caracteres (ej: PIKA-7K4M).');
       return;
     }
-    onSaveRoomConfig(decoded.config);
-    setAdvMode(decoded.config.mode);
-    setAdvRoomCode(decoded.config.roomCode);
-    setEndpointUrl(decoded.config.endpointUrl);
+    onSelectOrCreateRoom(norm, joinLabelInput.trim() || norm);
     setJoinCodeInput('');
-    onToast(`Conectado a la sala ${decoded.config.roomCode}`);
+    setJoinLabelInput('');
+    onToast(`Conectado a la sala ${norm}`);
   };
 
-  const handleCopyCode = async () => {
-    await copyTextToClipboard(currentInviteCode);
+  const handleCopyCode = async (code: string) => {
+    await copyTextToClipboard(code);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 1800);
-    onToast(`Código ${currentInviteCode} copiado`);
+    onToast(`Código ${code} copiado`);
   };
 
-  const handleShareCode = async () => {
-    const text =
-      roomConfig.mode === 'instant'
-        ? `Únete a mi sala de PoGO Trade Sync con el código: ${currentInviteCode}`
-        : currentInviteCode;
-    await copyTextToClipboard(currentInviteCode);
+  const handleShareCode = async (code: string) => {
+    const text = `Únete a mi sala de PoGO Trade Sync con el código: ${code}`;
+    await copyTextToClipboard(code);
     await shareTextNative('Sala PoGO Trade Sync', text);
     onToast('Código listo para enviar por WhatsApp');
-  };
-
-  const handleSaveAdvanced = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSaveRoomConfig({
-      mode: advMode,
-      endpointUrl: endpointUrl.trim(),
-      roomCode:
-        advMode === 'instant'
-          ? normalizeRoomCode(advRoomCode) || generateFriendlyRoomCode()
-          : advRoomCode.trim() || 'MADRID-SEVILLA',
-      authSecret: authSecret.trim(),
-      pollIntervalMs: 8000,
-    });
-    onToast('Modo de conexión actualizado');
   };
 
   const handleExportBackupFile = async () => {
@@ -265,17 +241,17 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
         className="w-full max-w-lg max-h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div className={`p-4 border-b ${theme.headerBorder} ${theme.headerBg} flex items-center justify-between`}>
           <div>
-            <h2 className="text-sm font-bold">Sala en Tiempo Real y Cuenta</h2>
-            <p className="text-xs text-slate-400">
-              {profile.username} ({profile.city}) · {connectionMessage}
+            <h2 className="text-sm font-bold">Salas y Cuenta</h2>
+            <p className="text-xs text-slate-300">
+              {profile.username} · Nv. {profile.trainerLevel ?? 40} · {theme.label} · {connectionMessage}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800 text-slate-300"
+            className="p-1.5 rounded-lg bg-slate-800/90 text-slate-300"
           >
             <X className="w-4 h-4" />
           </button>
@@ -287,18 +263,18 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
             onClick={() => setTab('sync')}
             className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition ${
               tab === 'sync'
-                ? 'border-cyan-400 text-cyan-300'
+                ? `border-current ${theme.accentText}`
                 : 'border-transparent text-slate-400'
             }`}
           >
-            <Wifi className="w-3.5 h-3.5" /> Sala
+            <Wifi className="w-3.5 h-3.5" /> Mis Salas ({savedRooms.length})
           </button>
           <button
             type="button"
             onClick={() => setTab('account')}
             className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition ${
               tab === 'account'
-                ? 'border-cyan-400 text-cyan-300'
+                ? `border-current ${theme.accentText}`
                 : 'border-transparent text-slate-400'
             }`}
           >
@@ -309,7 +285,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
             onClick={() => setTab('history')}
             className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition ${
               tab === 'history'
-                ? 'border-cyan-400 text-cyan-300'
+                ? `border-current ${theme.accentText}`
                 : 'border-transparent text-slate-400'
             }`}
           >
@@ -320,11 +296,12 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
         <div className="p-4 overflow-y-auto space-y-4">
           {tab === 'sync' && (
             <>
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950/40 border border-cyan-500/35 space-y-3">
+              {/* Active Room Card */}
+              <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-700/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-emerald-400" />
-                    Tu sala actual (cifrada)
+                    Sala activa (cifrada por internet)
                   </span>
                   <div className="flex items-center gap-1.5">
                     <span
@@ -333,8 +310,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                           ? 'text-emerald-400'
                           : connectionState === 'connecting' || connectionState === 'polling'
                           ? 'text-amber-300'
-                          : connectionState === 'error'
-                          ? 'text-rose-400'
                           : 'text-slate-400'
                       }`}
                     >
@@ -351,19 +326,19 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                   </div>
                 </div>
 
-                <div className="py-2 px-3 rounded-xl bg-slate-950/90 border border-slate-800 text-center">
-                  <div className="font-mono text-2xl font-black tracking-widest text-cyan-300 select-all">
+                <div className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+                  <div className={`font-mono text-2xl font-black tracking-widest select-all ${theme.accentText}`}>
                     {roomConfig.roomCode}
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Pásale este código a tu amigo para conectar Madrid ↔ Sevilla sin crear cuentas ni salir de la app.
+                    Pásale este código a tu amigo para sincronizar en tiempo real por Wi-Fi o datos.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={handleCopyCode}
+                    onClick={() => handleCopyCode(roomConfig.roomCode)}
                     className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
                   >
                     {copiedCode ? (
@@ -375,8 +350,8 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={handleShareCode}
-                    className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                    onClick={() => handleShareCode(roomConfig.roomCode)}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${theme.primaryBtn}`}
                   >
                     <Share2 className="w-4 h-4" />
                     Enviar a mi amigo
@@ -384,150 +359,182 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 </div>
               </div>
 
+              {/* All Saved Rooms List */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-slate-200">
+                    Todas tus salas guardadas ({savedRooms.length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCreateNewRoom}
+                    className="text-xs font-bold text-emerald-300 hover:text-emerald-200 flex items-center gap-1"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Nueva sala
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  {savedRooms.map((room) => {
+                    const isActive =
+                      normalizeRoomCode(room.code) === normalizeRoomCode(roomConfig.roomCode);
+                    return (
+                      <div
+                        key={room.code}
+                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition ${
+                          isActive
+                            ? 'bg-emerald-950/35 border-emerald-500/55'
+                            : 'bg-slate-950/70 border-slate-800'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isActive) {
+                              onSelectOrCreateRoom(room.code, room.label);
+                              onToast(`Cambiado a sala ${room.code}`);
+                            }
+                          }}
+                          className="flex-1 text-left min-w-0"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-sm text-white truncate">
+                              {room.code}
+                            </span>
+                            {isActive && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[9px] font-bold">
+                                Activa
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate">{room.label}</div>
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleShareCode(room.code)}
+                            title="Compartir sala"
+                            className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                          </button>
+                          {savedRooms.length > 1 && !isActive && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteSavedRoom(room.code)}
+                              title="Eliminar sala de la lista"
+                              className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950 text-slate-400 hover:text-rose-300"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Join or Create Custom Room Code */}
               <form
-                onSubmit={handleJoinByCode}
+                onSubmit={handleJoinOrCreateByCode}
                 className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2.5"
               >
                 <p className="text-xs font-bold text-slate-200">
-                  Unirme a una sala o escribir mi propio código de sala
+                  Añadir o unirme a otra sala por código
                 </p>
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={joinCodeInput}
                     onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Ej: PIKA-7K4M o MADRID-SEVILLA"
-                    className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono uppercase tracking-wider focus:outline-none focus:border-cyan-400"
+                    placeholder="Código (ej: PIKA-7K4M)"
+                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono uppercase tracking-wider focus:outline-none focus:border-cyan-400"
                   />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
-                  >
-                    Conectar
-                  </button>
+                  <input
+                    type="text"
+                    value={joinLabelInput}
+                    onChange={(e) => setJoinLabelInput(e.target.value)}
+                    placeholder="Nombre (ej: Sevilla)"
+                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs focus:outline-none focus:border-cyan-400"
+                  />
                 </div>
-              </form>
-
-              <button
-                type="button"
-                onClick={handleCreateNewInstantRoom}
-                className="w-full py-2.5 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                Crear una sala nueva con otro código
-              </button>
-
-              <div className="border-t border-slate-800 pt-2">
                 <button
-                  type="button"
-                  onClick={() => setShowAdvanced((v) => !v)}
-                  className="w-full flex items-center justify-between text-[11px] font-semibold text-slate-400 hover:text-slate-200 py-1"
+                  type="submit"
+                  className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
                 >
-                  <span>Opciones avanzadas (Modo local / Servidor propio)</span>
-                  <ChevronDown
-                    className={`w-4 h-4 transition ${showAdvanced ? 'rotate-180' : ''}`}
-                  />
+                  Conectar y guardar sala
                 </button>
-
-                {showAdvanced && (
-                  <form onSubmit={handleSaveAdvanced} className="mt-3 space-y-2.5">
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {([
-                        ['instant', 'Instantánea (Recomendado)'],
-                        ['offline', 'Solo Local (Sin red)'],
-                        ['firebase', 'Firebase RTDB'],
-                        ['custom', 'Servidor Custom'],
-                      ] as [SyncMode, string][]).map(([m, label]) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setAdvMode(m)}
-                          className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border ${
-                            advMode === m
-                              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                              : 'bg-slate-950 border-slate-800 text-slate-400'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {(advMode === 'firebase' || advMode === 'custom') && (
-                      <>
-                        <input
-                          type="url"
-                          value={endpointUrl}
-                          onChange={(e) => setEndpointUrl(e.target.value)}
-                          placeholder="https://..."
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono"
-                          required
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            value={advRoomCode}
-                            onChange={(e) => setAdvRoomCode(e.target.value)}
-                            placeholder="Nombre de sala"
-                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono"
-                          />
-                          <input
-                            type="password"
-                            value={authSecret}
-                            onChange={(e) => setAuthSecret(e.target.value)}
-                            placeholder="Token (opcional)"
-                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono"
-                          />
-                        </div>
-                      </>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs"
-                    >
-                      Aplicar modo avanzado
-                    </button>
-                  </form>
-                )}
-              </div>
+              </form>
             </>
           )}
 
           {tab === 'account' && (
             <>
               <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
-                <p className="text-xs font-bold text-slate-200">Tu perfil de entrenador</p>
-                <div className="grid grid-cols-2 gap-2">
+                <p className="text-xs font-bold text-slate-200">Tu perfil, nivel y equipo (tema visual)</p>
+                <div className="grid grid-cols-3 gap-2">
                   <input
                     type="text"
                     value={editUsername}
                     onChange={(e) => setEditUsername(e.target.value)}
                     placeholder="Nombre"
-                    className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs"
+                    className="px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs"
                   />
                   <input
                     type="text"
                     value={editCity}
                     onChange={(e) => setEditCity(e.target.value)}
                     placeholder="Ciudad"
-                    className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs"
+                    className="px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs"
                   />
+                  <input
+                    type="number"
+                    min={1}
+                    max={80}
+                    value={editLevel}
+                    onChange={(e) => setEditLevel(e.target.value)}
+                    placeholder="Nv. 1-80"
+                    className="px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['mystic', 'valor', 'instinct'] as TrainerTeam[]).map((t) => {
+                    const palette = TEAM_THEMES[t];
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setEditTeam(t)}
+                        className={`py-1.5 rounded-lg text-xs font-bold border transition ${
+                          editTeam === t
+                            ? palette.activePill
+                            : 'bg-slate-900 border-slate-800 text-slate-400'
+                        }`}
+                      >
+                        {palette.label}
+                      </button>
+                    );
+                  })}
                 </div>
                 <button
                   type="button"
                   onClick={() => {
                     if (editUsername.trim().length < 2) return;
+                    const lvl = Math.max(1, Math.min(80, parseInt(editLevel, 10) || 50));
                     onUpdateProfile({
                       ...profile,
                       username: editUsername.trim(),
                       city: editCity.trim() || 'España',
+                      trainerLevel: lvl,
+                      team: editTeam,
                     });
-                    onToast('Perfil actualizado');
+                    onToast(`Perfil actualizado (Nv. ${lvl} · ${TEAM_THEMES[editTeam].label})`);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300"
+                  className={`w-full py-2 rounded-lg text-xs font-bold ${theme.primaryBtn}`}
                 >
-                  Guardar cambios de perfil
+                  Guardar perfil y tema de equipo
                 </button>
               </div>
 
@@ -587,21 +594,18 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                     <ArrowDownCircle className="w-4 h-4" />
-                    Actualizar APK desde la app
+                    Actualizaciones de la app
                   </p>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
                     v{appVersion.versionName} (#{appVersion.versionCode})
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Pon un repo de GitHub (<code>usuario/repo</code>), una URL a <code>version.json</code> o un enlace directo <code>.apk</code>. Al guardarlo se comparte automáticamente en la sala para que tu amigo también reciba el aviso y actualice en 1 toque.
-                </p>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={updateSourceDraft}
                     onChange={(e) => setUpdateSourceDraft(e.target.value)}
-                    placeholder="usuario/repo o https://.../PoGO-Trade-Sync.apk"
+                    placeholder="Blitzex/pogo-trade-sync"
                     className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono"
                   />
                   <button
@@ -739,9 +743,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
               <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
                 <p className="text-xs font-bold text-emerald-300">
                   Respaldo de cuenta (para cambiar de móvil sin perder nada)
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  En tu móvil nuevo también se restauran tus listas automáticamente al entrar con tu mismo nombre y código de sala.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <button

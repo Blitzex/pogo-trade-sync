@@ -27,6 +27,7 @@ import type {
   NamedFilterEntry,
 } from '../engine/pogoFilterEngine';
 import { normalizeToken } from '../data/vivillon';
+import { getSpeciesLocationHint } from '../data/regionalLocations';
 
 interface PokedexGridProps {
   config: FilterConfig;
@@ -414,6 +415,14 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
                     {p.name}
                   </div>
                   <div className="text-[10px] text-slate-400">{p.region}</div>
+                  {getSpeciesLocationHint(p.id) && (
+                    <div
+                      title={getSpeciesLocationHint(p.id)}
+                      className="text-[9px] text-cyan-300/90 leading-tight line-clamp-2 mt-0.5"
+                    >
+                      📍 {getSpeciesLocationHint(p.id)}
+                    </div>
+                  )}
                 </button>
 
                 {entry && entry.notes.length > 0 && (

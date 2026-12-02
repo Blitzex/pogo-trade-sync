@@ -12,6 +12,7 @@ import { parsePogoFilter } from '../engine/pogoFilterEngine';
 import { USER_DEFAULT_HUNDO_CODE } from '../data/defaultUserFilter';
 import { generateFriendlyRoomCode } from '../sync/roomCrypto';
 import { DEFAULT_UPDATE_SOURCE } from './updaterService';
+import { DEFAULT_IV_RENAME_RULES } from '../engine/ivRenameEngine';
 
 const STORAGE_KEY = 'pogo_trade_sync_state_v1';
 
@@ -73,16 +74,18 @@ export function createDefaultShinyState(): CategoryState {
 }
 
 export function createInitialAppState(): PersistedAppState {
+  const initialRoomCode = generateFriendlyRoomCode();
   return {
     schemaVersion: 1,
     activeProfile: null,
     savedProfiles: [],
+    savedRooms: [{ code: initialRoomCode, label: 'Sala principal', lastUsedAt: Date.now() }],
     myHundo: createEmptyHundoState(),
     myShiny: createEmptyShinyState(),
     roomConfig: {
       mode: 'instant',
       endpointUrl: '',
-      roomCode: generateFriendlyRoomCode(),
+      roomCode: initialRoomCode,
       authSecret: '',
       pollIntervalMs: 8000,
     },
@@ -92,6 +95,7 @@ export function createInitialAppState(): PersistedAppState {
       protectedStorageTags: ['pvp', '+favoritos'],
       autoAppendProtectedTags: false,
       updateSourceUrl: DEFAULT_UPDATE_SOURCE,
+      ivRenameRules: DEFAULT_IV_RENAME_RULES,
     },
     activityLog: [],
     pendingSync: false,
@@ -123,15 +127,30 @@ export async function loadPersistedState(): Promise<PersistedAppState> {
     if (!raw) return createInitialAppState();
     const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
     const base = createInitialAppState();
-    const mergedSettings = { ...base.settings, ...(parsed.settings ?? {}) };
+    const mergedSettings = {
+      ...base.settings,
+      ...(parsed.settings ?? {}),
+      ivRenameRules: {
+        ...DEFAULT_IV_RENAME_RULES,
+        ...(parsed.settings?.ivRenameRules ?? {}),
+      },
+    };
     if (!mergedSettings.updateSourceUrl?.trim()) {
       mergedSettings.updateSourceUrl = DEFAULT_UPDATE_SOURCE;
     }
+    const roomCfg = { ...base.roomConfig, ...(parsed.roomConfig ?? {}) };
+    const existingSavedRooms = parsed.savedRooms ?? [];
+    const savedRooms =
+      existingSavedRooms.length > 0
+        ? existingSavedRooms
+        : [{ code: roomCfg.roomCode, label: 'Sala principal', lastUsedAt: Date.now() }];
+
     return {
       ...base,
       ...parsed,
       settings: mergedSettings,
-      roomConfig: { ...base.roomConfig, ...(parsed.roomConfig ?? {}) },
+      roomConfig: roomCfg,
+      savedRooms,
       myHundo: parsed.myHundo ?? base.myHundo,
       myShiny: parsed.myShiny ?? base.myShiny,
       remoteMembers: parsed.remoteMembers ?? {},
