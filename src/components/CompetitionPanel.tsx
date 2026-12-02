@@ -1,0 +1,837 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Trophy,
+  Plus,
+  Minus,
+  SlidersHorizontal,
+  Share2,
+  RotateCcw,
+  UserPlus,
+  Trash2,
+  Crown,
+  Check,
+  History,
+} from 'lucide-react';
+import {
+  COMPETITION_GROUP_LABELS,
+  COMPETITION_PRESETS,
+  DEFAULT_COMPETITION_RULES,
+  applyPresetToRules,
+  computeDayScore,
+  computePlayerTotals,
+} from '../data/competitionTemplates';
+import { copyTextToClipboard } from '../services/storageService';
+import type {
+  CompetitionDayKey,
+  CompetitionPresetId,
+  CompetitionRule,
+  CompetitionRuleGroup,
+  CompetitionState,
+  MemberSnapshot,
+  TrainerProfile,
+} from '../types/appTypes';
+
+interface CompetitionPanelProps {
+  competition: CompetitionState;
+  activeProfile: TrainerProfile;
+  remoteMembers: Record<string, MemberSnapshot>;
+  onChange: (next: CompetitionState) => void;
+  onToast: (msg: string) => void;
+}
+
+type CompSubTab = 'capture' | 'ranking' | 'rules';
+
+const GROUP_ORDER: CompetitionRuleGroup[] = [
+  'wild',
+  'special',
+  'raid',
+  'background',
+  'mighty',
+  'custom',
+];
+
+export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
+  competition,
+  activeProfile,
+  remoteMembers,
+  onChange,
+  onToast,
+}) => {
+  const [subTab, setSubTab] = useState<CompSubTab>('capture');
+  const [editingTargetId, setEditingTargetId] = useState<string>('me');
+  const [newGuestName, setNewGuestName] = useState('');
+  const [newRuleLabel, setNewRuleLabel] = useState('');
+  const [newRulePoints, setNewRulePoints] = useState('3');
+  const [copiedSummary, setCopiedSummary] = useState(false);
+
+  const activeDay = competition.activeDay;
+  const rules = competition.rules;
+  const enabledRules = useMemo(() => rules.filter((r) => r.enabled), [rules]);
+
+  // Active target counts (either myself or a manual guest player)
+  const activeGuest =
+    editingTargetId === 'me'
+      ? null
+      : competition.guestPlayers.find((g) => g.id === editingTargetId) ?? null;
+
+  const activeCountsByDay = activeGuest
+    ? activeGuest.countsByDay
+    : competition.myCountsByDay;
+
+  const activeDayCounts = activeCountsByDay[activeDay] ?? {};
+  const myTotals = useMemo(
+    () => computePlayerTotals(competition.myCountsByDay, rules),
+    [competition.myCountsByDay, rules]
+  );
+  const activeTargetDayScore = useMemo(
+    () => computeDayScore(activeDayCounts, rules),
+    [activeDayCounts, rules]
+  );
+
+  // Build unified live leaderboard: Me + Room Members + Manual Guests
+  const leaderboard = useMemo(() => {
+    const rows: {
+      id: string;
+      name: string;
+      source: 'me' | 'room' | 'guest';
+      day1: number;
+      day2: number;
+      total: number;
+      totalCatches: number;
+    }[] = [];
+
+    rows.push({
+      id: 'me',
+      name: activeProfile.username,
+      source: 'me',
+      ...myTotals,
+    });
+
+    for (const member of Object.values(remoteMembers)) {
+      if (member.profile.id === activeProfile.id) continue;
+      const remoteComp = member.competition;
+      const totals = computePlayerTotals(remoteComp?.myCountsByDay, rules);
+      rows.push({
+        id: `room-${member.profile.id}`,
+        name: member.profile.username,
+        source: 'room',
+        ...totals,
+      });
+    }
+
+    for (const guest of competition.guestPlayers) {
+      const totals = computePlayerTotals(guest.countsByDay, rules);
+      rows.push({
+        id: guest.id,
+        name: guest.name,
+        source: 'guest',
+        ...totals,
+      });
+    }
+
+    return rows.sort((a, b) => b.total - a.total || b.totalCatches - a.totalCatches);
+  }, [activeProfile, myTotals, remoteMembers, competition.guestPlayers, rules]);
+
+  const groupedEnabledRules = useMemo(() => {
+    const map = new Map<CompetitionRuleGroup, CompetitionRule[]>();
+    for (const r of enabledRules) {
+      const arr = map.get(r.group) ?? [];
+      arr.push(r);
+      map.set(r.group, arr);
+    }
+    return GROUP_ORDER.filter((g) => (map.get(g)?.length ?? 0) > 0).map((g) => ({
+      group: g,
+      title: COMPETITION_GROUP_LABELS[g],
+      items: map.get(g) ?? [],
+    }));
+  }, [enabledRules]);
+
+  const updateCount = (rule: CompetitionRule, delta: 1 | -1) => {
+    const now = Date.now();
+    const timeStr = new Date(now).toLocaleTimeString('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    if (activeGuest) {
+      const currentVal = activeGuest.countsByDay[activeDay]?.[rule.id] ?? 0;
+      const nextVal = Math.max(0, currentVal + delta);
+      if (nextVal === currentVal) return;
+
+      const updatedGuests = competition.guestPlayers.map((g) =>
+        g.id === activeGuest.id
+          ? {
+              ...g,
+              countsByDay: {
+                ...g.countsByDay,
+                [activeDay]: {
+                  ...(g.countsByDay[activeDay] ?? {}),
+                  [rule.id]: nextVal,
+                },
+              },
+            }
+          : g
+      );
+      onChange({
+        ...competition,
+        guestPlayers: updatedGuests,
+        updatedAt: now,
+      });
+      return;
+    }
+
+    const currentVal = competition.myCountsByDay[activeDay]?.[rule.id] ?? 0;
+    const nextVal = Math.max(0, currentVal + delta);
+    if (nextVal === currentVal) return;
+
+    const nextLog = [
+      {
+        id: `${now}-${rule.id}`,
+        time: timeStr,
+        ruleLabel: rule.label,
+        delta,
+        pointsDelta: delta * rule.points,
+        day: activeDay,
+      },
+      ...competition.recentEvents,
+    ].slice(0, 15);
+
+    onChange({
+      ...competition,
+      myCountsByDay: {
+        ...competition.myCountsByDay,
+        [activeDay]: {
+          ...(competition.myCountsByDay[activeDay] ?? {}),
+          [rule.id]: nextVal,
+        },
+      },
+      recentEvents: nextLog,
+      updatedAt: now,
+    });
+  };
+
+  const handleSelectPreset = (presetId: CompetitionPresetId) => {
+    onChange({
+      ...competition,
+      presetId,
+      rules: applyPresetToRules(presetId, competition.rules),
+      updatedAt: Date.now(),
+    });
+    const p = COMPETITION_PRESETS.find((x) => x.id === presetId);
+    onToast(`Plantilla aplicada: ${p?.name ?? presetId}`);
+  };
+
+  const handleToggleRule = (ruleId: string) => {
+    onChange({
+      ...competition,
+      presetId: 'custom',
+      rules: competition.rules.map((r) =>
+        r.id === ruleId ? { ...r, enabled: !r.enabled } : r
+      ),
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handleUpdateRulePoints = (ruleId: string, nextPoints: number) => {
+    const clamped = Math.max(-50, Math.min(100, Math.round(nextPoints)));
+    onChange({
+      ...competition,
+      presetId: 'custom',
+      rules: competition.rules.map((r) =>
+        r.id === ruleId
+          ? { ...r, points: clamped, isPenalty: clamped < 0 }
+          : r
+      ),
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handleAddCustomRule = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = newRuleLabel.trim();
+    const pts = parseInt(newRulePoints, 10);
+    if (!label || Number.isNaN(pts)) return;
+    const id = `custom-${Date.now()}`;
+    const newRule: CompetitionRule = {
+      id,
+      label,
+      group: 'custom',
+      points: Math.max(-50, Math.min(100, pts)),
+      enabled: true,
+      isPenalty: pts < 0,
+    };
+    onChange({
+      ...competition,
+      presetId: 'custom',
+      rules: [...competition.rules, newRule],
+      updatedAt: Date.now(),
+    });
+    setNewRuleLabel('');
+    setNewRulePoints('3');
+    onToast(`Regla añadida: ${label} (${pts >= 0 ? `+${pts}` : pts} pts)`);
+  };
+
+  const handleDeleteCustomRule = (ruleId: string) => {
+    onChange({
+      ...competition,
+      rules: competition.rules.filter((r) => r.id !== ruleId),
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handleAddGuest = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newGuestName.trim();
+    if (!name) return;
+    const guestId = `guest-${Date.now()}`;
+    onChange({
+      ...competition,
+      guestPlayers: [
+        ...competition.guestPlayers,
+        { id: guestId, name, countsByDay: { day1: {}, day2: {} } },
+      ],
+      updatedAt: Date.now(),
+    });
+    setNewGuestName('');
+    onToast(`Jugador añadido: ${name}`);
+  };
+
+  const handleRemoveGuest = (guestId: string) => {
+    if (editingTargetId === guestId) setEditingTargetId('me');
+    onChange({
+      ...competition,
+      guestPlayers: competition.guestPlayers.filter((g) => g.id !== guestId),
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handleResetScores = () => {
+    onChange({
+      ...competition,
+      eventId: `evt-${Date.now()}`,
+      myCountsByDay: { day1: {}, day2: {} },
+      guestPlayers: competition.guestPlayers.map((g) => ({
+        ...g,
+        countsByDay: { day1: {}, day2: {} },
+      })),
+      recentEvents: [],
+      updatedAt: Date.now(),
+    });
+    onToast('Marcadores reiniciados a 0 para el nuevo evento');
+  };
+
+  const handleRestoreDefaultRules = () => {
+    onChange({
+      ...competition,
+      presetId: 'standard',
+      rules: applyPresetToRules('standard', DEFAULT_COMPETITION_RULES),
+      updatedAt: Date.now(),
+    });
+    onToast('Plantilla por defecto restaurada');
+  };
+
+  const handleShareRanking = async () => {
+    const medals = ['🥇', '🥈', '🥉'];
+    const lines = [
+      `🏆 ${competition.eventName}`,
+      ...leaderboard.map((row, idx) => {
+        const icon = medals[idx] ?? `${idx + 1}.`;
+        return `${icon} ${row.name}: ${row.total} pts (D1: ${row.day1} · D2: ${row.day2})`;
+      }),
+    ];
+    await copyTextToClipboard(lines.join('\n'));
+    setCopiedSummary(true);
+    onToast('Clasificación copiada para WhatsApp / Discord');
+    setTimeout(() => setCopiedSummary(false), 1800);
+  };
+
+  return (
+    <div className="space-y-3.5">
+      {/* Event Hero Card */}
+      <div className="soft-card rounded-3xl p-4 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider team-text flex items-center gap-1">
+              <Trophy className="w-3.5 h-3.5" />
+              Modo Competición · Evento 8h
+            </div>
+            <input
+              type="text"
+              aria-label="Nombre del evento"
+              value={competition.eventName}
+              onChange={(e) =>
+                onChange({ ...competition, eventName: e.target.value, updatedAt: Date.now() })
+              }
+              className="w-full bg-transparent text-base font-black text-zinc-900 focus:outline-none mt-0.5"
+            />
+          </div>
+          <div className="text-right shrink-0">
+            <div
+              data-testid="competition-my-total"
+              className="text-2xl font-black font-mono team-text leading-none"
+            >
+              {myTotals.total}
+            </div>
+            <div className="text-[10px] text-zinc-500 font-bold mt-0.5">pts totales</div>
+          </div>
+        </div>
+
+        {/* Day 1 / Day 2 Switcher + Quick Actions */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1 grid grid-cols-2 gap-1 p-1 rounded-full bg-zinc-100">
+            {(
+              [
+                ['day1', `Día 1 (${myTotals.day1})`],
+                ['day2', `Día 2 (${myTotals.day2})`],
+              ] as [CompetitionDayKey, string][]
+            ).map(([dKey, label]) => (
+              <button
+                key={dKey}
+                type="button"
+                onClick={() =>
+                  onChange({ ...competition, activeDay: dKey, updatedAt: Date.now() })
+                }
+                className={`py-1.5 rounded-full text-xs font-extrabold transition ${
+                  activeDay === dKey ? 'segmented-active shadow-xs' : 'text-zinc-500'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleShareRanking}
+            className="px-3 py-2 rounded-full bg-zinc-100 text-zinc-700 text-xs font-bold flex items-center gap-1 shrink-0"
+            title="Copiar clasificación"
+          >
+            {copiedSummary ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={handleResetScores}
+            className="px-3 py-2 rounded-full bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1 shrink-0"
+            title="Reiniciar marcadores a 0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Sub-tabs: Capturar | Ranking | Reglas */}
+        <div className="grid grid-cols-3 border-b border-zinc-200/80 pt-1">
+          {(
+            [
+              ['capture', 'Capturar'],
+              ['ranking', `Ranking (${leaderboard.length})`],
+              ['rules', 'Reglas'],
+            ] as [CompSubTab, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSubTab(id)}
+              className={`pb-2 text-xs font-extrabold border-b-2 transition ${
+                subTab === id
+                  ? 'team-text border-[var(--team-accent)]'
+                  : 'text-zinc-500 border-transparent'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* TAB 1: CAPTURE COUNTERS */}
+      {subTab === 'capture' && (
+        <div className="space-y-3">
+          {/* Player selector when manual guests exist */}
+          {competition.guestPlayers.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button
+                type="button"
+                onClick={() => setEditingTargetId('me')}
+                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${
+                  editingTargetId === 'me'
+                    ? 'team-pill-active'
+                    : 'bg-zinc-100 border-transparent text-zinc-600'
+                }`}
+              >
+                {activeProfile.username} (Tú · {computeDayScore(competition.myCountsByDay[activeDay], rules)}p)
+              </button>
+              {competition.guestPlayers.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setEditingTargetId(g.id)}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${
+                    editingTargetId === g.id
+                      ? 'team-pill-active'
+                      : 'bg-zinc-100 border-transparent text-zinc-600'
+                  }`}
+                >
+                  {g.name} ({computeDayScore(g.countsByDay[activeDay], rules)}p)
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Active target banner */}
+          <div className="px-3.5 py-2 rounded-2xl bg-zinc-100/80 border border-zinc-200/70 flex items-center justify-between text-xs">
+            <span className="font-bold text-zinc-700">
+              Sumando a:{' '}
+              <span className="text-zinc-900">
+                {activeGuest ? activeGuest.name : activeProfile.username}
+              </span>{' '}
+              ({activeDay === 'day1' ? 'Día 1' : 'Día 2'})
+            </span>
+            <span className="font-mono font-black team-text">
+              {activeTargetDayScore} pts hoy
+            </span>
+          </div>
+
+          {groupedEnabledRules.map((section) => (
+            <div key={section.group} className="soft-card rounded-3xl p-3.5 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
+                {section.title}
+              </div>
+
+              <div className="space-y-1.5">
+                {section.items.map((rule) => {
+                  const qty = activeDayCounts[rule.id] ?? 0;
+                  const subPts = qty * rule.points;
+                  const isNeg = rule.points < 0;
+                  return (
+                    <div
+                      key={rule.id}
+                      className={`px-3 py-2.5 rounded-2xl border flex items-center justify-between gap-2 transition ${
+                        qty > 0
+                          ? isNeg
+                            ? 'bg-rose-100 border-rose-500/40'
+                            : 'team-pill-active'
+                          : 'bg-zinc-50 border-zinc-200/70'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-extrabold text-zinc-900 leading-tight">
+                          {rule.label}
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span
+                            className={`text-[10px] font-mono font-black px-1.5 py-0.5 rounded-full ${
+                              isNeg
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-emerald-100 text-emerald-700'
+                            }`}
+                          >
+                            {rule.points > 0 ? `+${rule.points}` : rule.points} pts
+                          </span>
+                          {qty > 0 && (
+                            <span className="text-[10px] font-mono font-bold text-zinc-500">
+                              subtotal: {subPts > 0 ? `+${subPts}` : subPts}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          aria-label={`Restar ${rule.label}`}
+                          disabled={qty === 0}
+                          onClick={() => updateCount(rule, -1)}
+                          className="w-8 h-8 rounded-full bg-zinc-200/90 text-zinc-800 flex items-center justify-center disabled:opacity-35"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-7 text-center text-sm font-black font-mono text-zinc-900">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Sumar ${rule.label}`}
+                          onClick={() => updateCount(rule, 1)}
+                          className={`w-9 h-9 rounded-full flex items-center justify-center font-bold shadow-xs ${
+                            isNeg ? 'bg-rose-600 text-white' : 'team-btn'
+                          }`}
+                        >
+                          <Plus className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          {/* Recent Captures Mini-Log */}
+          {competition.recentEvents.length > 0 && (
+            <div className="soft-card rounded-3xl p-3.5 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5 px-1">
+                <History className="w-3.5 h-3.5" />
+                Últimos registros
+              </div>
+              <div className="space-y-1">
+                {competition.recentEvents.slice(0, 6).map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-xl bg-zinc-100/75"
+                  >
+                    <span className="text-zinc-700 truncate">
+                      <span className="font-mono text-zinc-500 mr-1.5">{ev.time}</span>
+                      {ev.delta > 0 ? '+1' : '-1'} {ev.ruleLabel}
+                    </span>
+                    <span
+                      className={`font-mono font-extrabold shrink-0 ml-2 ${
+                        ev.pointsDelta < 0 ? 'text-rose-700' : 'text-emerald-700'
+                      }`}
+                    >
+                      {ev.pointsDelta > 0 ? `+${ev.pointsDelta}` : ev.pointsDelta}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: LIVE LEADERBOARD */}
+      {subTab === 'ranking' && (
+        <div className="space-y-3">
+          <div className="soft-card rounded-3xl p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
+                <Crown className="w-4 h-4 text-amber-400" />
+                Clasificación en vivo
+              </div>
+              <button
+                type="button"
+                onClick={handleShareRanking}
+                className="px-3 py-1 rounded-full team-btn text-[11px] font-bold flex items-center gap-1"
+              >
+                <Share2 className="w-3 h-3" />
+                Copiar tabla
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {leaderboard.map((row, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                return (
+                  <div
+                    key={row.id}
+                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 ${
+                      idx === 0
+                        ? 'bg-amber-100 border-amber-400/50'
+                        : 'bg-zinc-50 border-zinc-200/70'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-base font-black w-7 text-center shrink-0">
+                        {medal}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-extrabold text-zinc-900 truncate flex items-center gap-1.5">
+                          {row.name}
+                          {row.source === 'me' && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full team-pill-active border">
+                              Tú
+                            </span>
+                          )}
+                          {row.source === 'room' && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                              En vivo
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-zinc-500 font-mono">
+                          Día 1: {row.day1} · Día 2: {row.day2} · {row.totalCatches} reg.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-lg font-black font-mono text-zinc-900">
+                        {row.total} <span className="text-[10px] text-zinc-500">pts</span>
+                      </span>
+                      {row.source === 'guest' && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveGuest(row.id)}
+                          aria-label={`Eliminar a ${row.name}`}
+                          className="p-1.5 text-zinc-400 hover:text-rose-500"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Add manual/guest player (e.g. friends not yet in the room) */}
+          <form onSubmit={handleAddGuest} className="soft-card rounded-3xl p-4 space-y-2.5">
+            <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
+              <UserPlus className="w-4 h-4 team-text" />
+              Añadir jugador manual (sin app)
+            </div>
+            <p className="text-[11px] text-zinc-500">
+              Los amigos conectados a tu sala aparecen solos en vivo. Aquí puedes añadir a alguien más del grupo (ej: Marin, Sergio, Alberto) para llevar su marcador.
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newGuestName}
+                onChange={(e) => setNewGuestName(e.target.value)}
+                placeholder="Nombre del jugador..."
+                className="flex-1 px-3.5 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-full team-btn text-xs font-extrabold shrink-0"
+              >
+                Añadir
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* TAB 3: CONFIGURABLE RULES & PRESETS */}
+      {subTab === 'rules' && (
+        <div className="space-y-3">
+          {/* Event Presets */}
+          <div className="soft-card rounded-3xl p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
+                <SlidersHorizontal className="w-4 h-4 team-text" />
+                Plantilla de evento
+              </div>
+              <button
+                type="button"
+                onClick={handleRestoreDefaultRules}
+                className="text-[11px] font-bold text-zinc-500 hover:text-zinc-800"
+              >
+                Restaurar por defecto
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {COMPETITION_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset.id)}
+                  className={`p-2.5 rounded-2xl border text-left transition ${
+                    competition.presetId === preset.id
+                      ? 'team-pill-active'
+                      : 'bg-zinc-50 border-zinc-200/70'
+                  }`}
+                >
+                  <div className="text-xs font-extrabold text-zinc-900">{preset.name}</div>
+                  <div className="text-[10px] text-zinc-500 leading-snug mt-0.5">
+                    {preset.subtitle}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Add Custom Rule */}
+          <form onSubmit={handleAddCustomRule} className="soft-card rounded-3xl p-4 space-y-2.5">
+            <div className="text-xs font-extrabold text-zinc-900">
+              Crear regla personalizada (positiva o negativa)
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newRuleLabel}
+                onChange={(e) => setNewRuleLabel(e.target.value)}
+                placeholder="Ej: Dinamax Shiny, Galar huido..."
+                className="flex-1 px-3.5 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+              />
+              <input
+                type="number"
+                value={newRulePoints}
+                onChange={(e) => setNewRulePoints(e.target.value)}
+                aria-label="Puntos de la regla"
+                className="w-16 px-2.5 py-2 rounded-full bg-zinc-100 text-xs font-mono font-bold text-center text-zinc-900 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-2 rounded-full team-btn text-xs font-extrabold shrink-0"
+              >
+                +
+              </button>
+            </div>
+          </form>
+
+          {/* Editable Rules List */}
+          <div className="soft-card rounded-3xl p-4 space-y-2">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
+              Puntuaciones activas y penalizaciones
+            </div>
+            {rules.map((rule) => (
+              <div
+                key={rule.id}
+                className={`px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 ${
+                  rule.enabled
+                    ? 'bg-zinc-50 border-zinc-200/70'
+                    : 'bg-zinc-100/40 border-transparent opacity-55'
+                }`}
+              >
+                <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rule.enabled}
+                    onChange={() => handleToggleRule(rule.id)}
+                    className="w-4 h-4 accent-[var(--team-accent)] shrink-0"
+                  />
+                  <span className="text-xs font-bold text-zinc-900 truncate">{rule.label}</span>
+                </label>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateRulePoints(rule.id, rule.points - 1)}
+                    className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center text-xs font-black"
+                  >
+                    -
+                  </button>
+                  <span
+                    className={`w-10 text-center text-xs font-mono font-black ${
+                      rule.points < 0 ? 'text-rose-700' : 'text-emerald-700'
+                    }`}
+                  >
+                    {rule.points > 0 ? `+${rule.points}` : rule.points}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateRulePoints(rule.id, rule.points + 1)}
+                    className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center text-xs font-black"
+                  >
+                    +
+                  </button>
+                  {rule.group === 'custom' && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCustomRule(rule.id)}
+                      className="p-1 text-zinc-400 hover:text-rose-500 ml-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

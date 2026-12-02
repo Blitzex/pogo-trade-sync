@@ -26,6 +26,7 @@ import {
   Home,
   Check,
   ClipboardPaste,
+  Flame,
 } from 'lucide-react';
 import {
   DEFAULT_UPDATE_SOURCE,
@@ -75,8 +76,14 @@ import { UnownPanel } from './components/UnownPanel';
 import { FormsPanel } from './components/FormsPanel';
 import { CalcyPanel } from './components/CalcyPanel';
 import { ShowcasePanel } from './components/ShowcasePanel';
+import { CompetitionPanel } from './components/CompetitionPanel';
+import { UpdateChangelogModal } from './components/UpdateChangelogModal';
 import { CodeBarAndModal } from './components/CodeBarAndModal';
 import { SyncAndAccountModal } from './components/SyncAndAccountModal';
+import {
+  computePlayerTotals,
+  createDefaultCompetitionState,
+} from './data/competitionTemplates';
 import { DEFAULT_IV_RENAME_RULES } from './engine/ivRenameEngine';
 import { getTeamTheme } from './theme/teamTheme';
 import { normalizeRoomCode } from './sync/roomCrypto';
@@ -88,6 +95,7 @@ type SubTab =
   | 'unown'
   | 'forms'
   | 'costumes'
+  | 'competition'
   | 'iv'
   | 'xxl'
   | 'tags';
@@ -99,6 +107,7 @@ const SECTION_TITLES: Record<SubTab, string> = {
   unown: 'Unown',
   forms: 'Formas',
   costumes: 'Disfraces',
+  competition: 'Competición 8h',
   tags: 'Filtros',
   iv: 'Evaluador IV',
   xxl: 'Exhibiciones XXL',
@@ -306,7 +315,12 @@ export default function App() {
       profile: s.activeProfile,
       hundo: s.myHundo,
       shiny: s.myShiny,
-      updatedAt: Math.max(s.myHundo.updatedAt, s.myShiny.updatedAt),
+      competition: s.competition,
+      updatedAt: Math.max(
+        s.myHundo.updatedAt,
+        s.myShiny.updatedAt,
+        s.competition?.updatedAt ?? 0
+      ),
       version: s.version,
       sharedUpdateSource: s.settings.updateSourceUrl?.trim() || undefined,
     };
@@ -751,11 +765,16 @@ export default function App() {
     }));
   };
 
-  const isToolTab = subTab === 'iv' || subTab === 'xxl';
+  const isToolTab = subTab === 'iv' || subTab === 'xxl' || subTab === 'competition';
   const isHome = subTab === 'home';
   const myInitials = (state.activeProfile.username || 'YO').slice(0, 2).toUpperCase();
   const hundoCount = (viewingRemote ? viewingRemote.hundo : state.myHundo).filter.dexEntries.length;
   const shinyCount = (viewingRemote ? viewingRemote.shiny : state.myShiny).filter.dexEntries.length;
+  const activeCompetition = state.competition ?? createDefaultCompetitionState();
+  const myCompTotals = computePlayerTotals(
+    activeCompetition.myCountsByDay,
+    activeCompetition.rules
+  );
 
   const menuCards = [
     {
@@ -799,6 +818,13 @@ export default function App() {
       subtitle: `${activeCategoryState.filter.customTags.length} etiquetas`,
       icon: SlidersHorizontal,
       pastel: 'bg-teal-100 text-teal-700',
+    },
+    {
+      key: 'competition' as const,
+      title: 'Competición 8h',
+      subtitle: `${myCompTotals.total} pts · ${activeCompetition.eventName}`,
+      icon: Flame,
+      pastel: 'bg-amber-100 text-amber-700',
     },
   ];
 
@@ -1044,22 +1070,29 @@ export default function App() {
       {/* Main Content */}
       <main className="max-w-2xl mx-auto px-4 py-4 space-y-4">
         {availableUpdate && (
-          <div className="px-4 py-3 rounded-3xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2 shadow-xs">
-            <div className="min-w-0 flex items-center gap-2">
-              <ArrowDownCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span className="font-bold text-emerald-900 truncate">
-                {updateProgress
-                  ? `Descargando v${availableUpdate.versionName}... ${updateProgress.percent}%`
-                  : `Actualización v${availableUpdate.versionName} lista`}
-              </span>
-            </div>
+          <div className="px-4 py-3 rounded-3xl team-pill-active border text-xs flex items-center justify-between gap-2 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setDismissedUpdateVersion(null)}
+              className="min-w-0 flex items-center gap-2 text-left flex-1"
+            >
+              <ArrowDownCircle className="w-4 h-4 team-text shrink-0" />
+              <div className="min-w-0">
+                <div className="font-extrabold text-zinc-900 truncate">
+                  {updateProgress
+                    ? `Descargando v${availableUpdate.versionName}... ${updateProgress.percent}%`
+                    : `Nueva versión v${availableUpdate.versionName} lista`}
+                </div>
+                <div className="text-[10px] text-zinc-500">Toca para ver todas las novedades</div>
+              </div>
+            </button>
             <button
               type="button"
               disabled={Boolean(updateProgress)}
-              onClick={() => void handleInstallUpdate(availableUpdate.apkUrl)}
-              className="shrink-0 px-3.5 py-1.5 rounded-full bg-emerald-600 disabled:opacity-50 text-white font-bold text-xs"
+              onClick={() => setDismissedUpdateVersion(null)}
+              className="shrink-0 px-3.5 py-1.5 rounded-full team-btn disabled:opacity-50 font-bold text-xs"
             >
-              {updateProgress ? `${updateProgress.percent}%` : 'Actualizar'}
+              {updateProgress ? `${updateProgress.percent}%` : 'Ver novedades'}
             </button>
           </div>
         )}
@@ -1406,6 +1439,29 @@ export default function App() {
           />
         )}
 
+        {subTab === 'competition' && (
+          <CompetitionPanel
+            competition={activeCompetition}
+            activeProfile={state.activeProfile}
+            remoteMembers={state.remoteMembers}
+            onChange={(nextComp) => {
+              setState((prev) => {
+                const updated: PersistedAppState = {
+                  ...prev,
+                  competition: nextComp,
+                  version: prev.version + 1,
+                };
+                const snap = buildMySnapshot(updated);
+                if (snap && syncClientRef.current) {
+                  void syncClientRef.current.pushSnapshot(snap);
+                }
+                return updated;
+              });
+            }}
+            onToast={showToast}
+          />
+        )}
+
         {subTab === 'tags' && (
           <TagsAndFiltersPanel
             config={activeCategoryState.filter}
@@ -1462,6 +1518,7 @@ export default function App() {
                 { label: 'Unown', icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
                 { label: 'Formas', icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
                 { label: 'Disfraces', icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
+                { label: 'Competición', icon: Flame, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('competition') },
                 { label: 'Filtros', icon: SlidersHorizontal, bg: 'bg-teal-100 text-teal-700', onClick: () => setSubTab('tags') },
                 { label: 'IV', icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
                 { label: 'XXL', icon: Trophy, bg: 'bg-yellow-100 text-yellow-700', onClick: () => setSubTab('xxl') },
@@ -1511,67 +1568,17 @@ export default function App() {
         </div>
       )}
 
-      {/* Automatic Update Available Popup Modal */}
-      {availableUpdate && dismissedUpdateVersion !== availableUpdate.versionName && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white border border-zinc-200 rounded-3xl p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <ArrowDownCircle className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-sm font-extrabold text-zinc-900">
-                  Nueva actualización disponible
-                </h3>
-                <p className="text-xs text-zinc-500 font-mono">
-                  v{appVersion.versionName} → v{availableUpdate.versionName}
-                </p>
-              </div>
-            </div>
-
-            {availableUpdate.changelog && (
-              <div className="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-700 max-h-40 overflow-y-auto whitespace-pre-line">
-                {availableUpdate.changelog}
-              </div>
-            )}
-
-            {updateProgress && (
-              <div className="space-y-1">
-                <div className="flex justify-between text-[11px] font-mono text-emerald-700">
-                  <span>Descargando APK...</span>
-                  <span>{updateProgress.percent}%</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-zinc-200 overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-500 transition-all"
-                    style={{ width: `${updateProgress.percent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={Boolean(updateProgress)}
-                onClick={() => setDismissedUpdateVersion(availableUpdate.versionName)}
-                className="px-4 py-2.5 rounded-full bg-zinc-100 text-zinc-700 text-xs font-semibold"
-              >
-                Más tarde
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(updateProgress)}
-                onClick={() => void handleInstallUpdate(availableUpdate.apkUrl)}
-                className="flex-1 py-2.5 rounded-full bg-emerald-600 disabled:opacity-50 text-white font-extrabold text-xs"
-              >
-                {updateProgress
-                  ? `Descargando (${updateProgress.percent}%)...`
-                  : 'Descargar e instalar'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Rich Visual Update & What's New Modal */}
+      {availableUpdate && (
+        <UpdateChangelogModal
+          open={dismissedUpdateVersion !== availableUpdate.versionName}
+          currentVersion={appVersion}
+          remoteUpdate={availableUpdate}
+          isDownloading={Boolean(updateProgress)}
+          downloadProgress={updateProgress}
+          onDownloadAndInstall={() => void handleInstallUpdate(availableUpdate.apkUrl)}
+          onClose={() => setDismissedUpdateVersion(availableUpdate.versionName)}
+        />
       )}
 
       {/* SINGLE UNIFIED BOTTOM STACK (CodeBar + Playus Floating Pill Nav + HOME Menu Btn)

@@ -12,6 +12,7 @@ import { parsePogoFilter } from '../engine/pogoFilterEngine';
 import { USER_DEFAULT_HUNDO_CODE } from '../data/defaultUserFilter';
 import { generateFriendlyRoomCode } from '../sync/roomCrypto';
 import { DEFAULT_UPDATE_SOURCE } from './updaterService';
+import { createDefaultCompetitionState } from '../data/competitionTemplates';
 import { DEFAULT_IV_RENAME_RULES } from '../engine/ivRenameEngine';
 
 const STORAGE_KEY = 'pogo_trade_sync_state_v1';
@@ -82,6 +83,7 @@ export function createInitialAppState(): PersistedAppState {
     savedRooms: [{ code: initialRoomCode, label: 'Sala principal', lastUsedAt: Date.now() }],
     myHundo: createEmptyHundoState(),
     myShiny: createEmptyShinyState(),
+    competition: createDefaultCompetitionState(),
     roomConfig: {
       mode: 'instant',
       endpointUrl: '',
@@ -153,6 +155,7 @@ export async function loadPersistedState(): Promise<PersistedAppState> {
       savedRooms,
       myHundo: parsed.myHundo ?? base.myHundo,
       myShiny: parsed.myShiny ?? base.myShiny,
+      competition: parsed.competition ?? base.competition,
       remoteMembers: parsed.remoteMembers ?? {},
       savedProfiles: parsed.savedProfiles ?? [],
       activityLog: parsed.activityLog ?? [],

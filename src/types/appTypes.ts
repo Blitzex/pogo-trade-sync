@@ -32,6 +32,46 @@ export interface CategoryState {
   lastChangeNote?: string;
 }
 
+export type CompetitionPresetId = 'standard' | 'gofest' | 'gotour' | 'wildarea' | 'custom';
+export type CompetitionRuleGroup = 'wild' | 'special' | 'raid' | 'background' | 'mighty' | 'custom';
+export type CompetitionDayKey = 'day1' | 'day2';
+
+export interface CompetitionRule {
+  id: string;
+  label: string;
+  group: CompetitionRuleGroup;
+  points: number;
+  enabled: boolean;
+  isPenalty?: boolean;
+}
+
+export interface CompetitionGuestPlayer {
+  id: string;
+  name: string;
+  countsByDay: Record<CompetitionDayKey, Record<string, number>>;
+}
+
+export interface CompetitionLogItem {
+  id: string;
+  time: string;
+  ruleLabel: string;
+  delta: number;
+  pointsDelta: number;
+  day: CompetitionDayKey;
+}
+
+export interface CompetitionState {
+  eventId: string;
+  eventName: string;
+  presetId: CompetitionPresetId;
+  activeDay: CompetitionDayKey;
+  rules: CompetitionRule[];
+  myCountsByDay: Record<CompetitionDayKey, Record<string, number>>;
+  guestPlayers: CompetitionGuestPlayer[];
+  recentEvents: CompetitionLogItem[];
+  updatedAt: number;
+}
+
 export interface MemberSnapshot {
   profile: TrainerProfile;
   hundo: CategoryState;
@@ -40,6 +80,8 @@ export interface MemberSnapshot {
   version: number;
   /** Optional shared update channel (GitHub repo or version.json / APK URL) so friends auto-receive app updates */
   sharedUpdateSource?: string;
+  /** Live 8-hour event competition counts & rules synced across the room */
+  competition?: CompetitionState;
 }
 
 export type SyncMode = 'instant' | 'offline' | 'firebase' | 'custom';
@@ -80,6 +122,7 @@ export interface PersistedAppState {
   savedRooms?: SavedRoomEntry[];
   myHundo: CategoryState;
   myShiny: CategoryState;
+  competition?: CompetitionState;
   roomConfig: SyncRoomConfig;
   remoteMembers: Record<string, MemberSnapshot>;
   settings: AppSettings;

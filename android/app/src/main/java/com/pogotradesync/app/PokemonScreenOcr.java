@@ -23,6 +23,7 @@ public final class PokemonScreenOcr {
 
     public static final class OcrResult {
         public final ShowcaseCalculator.SpeciesSize species;
+        public final Integer cp;
         public final Double heightM;
         public final Double weightKg;
         public final boolean xxlBadgeDetected;
@@ -34,6 +35,7 @@ public final class PokemonScreenOcr {
 
         public OcrResult(
             ShowcaseCalculator.SpeciesSize species,
+            Integer cp,
             Double heightM,
             Double weightKg,
             boolean xxlBadgeDetected,
@@ -44,6 +46,7 @@ public final class PokemonScreenOcr {
             String occludedWeightRaw
         ) {
             this.species = species;
+            this.cp = cp;
             this.heightM = heightM;
             this.weightKg = weightKg;
             this.xxlBadgeDetected = xxlBadgeDetected;
@@ -55,7 +58,7 @@ public final class PokemonScreenOcr {
         }
 
         public static OcrResult empty() {
-            return new OcrResult(null, null, null, false, false, false, null, false, null);
+            return new OcrResult(null, null, null, null, false, false, false, null, false, null);
         }
 
         public boolean hasSizeData() {
@@ -67,6 +70,8 @@ public final class PokemonScreenOcr {
         void onComplete(OcrResult result);
     }
 
+    private static final Pattern CP_PATTERN =
+        Pattern.compile("\\b(?:PC|CP)\\s*([0-9]{2,4})\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern WEIGHT_PATTERN =
         Pattern.compile("(\\d{1,4}(?:[.,]\\d{1,3})?)\\s*(?:kg|kq|k9)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern HEIGHT_PATTERN =
@@ -115,6 +120,7 @@ public final class PokemonScreenOcr {
     }
 
     private static OcrResult parseVisionText(Text visionText, int screenWidth, int screenHeight) {
+        Integer foundCp = null;
         Double foundWeight = null;
         String foundWeightRaw = null;
         boolean weightHasDecimal = false;
@@ -152,6 +158,19 @@ public final class PokemonScreenOcr {
                 ? ((float) box.centerX() / (float) screenWidth)
                 : 0.5f;
 
+            // Detect CP / PC near the top half (both summary screen & encounter screen)
+            if (foundCp == null && yFrac > 0.03f && yFrac < 0.36f) {
+                Matcher cpm = CP_PATTERN.matcher(trimmed);
+                if (cpm.find()) {
+                    try {
+                        int val = Integer.parseInt(cpm.group(1));
+                        if (val >= 10 && val <= 9999) {
+                            foundCp = val;
+                        }
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+
             // Detect Pokémon GO's XXL / XL / XS / XXS pill badges in the stats section
             // Badges sit on the left (weight column, x < 0.42) or right (height column, x > 0.58),
             // avoiding centered Pokémon nicknames or user tags.
@@ -181,29 +200,26 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Detect Height (m), including clipped decimals like ",49m" or bare "49m" when Candela/Blanche/Spark covers "0,"
+            // Detect Height (m), including exact integers like "2m" (Duraludon) and clipped decimals like ",49m"
             if (foundHeight == null && !heightOccluded && yFrac > 0.25f && yFrac < 0.82f) {
+                Matcher dm = LEADING_DOT_HEIGHT.matcher(trimmed);
                 Matcher hm = HEIGHT_PATTERN.matcher(trimmed);
-                if (hm.find()) {
-                    String numToken = hm.group(1);
-                    String rawMatch = hm.group(0).trim();
-                    boolean hasDec = numToken != null && (numToken.contains(".") || numToken.contains(","));
-                    Double val = parseDecimal(numToken);
-                    if (!hasDec) {
-                        // In Pokémon GO height ALWAYS has decimals (e.g. "0,49m", "1,90m").
-                        // A bare integer like "49m" means the leader or UI clipped the leading "0,"!
-                        heightOccluded = true;
-                        occludedHeightRaw = rawMatch;
-                    } else if (val != null && val > 0.02 && val < 80.0) {
-                        foundHeight = val;
-                        foundHeightRaw = rawMatch;
-                        heightHasDecimal = true;
-                    }
+                if (dm.find() && !hm.find()) {
+                    // Clipped leading digit e.g. ",49m"
+                    heightOccluded = true;
+                    occludedHeightRaw = dm.group(0).trim();
                 } else {
-                    Matcher dm = LEADING_DOT_HEIGHT.matcher(trimmed);
-                    if (dm.find()) {
-                        heightOccluded = true;
-                        occludedHeightRaw = dm.group(0).trim();
+                    hm.reset();
+                    if (hm.find()) {
+                        String numToken = hm.group(1);
+                        String rawMatch = hm.group(0).trim();
+                        boolean hasDec = numToken != null && (numToken.contains(".") || numToken.contains(","));
+                        Double val = parseDecimal(numToken);
+                        if (val != null && val > 0.02 && val < 100.0) {
+                            foundHeight = val;
+                            foundHeightRaw = rawMatch;
+                            heightHasDecimal = hasDec;
+                        }
                     }
                 }
             }
@@ -230,15 +246,15 @@ public final class PokemonScreenOcr {
                 continue;
             }
 
-            // Pokémon name sits between ~30% and ~62% of screen height on the summary card
-            if (yFrac >= 0.30f && yFrac <= 0.62f) {
+            // Pokémon name sits between ~14% and ~62% of screen height (encounter header + summary card)
+            if (yFrac >= 0.14f && yFrac <= 0.62f) {
                 if (bestNameSpecies == null) {
                     ShowcaseCalculator.SpeciesSize matched = ShowcaseCalculator.matchOcrNameLine(trimmed);
                     if (matched != null) {
                         bestNameSpecies = matched;
                     }
                 }
-            } else if (fallbackSpecies == null && yFrac > 0.12f && yFrac < 0.84f) {
+            } else if (fallbackSpecies == null && yFrac > 0.08f && yFrac < 0.84f) {
                 ShowcaseCalculator.SpeciesSize matched = ShowcaseCalculator.matchOcrNameLine(trimmed);
                 if (matched != null) {
                     fallbackSpecies = matched;
@@ -252,7 +268,8 @@ public final class PokemonScreenOcr {
                 : (bestNameSpecies != null ? bestNameSpecies : fallbackSpecies);
 
         // Sanity-check height & weight against the species' official base measurements
-        // Catches occluded digits (e.g. Candela covering "1" in "12,49m" or "0," in "0,49m")
+        // Accepts valid exact integers like "2m" for Duraludon (1.8m), while catching occluded digits
+        // like Candela covering "0," in "0,49m" -> "49m" for Litwick (0.3m)
         if (finalSpecies != null) {
             if (foundHeight != null && finalSpecies.heightM > 0) {
                 double hRatio = foundHeight / finalSpecies.heightM;
@@ -274,10 +291,16 @@ public final class PokemonScreenOcr {
                     foundWeight = null;
                 }
             }
+        } else if (foundHeight != null && !heightHasDecimal && foundHeight >= 20.0) {
+            // Without species name, a bare integer >= 20m (like "49m") is almost certainly occluded
+            heightOccluded = true;
+            occludedHeightRaw = foundHeightRaw;
+            foundHeight = null;
         }
 
         return new OcrResult(
             finalSpecies,
+            foundCp,
             foundHeight,
             foundWeight,
             foundXxlBadge,

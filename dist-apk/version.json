@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "2.1.0",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.1.0/PoGO-Trade-Sync.apk",
-  "changelog": "Pokédex estilo Pokémon HOME (Regiones con coronas y barras, Nacional con barra Buscar y tarjetas N.° 0001, Otros) + arreglo crítico del escáner IV/XXL que se quedaba congelado en el primer Pokémon + detección automática real de etiqueta XXL + avisos claros cuando el líder tapa datos + campos vacíos sin Garchomp por defecto + limpieza de disfraces no lanzados + optimización de batería (captura bajo demanda a 0 fps en reposo y WebSockets en pausa en segundo plano).",
-  "publishedAt": "2026-12-02T17:48:00Z"
+  "versionCode": 16,
+  "versionName": "2.2.0",
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.2.0/PoGO-Trade-Sync.apk",
+  "changelog": "Modo Competición 8h sincronizado en vivo con plantilla equilibrada (GO Fest, GO Tour, Área Silvestre y reglas personalizables positivas/negativas, Día 1/Día 2 y ranking exportable)\nValoración experimental de IV en Captura (Captura β): estima el rango de IV y posible 100% usando el PC y el color del círculo de captura con selector de Poké/Super/Ultra Ball y Clima\nArreglado el falso error de altura en metros exactos sin decimales (como 2m en Duraludon) y mejorado el recorte de botones en el panel flotante\nNueva ventana visual de Novedades al actualizar con tarjetas categorizadas por tipo de cambio y barra de progreso en vivo",
+  "publishedAt": "2026-12-02T18:05:00Z"
 }
