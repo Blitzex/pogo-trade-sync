@@ -1,4 +1,9 @@
 import { diffFilterConfigs } from '../engine/pogoFilterEngine';
+import {
+  createEmptyHundoState,
+  createEmptyShinyState,
+  migrateCategoryState,
+} from '../services/storageService';
 import type { MemberSnapshot, SyncRoomConfig } from '../types/appTypes';
 import { InstantRoomSyncClient, DEFAULT_INSTANT_RELAYS } from './instantRoomSync';
 import { normalizeRoomCode } from './roomCrypto';
@@ -134,13 +139,36 @@ export function decodeRoomInviteCode(code: string):
   };
 }
 
-function summarizeMemberDiff(
+/**
+ * Strict anti-symmetric freshness check so two slightly divergent snapshots from
+ * different relays can NEVER ping-pong back and forth in an infinite update loop.
+ */
+export function isSnapshotStrictlyNewer(
+  prev: MemberSnapshot | undefined,
+  next: MemberSnapshot
+): boolean {
+  if (!prev) return true;
+  if (next.updatedAt !== prev.updatedAt) {
+    return next.updatedAt > prev.updatedAt;
+  }
+  return next.version > prev.version;
+}
+
+function normalizeRemoteSnapshot(raw: MemberSnapshot): MemberSnapshot {
+  return {
+    ...raw,
+    hundo: migrateCategoryState(raw.hundo, createEmptyHundoState()),
+    shiny: migrateCategoryState(raw.shiny, createEmptyShinyState()),
+  };
+}
+
+export function summarizeMemberDiff(
   prev: MemberSnapshot | undefined,
   next: MemberSnapshot
 ): {
   summary: string;
   category: 'hundo' | 'shiny' | 'costume' | 'sync';
-} {
+} | null {
   if (!prev) {
     return {
       summary: `${next.profile.username} se conectó a la sala`,
@@ -151,12 +179,25 @@ function summarizeMemberDiff(
   const hundoDiff = diffFilterConfigs(prev.hundo.filter, next.hundo.filter);
   const shinyDiff = diffFilterConfigs(prev.shiny.filter, next.shiny.filter);
 
-  const prevHundoCostumes = JSON.stringify(prev.hundo.costumeStatuses);
-  const nextHundoCostumes = JSON.stringify(next.hundo.costumeStatuses);
-  const prevShinyCostumes = JSON.stringify(prev.shiny.costumeStatuses);
-  const nextShinyCostumes = JSON.stringify(next.shiny.costumeStatuses);
+  const prevHundoCostumes = JSON.stringify(prev.hundo.costumeStatuses ?? {});
+  const nextHundoCostumes = JSON.stringify(next.hundo.costumeStatuses ?? {});
+  const prevShinyCostumes = JSON.stringify(prev.shiny.costumeStatuses ?? {});
+  const nextShinyCostumes = JSON.stringify(next.shiny.costumeStatuses ?? {});
   const costumeChanged =
     prevHundoCostumes !== nextHundoCostumes || prevShinyCostumes !== nextShinyCostumes;
+
+  const formsOrUnownChanged =
+    JSON.stringify(prev.hundo.formsObtained ?? {}) !== JSON.stringify(next.hundo.formsObtained ?? {}) ||
+    JSON.stringify(prev.shiny.formsObtained ?? {}) !== JSON.stringify(next.shiny.formsObtained ?? {}) ||
+    JSON.stringify(prev.hundo.unownObtained ?? {}) !== JSON.stringify(next.hundo.unownObtained ?? {}) ||
+    JSON.stringify(prev.shiny.unownObtained ?? {}) !== JSON.stringify(next.shiny.unownObtained ?? {});
+
+  const offersChanged =
+    JSON.stringify(prev.offers ?? []) !== JSON.stringify(next.offers ?? []);
+
+  const competitionChanged =
+    JSON.stringify(prev.competition?.myCountsByDay ?? {}) !==
+    JSON.stringify(next.competition?.myCountsByDay ?? {});
 
   if (hundoDiff.totalChanges > 0) {
     const parts: string[] = [];
@@ -176,6 +217,7 @@ function summarizeMemberDiff(
     if (shinyDiff.addedDex.length) parts.push(`+${shinyDiff.addedDex.length} Pokémon`);
     if (shinyDiff.removedDex.length) parts.push(`-${shinyDiff.removedDex.length} Pokémon`);
     if (shinyDiff.addedVivillon.length) parts.push(`+${shinyDiff.addedVivillon.length} Vivillon`);
+    if (shinyDiff.removedVivillon.length) parts.push(`-${shinyDiff.removedVivillon.length} Vivillon`);
     if (shinyDiff.addedTags.length || shinyDiff.removedTags.length) parts.push('etiquetas');
     return {
       summary: `${next.profile.username} actualizó Shinies: ${parts.join(', ')}`,
@@ -190,10 +232,29 @@ function summarizeMemberDiff(
     };
   }
 
-  return {
-    summary: next.hundo.lastChangeNote || `${next.profile.username} actualizó su filtro`,
-    category: 'sync',
-  };
+  if (formsOrUnownChanged) {
+    return {
+      summary: `${next.profile.username} actualizó Formas / Unown`,
+      category: 'sync',
+    };
+  }
+
+  if (offersChanged) {
+    return {
+      summary: `${next.profile.username} actualizó su lista de Ofrezco`,
+      category: 'sync',
+    };
+  }
+
+  if (competitionChanged) {
+    return {
+      summary: `${next.profile.username} actualizó su marcador de Competición 8h`,
+      category: 'sync',
+    };
+  }
+
+  // Zero real content changes -> NEVER repeat an old stale `lastChangeNote`!
+  return null;
 }
 
 /**
@@ -211,6 +272,7 @@ export class RoomSyncClient {
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private knownMembers: Record<string, MemberSnapshot> = {};
+  private lastNotifiedKey = new Map<string, string>();
   private queuedSnapshot: MemberSnapshot | null = null;
   private disposed = false;
   private hasInitialLoad = false;
@@ -226,7 +288,15 @@ export class RoomSyncClient {
     this.config = config;
     this.myMemberId = sanitizePathSegment(myMemberId);
     this.callbacks = callbacks;
-    this.knownMembers = { ...initialKnownMembers };
+    const normalizedInit: Record<string, MemberSnapshot> = {};
+    for (const [k, snap] of Object.entries(initialKnownMembers)) {
+      if (snap && snap.profile && snap.hundo && snap.shiny) {
+        const clean = normalizeRemoteSnapshot(snap);
+        normalizedInit[k] = clean;
+        this.lastNotifiedKey.set(k, `${clean.updatedAt}:${clean.version}`);
+      }
+    }
+    this.knownMembers = normalizedInit;
   }
 
   private getEffectiveRoomKey(): string {
@@ -505,52 +575,63 @@ export class RoomSyncClient {
     void this.fetchOnce();
   }
 
-  private handleSingleMemberUpdate(id: string, snapshot: MemberSnapshot): void {
+  private maybeEmitNotification(
+    id: string,
+    prev: MemberSnapshot | undefined,
+    snapshot: MemberSnapshot
+  ): void {
+    if (!this.hasInitialLoad) return;
+    const fp = `${snapshot.updatedAt}:${snapshot.version}`;
+    if (this.lastNotifiedKey.get(id) === fp) return;
+
+    // Suppress stale historical snapshots (>2 min old) arriving late from slow/reconnected relays
+    const ageMs = Date.now() - snapshot.updatedAt;
+    if (!prev && ageMs > 120_000) {
+      this.lastNotifiedKey.set(id, fp);
+      return;
+    }
+
+    const diff = summarizeMemberDiff(prev, snapshot);
+    this.lastNotifiedKey.set(id, fp);
+    if (!diff) return;
+
+    this.callbacks.onRemoteUpdate({
+      memberId: id,
+      snapshot,
+      summary: diff.summary,
+      category: diff.category,
+    });
+  }
+
+  private handleSingleMemberUpdate(id: string, rawSnapshot: MemberSnapshot): void {
+    const snapshot = normalizeRemoteSnapshot(rawSnapshot);
     const prev = this.knownMembers[id];
-    const isNewer =
-      !prev || snapshot.updatedAt > prev.updatedAt || snapshot.version > prev.version;
-    if (!isNewer) return;
+    if (!isSnapshotStrictlyNewer(prev, snapshot)) return;
 
     this.knownMembers = { ...this.knownMembers, [id]: snapshot };
     this.checkRoomCapacity(this.knownMembers);
-
-    if (this.hasInitialLoad) {
-      const { summary, category } = summarizeMemberDiff(prev, snapshot);
-      this.callbacks.onRemoteUpdate({
-        memberId: id,
-        snapshot,
-        summary,
-        category,
-      });
-    }
-
+    this.maybeEmitNotification(id, prev, snapshot);
     this.emitRemoteMembers();
   }
 
   private handleIncomingMembers(incoming: Record<string, MemberSnapshot>): void {
     const validMembers: Record<string, MemberSnapshot> = {};
 
-    for (const [id, snapshot] of Object.entries(incoming)) {
-      if (!snapshot || !snapshot.profile || !snapshot.hundo || !snapshot.shiny) continue;
+    for (const [id, rawSnapshot] of Object.entries(incoming)) {
+      if (!rawSnapshot || !rawSnapshot.profile || !rawSnapshot.hundo || !rawSnapshot.shiny) continue;
+      const snapshot = normalizeRemoteSnapshot(rawSnapshot);
       validMembers[id] = snapshot;
 
       const isOtherUser = sanitizePathSegment(id) !== this.myMemberId;
       const prev = this.knownMembers[id];
-      const isNewer =
-        !prev || snapshot.updatedAt > prev.updatedAt || snapshot.version > prev.version;
+      const isNewer = isSnapshotStrictlyNewer(prev, snapshot);
 
       if (!isOtherUser && isNewer) {
         this.callbacks.onOwnCloudSnapshot?.(snapshot);
       }
 
-      if (isOtherUser && isNewer && this.hasInitialLoad) {
-        const { summary, category } = summarizeMemberDiff(prev, snapshot);
-        this.callbacks.onRemoteUpdate({
-          memberId: id,
-          snapshot,
-          summary,
-          category,
-        });
+      if (isOtherUser && isNewer) {
+        this.maybeEmitNotification(id, prev, snapshot);
       }
     }
 

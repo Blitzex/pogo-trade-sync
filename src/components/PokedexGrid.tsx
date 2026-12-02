@@ -32,6 +32,88 @@ import type {
 } from '../engine/pogoFilterEngine';
 import { normalizeToken } from '../data/vivillon';
 import { getSpeciesLocationHint } from '../data/regionalLocations';
+import { POKEMON_FORM_GROUPS } from '../data/pokemonForms';
+
+const FORM_SUGGESTIONS_BY_DEX: ReadonlyMap<number, string[]> = (() => {
+  const map = new Map<number, string[]>();
+  for (const g of POKEMON_FORM_GROUPS) {
+    const tags: string[] = [];
+    for (const v of g.variants) {
+      const slug = v.regionTag
+        ? v.regionTag
+        : v.id.replace(/^f-\d+-/, '');
+      if (slug && !tags.includes(slug)) {
+        tags.push(slug);
+      }
+    }
+    if (tags.length > 0) {
+      map.set(g.dexId, tags);
+    }
+  }
+  return map;
+})();
+
+// Pokémon with notable visual gender differences or gender-gated evolutions in Pokémon GO
+const NOTABLE_GENDER_DEX_IDS = new Set<number>([
+  25,  // Pikachu (cola)
+  133, // Eevee (cola)
+  202, // Wobbuffet
+  281, // Kirlia (macho -> Gallade)
+  361, // Snorunt (hembra -> Froslass)
+  412, // Burmy (macho -> Mothim, hembra -> Wormadam)
+  415, // Combee (hembra -> Vespiquen)
+  449, // Hippopotas (color distinto)
+  450, // Hippowdon (color distinto)
+  521, // Unfezant (máscara macho/hembra)
+  592, // Frillish (azul/rosa)
+  593, // Jellicent (azul/rosa)
+  667, // Litleo (evolución Pyroar)
+  668, // Pyroar (melena)
+  677, // Espurr (evolución Meowstic)
+  678, // Meowstic (azul/blanco)
+  757, // Salandit (hembra -> Salazzle)
+  876, // Indeedee (macho/hembra)
+  902, // Basculegion (rojo/blanco)
+  915, // Lechonk (evolución Oinkologne)
+  916, // Oinkologne (macho/hembra)
+]);
+
+export function getFormTagSuggestionsForSpecies(species: PokemonSpecies): string[] {
+  // Alcremie (#869) has 63 cream×sweet combinations; surface concise cream & sweet tags in Pokédex notes
+  if (species.id === 869) {
+    return [
+      'vainilla',
+      'rosa',
+      'te',
+      'menta',
+      'limon',
+      'salada',
+      'mezcla-rosa',
+      'mezcla-caramelo',
+      'tres-sabores',
+      'fresa',
+      'baya',
+      'corazon',
+      'estrella',
+      'trebol',
+      'flor',
+      'lazo',
+    ];
+  }
+  const merged = new Set<string>();
+  if (species.formSuggestions) {
+    for (const s of species.formSuggestions) merged.add(s);
+  }
+  const fromCatalog = FORM_SUGGESTIONS_BY_DEX.get(species.id);
+  if (fromCatalog) {
+    for (const s of fromCatalog) merged.add(s);
+  }
+  if (NOTABLE_GENDER_DEX_IDS.has(species.id)) {
+    merged.add('macho');
+    merged.add('hembra');
+  }
+  return Array.from(merged);
+}
 
 interface PokedexGridProps {
   config: FilterConfig;
@@ -699,62 +781,86 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
               </button>
             </div>
 
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-zinc-700">Notas en código (//región)</div>
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  editingSpecies.formSuggestions ?? [
-                    'kanto',
-                    'alola',
-                    'galar',
-                    'hisui',
-                    'paldea',
-                    'hembra',
-                    'macho',
-                  ]
-                ).map((sug) => {
-                  const active = editingEntry?.notes.some(
-                    (n) => normalizeToken(n) === normalizeToken(sug)
-                  );
-                  return (
-                    <button
-                      key={sug}
-                      type="button"
-                      onClick={() => toggleNoteForDex(editingSpecies.id, sug)}
-                      className={`px-3 py-1 rounded-full text-xs font-mono font-semibold border ${
-                        active
-                          ? 'team-pill-active'
-                          : 'bg-zinc-50 border-zinc-200 text-zinc-600'
-                      }`}
-                    >
-                      //{sug}
-                    </button>
-                  );
-                })}
-              </div>
+            {(() => {
+              const speciesForms = getFormTagSuggestionsForSpecies(editingSpecies);
+              const existingNotes = editingEntry?.notes ?? [];
+              const extraNotes = existingNotes.filter(
+                (n) => !speciesForms.some((s) => normalizeToken(s) === normalizeToken(n))
+              );
+              return (
+                <div className="space-y-2">
+                  {speciesForms.length > 0 ? (
+                    <>
+                      <div className="text-xs font-bold text-zinc-700">
+                        Formas disponibles (//etiqueta)
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {speciesForms.map((sug) => {
+                          const active = existingNotes.some(
+                            (n) => normalizeToken(n) === normalizeToken(sug)
+                          );
+                          return (
+                            <button
+                              key={sug}
+                              type="button"
+                              onClick={() => toggleNoteForDex(editingSpecies.id, sug)}
+                              className={`px-3 py-1 rounded-full text-xs font-mono font-semibold border ${
+                                active
+                                  ? 'team-pill-active'
+                                  : 'bg-zinc-50 border-zinc-200 text-zinc-600'
+                              }`}
+                            >
+                              //{sug}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-xs font-bold text-zinc-700">
+                      Notas personales en código (sin formas alternas)
+                    </div>
+                  )}
 
-              <div className="flex gap-1.5 pt-1">
-                <input
-                  type="text"
-                  value={customNoteInput}
-                  onChange={(e) => setCustomNoteInput(e.target.value)}
-                  placeholder="Otra nota (ej: arena, disfraz)..."
-                  className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (customNoteInput.trim()) {
-                      toggleNoteForDex(editingSpecies.id, customNoteInput);
-                      setCustomNoteInput('');
-                    }
-                  }}
-                  className="px-4 py-2 rounded-full team-btn text-xs font-bold"
-                >
-                  Añadir
-                </button>
-              </div>
-            </div>
+                  {extraNotes.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {extraNotes.map((note) => (
+                        <button
+                          key={note}
+                          type="button"
+                          onClick={() => toggleNoteForDex(editingSpecies.id, note)}
+                          className="px-3 py-1 rounded-full text-xs font-mono font-semibold border team-pill-active"
+                        >
+                          //{note} ✕
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex gap-1.5 pt-1">
+                    <input
+                      type="text"
+                      value={customNoteInput}
+                      onChange={(e) => setCustomNoteInput(e.target.value)}
+                      placeholder="Otra nota (ej: disfraz, fondo)..."
+                      className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (customNoteInput.trim()) {
+                          toggleNoteForDex(editingSpecies.id, customNoteInput);
+                          setCustomNoteInput('');
+                        }
+                      }}
+                      className="px-4 py-2 rounded-full team-btn text-xs font-bold"
+                    >
+                      Añadir
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

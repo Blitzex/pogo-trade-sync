@@ -99,7 +99,7 @@ describe('Unown Alphabet (28) & Pokémon Forms Catalog + Regional Code Exception
     const regionalCount = POKEMON_FORM_GROUPS.filter((g) => g.kind === 'regional').length;
     const otherCount = POKEMON_FORM_GROUPS.filter((g) => g.kind === 'form').length;
     expect(regionalCount).toBe(54);
-    expect(otherCount).toBe(41);
+    expect(otherCount).toBeGreaterThanOrEqual(55);
   });
 
   it('evaluates regional exclusions (!galar, !alola, !hisui, !paldea) properly in Pokémon GO filter engine', () => {

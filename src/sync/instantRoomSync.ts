@@ -47,6 +47,7 @@ export class InstantRoomSyncClient {
   private visibilityListener: (() => void) | null = null;
   private queuedEvent: NostrEvent | null = null;
   private seenEventIds = new Set<string>();
+  private latestEventTimeByMember = new Map<string, number>();
   private subCounter = 0;
 
   constructor(
@@ -334,6 +335,15 @@ export class InstantRoomSyncClient {
       if (first) this.seenEventIds.delete(first);
     }
 
+    const mTagPre = ev.tags.find((t) => t[0] === 'm')?.[1];
+    if (mTagPre) {
+      const cleanPre = mTagPre.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+      const prevTs = this.latestEventTimeByMember.get(cleanPre) ?? 0;
+      if (typeof ev.created_at === 'number' && ev.created_at < prevTs) {
+        return; // Drop stale older replaceable event coming from a lagging relay
+      }
+    }
+
     try {
       if (!verifyEvent(ev)) return;
     } catch {
@@ -363,6 +373,12 @@ export class InstantRoomSyncClient {
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, '-');
+
+    if (typeof ev.created_at === 'number') {
+      const prevTs = this.latestEventTimeByMember.get(cleanMemberId) ?? 0;
+      if (ev.created_at < prevTs) return;
+      this.latestEventTimeByMember.set(cleanMemberId, ev.created_at);
+    }
 
     const isOwnEcho = cleanMemberId === this.myMemberId;
     this.callbacks.onSnapshotReceived(cleanMemberId, snapshot, isOwnEcho);

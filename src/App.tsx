@@ -551,6 +551,18 @@ export default function App() {
           );
         },
         onRemoteUpdate: (ev) => {
+          // Persistent per-member deduplication guard: never notify the same snapshot twice across restarts/reconnects
+          try {
+            const key = 'tradesync_notified_remote_v1';
+            const map = JSON.parse(localStorage.getItem(key) || '{}') as Record<string, string>;
+            const fp = `${ev.snapshot.updatedAt}:${ev.snapshot.version}`;
+            if (map[ev.memberId] === fp) return;
+            map[ev.memberId] = fp;
+            localStorage.setItem(key, JSON.stringify(map));
+          } catch {
+            // ignore storage errors
+          }
+
           setUnreadRemoteCount((c) => c + 1);
           showToast(`🔔 ${ev.summary}`);
           const logEntry: ActivityLogEntry = {

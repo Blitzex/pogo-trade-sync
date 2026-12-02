@@ -42,6 +42,13 @@ import { isDeveloperAccount } from '../src/features/devTools/DeveloperModePanel'
 import { computeCompetitionRulesHash } from '../src/components/CompetitionPanel';
 import { DEFAULT_COMPETITION_RULES } from '../src/data/competitionTemplates';
 import { getCombatStats } from '../src/data/pokemonCombatStats';
+import { POKEMON_FORM_GROUPS } from '../src/data/pokemonForms';
+import { POKEDEX_BY_ID } from '../src/data/pokedex';
+import { getFormTagSuggestionsForSpecies } from '../src/components/PokedexGrid';
+import {
+  isSnapshotStrictlyNewer,
+  summarizeMemberDiff,
+} from '../src/sync/syncEngine';
 import type { MemberSnapshot } from '../src/types/appTypes';
 
 describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () => {
@@ -323,7 +330,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
 
   it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
     expect(APP_INFO.appName).toBe('TradeSync PG');
-    expect(APP_INFO.versionName).toBe('3.0.0');
+    expect(APP_INFO.versionName).toBe('3.0.1');
     expect(APP_INFO.showDeveloperCredits).toBe(false);
     expect(isDeveloperAccount('Blitzex')).toBe(true);
     expect(isDeveloperAccount('  blitz ex ')).toBe(true);
@@ -335,5 +342,55 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     );
     const hashB = computeCompetitionRulesHash(modified);
     expect(hashA).not.toBe(hashB);
+  });
+
+  it('prevents relay notification loops and includes Dialga/Palkia Origin in Forms', () => {
+    const baseHundo = createEmptyHundoState();
+    baseHundo.lastChangeNote = 'Vivillon Estepa marcado';
+    const baseShiny = createEmptyShinyState();
+
+    const snapA: MemberSnapshot = {
+      profile: { id: 'p2', username: 'Amigo', city: 'Sevilla', team: 'valor', createdAt: 1 },
+      hundo: baseHundo,
+      shiny: baseShiny,
+      updatedAt: 2000,
+      version: 5,
+    };
+    const snapB: MemberSnapshot = {
+      ...snapA,
+      updatedAt: 1500,
+      version: 6,
+    };
+
+    // Anti-symmetric freshness prevents A <-> B ping-pong across relays
+    expect(isSnapshotStrictlyNewer(snapA, snapB)).toBe(false);
+    expect(isSnapshotStrictlyNewer(snapB, snapA)).toBe(true);
+
+    // Zero real diff returns null instead of repeating stale lastChangeNote
+    expect(summarizeMemberDiff(snapA, { ...snapA, updatedAt: 2500, version: 7 })).toBeNull();
+
+    // Dialga Origin, Palkia Origin, Rockruff Dusk, Urshifu & all 63 Alcremie variants present in Forms catalog
+    const dialga = POKEMON_FORM_GROUPS.find((g) => g.dexId === 483);
+    const palkia = POKEMON_FORM_GROUPS.find((g) => g.dexId === 484);
+    const rockruff = POKEMON_FORM_GROUPS.find((g) => g.dexId === 744);
+    const alcremie = POKEMON_FORM_GROUPS.find((g) => g.dexId === 869);
+    const urshifu = POKEMON_FORM_GROUPS.find((g) => g.dexId === 892);
+    expect(dialga?.variants.some((v) => v.id === 'f-483-origen')).toBe(true);
+    expect(palkia?.variants.some((v) => v.id === 'f-484-origen')).toBe(true);
+    expect(rockruff?.variants.some((v) => v.id === 'f-744-crepuscular')).toBe(true);
+    expect(alcremie?.variants.length).toBe(63);
+    expect(urshifu?.variants.map((v) => v.id)).toEqual(['f-892-brusco', 'f-892-fluido']);
+
+    // Pokédex tag suggestions: zero fake forms on plain species (Bulbasaur #1), real forms on Rockruff (#744) & gender tags on Frillish (#592) / Basculegion (#902)
+    expect(getFormTagSuggestionsForSpecies(POKEDEX_BY_ID.get(1)!)).toEqual([]);
+    expect(getFormTagSuggestionsForSpecies(POKEDEX_BY_ID.get(744)!)).toEqual(
+      expect.arrayContaining(['normal', 'crepuscular'])
+    );
+    expect(getFormTagSuggestionsForSpecies(POKEDEX_BY_ID.get(592)!)).toEqual(
+      expect.arrayContaining(['macho', 'hembra'])
+    );
+    expect(getFormTagSuggestionsForSpecies(POKEDEX_BY_ID.get(902)!)).toEqual(
+      expect.arrayContaining(['macho', 'hembra'])
+    );
   });
 });
