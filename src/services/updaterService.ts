@@ -152,13 +152,26 @@ export function parseUpdateManifest(
       typeof obj.versionName === 'string' && obj.versionName.trim()
         ? obj.versionName.trim()
         : `v${versionCode}`;
+    const highlights = Array.isArray(obj.highlights)
+      ? obj.highlights
+          .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
+          .map((h) => `- ${h.trim()}`)
+      : [];
+    const changelog =
+      highlights.length > 0
+        ? highlights.join('\n')
+        : typeof obj.changelog === 'string' && obj.changelog.trim()
+          ? obj.changelog.trim()
+          : typeof obj.releaseNotes === 'string' && obj.releaseNotes.trim()
+            ? obj.releaseNotes.trim()
+            : '';
     return {
       ok: true,
       info: {
         versionCode,
         versionName,
         apkUrl: obj.apkUrl.trim(),
-        changelog: typeof obj.changelog === 'string' ? obj.changelog : '',
+        changelog,
         publishedAt: typeof obj.publishedAt === 'string' ? obj.publishedAt : undefined,
       },
     };

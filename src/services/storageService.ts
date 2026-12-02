@@ -109,6 +109,9 @@ export function migrateCategoryState(
           ? raw.filter.excludedVivillon
           : {},
       optimizeNamedPlacement: Boolean(raw.filter.optimizeNamedPlacement),
+      acknowledgedRawTokens: Array.isArray(raw.filter.acknowledgedRawTokens)
+        ? raw.filter.acknowledgedRawTokens.filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+        : [],
     },
     costumeStatuses:
       raw.costumeStatuses && typeof raw.costumeStatuses === 'object' ? raw.costumeStatuses : {},

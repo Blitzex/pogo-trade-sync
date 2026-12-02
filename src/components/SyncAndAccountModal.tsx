@@ -41,6 +41,7 @@ import type {
   RemoteUpdateInfo,
 } from '../services/updaterService';
 import { TEAM_THEMES } from '../theme/teamTheme';
+import { parseChangelogItems } from './UpdateChangelogModal';
 
 interface SyncAndAccountModalProps {
   open: boolean;
@@ -646,11 +647,20 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     <div className="text-xs font-bold text-emerald-200">
                       Nueva versión disponible: {availableUpdate.versionName}
                     </div>
-                    {availableUpdate.changelog && (
-                      <p className="text-[11px] text-slate-300 whitespace-pre-line line-clamp-3">
-                        {availableUpdate.changelog}
-                      </p>
-                    )}
+                    {availableUpdate.changelog && (() => {
+                      const summaryItems = parseChangelogItems(availableUpdate.changelog).slice(0, 4);
+                      if (summaryItems.length === 0) return null;
+                      return (
+                        <ul className="space-y-1 text-[11px] text-slate-300">
+                          {summaryItems.map((item, idx) => (
+                            <li key={idx} className="leading-snug">
+                              <span className="font-bold text-emerald-300">{item.label}:</span>{' '}
+                              {item.text}
+                            </li>
+                          ))}
+                        </ul>
+                      );
+                    })()}
                     <button
                       type="button"
                       disabled={Boolean(updateProgress)}

@@ -87,6 +87,16 @@ export interface FilterConfig {
    * If false, preserves legacy placement right after `legacyAfterToken` (e.g. `!ultraente,raichu,...`).
    */
   optimizeNamedPlacement: boolean;
+  /**
+   * Normalized keys of unknown/advanced raw tokens the user explicitly chose to
+   * "Mantener tal cual" so the unknown-token assistant won't warn about them again.
+   */
+  acknowledgedRawTokens?: string[];
+}
+
+export interface RawUnrecognizedToken {
+  kind: 'out_of_range_dex' | 'orphan_comment';
+  rawToken: string;
 }
 
 export interface FilterAnalysisWarning {
@@ -99,6 +109,7 @@ export interface ParsedFilterResult {
   config: FilterConfig;
   warnings: FilterAnalysisWarning[];
   sanitizedInput: string;
+  rawUnrecognized?: RawUnrecognizedToken[];
 }
 
 export interface FilterDiffSummary {
@@ -158,6 +169,7 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
   const builtInFilters: string[] = [];
   const customTags: string[] = [];
   const excludedVivillon: Record<string, string> = {};
+  const rawUnrecognized: RawUnrecognizedToken[] = [];
 
   if (!sanitizedInput) {
     return {
@@ -168,9 +180,11 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
         customTags: [],
         excludedVivillon: {},
         optimizeNamedPlacement: true,
+        acknowledgedRawTokens: [],
       },
       warnings,
       sanitizedInput,
+      rawUnrecognized,
     };
   }
 
@@ -196,6 +210,8 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
               if (!lastTarget.entry.notes.includes(note)) {
                 lastTarget.entry.notes.push(note);
               }
+            } else if (note) {
+              rawUnrecognized.push({ kind: 'orphan_comment', rawToken: part });
             }
           } else if (isPureDexNumber(part)) {
             const dexId = parseInt(part, 10);
@@ -207,6 +223,7 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
               }
               lastTarget = { kind: 'dex', entry: existing };
             } else {
+              rawUnrecognized.push({ kind: 'out_of_range_dex', rawToken: part });
               warnings.push({
                 severity: 'warning',
                 code: 'INVALID_DEX',
@@ -232,11 +249,19 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
 
     // Subsequent `&` clauses (or single-clause exclusions)
     if (orParts.length === 1) {
-      classifySingleClause(orParts[0], builtInFilters, customTags, excludedVivillon);
+      if (isCommentToken(orParts[0])) {
+        rawUnrecognized.push({ kind: 'orphan_comment', rawToken: orParts[0] });
+      } else {
+        classifySingleClause(orParts[0], builtInFilters, customTags, excludedVivillon);
+      }
     } else {
       // Multi-part OR inside an AND clause, e.g. `!ultraente,raichu,//alola,+mr.mime,//galar,+yamask,//galar`
       const head = orParts[0];
-      classifySingleClause(head, builtInFilters, customTags, excludedVivillon);
+      if (isCommentToken(head)) {
+        rawUnrecognized.push({ kind: 'orphan_comment', rawToken: head });
+      } else {
+        classifySingleClause(head, builtInFilters, customTags, excludedVivillon);
+      }
 
       let lastNamed: NamedFilterEntry | null = null;
       const attachedNames: string[] = [];
@@ -247,11 +272,17 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
           const note = parseCommentText(part);
           if (note && lastNamed && !lastNamed.notes.includes(note)) {
             lastNamed.notes.push(note);
+          } else if (note) {
+            rawUnrecognized.push({ kind: 'orphan_comment', rawToken: part });
           }
         } else if (isPureDexNumber(part)) {
           const dexId = parseInt(part, 10);
-          if (dexId >= 1 && dexId <= 1025 && !dexMap.has(dexId)) {
-            dexMap.set(dexId, { dexId, notes: [] });
+          if (dexId >= 1 && dexId <= 1025) {
+            if (!dexMap.has(dexId)) {
+              dexMap.set(dexId, { dexId, notes: [] });
+            }
+          } else {
+            rawUnrecognized.push({ kind: 'out_of_range_dex', rawToken: part });
           }
         } else {
           const existing = namedEntries.find(
@@ -292,9 +323,11 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
       customTags,
       excludedVivillon,
       optimizeNamedPlacement: false, // Preserve user's exact layout by default on import; toggleable!
+      acknowledgedRawTokens: [],
     },
     warnings,
     sanitizedInput,
+    rawUnrecognized,
   };
 }
 

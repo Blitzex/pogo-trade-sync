@@ -15,6 +15,7 @@ import type {
   DownloadProgressEvent,
   RemoteUpdateInfo,
 } from '../services/updaterService';
+import { APP_INFO } from '../config/appInfo';
 
 interface UpdateChangelogModalProps {
   open: boolean;
@@ -32,56 +33,149 @@ export interface ChangelogItem {
   text: string;
 }
 
+const EXPLICIT_PREFIX_RULES: {
+  pattern: RegExp;
+  category: ChangelogItem['category'];
+  label: string;
+}[] = [
+  { pattern: /^(?:nuevo|novedad|feature)\s*[:\-–]\s*/i, category: 'feature', label: 'Nuevo' },
+  { pattern: /^(?:arreglo|arreglado|correcci[oó]n|corregido|fix)\s*[:\-–]\s*/i, category: 'fix', label: 'Arreglo' },
+  { pattern: /^(?:dise[nñ]o|interfaz|visual|ui)\s*[:\-–]\s*/i, category: 'ui', label: 'Diseño' },
+  { pattern: /^(?:rendimiento|optimizaci[oó]n|bater[ií]a|perf)\s*[:\-–]\s*/i, category: 'perf', label: 'Rendimiento' },
+  { pattern: /^(?:mejora|actualizaci[oó]n)\s*[:\-–]\s*/i, category: 'feature', label: 'Mejora' },
+];
+
+const NOISE_LINE_PATTERN =
+  /^(?:versioncode|sha-?256|checksum|verificaci[oó]n|tests?|vitest|junit|gradle|descarga(?:r)?\s+apk|instalaci[oó]n)\b/i;
+
+function stripMarkdownFormatting(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^[\s✅✨🔧⚡🎨🚀📦•\-*]+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function significantWordSet(text: string): Set<string> {
+  const words = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 4);
+  return new Set(words);
+}
+
+function isNearDuplicate(a: string, b: string): boolean {
+  const normA = a.toLowerCase().trim();
+  const normB = b.toLowerCase().trim();
+  if (normA === normB) return true;
+  if (normA.includes(normB) || normB.includes(normA)) return true;
+
+  const setA = significantWordSet(a);
+  const setB = significantWordSet(b);
+  if (setA.size === 0 || setB.size === 0) return false;
+  let shared = 0;
+  for (const w of setA) {
+    if (setB.has(w)) shared++;
+  }
+  const minSize = Math.min(setA.size, setB.size);
+  return shared / minSize >= 0.65;
+}
+
 export function parseChangelogItems(raw: string): ChangelogItem[] {
   const cleaned = raw.trim();
   if (!cleaned) return [];
 
-  // Split by newlines first; if single paragraph, split by " + "
-  const rawParts = cleaned.includes('\n')
+  const lines = cleaned.includes('\n')
     ? cleaned.split(/\r?\n+/)
     : cleaned.split(/\s+\+\s+/);
 
-  return rawParts
-    .map((line) => line.replace(/^[\s•\-*]+/, '').trim())
-    .filter((line) => line.length > 0 && !line.startsWith('#'))
-    .map((text) => {
+  // If explicit bullet lines exist, prefer ONLY bullet lines so intro summary paragraphs don't duplicate them
+  const bulletLines = lines.filter((line) => /^\s*(?:[-*•]|\d+[.)])\s+/.test(line));
+  const candidateLines = bulletLines.length > 0 ? bulletLines : lines;
+
+  const items: ChangelogItem[] = [];
+
+  for (const rawLine of candidateLines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('---')) continue;
+
+    let text = stripMarkdownFormatting(trimmed);
+    if (!text || NOISE_LINE_PATTERN.test(text)) continue;
+
+    // Strip leading app/version banner prefix like "TradeSync PG v3.0.2: ..."
+    text = text.replace(/^(?:TradeSync PG|PoGO Trade Sync)\s+v?\d+(?:\.\d+)*\s*[:\-–]\s*/i, '').trim();
+    if (!text) continue;
+
+    let category: ChangelogItem['category'] | null = null;
+    let label: string | null = null;
+
+    for (const rule of EXPLICIT_PREFIX_RULES) {
+      if (rule.pattern.test(text)) {
+        category = rule.category;
+        label = rule.label;
+        text = text.replace(rule.pattern, '').trim();
+        break;
+      }
+    }
+
+    if (!text) continue;
+
+    if (!category || !label) {
       const lower = text.toLowerCase();
       if (
         lower.includes('arregl') ||
         lower.includes('fix') ||
         lower.includes('correg') ||
-        lower.includes('limpi') ||
-        lower.includes('elimin') ||
-        lower.includes('vacía') ||
-        lower.includes('vaciad') ||
         lower.includes('error') ||
-        lower.includes('aviso')
+        lower.includes('bucle')
       ) {
-        return { category: 'fix', label: 'Arreglo', text };
-      }
-      if (
+        category = 'fix';
+        label = 'Arreglo';
+      } else if (
         lower.includes('batería') ||
         lower.includes('bateria') ||
         lower.includes('optimiz') ||
         lower.includes('rendimiento') ||
         lower.includes('fluidez') ||
-        lower.includes('0 fps')
+        lower.includes('consumo')
       ) {
-        return { category: 'perf', label: 'Rendimiento', text };
-      }
-      if (
+        category = 'perf';
+        label = 'Rendimiento';
+      } else if (
         lower.includes('diseñ') ||
         lower.includes('interfaz') ||
-        lower.includes('pokémon home') ||
-        lower.includes('discord') ||
+        lower.includes('cabecera') ||
+        lower.includes('barra superior') ||
         lower.includes('visual') ||
         lower.includes('paleta') ||
         lower.includes('tema')
       ) {
-        return { category: 'ui', label: 'Diseño', text };
+        category = 'ui';
+        label = 'Diseño';
+      } else {
+        category = 'feature';
+        label = 'Nuevo';
       }
-      return { category: 'feature', label: 'Nuevo', text };
-    });
+    }
+
+    // Capitalize first letter cleanly after stripping prefix
+    text = text.charAt(0).toUpperCase() + text.slice(1);
+
+    // Deduplicate overlapping items so the same change never shows up twice
+    if (items.some((existing) => isNearDuplicate(existing.text, text))) {
+      continue;
+    }
+
+    items.push({ category, label, text });
+  }
+
+  return items;
 }
 
 const CATEGORY_STYLES: Record<
@@ -174,7 +268,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
                 {hasUpdate ? 'Nueva versión disponible' : 'Novedades de la versión'}
               </div>
               <h2 className="text-lg font-black text-zinc-900 leading-tight mt-0.5">
-                PoGO Trade Sync v{remoteUpdate.versionName}
+                {APP_INFO.appName} v{remoteUpdate.versionName}
               </h2>
             </div>
           </div>

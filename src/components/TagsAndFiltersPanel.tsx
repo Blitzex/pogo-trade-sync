@@ -13,6 +13,8 @@ import { normalizeToken } from '../data/vivillon';
 interface TagsAndFiltersPanelProps {
   config: FilterConfig;
   readOnly: boolean;
+  unknownItemsCount?: number;
+  onOpenUnknownResolver?: () => void;
   onChange: (next: FilterConfig, changeSummary: string) => void;
 }
 
@@ -26,6 +28,8 @@ const SIMULATOR_PRESETS: { label: string; mon: SimulatedPokemon }[] = [
 export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
   config,
   readOnly,
+  unknownItemsCount = 0,
+  onOpenUnknownResolver,
   onChange,
 }) => {
   const [newTag, setNewTag] = useState('');
@@ -93,6 +97,24 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
 
   return (
     <div className="space-y-3">
+      {!readOnly && unknownItemsCount > 0 && onOpenUnknownResolver && (
+        <div className="p-3.5 rounded-3xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-between gap-3">
+          <div className="flex items-start gap-2 text-xs text-amber-800 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+            <span>
+              Hay <strong>{unknownItemsCount} elemento{unknownItemsCount === 1 ? '' : 's'} sin reconocer</strong> en tu código actual.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenUnknownResolver}
+            className="px-3 py-1.5 rounded-full bg-amber-500 text-zinc-950 font-bold text-[11px] shrink-0"
+          >
+            Revisar
+          </button>
+        </div>
+      )}
+
       {warnings.length > 0 && (
         <div className="p-3.5 rounded-3xl bg-amber-50 border border-amber-200 space-y-1">
           {warnings.map((w, idx) => (
@@ -156,23 +178,27 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
           {config.customTags.length === 0 ? (
             <span className="text-xs text-zinc-400">Sin etiquetas personalizadas.</span>
           ) : (
-            config.customTags.map((tag) => (
-              <span
-                key={tag}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-zinc-100 text-xs font-mono font-semibold text-zinc-800"
-              >
-                !{tag}
-                {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() => removeCustomTag(tag)}
-                    className="text-zinc-400 hover:text-rose-500"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </span>
-            ))
+            config.customTags.map((tag) => {
+              const isRawClause = tag.startsWith('=');
+              const display = isRawClause ? tag.slice(1) : `!${tag}`;
+              return (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-zinc-100 text-xs font-mono font-semibold text-zinc-800"
+                >
+                  {display}
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      onClick={() => removeCustomTag(tag)}
+                      className="text-zinc-400 hover:text-rose-500"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </span>
+              );
+            })
           )}
         </div>
       </div>

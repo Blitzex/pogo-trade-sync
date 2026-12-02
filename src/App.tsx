@@ -33,6 +33,7 @@ import {
   Sparkles,
   ShieldAlert,
   Info,
+  AlertTriangle,
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
 import { isDeveloperAccount } from './features/devTools/DeveloperModePanel';
@@ -65,6 +66,12 @@ import {
   type FilterCategory,
   type FilterConfig,
 } from './engine/pogoFilterEngine';
+import {
+  applyUnknownTokenResolutions,
+  detectUnknownTokensFromParsed,
+  detectUnknownTokensInConfig,
+  type UnknownCodeItem,
+} from './engine/unknownTokenEngine';
 import type {
   AccountBackupPayload,
   ActivityLogEntry,
@@ -100,6 +107,11 @@ const CompetitionPanel = lazy(() =>
 );
 const UpdateChangelogModal = lazy(() =>
   import('./components/UpdateChangelogModal').then((m) => ({ default: m.UpdateChangelogModal }))
+);
+const UnknownCodeResolverModal = lazy(() =>
+  import('./components/UnknownCodeResolverModal').then((m) => ({
+    default: m.UnknownCodeResolverModal,
+  }))
 );
 const SyncAndAccountModal = lazy(() =>
   import('./components/SyncAndAccountModal').then((m) => ({ default: m.SyncAndAccountModal }))
@@ -208,6 +220,12 @@ export default function App() {
   const [updateStatusMsg, setUpdateStatusMsg] = useState<string | null>(null);
   const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<string | null>(null);
   const [importModalTrigger, setImportModalTrigger] = useState(0);
+  const [pendingUnknownReview, setPendingUnknownReview] = useState<{
+    targetCategory: FilterCategory;
+    baseConfig: FilterConfig;
+    items: UnknownCodeItem[];
+    isNewImport: boolean;
+  } | null>(null);
 
   const syncClientRef = useRef<RoomSyncClient | null>(null);
   const lastAutoUpdateCheckRef = useRef<number>(0);
@@ -242,6 +260,10 @@ export default function App() {
     win.__pogoHandleBack = () => {
       if (radialMenuOpen) {
         setRadialMenuOpen(false);
+        return true;
+      }
+      if (pendingUnknownReview) {
+        setPendingUnknownReview(null);
         return true;
       }
       if (roomMenuOpen) {
@@ -296,6 +318,7 @@ export default function App() {
     };
   }, [
     radialMenuOpen,
+    pendingUnknownReview,
     roomMenuOpen,
     devModeOpen,
     bugReportOpen,
@@ -808,6 +831,20 @@ export default function App() {
     () => JSON.stringify(buildBackupPayload(state), null, 2),
     [state]
   );
+
+  const hundoUnknownItems = useMemo(
+    () => detectUnknownTokensInConfig(state.myHundo.filter),
+    [state.myHundo.filter]
+  );
+  const shinyUnknownItems = useMemo(
+    () => detectUnknownTokensInConfig(state.myShiny.filter),
+    [state.myShiny.filter]
+  );
+  const activeOwnUnknownItems = isReadOnly
+    ? []
+    : category === 'hundo'
+      ? hundoUnknownItems
+      : shinyUnknownItems;
 
   if (!hydrated) {
     return (
@@ -1542,6 +1579,50 @@ export default function App() {
               </div>
             </div>
 
+            {/* Unknown Tokens Review Banner for Already-Saved Code */}
+            {!isReadOnly && (activeOwnUnknownItems.length > 0 || hundoUnknownItems.length + shinyUnknownItems.length > 0) && (() => {
+              const targetCat: FilterCategory =
+                activeOwnUnknownItems.length > 0
+                  ? category
+                  : hundoUnknownItems.length > 0
+                    ? 'hundo'
+                    : 'shiny';
+              const targetItems = targetCat === 'hundo' ? hundoUnknownItems : shinyUnknownItems;
+              const targetLabel = targetCat === 'hundo' ? 'Cienes (100%)' : 'Shinies';
+              return (
+                <div className="rounded-3xl p-3.5 bg-amber-500/12 border border-amber-500/35 flex items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-amber-400">
+                        {targetItems.length} elemento{targetItems.length === 1 ? '' : 's'} sin reconocer en tu código
+                      </div>
+                      <div className="text-[11px] text-zinc-500 leading-snug mt-0.5">
+                        Lista de {targetLabel}: revisa cada caso y elige qué hacer.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPendingUnknownReview({
+                        targetCategory: targetCat,
+                        baseConfig:
+                          targetCat === 'hundo'
+                            ? state.myHundo.filter
+                            : state.myShiny.filter,
+                        items: targetItems,
+                        isNewImport: false,
+                      })
+                    }
+                    className="px-3.5 py-2 rounded-full bg-amber-500 text-zinc-950 font-bold text-xs shrink-0 transition active:scale-95"
+                  >
+                    Revisar
+                  </button>
+                </div>
+              );
+            })()}
+
             {/* Empty List Quick CTA */}
             {!isReadOnly && activeCategoryState.filter.dexEntries.length === 0 && (
               <div className="soft-card rounded-3xl p-4 text-center space-y-2.5">
@@ -1831,6 +1912,16 @@ export default function App() {
           <TagsAndFiltersPanel
             config={activeCategoryState.filter}
             readOnly={isReadOnly}
+            unknownItemsCount={activeOwnUnknownItems.length}
+            onOpenUnknownResolver={() => {
+              if (isReadOnly || activeOwnUnknownItems.length === 0) return;
+              setPendingUnknownReview({
+                targetCategory: category,
+                baseConfig: activeCategoryState.filter,
+                items: activeOwnUnknownItems,
+                isNewImport: false,
+              });
+            }}
             onChange={updateActiveFilter}
           />
         )}
@@ -1940,6 +2031,55 @@ export default function App() {
         </div>
       )}
 
+      {/* Interactive Unknown Code Tokens Resolver Modal */}
+      {pendingUnknownReview && (
+        <Suspense fallback={null}>
+          <UnknownCodeResolverModal
+            open={true}
+            contextLabel={
+              pendingUnknownReview.targetCategory === 'hundo'
+                ? 'Lista de Cienes (100%)'
+                : 'Lista de Shinies'
+            }
+            isNewImport={pendingUnknownReview.isNewImport}
+            items={pendingUnknownReview.items}
+            onCancel={() => setPendingUnknownReview(null)}
+            onApply={(resolutions) => {
+              const { config: resolvedConfig, summary } = applyUnknownTokenResolutions(
+                pendingUnknownReview.baseConfig,
+                pendingUnknownReview.items,
+                resolutions
+              );
+              const targetCat = pendingUnknownReview.targetCategory;
+              const isNew = pendingUnknownReview.isNewImport;
+              const changeLabel = isNew
+                ? `Código importado (${resolvedConfig.dexEntries.length} Pokémon) · ${summary}`
+                : summary;
+              pushUpdate(
+                (prev) => {
+                  const key = targetCat === 'hundo' ? 'myHundo' : 'myShiny';
+                  return {
+                    ...prev,
+                    [key]: {
+                      ...prev[key],
+                      filter: resolvedConfig,
+                      updatedAt: Date.now(),
+                      lastChangeNote: changeLabel,
+                    },
+                  };
+                },
+                changeLabel,
+                targetCat
+              );
+              setCategory(targetCat);
+              setSelectedOwnerId('me');
+              setPendingUnknownReview(null);
+              showToast(changeLabel);
+            }}
+          />
+        </Suspense>
+      )}
+
       {/* Rich Visual Update & What's New Modal */}
       {availableUpdate && dismissedUpdateVersion !== availableUpdate.versionName && (
         <Suspense fallback={null}>
@@ -1979,7 +2119,16 @@ export default function App() {
                     },
                   }))
                 }
-                onImportCode={(nextConfig, warnings) => {
+                onImportCode={(nextConfig, warnings, unknownItems) => {
+                  if (unknownItems.length > 0) {
+                    setPendingUnknownReview({
+                      targetCategory: category,
+                      baseConfig: nextConfig,
+                      items: unknownItems,
+                      isNewImport: true,
+                    });
+                    return;
+                  }
                   updateActiveFilter(
                     nextConfig,
                     `Importado filtro (${nextConfig.dexEntries.length} Pokémon)`
@@ -2166,6 +2315,17 @@ export default function App() {
         onRestoreBackup={handleRestoreBackup}
         onImportCustomFilter={(targetCategory, rawCode) => {
           const parsed = parsePogoFilter(rawCode);
+          const unknownItems = detectUnknownTokensFromParsed(parsed);
+          if (unknownItems.length > 0) {
+            setModalOpen(false);
+            setPendingUnknownReview({
+              targetCategory,
+              baseConfig: parsed.config,
+              items: unknownItems,
+              isNewImport: true,
+            });
+            return;
+          }
           pushUpdate(
             (prev) => {
               const key = targetCategory === 'hundo' ? 'myHundo' : 'myShiny';

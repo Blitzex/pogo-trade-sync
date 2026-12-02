@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Copy, Check, Share2, ClipboardPaste, Code2, X, ShieldCheck, ArrowLeftRight } from 'lucide-react';
+import { Copy, Check, Share2, ClipboardPaste, Code2, X, ShieldCheck, ArrowLeftRight, AlertTriangle } from 'lucide-react';
 import { copyTextToClipboard, shareTextNative } from '../services/storageService';
 import { invertPogoSearch, parsePogoFilter, type FilterConfig } from '../engine/pogoFilterEngine';
+import { detectUnknownTokensFromParsed, type UnknownCodeItem } from '../engine/unknownTokenEngine';
 
 interface CodeBarAndModalProps {
   code: string;
@@ -13,7 +14,11 @@ interface CodeBarAndModalProps {
   autoAppendProtected: boolean;
   openImportTrigger?: number;
   onToggleAutoAppendProtected: () => void;
-  onImportCode: (nextConfig: FilterConfig, warnings: string[]) => void;
+  onImportCode: (
+    nextConfig: FilterConfig,
+    warnings: string[],
+    unknownItems: UnknownCodeItem[]
+  ) => void;
   onToast: (msg: string) => void;
 }
 
@@ -50,10 +55,12 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
   const draftPreview = useMemo(() => {
     if (!importDraft.trim()) return null;
     const parsed = parsePogoFilter(importDraft);
+    const unknownItems = detectUnknownTokensFromParsed(parsed);
     return {
       dexCount: parsed.config.dexEntries.length,
       vivillonCount: Object.keys(parsed.config.excludedVivillon).length,
       tagsCount: parsed.config.customTags.length,
+      unknownCount: unknownItems.length,
     };
   }, [importDraft]);
 
@@ -83,9 +90,11 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
   const handleImportSubmit = () => {
     if (!importDraft.trim()) return;
     const parsed = parsePogoFilter(importDraft);
+    const unknownItems = detectUnknownTokensFromParsed(parsed);
     onImportCode(
       parsed.config,
-      parsed.warnings.map((w) => w.message)
+      parsed.warnings.map((w) => w.message),
+      unknownItems
     );
     setImportDraft('');
     setShowImportModal(false);
@@ -252,9 +261,22 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
             />
 
             {draftPreview && (
-              <div className="px-3 py-2 rounded-2xl bg-zinc-100 text-[11px] text-zinc-700">
-                Detectados <strong>{draftPreview.dexCount} Pokémon</strong> ·{' '}
-                {draftPreview.vivillonCount} Vivillon · {draftPreview.tagsCount} etiquetas
+              <div className="space-y-1.5">
+                <div className="px-3 py-2 rounded-2xl bg-zinc-100 text-[11px] text-zinc-700">
+                  Detectados <strong>{draftPreview.dexCount} Pokémon</strong> ·{' '}
+                  {draftPreview.vivillonCount} Vivillon · {draftPreview.tagsCount} etiquetas
+                </div>
+                {draftPreview.unknownCount > 0 && (
+                  <div className="px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-[11px] text-amber-700 flex items-center gap-2">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <span>
+                      <strong>
+                        {draftPreview.unknownCount} elemento{draftPreview.unknownCount === 1 ? '' : 's'} sin reconocer.
+                      </strong>{' '}
+                      Podrás elegir qué hacer con cada uno al pulsar guardar.
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -263,7 +285,9 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
               onClick={handleImportSubmit}
               className="w-full py-2.5 rounded-full team-btn font-bold text-xs"
             >
-              Guardar código en {categoryLabel}
+              {draftPreview && draftPreview.unknownCount > 0
+                ? `Revisar ${draftPreview.unknownCount} elemento${draftPreview.unknownCount === 1 ? '' : 's'} e importar`
+                : `Guardar código en ${categoryLabel}`}
             </button>
           </div>
         </div>

@@ -4,6 +4,10 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### En preparación (próxima versión)
+- **Revisión interactiva de códigos:** avisa cuando un código de Pokémon GO (recién pegado o ya guardado) contiene elementos sin reconocer y permite elegir caso por caso: convertir a Pokémon/familia, expandir rango, pasar a filtro oficial o etiqueta `!etiqueta`, mantener tal cual o eliminar.
+- **Novedades de actualización más claras:** el modal de actualización y los ajustes limpian formatos Markdown, eliminan prefijos repetidos y evitan duplicar los mismos cambios en varios apartados.
+
 ### v3.0.2 (Cabecera compacta, avisos de actualización en segundo plano y lote inicial v4.0)
 - **Cabecera móvil corregida sin desbordamiento:** ajuste de proporciones de la barra superior (`sala`, `@perfil`, notificaciones, información y ajustes) + `overflow-x: clip` global para que todos los iconos quepan sin desplazar nunca la pantalla hacia la derecha.
 - **Notificaciones de actualización en segundo plano (`WorkManager`):** servicio nativo `UpdateCheckWorker` (canal `sideload`) que comprueba nuevas versiones cada 4 horas con red disponible y bajo consumo, enviando un aviso del sistema incluso si la app está cerrada o no se ha abierto recientemente (una sola vez por versión).
