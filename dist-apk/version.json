@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "2.0.2",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.0.2/PoGO-Trade-Sync.apk",
-  "changelog": "Paleta oscura moderna estilo Discord (superficies grafito limpias, alto contraste y acentos vibrantes de cada equipo: Blurple/Azul Sabiduría, Rojo Valor #F23F43, Oro Instinto #F0B232 y verde online #23A55A).",
-  "publishedAt": "2026-12-02T17:32:00Z"
+  "versionCode": 15,
+  "versionName": "2.1.0",
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.1.0/PoGO-Trade-Sync.apk",
+  "changelog": "Pokédex estilo Pokémon HOME (Regiones con coronas y barras, Nacional con barra Buscar y tarjetas N.° 0001, Otros) + arreglo crítico del escáner IV/XXL que se quedaba congelado en el primer Pokémon + detección automática real de etiqueta XXL + avisos claros cuando el líder tapa datos + campos vacíos sin Garchomp por defecto + limpieza de disfraces no lanzados + optimización de batería (captura bajo demanda a 0 fps en reposo y WebSockets en pausa en segundo plano).",
+  "publishedAt": "2026-12-02T17:48:00Z"
 }

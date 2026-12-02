@@ -44,14 +44,14 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 }) => {
   const [mode, setMode] = useState<ShowcaseMode>('species');
   const [typeFilter, setTypeFilter] = useState<PokemonTypeId>('dragon');
-  const [dexId, setDexId] = useState<number>(445);
+  const [dexId, setDexId] = useState<number | null>(null);
   const [speciesSearch, setSpeciesSearch] = useState('');
-  const [heightInput, setHeightInput] = useState('3.25');
-  const [weightInput, setWeightInput] = useState('195.0');
-  const [atk, setAtk] = useState(15);
-  const [def, setDef] = useState(15);
-  const [sta, setSta] = useState(15);
-  const [isXxl, setIsXxl] = useState(true);
+  const [heightInput, setHeightInput] = useState('');
+  const [weightInput, setWeightInput] = useState('');
+  const [atk, setAtk] = useState(0);
+  const [def, setDef] = useState(0);
+  const [sta, setSta] = useState(0);
+  const [isXxl, setIsXxl] = useState(false);
   const [candidates, setCandidates] = useState<SavedCandidate[]>([]);
   const [overlayStatus, setOverlayStatus] = useState<OverlayStatus>({
     running: false,
@@ -59,8 +59,8 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
     hasScreenScanPermission: false,
   });
 
-  const selectedSpecies = POKEDEX_BY_ID.get(dexId);
-  const baseSize = useMemo(() => getPokemonSizeData(dexId), [dexId]);
+  const selectedSpecies = dexId != null ? POKEDEX_BY_ID.get(dexId) : undefined;
+  const baseSize = useMemo(() => (dexId != null ? getPokemonSizeData(dexId) : null), [dexId]);
 
   const parsedHeight = parseFloat(heightInput.replace(',', '.')) || 0;
   const parsedWeight = parseFloat(weightInput.replace(',', '.')) || 0;
@@ -71,7 +71,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
   useEffect(() => {
     if (overlayStatus.running) {
-      void syncOverlayConfig(rules, selectedSpecies?.name ?? 'Garchomp', team, {
+      void syncOverlayConfig(rules, selectedSpecies?.name ?? '', team, {
         defaultHeightM: parsedHeight > 0 ? parsedHeight : undefined,
         defaultWeightKg: parsedWeight > 0 ? parsedWeight : undefined,
         defaultIsXxl: isXxl,
@@ -86,7 +86,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       setOverlayStatus((s) => ({ ...s, running: false }));
       return;
     }
-    const res = await startFloatingOverlay(rules, selectedSpecies?.name ?? 'Garchomp', team, {
+    const res = await startFloatingOverlay(rules, selectedSpecies?.name ?? '', team, {
       initialTab: 'xxl',
       defaultHeightM: parsedHeight > 0 ? parsedHeight : undefined,
       defaultWeightKg: parsedWeight > 0 ? parsedWeight : undefined,
@@ -115,21 +115,31 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
     ).slice(0, 6);
   }, [speciesSearch]);
 
-  const score = useMemo(
-    () =>
-      calculateShowcaseScore({
-        dexId,
-        heightM: parsedHeight,
-        weightKg: parsedWeight,
-        atk,
-        def,
-        sta,
-        isXxl,
-        mode,
-        typeFilter: mode === 'type-legacy' ? typeFilter : undefined,
-      }),
-    [dexId, parsedHeight, parsedWeight, atk, def, sta, isXxl, mode, typeFilter]
-  );
+  const score = useMemo(() => {
+    if (dexId == null || parsedHeight <= 0 || parsedWeight <= 0) {
+      return {
+        exactPoints: 0,
+        minPoints: 0,
+        maxPoints: 0,
+        heightPoints: 0,
+        weightPoints: 0,
+        ivPoints: 0,
+        xxlBonus: 0,
+        sizeCategoryEstimate: '—',
+      };
+    }
+    return calculateShowcaseScore({
+      dexId,
+      heightM: parsedHeight,
+      weightKg: parsedWeight,
+      atk,
+      def,
+      sta,
+      isXxl,
+      mode,
+      typeFilter: mode === 'type-legacy' ? typeFilter : undefined,
+    });
+  }, [dexId, parsedHeight, parsedWeight, atk, def, sta, isXxl, mode, typeFilter]);
 
   const topSpecies = useMemo(() => {
     if (mode === 'type-legacy') return getTopShowcaseSpecies(typeFilter, 5);
@@ -140,14 +150,13 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   const selectSpecies = (newDex: number) => {
     setDexId(newDex);
     setSpeciesSearch('');
-    const sz = getPokemonSizeData(newDex);
-    setHeightInput((sz.heightM * 1.65).toFixed(2));
-    setWeightInput((sz.weightKg * 2.0).toFixed(2));
-    setIsXxl(true);
+    setHeightInput('');
+    setWeightInput('');
+    setIsXxl(false);
   };
 
   const addToComparator = () => {
-    if (score.exactPoints <= 0) return;
+    if (dexId == null || score.exactPoints <= 0) return;
     const item: SavedCandidate = {
       id: `${dexId}-${Date.now()}`,
       dexId,
@@ -334,21 +343,41 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/70">
-            <img
-              src={getPokemonSpriteUrl(dexId, false)}
-              alt={selectedSpecies?.name ?? ''}
-              className="w-11 h-11 object-contain shrink-0"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="font-extrabold text-sm text-zinc-900">
-                #{formatDexNumber(dexId)} {selectedSpecies?.name}
+          {dexId != null && selectedSpecies && baseSize ? (
+            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/70">
+              <img
+                src={getPokemonSpriteUrl(dexId, false)}
+                alt={selectedSpecies.name}
+                loading="lazy"
+                decoding="async"
+                className="w-11 h-11 object-contain shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="font-extrabold text-sm text-zinc-900">
+                  #{formatDexNumber(dexId)} {selectedSpecies.name}
+                </div>
+                <div className="text-[11px] text-zinc-500">
+                  Media: {baseSize.heightM} m · {baseSize.weightKg} kg · {score.sizeCategoryEstimate}
+                </div>
               </div>
-              <div className="text-[11px] text-zinc-500">
-                Media: {baseSize.heightM} m · {baseSize.weightKg} kg · {score.sizeCategoryEstimate}
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDexId(null);
+                  setHeightInput('');
+                  setWeightInput('');
+                  setIsXxl(false);
+                }}
+                className="text-[11px] font-bold text-zinc-400 hover:text-zinc-700 px-2 py-1"
+              >
+                Limpiar
+              </button>
             </div>
-          </div>
+          ) : (
+            <div className="p-3 rounded-2xl bg-zinc-50 border border-dashed border-zinc-300/70 text-center text-xs text-zinc-500">
+              Busca y selecciona un Pokémon arriba o usa el flotante XXL con OCR
+            </div>
+          )}
         </div>
 
         {/* Dimensions */}

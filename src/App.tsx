@@ -65,7 +65,7 @@ import type {
   SyncRoomConfig,
   TrainerProfile,
 } from './types/appTypes';
-import type { CostumeItem, CostumeStatus } from './data/costumes';
+import { DEFAULT_COSTUMES, type CostumeItem, type CostumeStatus } from './data/costumes';
 import { LoginScreen, type InitialListChoice } from './components/LoginScreen';
 import { PokedexGrid } from './components/PokedexGrid';
 import { VivillonPanel } from './components/VivillonPanel';
@@ -243,7 +243,9 @@ export default function App() {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', onFocus);
     window.addEventListener('online', onOnline);
-    const interval = setInterval(() => triggerCheckIfDue(false), 15 * 60_000);
+    const interval = setInterval(() => {
+      if (!document.hidden) triggerCheckIfDue(false);
+    }, 15 * 60_000);
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
@@ -253,11 +255,32 @@ export default function App() {
     };
   }, [hydrated, state.settings.updateSourceUrl, handleCheckUpdate]);
 
-  // Persist every state change automatically
+  // Persist state with lightweight debounce + immediate flush when backgrounded (saves disk I/O & battery)
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
   useEffect(() => {
     if (!hydrated) return;
-    void savePersistedState(state);
+    const timer = setTimeout(() => {
+      void savePersistedState(latestStateRef.current);
+    }, 300);
+    return () => clearTimeout(timer);
   }, [state, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const flushState = () => {
+      void savePersistedState(latestStateRef.current);
+    };
+    const onVis = () => {
+      if (document.hidden) flushState();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', flushState);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', flushState);
+    };
+  }, [hydrated]);
 
   // Apply full-app Team Color Theme to <html> and Android native StatusBar
   useEffect(() => {
@@ -766,7 +789,7 @@ export default function App() {
     {
       key: 'costumes' as const,
       title: 'Disfraces',
-      subtitle: '335 eventos',
+      subtitle: `${DEFAULT_COSTUMES.length} eventos`,
       icon: Shirt,
       pastel: 'bg-rose-100 text-rose-700',
     },

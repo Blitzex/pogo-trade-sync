@@ -12,7 +12,6 @@ export const DEFAULT_INSTANT_RELAYS = [
   'wss://relay.damus.io',
   'wss://nos.lol',
   'wss://relay.primal.net',
-  'wss://relay.snort.social',
 ];
 
 export interface InstantSyncCallbacks {
@@ -43,6 +42,9 @@ export class InstantRoomSyncClient {
   private secrets: RoomSecrets | null = null;
   private slots: RelaySlot[] = [];
   private disposed = false;
+  private paused = false;
+  private pauseTimer: ReturnType<typeof setTimeout> | null = null;
+  private visibilityListener: (() => void) | null = null;
   private queuedEvent: NostrEvent | null = null;
   private seenEventIds = new Set<string>();
   private subCounter = 0;
@@ -86,10 +88,75 @@ export class InstantRoomSyncClient {
     for (const slot of this.slots) {
       this.connectSlot(slot);
     }
+
+    // Battery optimization: pause WebSockets 12s after app goes to background (e.g. while playing Pokémon GO),
+    // and reconnect immediately when returning to the app.
+    if (typeof document !== 'undefined' && !this.visibilityListener) {
+      this.visibilityListener = () => {
+        if (this.disposed) return;
+        if (document.hidden) {
+          if (!this.pauseTimer) {
+            this.pauseTimer = setTimeout(() => {
+              this.pauseTimer = null;
+              if (!this.disposed && document.hidden) {
+                this.pauseConnections();
+              }
+            }, 12_000);
+          }
+        } else {
+          if (this.pauseTimer) {
+            clearTimeout(this.pauseTimer);
+            this.pauseTimer = null;
+          }
+          if (this.paused) {
+            this.resumeConnections();
+          }
+        }
+      };
+      document.addEventListener('visibilitychange', this.visibilityListener);
+    }
+  }
+
+  private pauseConnections(): void {
+    this.paused = true;
+    for (const slot of this.slots) {
+      if (slot.reconnectTimer) {
+        clearTimeout(slot.reconnectTimer);
+        slot.reconnectTimer = null;
+      }
+      if (slot.ws) {
+        try {
+          slot.ws.close();
+        } catch {
+          // ignore
+        }
+        slot.ws = null;
+      }
+      slot.connected = false;
+    }
+  }
+
+  private resumeConnections(): void {
+    this.paused = false;
+    for (const slot of this.slots) {
+      slot.backoffMs = 2000;
+      if (!slot.ws && !slot.reconnectTimer) {
+        this.connectSlot(slot);
+      }
+    }
   }
 
   public stop(): void {
     this.disposed = true;
+    this.paused = false;
+    if (this.pauseTimer) {
+      clearTimeout(this.pauseTimer);
+      this.pauseTimer = null;
+    }
+    if (typeof document !== 'undefined' && this.visibilityListener) {
+      document.removeEventListener('visibilitychange', this.visibilityListener);
+      this.visibilityListener = null;
+    }
     for (const slot of this.slots) {
       if (slot.reconnectTimer) {
         clearTimeout(slot.reconnectTimer);
@@ -167,7 +234,7 @@ export class InstantRoomSyncClient {
   }
 
   private connectSlot(slot: RelaySlot): void {
-    if (this.disposed || typeof WebSocket === 'undefined') return;
+    if (this.disposed || this.paused || typeof WebSocket === 'undefined') return;
     try {
       const ws = new WebSocket(slot.url);
       slot.ws = ws;
@@ -204,13 +271,13 @@ export class InstantRoomSyncClient {
       ws.onclose = () => {
         slot.connected = false;
         slot.ws = null;
-        if (this.disposed) return;
+        if (this.disposed || this.paused) return;
         this.updateAggregateStatus();
         const delay = slot.backoffMs;
-        slot.backoffMs = Math.min(slot.backoffMs * 1.8, 20000);
+        slot.backoffMs = Math.min(slot.backoffMs * 2, 60_000);
         slot.reconnectTimer = setTimeout(() => {
           slot.reconnectTimer = null;
-          if (!this.disposed) this.connectSlot(slot);
+          if (!this.disposed && !this.paused) this.connectSlot(slot);
         }, delay);
       };
     } catch {

@@ -79,7 +79,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     // Open Pokémon HOME quick menu and go to Disfraces (131 species, 332 costumes)
     fireEvent.click(screen.getByRole('button', { name: /Abrir menú rápido/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'Disfraces' }));
-    expect(await screen.findByText(/132 especies/i)).toBeInTheDocument();
+    expect(await screen.findByText(/131 especies/i)).toBeInTheDocument();
     expect(screen.getAllByText('Pikachu').length).toBe(1);
     expect(screen.getAllByText('Snorlax').length).toBe(1);
 

@@ -18,6 +18,13 @@ IGNORED_TOKENS = {
     "CROWNED_SWORD",
 }
 
+# Unreleased placeholders or non-costume elemental forms in PokeMiners Addressable Assets
+IGNORED_DEX_CODES = {
+    (150, "ONE_YEAR_ANNIVERSARY"),  # Unreleased Mewtwo placeholder
+    (249, "ONE_YEAR_ANNIVERSARY"),  # Unreleased Lugia placeholder
+    (493, "FLYING"),                # Arceus Flying-type plate form (not a balloon costume)
+}
+
 SIZE_LABELS = {
     "SMALL": "Pequeño",
     "AVERAGE": "Normal",
@@ -44,6 +51,9 @@ SPECIES_OVERRIDES = {
     (25, "VS_2019"): ("Pikachu Libre", "Liga Combates GO"),
     (25, "MAY_2019_NOEVOLVE"): ("Detective Pikachu", "Detective Pikachu"),
     (25, "ONE_YEAR_ANNIVERSARY"): ("Gorra de Ash", "1.er Aniversario"),
+    (26, "ONE_YEAR_ANNIVERSARY"): ("Gorra de Ash", "1.er Aniversario"),
+    (172, "ONE_YEAR_ANNIVERSARY"): ("Gorra de Ash", "1.er Aniversario"),
+    (26, "FEB_2019"): ("Corona de flores", "Día de Pokémon 2019"),
     (25, "HOLIDAY_2016"): ("Gorro de Navidad (2016)", "Fiestas de Invierno"),
     (25, "HALLOWEEN_2017"): ("Sombrero de bruja", "Halloween 2017"),
     (25, "ANNIVERSARY"): ("Gorro de fiesta", "Aniversario"),
@@ -102,6 +112,7 @@ SPECIES_OVERRIDES = {
     (94, "FALL_2022_NOEVOLVE"): ("Disfraz Fiesta / Sushi", "Halloween 2022"),
     (94, "FALL_2023_NOEVOLVE"): ("Disfraz Halloween 2023", "Halloween 2023"),
     (131, "SPRING_2023_MYSTIC"): ("Lazo de Blanche (Sabiduría)", "Evento Equipo Sabiduría"),
+    (131, "COSTUME_2020"): ("Lazo festivo (2020)", "Evento 2020"),
     (143, "WILDAREA_2024"): ("Chaqueta de cuero", "GO Wild Area 2024"),
     (143, "GOFEST_2022_NOEVOLVE"): ("Sombrero de cowboy", "GO Fest / Evento"),
     (143, "NIGHTCAP"): ("Gorro de dormir", "Pokémon GO Plus+"),
@@ -109,6 +120,7 @@ SPECIES_OVERRIDES = {
     (239, "SPRING_2023_INSTINCT"): ("Brazalete de Spark (Instinto)", "Evento Equipo Instinto"),
     (125, "SPRING_2023_INSTINCT"): ("Brazalete de Spark (Instinto)", "Evento Equipo Instinto"),
     (466, "SPRING_2023_INSTINCT"): ("Brazalete de Spark (Instinto)", "Evento Equipo Instinto"),
+    (302, "COSTUME_2020"): ("Disfraz de Litwick", "Halloween 2020"),
     (302, "FALL_2020_NOEVOLVE"): ("Disfraz de Litwick", "Halloween 2020"),
     (870, "GOFEST_2025_TRAIN_CONDUCTOR"): ("Disfraz de revisor de tren", "GO Fest 2025"),
 }
@@ -116,6 +128,8 @@ SPECIES_OVERRIDES = {
 # General code dictionary -> (Spanish label, event hint)
 GENERIC_MAP = {
     "NOVEMBER_2018": ("Corona de flores", "Primavera / Evento"),
+    "APRIL_2020_NOEVOLVE": ("Corona de flores (Primavera)", "Primavera 2020"),
+    "HORIZONS_2025_NOEVOLVE": ("Sombrero Horizontes (2025)", "Horizontes Pokémon"),
     "SPRING_2023": ("Flores de cerezo", "Primavera 2023"),
     "SPRING_2024": ("Disfraz de Primavera 2024", "Primavera 2024"),
     "SPRING_2020_NOEVOLVE": ("Gorro de Pikachu / Primavera", "Primavera 2020"),
@@ -285,7 +299,9 @@ def main():
             dex = int(m.group(1))
             form = (m.group(2) or "").upper()
             code = m.group(3).upper()
-            if code in IGNORED_TOKENS:
+            if code in IGNORED_TOKENS or (dex, code) in IGNORED_DEX_CODES:
+                continue
+            if code == "ONE_YEAR_ANNIVERSARY" and dex not in (25, 26, 172):
                 continue
             # Deduplicate _NOEVOLVE if identical base exists for same dex+form
             base_no = code[:-9] if code.endswith("_NOEVOLVE") else code
@@ -302,7 +318,7 @@ def main():
             dex = int(m2.group(1))
             form = m2.group(2).upper()
             special_iconic = (dex, form) in ((150, "A"), (249, "S"), (250, "S"))
-            if form in IGNORED_TOKENS and not special_iconic:
+            if (form in IGNORED_TOKENS and not special_iconic) or (dex, form) in IGNORED_DEX_CODES:
                 continue
             is_gm_c = any(gf == form or gf.endswith("_" + form) for gf in gm_costume_forms.get(dex, set()))
             event_kw = special_iconic or any(k in form for k in [

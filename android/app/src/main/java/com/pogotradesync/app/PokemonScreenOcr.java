@@ -15,8 +15,9 @@ import java.util.regex.Pattern;
 
 /**
  * On-device ML Kit OCR parser for Pokémon GO Pokémon summary & appraisal screens.
- * Reads Species Name (including from the bottom appraisal speech bubble "Este Pyukumuku fue atrapado..."),
- * Weight (kg), Height (m), and XXL/XL/XS/XXS size tags directly from a screenshot.
+ * Reads Species Name (including from the bottom appraisal speech bubble "Este Litwick fue atrapado..."),
+ * Weight (kg), Height (m), explicit XXL badge detection (never guessed when absent),
+ * and detects leader occlusion / truncated numbers (e.g. Candela covering "0," in "0,49m" -> "49m").
  */
 public final class PokemonScreenOcr {
 
@@ -24,18 +25,37 @@ public final class PokemonScreenOcr {
         public final ShowcaseCalculator.SpeciesSize species;
         public final Double heightM;
         public final Double weightKg;
-        public final Boolean isXxl;
+        public final boolean xxlBadgeDetected;
+        public final boolean otherSizeBadgeDetected;
+        public final boolean heightOccluded;
+        public final String occludedHeightRaw;
+        public final boolean weightOccluded;
+        public final String occludedWeightRaw;
 
         public OcrResult(
             ShowcaseCalculator.SpeciesSize species,
             Double heightM,
             Double weightKg,
-            Boolean isXxl
+            boolean xxlBadgeDetected,
+            boolean otherSizeBadgeDetected,
+            boolean heightOccluded,
+            String occludedHeightRaw,
+            boolean weightOccluded,
+            String occludedWeightRaw
         ) {
             this.species = species;
             this.heightM = heightM;
             this.weightKg = weightKg;
-            this.isXxl = isXxl;
+            this.xxlBadgeDetected = xxlBadgeDetected;
+            this.otherSizeBadgeDetected = otherSizeBadgeDetected;
+            this.heightOccluded = heightOccluded;
+            this.occludedHeightRaw = occludedHeightRaw;
+            this.weightOccluded = weightOccluded;
+            this.occludedWeightRaw = occludedWeightRaw;
+        }
+
+        public static OcrResult empty() {
+            return new OcrResult(null, null, null, false, false, false, null, false, null);
         }
 
         public boolean hasSizeData() {
@@ -51,9 +71,11 @@ public final class PokemonScreenOcr {
         Pattern.compile("(\\d{1,4}(?:[.,]\\d{1,3})?)\\s*(?:kg|kq|k9)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern HEIGHT_PATTERN =
         Pattern.compile("(?<![a-zA-Z])(\\d{1,3}(?:[.,]\\d{1,3})?)\\s*m\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LEADING_DOT_HEIGHT =
+        Pattern.compile("(?<![\\d])([.,]\\d{1,3})\\s*m\\b", Pattern.CASE_INSENSITIVE);
 
     // Spanish & English appraisal speech bubble patterns:
-    // "Este Pyukumuku fue atrapado el...", "Tu Garchomp es...", "This Pyukumuku was caught..."
+    // "Este Litwick fue atrapado el...", "Tu Venusaur es...", "This Litwick was caught..."
     private static final Pattern SPEECH_SPECIES_ES =
         Pattern.compile("\\b(?:este|esta|tu|el|la)\\s+([\\p{L}0-9\\-.'’♂♀]+(?:\\s+[\\p{L}0-9\\-.'’]+)?)", Pattern.CASE_INSENSITIVE);
     private static final Pattern SPEECH_SPECIES_EN =
@@ -72,29 +94,42 @@ public final class PokemonScreenOcr {
 
     public static void scanBitmap(Bitmap bmp, Callback callback) {
         if (bmp == null || bmp.isRecycled()) {
-            callback.onComplete(new OcrResult(null, null, null, null));
+            callback.onComplete(OcrResult.empty());
             return;
         }
 
+        final int bmpWidth = bmp.getWidth();
         final int bmpHeight = bmp.getHeight();
         try {
             InputImage image = InputImage.fromBitmap(bmp, 0);
             getRecognizer()
                 .process(image)
                 .addOnSuccessListener(visionText -> {
-                    OcrResult parsed = parseVisionText(visionText, bmpHeight);
+                    OcrResult parsed = parseVisionText(visionText, bmpWidth, bmpHeight);
                     callback.onComplete(parsed);
                 })
-                .addOnFailureListener(e -> callback.onComplete(new OcrResult(null, null, null, null)));
+                .addOnFailureListener(e -> callback.onComplete(OcrResult.empty()));
         } catch (Exception e) {
-            callback.onComplete(new OcrResult(null, null, null, null));
+            callback.onComplete(OcrResult.empty());
         }
     }
 
-    private static OcrResult parseVisionText(Text visionText, int screenHeight) {
+    private static OcrResult parseVisionText(Text visionText, int screenWidth, int screenHeight) {
         Double foundWeight = null;
+        String foundWeightRaw = null;
+        boolean weightHasDecimal = false;
+        boolean weightOccluded = false;
+        String occludedWeightRaw = null;
+
         Double foundHeight = null;
-        Boolean foundXxl = null;
+        String foundHeightRaw = null;
+        boolean heightHasDecimal = false;
+        boolean heightOccluded = false;
+        String occludedHeightRaw = null;
+
+        boolean foundXxlBadge = false;
+        boolean foundOtherSizeBadge = false;
+
         ShowcaseCalculator.SpeciesSize speechSpecies = null;
         ShowcaseCalculator.SpeciesSize bestNameSpecies = null;
         ShowcaseCalculator.SpeciesSize fallbackSpecies = null;
@@ -113,66 +148,97 @@ public final class PokemonScreenOcr {
             float yFrac = (box != null && screenHeight > 0)
                 ? ((float) box.centerY() / (float) screenHeight)
                 : 0.5f;
+            float xFrac = (box != null && screenWidth > 0)
+                ? ((float) box.centerX() / (float) screenWidth)
+                : 0.5f;
 
-            // Detect XXL / XL / XS / XXS badges (skip bottom speech bubble)
-            if (yFrac < 0.80f) {
-                if (upper.matches(".*\\bXXL\\b.*")) {
-                    foundXxl = Boolean.TRUE;
-                } else if (foundXxl == null && upper.matches(".*\\b(?:XXS|XS|XL)\\b.*")) {
-                    foundXxl = Boolean.FALSE;
+            // Detect Pokémon GO's XXL / XL / XS / XXS pill badges in the stats section
+            // Badges sit on the left (weight column, x < 0.42) or right (height column, x > 0.58),
+            // avoiding centered Pokémon nicknames or user tags.
+            if (yFrac >= 0.30f && yFrac <= 0.76f) {
+                boolean inStatColumn = (box == null) || (xFrac < 0.42f || xFrac > 0.58f);
+                if (inStatColumn) {
+                    if (upper.equals("XXL") || upper.matches(".*\\bXXL\\b.*")) {
+                        foundXxlBadge = true;
+                    } else if (upper.matches(".*\\b(?:XXS|XS|XL)\\b.*")) {
+                        foundOtherSizeBadge = true;
+                    }
                 }
             }
 
             // Detect Weight (kg)
-            if (foundWeight == null && yFrac > 0.25f && yFrac < 0.82f) {
+            if (foundWeight == null && !weightOccluded && yFrac > 0.25f && yFrac < 0.82f) {
                 Matcher wm = WEIGHT_PATTERN.matcher(trimmed);
                 if (wm.find()) {
-                    Double val = parseDecimal(wm.group(1));
+                    String numToken = wm.group(1);
+                    Double val = parseDecimal(numToken);
+                    boolean hasDec = numToken != null && (numToken.contains(".") || numToken.contains(","));
                     if (val != null && val > 0.01 && val < 9999.0) {
                         foundWeight = val;
+                        foundWeightRaw = wm.group(0).trim();
+                        weightHasDecimal = hasDec;
                     }
                 }
             }
 
-            // Detect Height (m), ignoring km/cm/mm and status bar
-            if (foundHeight == null && yFrac > 0.25f && yFrac < 0.82f) {
+            // Detect Height (m), including clipped decimals like ",49m" or bare "49m" when Candela/Blanche/Spark covers "0,"
+            if (foundHeight == null && !heightOccluded && yFrac > 0.25f && yFrac < 0.82f) {
                 Matcher hm = HEIGHT_PATTERN.matcher(trimmed);
                 if (hm.find()) {
-                    Double val = parseDecimal(hm.group(1));
-                    if (val != null && val > 0.02 && val < 80.0) {
+                    String numToken = hm.group(1);
+                    String rawMatch = hm.group(0).trim();
+                    boolean hasDec = numToken != null && (numToken.contains(".") || numToken.contains(","));
+                    Double val = parseDecimal(numToken);
+                    if (!hasDec) {
+                        // In Pokémon GO height ALWAYS has decimals (e.g. "0,49m", "1,90m").
+                        // A bare integer like "49m" means the leader or UI clipped the leading "0,"!
+                        heightOccluded = true;
+                        occludedHeightRaw = rawMatch;
+                    } else if (val != null && val > 0.02 && val < 80.0) {
                         foundHeight = val;
+                        foundHeightRaw = rawMatch;
+                        heightHasDecimal = true;
+                    }
+                } else {
+                    Matcher dm = LEADING_DOT_HEIGHT.matcher(trimmed);
+                    if (dm.find()) {
+                        heightOccluded = true;
+                        occludedHeightRaw = dm.group(0).trim();
                     }
                 }
             }
 
-            // Bottom appraisal speech bubble ("Este Pyukumuku fue atrapado...", "This Pyukumuku was caught...")
-            if (yFrac >= 0.82f && speechSpecies == null) {
+            // Bottom appraisal speech bubble ("Este Litwick fue atrapado...", "This Litwick was caught...")
+            if (yFrac >= 0.80f && speechSpecies == null) {
                 speechSpecies = matchFromSpeechBubble(trimmed);
                 if (speechSpecies != null) continue;
             }
 
             // Ignore obvious UI labels when looking for Pokémon species name
             if (upper.contains("PESO") || upper.contains("ALTURA") || upper.contains("WEIGHT")
-                || upper.contains("HEIGHT") || upper.contains("POLVOESTELAR")
-                || upper.contains("STARDUST") || upper.contains("DAR MÁS")
+                || upper.contains("HEIGHT") || upper.contains("POLVO")
+                || upper.contains("ESTELAR") || upper.contains("STARDUST")
+                || upper.contains("DAR MÁS") || upper.contains("MÁS PODER")
                 || upper.contains("POWER UP") || upper.contains("EVOLUCION")
                 || upper.contains("CARAMELO") || upper.contains("CANDY")
                 || upper.contains("ATAQUE") || upper.contains("DEFENSA")
                 || upper.contains("ATTACK") || upper.contains("DEFENSE")
+                || upper.contains("GRANDE") || upper.contains("PEQUEÑ")
                 || upper.startsWith("PC") || upper.startsWith("CP")
-                || upper.equals("PS") || upper.equals("HP")) {
+                || upper.equals("PS") || upper.equals("HP")
+                || upper.equals("XXL") || upper.equals("XXS")) {
                 continue;
             }
 
-            // Pokémon name sits between ~30% and ~65% of screen height on the summary card
-            if (yFrac >= 0.30f && yFrac <= 0.65f) {
+            // Pokémon name sits between ~30% and ~62% of screen height on the summary card
+            if (yFrac >= 0.30f && yFrac <= 0.62f) {
                 if (bestNameSpecies == null) {
                     ShowcaseCalculator.SpeciesSize matched = ShowcaseCalculator.matchOcrNameLine(trimmed);
                     if (matched != null) {
                         bestNameSpecies = matched;
                     }
                 }
-            } else if (fallbackSpecies == null && yFrac > 0.12f && yFrac < 0.85f) {
+            } else if (fallbackSpecies == null && yFrac > 0.12f && yFrac < 0.84f) {
                 ShowcaseCalculator.SpeciesSize matched = ShowcaseCalculator.matchOcrNameLine(trimmed);
                 if (matched != null) {
                     fallbackSpecies = matched;
@@ -185,7 +251,42 @@ public final class PokemonScreenOcr {
             speechSpecies != null ? speechSpecies
                 : (bestNameSpecies != null ? bestNameSpecies : fallbackSpecies);
 
-        return new OcrResult(finalSpecies, foundHeight, foundWeight, foundXxl);
+        // Sanity-check height & weight against the species' official base measurements
+        // Catches occluded digits (e.g. Candela covering "1" in "12,49m" or "0," in "0,49m")
+        if (finalSpecies != null) {
+            if (foundHeight != null && finalSpecies.heightM > 0) {
+                double hRatio = foundHeight / finalSpecies.heightM;
+                if (hRatio < 0.20 || hRatio > 2.90) {
+                    heightOccluded = true;
+                    occludedHeightRaw = foundHeightRaw != null ? foundHeightRaw : String.format(Locale.US, "%.2fm", foundHeight);
+                    foundHeight = null;
+                }
+            }
+            if (foundWeight != null && finalSpecies.weightKg > 0) {
+                double wRatio = foundWeight / finalSpecies.weightKg;
+                if (!weightHasDecimal && (wRatio < 0.05 || wRatio > 4.5)) {
+                    weightOccluded = true;
+                    occludedWeightRaw = foundWeightRaw;
+                    foundWeight = null;
+                } else if (wRatio < 0.02 || wRatio > 7.0) {
+                    weightOccluded = true;
+                    occludedWeightRaw = foundWeightRaw != null ? foundWeightRaw : String.format(Locale.US, "%.2fkg", foundWeight);
+                    foundWeight = null;
+                }
+            }
+        }
+
+        return new OcrResult(
+            finalSpecies,
+            foundHeight,
+            foundWeight,
+            foundXxlBadge,
+            foundOtherSizeBadge,
+            heightOccluded,
+            occludedHeightRaw,
+            weightOccluded,
+            occludedWeightRaw
+        );
     }
 
     private static ShowcaseCalculator.SpeciesSize matchFromSpeechBubble(String line) {
@@ -206,7 +307,6 @@ public final class PokemonScreenOcr {
 
     private static ShowcaseCalculator.SpeciesSize matchFirstTokens(String candidate) {
         if (candidate == null) return null;
-        // Try full 2-word name first (e.g. "Mr. Mime", "Tapu Koko")
         ShowcaseCalculator.SpeciesSize full = ShowcaseCalculator.matchOcrNameLine(candidate);
         if (full != null) return full;
         String[] parts = candidate.trim().split("\\s+");

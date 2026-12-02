@@ -86,8 +86,6 @@ public final class ShowcaseCalculator {
     private static final Map<Integer, SpeciesSize> BY_DEX = new HashMap<>();
     private static final Map<String, SpeciesSize> BY_NORM = new HashMap<>();
 
-    private static final SpeciesSize DEFAULT_GARCHOMP =
-        new SpeciesSize(445, "Garchomp", 1.9, 95.0, 1.75);
     private static final SpeciesSize DEFAULT_WAILORD =
         new SpeciesSize(321, "Wailord", 14.5, 398.0, 1.75);
 
@@ -136,7 +134,7 @@ public final class ShowcaseCalculator {
         SpeciesSize found = BY_DEX.get(dexId);
         if (found != null) return found;
         if (dexId == 321) return DEFAULT_WAILORD;
-        return DEFAULT_GARCHOMP;
+        return null;
     }
 
     /**
@@ -281,8 +279,10 @@ public final class ShowcaseCalculator {
         boolean isXxl,
         boolean buddyMode
     ) {
-        SpeciesSize sp = species != null ? species : DEFAULT_GARCHOMP;
-        SpeciesSize baseline = buddyMode ? getByDex(321) : sp;
+        SpeciesSize baseline = buddyMode ? getByDex(321) : species;
+        if (baseline == null || heightM <= 0.0 || weightKg <= 0.0) {
+            return new ScoreResult(0, 0, 0, 0, 0, 0, 0, "—", species, baseline);
+        }
 
         double[] exact = computeRaw(baseline, heightM, weightKg, atk, def, sta, isXxl);
         double[] minR = computeRaw(
@@ -304,6 +304,7 @@ public final class ShowcaseCalculator {
             isXxl
         );
 
+        String sizeCat = species != null ? estimateSizeCategory(heightM, species.heightM) : "—";
         return new ScoreResult(
             (int) Math.round(minR[0]),
             (int) Math.round(exact[0]),
@@ -312,8 +313,8 @@ public final class ShowcaseCalculator {
             (int) Math.round(exact[2]),
             (int) Math.round(exact[3]),
             (int) Math.round(exact[4]),
-            estimateSizeCategory(heightM, sp.heightM),
-            sp,
+            sizeCat,
+            species,
             baseline
         );
     }

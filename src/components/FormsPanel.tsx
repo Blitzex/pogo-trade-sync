@@ -22,6 +22,10 @@ interface FormsPanelProps {
 
 const GLOBAL_REGIONAL_EXCEPTIONS = ['!alola', '!galar', '!hisui', '!paldea'];
 
+function formatHomeNumber(id: number): string {
+  return String(id).padStart(4, '0');
+}
+
 export const FormsPanel: React.FC<FormsPanelProps> = ({
   category,
   config,
@@ -122,30 +126,26 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
   };
 
   return (
-    <div className="space-y-3">
-      {/* Unified Light Search + Filter Pills */}
-      <div className="space-y-2.5">
-        <div className="relative">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+    <div className="space-y-2.5">
+      {/* Exact Pokémon HOME Search + Filter Bar */}
+      <div className="rounded-2xl overflow-hidden border border-zinc-200/80 shadow-sm">
+        <div className="team-btn px-3 py-2 flex items-center gap-2">
+          <Search className="w-4 h-4 shrink-0 opacity-90" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar forma, Pokémon o región..."
-            className="w-full pl-10 pr-10 py-2.5 rounded-full bg-white border border-zinc-200/90 text-sm text-zinc-900 placeholder:text-zinc-400 shadow-xs focus:outline-none focus:border-zinc-400"
+            placeholder="Buscar forma, Pokémon o lugar..."
+            className="flex-1 bg-transparent text-xs font-semibold placeholder:opacity-75 focus:outline-none min-w-0"
           />
           {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
-            >
-              <X className="w-4 h-4" />
+            <button type="button" onClick={() => setSearch('')} className="p-0.5">
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
               ['all', `Todas (${POKEMON_FORM_GROUPS.length})`],
@@ -157,10 +157,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
               key={k}
               type="button"
               onClick={() => setKindFilter(k)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
                 kindFilter === k
-                  ? 'team-btn border-transparent'
-                  : 'bg-white border-zinc-200 text-zinc-600'
+                  ? 'team-pill-active'
+                  : 'bg-zinc-100 border-transparent text-zinc-500'
               }`}
             >
               {label}
@@ -169,29 +169,25 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter((s) => (s === 'missing' ? 'all' : 'missing'))}
-            className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
               statusFilter === 'missing'
-                ? 'team-btn border-transparent'
-                : 'bg-white border-zinc-200 text-zinc-600'
+                ? 'team-pill-active'
+                : 'bg-zinc-100 border-transparent text-zinc-500'
             }`}
           >
-            Me faltan
+            Faltan
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter((s) => (s === 'obtained' ? 'all' : 'obtained'))}
-            className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
               statusFilter === 'obtained'
-                ? 'bg-emerald-600 text-white border-transparent'
-                : 'bg-white border-zinc-200 text-zinc-600'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : 'bg-zinc-100 border-transparent text-zinc-500'
             }`}
           >
-            Obtenidas
+            Tengo
           </button>
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className="text-[11px] font-semibold text-zinc-400 shrink-0">Excluir:</span>
           {GLOBAL_REGIONAL_EXCEPTIONS.map((token) => {
             const active = activeBuiltIns.has(normalizeToken(token));
             return (
@@ -200,10 +196,8 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 type="button"
                 disabled={readOnly}
                 onClick={() => toggleGlobalRegionExclusion(token)}
-                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border transition ${
-                  active
-                    ? 'team-pill-active'
-                    : 'bg-white border-zinc-200 text-zinc-500'
+                className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-mono font-bold border transition ${
+                  active ? 'team-btn border-transparent' : 'bg-zinc-100 border-transparent text-zinc-500'
                 }`}
               >
                 {token}
@@ -213,8 +207,8 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
         </div>
       </div>
 
-      {/* Unified 3-column White Card Grid */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+      {/* Exact Pokémon HOME 3-Column Square Cards */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
         {filteredGroups.map((group) => {
           const obtainedInGroup = group.variants.filter((v) => formsObtained[v.id]).length;
           const allDone = obtainedInGroup === group.variants.length;
@@ -225,46 +219,50 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
               type="button"
               aria-label={`Desplegar ${group.pokemonName}`}
               onClick={() => setSelectedDex(group.dexId)}
-              className={`rounded-3xl border p-2.5 flex flex-col items-center text-center transition shadow-xs active:scale-95 ${
+              className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
                 allDone
-                  ? 'bg-zinc-100/80 border-zinc-200/70 opacity-65'
-                  : 'bg-white border-zinc-200/90'
+                  ? 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
+                  : 'bg-white border-zinc-200/90 shadow-xs'
               }`}
             >
-              <div className="w-full flex items-center justify-between text-[10px] text-zinc-400">
-                <span className="font-mono">#{formatDexNumber(group.dexId)}</span>
+              <div
+                className={`w-full px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
+                  !allDone ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
+                }`}
+              >
+                <span className="font-mono">N.° {formatHomeNumber(group.dexId)}</span>
                 {allDone ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                 ) : (
-                  <span className="font-mono font-bold text-zinc-600">
+                  <span className="font-mono">
                     {obtainedInGroup}/{group.variants.length}
                   </span>
                 )}
               </div>
 
-              <img
-                src={getPokemonSpriteUrl(group.dexId, category === 'shiny')}
-                alt={group.pokemonName}
-                loading="lazy"
-                className="w-16 h-16 object-contain my-1"
-              />
-
-              <div className="text-xs font-bold truncate w-full text-zinc-900">
-                {group.pokemonName}
-              </div>
-
-              <div className="text-[10px] text-zinc-500 truncate w-full mt-0.5">
-                {locHint ? locHint : group.kind === 'regional' ? 'Regional' : `${group.variants.length} formas`}
+              <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
+                <img
+                  src={getPokemonSpriteUrl(group.dexId, category === 'shiny')}
+                  alt={group.pokemonName}
+                  loading="lazy"
+                  className="w-20 h-20 object-contain"
+                />
+                <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
+                  {group.pokemonName}
+                </div>
+                {locHint && (
+                  <div className="text-[9px] text-zinc-500 truncate w-full">{locHint}</div>
+                )}
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Modal Sheet for Selected Species Variants */}
+      {/* Modal Sheet for Variants */}
       {activeGroup && (
         <div
-          className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
           onClick={() => setSelectedDex(null)}
         >
           <div
@@ -280,10 +278,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 />
                 <div>
                   <h3 className="text-sm font-extrabold text-zinc-900">
-                    #{formatDexNumber(activeGroup.dexId)} {activeGroup.pokemonName}
+                    N.° {formatHomeNumber(activeGroup.dexId)} {activeGroup.pokemonName}
                   </h3>
                   <p className="text-[11px] text-zinc-500">
-                    Toca una forma para marcarla como obtenida
+                    Toca cada forma para marcarla como obtenida
                   </p>
                 </div>
               </div>
@@ -310,9 +308,9 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 return (
                   <div
                     key={variant.id}
-                    className={`rounded-2xl border p-2 flex flex-col items-center text-center transition ${
+                    className={`rounded-xl overflow-hidden border flex flex-col transition ${
                       has
-                        ? 'bg-zinc-100 border-zinc-200 opacity-65'
+                        ? 'bg-zinc-100 border-zinc-200 opacity-60'
                         : 'bg-zinc-50 border-zinc-200/90'
                     }`}
                   >
@@ -326,13 +324,13 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                           !has
                         )
                       }
-                      className="w-full flex flex-col items-center"
+                      className="p-2 w-full flex flex-col items-center text-center"
                     >
                       <div className="w-full flex justify-end">
                         {has ? (
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                         ) : (
-                          <Circle className="w-3.5 h-3.5 text-zinc-300" />
+                          <Circle className="w-3.5 h-3.5 text-zinc-400" />
                         )}
                       </div>
                       <img
@@ -345,7 +343,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                         }
                         alt={`${activeGroup.pokemonName} ${variant.label}`}
                         loading="lazy"
-                        className="w-14 h-14 object-contain my-1"
+                        className="w-16 h-16 object-contain my-0.5"
                         onError={(e) => {
                           (e.currentTarget as HTMLImageElement).src = getPokemonSpriteUrl(
                             activeGroup.dexId,
@@ -374,7 +372,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                             variant.regionTag!
                           )
                         }
-                        className={`mt-1.5 w-full py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
+                        className={`mx-1.5 mb-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
                           hasRegionNote
                             ? 'team-pill-active'
                             : 'bg-white border-zinc-200 text-zinc-500'

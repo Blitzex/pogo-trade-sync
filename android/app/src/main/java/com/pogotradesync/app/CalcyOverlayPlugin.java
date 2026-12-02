@@ -151,7 +151,7 @@ public class CalcyOverlayPlugin extends Plugin {
         svc.putExtra("level40Threshold", call.getInt("level40Threshold", 40));
         svc.putExtra("level50Threshold", call.getInt("level50Threshold", 50));
         svc.putExtra("maxLength", call.getInt("maxLength", 12));
-        svc.putExtra("defaultSpecies", call.getString("defaultSpecies", "Garchomp"));
+        svc.putExtra("defaultSpecies", call.getString("defaultSpecies", ""));
         svc.putExtra("team", call.getString("team", "mystic"));
         if (call.hasOption("initialTab")) {
             svc.putExtra("initialTab", call.getString("initialTab", "iv"));
