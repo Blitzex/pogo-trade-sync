@@ -2,57 +2,57 @@
 
 :root,
 html[data-team="mystic"] {
-  --app-bg: #071022;
-  --app-bg-glow: radial-gradient(circle at top center, rgba(14, 165, 233, 0.24), transparent 55%);
-  --app-surface: #0f1d38;
-  --app-surface-2: #15284c;
-  --app-surface-muted: #0b162c;
-  --app-border: rgba(56, 189, 248, 0.24);
-  --app-ink: #f8fafc;
-  --app-ink-2: #cbd5e1;
-  --app-ink-muted: #94a3b8;
-  --team-accent: #0ea5e9;
-  --team-accent-hover: #38bdf8;
+  --app-bg: #15171e;
+  --app-bg-glow: radial-gradient(circle at top center, rgba(88, 101, 242, 0.14), transparent 52%);
+  --app-surface: #1e2028;
+  --app-surface-2: #2b2d37;
+  --app-surface-muted: #181a21;
+  --app-border: rgba(255, 255, 255, 0.08);
+  --app-ink: #f2f3f5;
+  --app-ink-2: #b5bac1;
+  --app-ink-muted: #80848e;
+  --team-accent: #5865f2;
+  --team-accent-hover: #4752c4;
   --team-accent-ink: #ffffff;
-  --team-pastel: rgba(14, 165, 233, 0.22);
-  --team-pastel-border: rgba(56, 189, 248, 0.45);
-  --team-pastel-ink: #7dd3fc;
+  --team-pastel: rgba(88, 101, 242, 0.18);
+  --team-pastel-border: rgba(88, 101, 242, 0.45);
+  --team-pastel-ink: #94a3ff;
 }
 
 html[data-team="valor"] {
-  --app-bg: #18080c;
-  --app-bg-glow: radial-gradient(circle at top center, rgba(239, 68, 68, 0.28), transparent 55%);
-  --app-surface: #281016;
-  --app-surface-2: #3a1720;
-  --app-surface-muted: #1e0b10;
-  --app-border: rgba(248, 113, 113, 0.28);
-  --app-ink: #fff5f5;
-  --app-ink-2: #fecdd3;
-  --app-ink-muted: #fda4af;
-  --team-accent: #ef4444;
-  --team-accent-hover: #f87171;
+  --app-bg: #171518;
+  --app-bg-glow: radial-gradient(circle at top center, rgba(242, 63, 67, 0.14), transparent 52%);
+  --app-surface: #201e22;
+  --app-surface-2: #2c2930;
+  --app-surface-muted: #1a181c;
+  --app-border: rgba(255, 255, 255, 0.08);
+  --app-ink: #f2f3f5;
+  --app-ink-2: #b5bac1;
+  --app-ink-muted: #80848e;
+  --team-accent: #f23f43;
+  --team-accent-hover: #da373c;
   --team-accent-ink: #ffffff;
-  --team-pastel: rgba(239, 68, 68, 0.24);
-  --team-pastel-border: rgba(248, 113, 113, 0.5);
-  --team-pastel-ink: #fca5a5;
+  --team-pastel: rgba(242, 63, 67, 0.18);
+  --team-pastel-border: rgba(242, 63, 67, 0.45);
+  --team-pastel-ink: #ff8a8d;
 }
 
 html[data-team="instinct"] {
-  --app-bg: #151105;
-  --app-bg-glow: radial-gradient(circle at top center, rgba(250, 204, 21, 0.24), transparent 55%);
-  --app-surface: #241d0a;
-  --app-surface-2: #34290f;
-  --app-surface-muted: #1b1607;
-  --app-border: rgba(250, 204, 21, 0.28);
-  --app-ink: #fefce8;
-  --app-ink-2: #fef08a;
-  --app-ink-muted: #eab308;
-  --team-accent: #facc15;
-  --team-accent-hover: #fde047;
-  --team-accent-ink: #141004;
-  --team-pastel: rgba(250, 204, 21, 0.22);
-  --team-pastel-border: rgba(250, 204, 21, 0.5);
-  --team-pastel-ink: #fde047;
+  --app-bg: #171614;
+  --app-bg-glow: radial-gradient(circle at top center, rgba(240, 178, 50, 0.14), transparent 52%);
+  --app-surface: #21201d;
+  --app-surface-2: #2d2b26;
+  --app-surface-muted: #1a1917;
+  --app-border: rgba(255, 255, 255, 0.08);
+  --app-ink: #f2f3f5;
+  --app-ink-2: #b5bac1;
+  --app-ink-muted: #80848e;
+  --team-accent: #f0b232;
+  --team-accent-hover: #d99b1f;
+  --team-accent-ink: #141310;
+  --team-pastel: rgba(240, 178, 50, 0.17);
+  --team-pastel-border: rgba(240, 178, 50, 0.45);
+  --team-pastel-ink: #fcd34d;
 }
 
 @layer base {
@@ -64,10 +64,10 @@ html[data-team="instinct"] {
     background-image: var(--app-bg-glow);
     background-attachment: fixed;
     color: var(--app-ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "gg sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
-    transition: background-color 220ms ease;
+    transition: background-color 200ms ease;
   }
 }
 
@@ -96,10 +96,10 @@ html[data-team="instinct"] {
 .soft-card {
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
 }
 
-/* Dark Team-Tinted Surface Mapping for the entire v2.0 layout */
+/* Discord-grade clean layered charcoal surfaces */
 .bg-white,
 .bg-white\/95,
 .bg-white\/90 {
@@ -134,7 +134,7 @@ html[data-team="instinct"] {
   border-color: var(--app-border) !important;
 }
 
-/* Crisp High-Contrast Dark Mode Text */
+/* Discord typography contrast */
 .text-zinc-900,
 .text-zinc-800 {
   color: var(--app-ink) !important;
@@ -148,18 +148,18 @@ html[data-team="instinct"] {
   color: var(--app-ink-muted) !important;
 }
 
-/* Rich dark pastel stat cards & icon badges */
+/* Modern Discord-style soft semantic badges & stat cards */
 .bg-indigo-100\/80,
 .bg-sky-100,
 .bg-blue-100 {
-  background-color: rgba(56, 189, 248, 0.16) !important;
-  border-color: rgba(56, 189, 248, 0.34) !important;
+  background-color: rgba(88, 101, 242, 0.15) !important;
+  border-color: rgba(88, 101, 242, 0.32) !important;
 }
 .text-indigo-700,
 .text-indigo-950\/75,
 .text-sky-700,
 .text-blue-700 {
-  color: #7dd3fc !important;
+  color: #94a3ff !important;
 }
 
 .bg-amber-100\/85,
@@ -167,8 +167,8 @@ html[data-team="instinct"] {
 .bg-amber-100,
 .bg-amber-50,
 .bg-yellow-100 {
-  background-color: rgba(250, 204, 21, 0.16) !important;
-  border-color: rgba(250, 204, 21, 0.36) !important;
+  background-color: rgba(240, 178, 50, 0.14) !important;
+  border-color: rgba(240, 178, 50, 0.32) !important;
 }
 .text-amber-600,
 .text-amber-700,
@@ -178,41 +178,45 @@ html[data-team="instinct"] {
 .text-amber-900\/75,
 .text-amber-950\/75,
 .text-yellow-700 {
-  color: #fde047 !important;
+  color: #f6c768 !important;
 }
 
 .bg-emerald-100\/80,
 .bg-emerald-100,
 .bg-emerald-50,
 .bg-teal-100 {
-  background-color: rgba(16, 185, 129, 0.16) !important;
-  border-color: rgba(16, 185, 129, 0.38) !important;
+  background-color: rgba(35, 165, 90, 0.16) !important;
+  border-color: rgba(35, 165, 90, 0.36) !important;
 }
 .text-emerald-700,
 .text-emerald-800,
 .text-emerald-900,
 .text-emerald-950\/75,
 .text-teal-700 {
-  color: #6ee7b7 !important;
+  color: #4ade80 !important;
+}
+.bg-emerald-500,
+.bg-emerald-600 {
+  background-color: #23a55a !important;
 }
 
 .bg-rose-100 {
-  background-color: rgba(244, 63, 94, 0.18) !important;
-  border-color: rgba(244, 63, 94, 0.38) !important;
+  background-color: rgba(242, 63, 67, 0.16) !important;
+  border-color: rgba(242, 63, 67, 0.34) !important;
 }
 .text-rose-700 {
-  color: #fda4af !important;
+  color: #ff8a8d !important;
 }
 
 .bg-violet-100 {
-  background-color: rgba(167, 139, 250, 0.18) !important;
-  border-color: rgba(167, 139, 250, 0.38) !important;
+  background-color: rgba(168, 85, 247, 0.16) !important;
+  border-color: rgba(168, 85, 247, 0.34) !important;
 }
 .text-violet-700 {
   color: #c4b5fd !important;
 }
 
-/* Legacy slate surfaces (Login & Settings modal) tinted seamlessly with Team Dark Theme */
+/* Login & Settings modal dark Discord surfaces */
 [class*="bg-[#0b1020]"],
 .bg-\[\#0b1020\] {
   background-color: var(--app-bg) !important;
@@ -233,7 +237,7 @@ html[data-team="instinct"] {
   border-color: var(--app-border) !important;
 }
 
-/* Emphasize active pill inside segmented controls with Team Color */
+/* Segmented active pill in bold Team Accent */
 .segmented-active {
   background-color: var(--team-accent) !important;
   color: var(--team-accent-ink) !important;
@@ -265,6 +269,6 @@ html[data-team="instinct"] {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }

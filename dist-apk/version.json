@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "2.0.1",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.0.1/PoGO-Trade-Sync.apk",
-  "changelog": "Restaurado el tema oscuro en toda la app con colores de equipo enfatizados (Sabiduría azul, Valor carmesí, Instinto dorado) sobre el diseño v2.0 + añadidos Mewtwo Acorazado, Lugia/Ho-Oh Apex y mejorados los Clones de la película (Venusaur, Charizard, Blastoise y Pikachu) con vista directa de sprite al buscar.",
-  "publishedAt": "2026-12-02T17:27:00Z"
+  "versionCode": 14,
+  "versionName": "2.0.2",
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.0.2/PoGO-Trade-Sync.apk",
+  "changelog": "Paleta oscura moderna estilo Discord (superficies grafito limpias, alto contraste y acentos vibrantes de cada equipo: Blurple/Azul Sabiduría, Rojo Valor #F23F43, Oro Instinto #F0B232 y verde online #23A55A).",
+  "publishedAt": "2026-12-02T17:32:00Z"
 }
