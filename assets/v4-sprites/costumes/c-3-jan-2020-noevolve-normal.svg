@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Venusaur - Gorro de fiesta Normal">
+  <defs>
+    <radialGradient id="g3_c_3_jan_2020_noevolve_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#1b3436" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1b3436" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="g3_c_3_jan_2020_noevolve_n_body" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#3ea19c"/>
+      <stop offset="100%" stop-color="#286e70" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g3_c_3_jan_2020_noevolve_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.04) translate(-256 -264)">
+    <path d="M138,225 L256,155 L374,225 L256,245 Z" fill="#286e70" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="148" rx="92" ry="44" fill="#f43f5e" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="144" r="26" fill="#fde047" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="256" cy="296" rx="118" ry="86" fill="url(#g3_c_3_jan_2020_noevolve_n_body)" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="168,236 146,192 204,214" fill="#3ea19c" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="344,236 366,192 308,214" fill="#3ea19c" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="166" y="346" width="44" height="58" rx="18" fill="#286e70" stroke="#0f172a" stroke-width="8"/>
+    <rect x="302" y="346" width="44" height="58" rx="18" fill="#286e70" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="206" cy="276" r="16" fill="#286e70" opacity="0.65"/>
+    <circle cx="310" cy="284" r="12" fill="#286e70" opacity="0.65"/>
+    <circle cx="218" cy="296" r="14" fill="#dc2626"/><circle cx="294" cy="296" r="14" fill="#dc2626"/>
+    <circle cx="214" cy="291" r="4.5" fill="#fff"/><circle cx="290" cy="291" r="4.5" fill="#fff"/>
+    <path d="M236,330 Q256,346 276,330" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+    <g><polygon points="212,148 256,64 300,148" fill="#a855f7" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="126" x2="286" y2="126" stroke="#f9a8d4" stroke-width="7"/><circle cx="256" cy="60" r="14" fill="#f9a8d4" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Wartortle Shiny (TradeSync PG Original v4)">
   <defs>
-    <radialGradient id="g8s_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="g8_base_s_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#2b1e44" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#2b1e44" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g8s_body" x1="20%" y1="0%" x2="80%" y2="100%">
+    <linearGradient id="g8_base_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
       <stop offset="0%" stop-color="#9333ea"/>
       <stop offset="100%" stop-color="#15803d" stop-opacity="0.92"/>
     </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g8s_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#g8_base_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
     <path d="M196,170 Q138,140 144,198 Q170,206 196,192 Z" fill="#dcfce7" stroke="#0f172a" stroke-width="7"/>
@@ -18,7 +18,7 @@
     <ellipse cx="256" cy="318" rx="76" ry="72" fill="#dcfce7" stroke="#0f172a" stroke-width="7"/>
     <line x1="256" y1="248" x2="256" y2="388" stroke="#0f172a" stroke-width="5" opacity="0.35"/>
     <line x1="184" y1="318" x2="328" y2="318" stroke="#0f172a" stroke-width="5" opacity="0.35"/>
-    <circle cx="256" cy="196" r="66" fill="url(#g8s_body)" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="196" r="66" fill="url(#g8_base_s_body)" stroke="#0f172a" stroke-width="9"/>
     <circle cx="230" cy="194" r="13" fill="#7c2d12"/><circle cx="282" cy="194" r="13" fill="#7c2d12"/>
     <circle cx="226" cy="189" r="4" fill="#fff"/><circle cx="278" cy="189" r="4" fill="#fff"/>
     <path d="M236,222 Q256,236 276,222" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>

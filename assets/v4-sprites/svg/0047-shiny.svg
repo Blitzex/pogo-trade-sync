@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Parasect Shiny (TradeSync PG Original v4)">
   <defs>
-    <radialGradient id="g47s_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="g47_base_s_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#3b1c18" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#3b1c18" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g47s_body" x1="20%" y1="0%" x2="80%" y2="100%">
+    <linearGradient id="g47_base_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
       <stop offset="0%" stop-color="#c2410c"/>
       <stop offset="100%" stop-color="#eab308" stop-opacity="0.92"/>
     </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g47s_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#g47_base_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
     <path d="M134,258 C134,116 378,116 378,258 Z" fill="#eab308" stroke="#0f172a" stroke-width="9"/>
     <circle cx="204" cy="188" r="18" fill="#fef9c3"/><circle cx="276" cy="166" r="22" fill="#fef9c3"/><circle cx="328" cy="210" r="16" fill="#fef9c3"/>
-    <ellipse cx="256" cy="316" rx="108" ry="74" fill="url(#g47s_body)" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="316" rx="108" ry="74" fill="url(#g47_base_s_body)" stroke="#0f172a" stroke-width="9"/>
     <circle cx="220" cy="308" r="15" fill="#f8fafc" stroke="#0f172a" stroke-width="5"/>
     <circle cx="292" cy="308" r="15" fill="#f8fafc" stroke="#0f172a" stroke-width="5"/>
   </g>

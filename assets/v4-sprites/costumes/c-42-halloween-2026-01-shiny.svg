@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Golbat - Disfraz de Halloween 2026 (Var. 1) Shiny">
+  <defs>
+    <radialGradient id="g42_c_42_halloween_2026_01_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#1e3820" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1e3820" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="g42_c_42_halloween_2026_01_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#ec4899" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g42_c_42_halloween_2026_01_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <path d="M236,246 L78,136 C96,210 120,260 156,286 L186,258 L216,288 Z" fill="#22c55e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M276,246 L434,136 C416,210 392,260 356,286 L326,258 L296,288 Z" fill="#22c55e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="264" rx="64" ry="74" fill="url(#g42_c_42_halloween_2026_01_s_body)" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="212,202 186,124 242,188" fill="#22c55e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="300,202 326,124 270,188" fill="#22c55e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="280" rx="38" ry="28" fill="#ec4899" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="234,264 242,286 250,264" fill="#fff"/><polygon points="262,264 270,286 278,264" fill="#fff"/>
+    <g><ellipse cx="256" cy="146" rx="76" ry="16" fill="#3b0764" stroke="#0f172a" stroke-width="6"/><path d="M214,144 L248,66 L298,144 Z" fill="#581c87" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="230" y="128" width="52" height="14" rx="4" fill="#eab308"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Venomoth Normal (TradeSync PG Original v4)">
   <defs>
-    <radialGradient id="g49n_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="g49_base_n_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#2e2040" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#2e2040" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g49n_body" x1="20%" y1="0%" x2="80%" y2="100%">
+    <linearGradient id="g49_base_n_body" x1="20%" y1="0%" x2="80%" y2="100%">
       <stop offset="0%" stop-color="#a855f7"/>
       <stop offset="100%" stop-color="#d8b4fe" stop-opacity="0.92"/>
     </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g49n_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#g49_base_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <ellipse cx="152" cy="216" rx="92" ry="72" transform="rotate(-18 152 216)" fill="#d8b4fe" stroke="#0f172a" stroke-width="8"/>
@@ -18,7 +18,7 @@
     <ellipse cx="336" cy="316" rx="68" ry="52" transform="rotate(-14 336 316)" fill="#d8b4fe" stroke="#0f172a" stroke-width="8"/>
     <circle cx="146" cy="210" r="24" fill="#fef08a" opacity="0.7"/>
     <circle cx="366" cy="210" r="24" fill="#fef08a" opacity="0.7"/>
-    <ellipse cx="256" cy="272" rx="48" ry="86" fill="url(#g49n_body)" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="272" rx="48" ry="86" fill="url(#g49_base_n_body)" stroke="#0f172a" stroke-width="9"/>
     <circle cx="236" cy="214" r="16" fill="#7e22ce" stroke="#0f172a" stroke-width="5"/>
     <circle cx="276" cy="214" r="16" fill="#7e22ce" stroke="#0f172a" stroke-width="5"/>
   </g>

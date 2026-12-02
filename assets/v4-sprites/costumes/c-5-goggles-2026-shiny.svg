@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Charmeleon - Gafas de aviador (2026) Shiny">
+  <defs>
+    <radialGradient id="g5_c_5_goggles_2026_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3b2e16" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3b2e16" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="g5_c_5_goggles_2026_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#fde68a" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g5_c_5_goggles_2026_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
+    <path d="M312,340 Q390,342 404,268" fill="none" stroke="#eab308" stroke-width="22" stroke-linecap="round"/>
+    <path d="M404,268 C382,238 408,196 414,192 C422,206 444,234 422,268 Z" fill="#fb923c" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="412" cy="242" r="11" fill="#fef08a"/>
+    <ellipse cx="256" cy="316" rx="82" ry="92" fill="url(#g5_c_5_goggles_2026_s_body)" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="328" rx="48" ry="62" fill="#fde68a"/>
+    <circle cx="256" cy="196" r="68" fill="url(#g5_c_5_goggles_2026_s_body)" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="214,142 190,94 238,132" fill="#eab308" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="298,142 322,94 274,132" fill="#eab308" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="228" cy="194" r="13" fill="#0369a1"/><circle cx="284" cy="194" r="13" fill="#0369a1"/>
+    <circle cx="225" cy="189" r="4" fill="#fff"/><circle cx="281" cy="189" r="4" fill="#fff"/>
+    <path d="M238,224 Q256,238 274,224" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <g><rect x="196" y="180" width="52" height="28" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-width="5"/><rect x="264" y="180" width="52" height="28" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-width="5"/><line x1="248" y1="192" x2="264" y2="192" stroke="#3b82f6" stroke-width="6"/><line x1="206" y1="188" x2="222" y2="188" stroke="#fff" stroke-width="3" opacity="0.65"/><line x1="274" y1="188" x2="290" y2="188" stroke="#fff" stroke-width="3" opacity="0.65"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

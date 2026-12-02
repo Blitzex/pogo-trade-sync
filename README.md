@@ -7,7 +7,7 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 ### v3.0.2 (Cabecera compacta, avisos de actualización en segundo plano y lote inicial v4.0)
 - **Cabecera móvil corregida sin desbordamiento:** ajuste de proporciones de la barra superior (`sala`, `@perfil`, notificaciones, información y ajustes) + `overflow-x: clip` global para que todos los iconos quepan sin desplazar nunca la pantalla hacia la derecha.
 - **Notificaciones de actualización en segundo plano (`WorkManager`):** servicio nativo `UpdateCheckWorker` (canal `sideload`) que comprueba nuevas versiones cada 4 horas con red disponible y bajo consumo, enviando un aviso del sistema incluso si la app está cerrada o no se ha abierto recientemente (una sola vez por versión).
-- **Preparación progresiva de sprites originales v4.0 (sin aplicar aún):** generadas las primeras **50 especies (`#001`–`#050`, 100 archivos SVG normal + shiny)** en `assets/v4-sprites/` listas para ir avanzando lote a lote hasta la v4.0.
+- **Preparación progresiva de sprites originales v4.0 (sin aplicar aún):** completado el lote **`#001`–`#050`** en `assets/v4-sprites/` (**50 especies base**, **8 formas regionales de Alola** y **160 disfraces y clones de película**; **436 archivos SVG validados** en versiones normal + shiny, con `appliedToApp: false`), listo para continuar a partir de `#051` hasta la v4.0.
 
 ### v3.0.1 (Parche de estabilidad y catálogo de formas)
 - **Corrección definitiva de notificaciones en salas:** comparación estricta anti *ping-pong* entre relays, descarte de eventos Nostr antiguos por `created_at`, normalización automática `v2 → v3` (`{ dex }` → `dexId`) y deduplicación persistente para evitar notificaciones repetidas cuando un amigo no ha hecho cambios.

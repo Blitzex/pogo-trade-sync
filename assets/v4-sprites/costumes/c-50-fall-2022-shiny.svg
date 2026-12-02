@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Diglett - Disfraz de Halloween 2022 Shiny">
+  <defs>
+    <radialGradient id="g50_c_50_fall_2022_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2b2233" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2b2233" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="g50_c_50_fall_2022_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#92400e"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g50_c_50_fall_2022_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.88) translate(-256 -264)">
+    <ellipse cx="256" cy="374" rx="134" ry="44" fill="#78350f" stroke="#0f172a" stroke-width="8"/>
+    <path d="M180,368 L180,220 C180,152 332,152 332,220 L332,368 Z" fill="url(#g50_c_50_fall_2022_s_body)" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="272" rx="34" ry="20" fill="#60a5fa" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="222" cy="222" rx="10" ry="18" fill="#1e293b"/><ellipse cx="290" cy="222" rx="10" ry="18" fill="#1e293b"/>
+    <circle cx="220" cy="214" r="4" fill="#fff"/><circle cx="288" cy="214" r="4" fill="#fff"/>
+    <g><ellipse cx="256" cy="146" rx="76" ry="16" fill="#3b0764" stroke="#0f172a" stroke-width="6"/><path d="M214,144 L248,66 L298,144 Z" fill="#581c87" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="230" y="128" width="52" height="14" rx="4" fill="#f97316"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

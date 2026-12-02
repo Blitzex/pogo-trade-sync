@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Ivysaur Shiny (TradeSync PG Original v4)">
   <defs>
-    <radialGradient id="g2s_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="g2_base_s_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#2c3820" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#2c3820" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g2s_body" x1="20%" y1="0%" x2="80%" y2="100%">
+    <linearGradient id="g2_base_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
       <stop offset="0%" stop-color="#7fd46b"/>
       <stop offset="100%" stop-color="#4d9c48" stop-opacity="0.92"/>
     </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g2s_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#g2_base_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
     <path d="M168,215 L256,145 L344,215 L256,232 Z" fill="#4d9c48" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <path d="M214,180 C210,118 256,92 256,92 C256,92 302,118 298,180 Z" fill="#fbbf24" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="296" rx="118" ry="86" fill="url(#g2s_body)" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="296" rx="118" ry="86" fill="url(#g2_base_s_body)" stroke="#0f172a" stroke-width="9"/>
     <polygon points="168,236 146,192 204,214" fill="#7fd46b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="344,236 366,192 308,214" fill="#7fd46b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <rect x="166" y="346" width="44" height="58" rx="18" fill="#4d9c48" stroke="#0f172a" stroke-width="8"/>

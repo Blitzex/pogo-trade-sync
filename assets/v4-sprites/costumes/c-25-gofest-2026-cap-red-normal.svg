@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Pikachu - Gorra GO Fest 2026 (Roja) Normal">
+  <defs>
+    <radialGradient id="g25_c_25_gofest_2026_cap_red_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3a3214" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3a3214" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="g25_c_25_gofest_2026_cap_red_n_body" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g25_c_25_gofest_2026_cap_red_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <polygon points="318,324 388,274 364,252 426,184 344,218 364,242 308,296" fill="#facc15" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="204,162 154,76 238,142" fill="#facc15" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="308,162 358,76 274,142" fill="#facc15" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="154,76 178,104 196,94" fill="#78350f"/>
+    <polygon points="358,76 334,104 316,94" fill="#78350f"/>
+    <ellipse cx="256" cy="316" rx="76" ry="86" fill="url(#g25_c_25_gofest_2026_cap_red_n_body)" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="198" r="68" fill="url(#g25_c_25_gofest_2026_cap_red_n_body)" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="206" cy="222" r="16" fill="#ef4444"/>
+    <circle cx="306" cy="222" r="16" fill="#ef4444"/>
+    <circle cx="228" cy="194" r="12" fill="#1e293b"/><circle cx="284" cy="194" r="12" fill="#1e293b"/>
+    <circle cx="224" cy="189" r="4" fill="#fff"/><circle cx="280" cy="189" r="4" fill="#fff"/>
+    <path d="M242,218 Q256,230 270,218" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <g><path d="M202,146 C206,96 306,96 310,146 Z" fill="#ef4444" stroke="#0f172a" stroke-width="7"/><path d="M190,146 Q256,162 328,144" fill="none" stroke="#fde047" stroke-width="11" stroke-linecap="round"/><circle cx="256" cy="122" r="11" fill="#fde047" stroke="#0f172a" stroke-width="4"/><path d="M214,254 Q256,274 298,254" fill="none" stroke="#ef4444" stroke-width="12" stroke-linecap="round"/></g>
+  </g>
+  
+</svg>

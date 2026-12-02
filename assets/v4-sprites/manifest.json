@@ -1,13 +1,15 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "targetRelease": "4.0.0",
   "appliedToApp": false,
-  "updatedAt": "2026-12-02T21:14:51Z",
+  "updatedAt": "2026-12-02T21:28:05Z",
   "completedSpeciesCount": 50,
   "totalTargetSpecies": 1025,
-  "totalSvgFiles": 100,
+  "completedFormsCount": 8,
+  "completedCostumesAndClonesCount": 160,
+  "totalSvgFiles": 436,
   "nextStartDexId": 51,
-  "entries": [
+  "base": [
     {
       "dexId": 1,
       "name": "Bulbasaur",
@@ -357,6 +359,1186 @@
       "archetype": "mole",
       "normal": "svg/0050-normal.svg",
       "shiny": "svg/0050-shiny.svg"
+    }
+  ],
+  "forms": [
+    {
+      "dexId": 19,
+      "formId": "f-19-alola",
+      "label": "Alola",
+      "normal": "forms/f-19-alola-normal.svg",
+      "shiny": "forms/f-19-alola-shiny.svg"
+    },
+    {
+      "dexId": 20,
+      "formId": "f-20-alola",
+      "label": "Alola",
+      "normal": "forms/f-20-alola-normal.svg",
+      "shiny": "forms/f-20-alola-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "formId": "f-26-alola",
+      "label": "Alola",
+      "normal": "forms/f-26-alola-normal.svg",
+      "shiny": "forms/f-26-alola-shiny.svg"
+    },
+    {
+      "dexId": 27,
+      "formId": "f-27-alola",
+      "label": "Alola",
+      "normal": "forms/f-27-alola-normal.svg",
+      "shiny": "forms/f-27-alola-shiny.svg"
+    },
+    {
+      "dexId": 28,
+      "formId": "f-28-alola",
+      "label": "Alola",
+      "normal": "forms/f-28-alola-normal.svg",
+      "shiny": "forms/f-28-alola-shiny.svg"
+    },
+    {
+      "dexId": 37,
+      "formId": "f-37-alola",
+      "label": "Alola",
+      "normal": "forms/f-37-alola-normal.svg",
+      "shiny": "forms/f-37-alola-shiny.svg"
+    },
+    {
+      "dexId": 38,
+      "formId": "f-38-alola",
+      "label": "Alola",
+      "normal": "forms/f-38-alola-normal.svg",
+      "shiny": "forms/f-38-alola-shiny.svg"
+    },
+    {
+      "dexId": 50,
+      "formId": "f-50-alola",
+      "label": "Alola",
+      "normal": "forms/f-50-alola-normal.svg",
+      "shiny": "forms/f-50-alola-shiny.svg"
+    }
+  ],
+  "costumes": [
+    {
+      "dexId": 1,
+      "costumeId": "c-1-fall-2019",
+      "costumeName": "Disfraz de Shedinja",
+      "normal": "costumes/c-1-fall-2019-normal.svg",
+      "shiny": "costumes/c-1-fall-2019-shiny.svg"
+    },
+    {
+      "dexId": 1,
+      "costumeId": "c-1-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-1-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-1-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 1,
+      "costumeId": "c-1-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-1-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-1-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 2,
+      "costumeId": "c-2-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-2-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-2-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 2,
+      "costumeId": "c-2-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-2-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-2-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 3,
+      "costumeId": "c-3-copy-2019",
+      "costumeName": "Venusaur Clon (Película)",
+      "normal": "costumes/c-3-copy-2019-normal.svg",
+      "shiny": "costumes/c-3-copy-2019-shiny.svg"
+    },
+    {
+      "dexId": 3,
+      "costumeId": "c-3-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-3-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-3-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 3,
+      "costumeId": "c-3-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-3-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-3-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 4,
+      "costumeId": "c-4-fall-2019",
+      "costumeName": "Disfraz de Cubone",
+      "normal": "costumes/c-4-fall-2019-normal.svg",
+      "shiny": "costumes/c-4-fall-2019-shiny.svg"
+    },
+    {
+      "dexId": 4,
+      "costumeId": "c-4-goggles-2026",
+      "costumeName": "Gafas de aviador (2026)",
+      "normal": "costumes/c-4-goggles-2026-normal.svg",
+      "shiny": "costumes/c-4-goggles-2026-shiny.svg"
+    },
+    {
+      "dexId": 4,
+      "costumeId": "c-4-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-4-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-4-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 4,
+      "costumeId": "c-4-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-4-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-4-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 5,
+      "costumeId": "c-5-goggles-2026",
+      "costumeName": "Gafas de aviador (2026)",
+      "normal": "costumes/c-5-goggles-2026-normal.svg",
+      "shiny": "costumes/c-5-goggles-2026-shiny.svg"
+    },
+    {
+      "dexId": 5,
+      "costumeId": "c-5-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-5-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-5-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 5,
+      "costumeId": "c-5-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-5-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-5-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 6,
+      "costumeId": "c-6-copy-2019",
+      "costumeName": "Charizard Clon (Película)",
+      "normal": "costumes/c-6-copy-2019-normal.svg",
+      "shiny": "costumes/c-6-copy-2019-shiny.svg"
+    },
+    {
+      "dexId": 6,
+      "costumeId": "c-6-goggles-2026",
+      "costumeName": "Gafas de aviador (2026)",
+      "normal": "costumes/c-6-goggles-2026-normal.svg",
+      "shiny": "costumes/c-6-goggles-2026-shiny.svg"
+    },
+    {
+      "dexId": 6,
+      "costumeId": "c-6-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-6-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-6-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 6,
+      "costumeId": "c-6-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-6-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-6-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 7,
+      "costumeId": "c-7-fall-2019",
+      "costumeName": "Disfraz de Yamask",
+      "normal": "costumes/c-7-fall-2019-normal.svg",
+      "shiny": "costumes/c-7-fall-2019-shiny.svg"
+    },
+    {
+      "dexId": 7,
+      "costumeId": "c-7-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-7-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-7-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 7,
+      "costumeId": "c-7-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-7-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-7-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 7,
+      "costumeId": "c-7-summer-2018",
+      "costumeName": "Gafas de sol",
+      "normal": "costumes/c-7-summer-2018-normal.svg",
+      "shiny": "costumes/c-7-summer-2018-shiny.svg"
+    },
+    {
+      "dexId": 8,
+      "costumeId": "c-8-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-8-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-8-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 8,
+      "costumeId": "c-8-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-8-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-8-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 8,
+      "costumeId": "c-8-summer-2018",
+      "costumeName": "Gafas de sol",
+      "normal": "costumes/c-8-summer-2018-normal.svg",
+      "shiny": "costumes/c-8-summer-2018-shiny.svg"
+    },
+    {
+      "dexId": 9,
+      "costumeId": "c-9-copy-2019",
+      "costumeName": "Blastoise Clon (Película)",
+      "normal": "costumes/c-9-copy-2019-normal.svg",
+      "shiny": "costumes/c-9-copy-2019-shiny.svg"
+    },
+    {
+      "dexId": 9,
+      "costumeId": "c-9-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-9-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-9-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 9,
+      "costumeId": "c-9-spring-2020-noevolve",
+      "costumeName": "Gorro de Pikachu / Primavera",
+      "normal": "costumes/c-9-spring-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-9-spring-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 9,
+      "costumeId": "c-9-summer-2018",
+      "costumeName": "Gafas de sol",
+      "normal": "costumes/c-9-summer-2018-normal.svg",
+      "shiny": "costumes/c-9-summer-2018-shiny.svg"
+    },
+    {
+      "dexId": 10,
+      "costumeId": "c-10-gofest-2026",
+      "costumeName": "Disfraz GO Fest 2026",
+      "normal": "costumes/c-10-gofest-2026-normal.svg",
+      "shiny": "costumes/c-10-gofest-2026-shiny.svg"
+    },
+    {
+      "dexId": 12,
+      "costumeId": "c-12-fashion-2021-noevolve",
+      "costumeName": "Semana de la Moda",
+      "normal": "costumes/c-12-fashion-2021-noevolve-normal.svg",
+      "shiny": "costumes/c-12-fashion-2021-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 20,
+      "costumeId": "c-20-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-20-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-20-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-adventure-hat-2020",
+      "costumeName": "Sombrero de explorador",
+      "normal": "costumes/c-25-adventure-hat-2020-normal.svg",
+      "shiny": "costumes/c-25-adventure-hat-2020-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-anniversary",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-25-anniversary-normal.svg",
+      "shiny": "costumes/c-25-anniversary-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-anniversary-2022-noevolve",
+      "costumeName": "Sombrero tarta (6.º Aniv.)",
+      "normal": "costumes/c-25-anniversary-2022-noevolve-normal.svg",
+      "shiny": "costumes/c-25-anniversary-2022-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-anniversary-2026",
+      "costumeName": "Disfraz 10.º Aniversario",
+      "normal": "costumes/c-25-anniversary-2026-normal.svg",
+      "shiny": "costumes/c-25-anniversary-2026-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-anniversary-2026-malaysia-01",
+      "costumeName": "Aniversario 2026 (Malasia)",
+      "normal": "costumes/c-25-anniversary-2026-malaysia-01-normal.svg",
+      "shiny": "costumes/c-25-anniversary-2026-malaysia-01-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-anniversary-2026-philippine-01",
+      "costumeName": "Aniversario 2026 (Filipinas)",
+      "normal": "costumes/c-25-anniversary-2026-philippine-01-normal.svg",
+      "shiny": "costumes/c-25-anniversary-2026-philippine-01-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-anniversary-2026-singapore-01",
+      "costumeName": "Aniversario 2026 (Singapur)",
+      "normal": "costumes/c-25-anniversary-2026-singapore-01-normal.svg",
+      "shiny": "costumes/c-25-anniversary-2026-singapore-01-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-anniversary-2026-taiwan-01",
+      "costumeName": "Aniversario 2026 (Taiwán)",
+      "normal": "costumes/c-25-anniversary-2026-taiwan-01-normal.svg",
+      "shiny": "costumes/c-25-anniversary-2026-taiwan-01-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-anniversary-2026-thailand-01",
+      "costumeName": "Aniversario 2026 (Tailandia)",
+      "normal": "costumes/c-25-anniversary-2026-thailand-01-normal.svg",
+      "shiny": "costumes/c-25-anniversary-2026-thailand-01-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-april-2020-noevolve",
+      "costumeName": "Sombrero floral de primavera",
+      "normal": "costumes/c-25-april-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-25-april-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-bb-2026",
+      "costumeName": "Uniforme Béisbol (2026)",
+      "normal": "costumes/c-25-bb-2026-normal.svg",
+      "shiny": "costumes/c-25-bb-2026-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-copy-2019",
+      "costumeName": "Pikachu Clon (Película)",
+      "normal": "costumes/c-25-copy-2019-normal.svg",
+      "shiny": "costumes/c-25-copy-2019-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-costume-1",
+      "costumeName": "Gorro festivo (Clásico 1)",
+      "normal": "costumes/c-25-costume-1-normal.svg",
+      "shiny": "costumes/c-25-costume-1-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-costume-2",
+      "costumeName": "Gorro de fiesta (Clásico 2)",
+      "normal": "costumes/c-25-costume-2-normal.svg",
+      "shiny": "costumes/c-25-costume-2-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-costume-2020",
+      "costumeName": "Volador con globos (4.º Aniv.)",
+      "normal": "costumes/c-25-costume-2020-normal.svg",
+      "shiny": "costumes/c-25-costume-2020-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-diwali-2024",
+      "costumeName": "Traje Sari (Diwali)",
+      "normal": "costumes/c-25-diwali-2024-normal.svg",
+      "shiny": "costumes/c-25-diwali-2024-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-doctor",
+      "costumeName": "Pikachu Doctora",
+      "normal": "costumes/c-25-doctor-normal.svg",
+      "shiny": "costumes/c-25-doctor-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-fall-2018",
+      "costumeName": "Gorra Fragment",
+      "normal": "costumes/c-25-fall-2018-normal.svg",
+      "shiny": "costumes/c-25-fall-2018-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-fall-2019",
+      "costumeName": "Disfraz de Mimikyu",
+      "normal": "costumes/c-25-fall-2019-normal.svg",
+      "shiny": "costumes/c-25-fall-2019-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-fall-2023-noevolve",
+      "costumeName": "Disfraz Otoño 2023",
+      "normal": "costumes/c-25-fall-2023-noevolve-normal.svg",
+      "shiny": "costumes/c-25-fall-2023-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-feb-2019",
+      "costumeName": "Gorra de flores / Fiesta",
+      "normal": "costumes/c-25-feb-2019-normal.svg",
+      "shiny": "costumes/c-25-feb-2019-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-flying-01",
+      "costumeName": "Volador globos (Estilo 1)",
+      "normal": "costumes/c-25-flying-01-normal.svg",
+      "shiny": "costumes/c-25-flying-01-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-flying-02",
+      "costumeName": "Volador globos (Estilo 2)",
+      "normal": "costumes/c-25-flying-02-normal.svg",
+      "shiny": "costumes/c-25-flying-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-flying-03",
+      "costumeName": "Volador globos (Estilo 3)",
+      "normal": "costumes/c-25-flying-03-normal.svg",
+      "shiny": "costumes/c-25-flying-03-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-flying-04",
+      "costumeName": "Volador globos (Estilo 4)",
+      "normal": "costumes/c-25-flying-04-normal.svg",
+      "shiny": "costumes/c-25-flying-04-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-flying-5th-anniv",
+      "costumeName": "Volador globo 5 (5.º Aniv.)",
+      "normal": "costumes/c-25-flying-5th-anniv-normal.svg",
+      "shiny": "costumes/c-25-flying-5th-anniv-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-flying-okinawa",
+      "costumeName": "Volador globos (Okinawa)",
+      "normal": "costumes/c-25-flying-okinawa-normal.svg",
+      "shiny": "costumes/c-25-flying-okinawa-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-fossil-2026",
+      "costumeName": "Disfraz Fósil (2026)",
+      "normal": "costumes/c-25-fossil-2026-normal.svg",
+      "shiny": "costumes/c-25-fossil-2026-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-glass-helmet-2026",
+      "costumeName": "Casco espacial (2026)",
+      "normal": "costumes/c-25-glass-helmet-2026-normal.svg",
+      "shiny": "costumes/c-25-glass-helmet-2026-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2021-noevolve",
+      "costumeName": "Gorro Meloetta (GO Fest 2021)",
+      "normal": "costumes/c-25-gofest-2021-noevolve-normal.svg",
+      "shiny": "costumes/c-25-gofest-2021-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2022-noevolve",
+      "costumeName": "Disfraz GO Fest 2022",
+      "normal": "costumes/c-25-gofest-2022-noevolve-normal.svg",
+      "shiny": "costumes/c-25-gofest-2022-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2024-mtiara",
+      "costumeName": "Corona de Luna",
+      "normal": "costumes/c-25-gofest-2024-mtiara-normal.svg",
+      "shiny": "costumes/c-25-gofest-2024-mtiara-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2024-stiara",
+      "costumeName": "Corona de Sol",
+      "normal": "costumes/c-25-gofest-2024-stiara-normal.svg",
+      "shiny": "costumes/c-25-gofest-2024-stiara-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2025-goggles-blue",
+      "costumeName": "Gafas elegantes (Azul)",
+      "normal": "costumes/c-25-gofest-2025-goggles-blue-normal.svg",
+      "shiny": "costumes/c-25-gofest-2025-goggles-blue-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2025-goggles-red",
+      "costumeName": "Gafas elegantes (Rojo)",
+      "normal": "costumes/c-25-gofest-2025-goggles-red-normal.svg",
+      "shiny": "costumes/c-25-gofest-2025-goggles-red-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2025-goggles-yellow",
+      "costumeName": "Gafas elegantes (Amarillo)",
+      "normal": "costumes/c-25-gofest-2025-goggles-yellow-normal.svg",
+      "shiny": "costumes/c-25-gofest-2025-goggles-yellow-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2025-monocle-blue",
+      "costumeName": "Monóculo elegante (Azul)",
+      "normal": "costumes/c-25-gofest-2025-monocle-blue-normal.svg",
+      "shiny": "costumes/c-25-gofest-2025-monocle-blue-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2025-monocle-red",
+      "costumeName": "Monóculo elegante (Rojo)",
+      "normal": "costumes/c-25-gofest-2025-monocle-red-normal.svg",
+      "shiny": "costumes/c-25-gofest-2025-monocle-red-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2025-monocle-yellow",
+      "costumeName": "Monóculo elegante (Amarillo)",
+      "normal": "costumes/c-25-gofest-2025-monocle-yellow-normal.svg",
+      "shiny": "costumes/c-25-gofest-2025-monocle-yellow-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2026-cap-blue",
+      "costumeName": "Gorra GO Fest 2026 (Azul)",
+      "normal": "costumes/c-25-gofest-2026-cap-blue-normal.svg",
+      "shiny": "costumes/c-25-gofest-2026-cap-blue-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2026-cap-red",
+      "costumeName": "Gorra GO Fest 2026 (Roja)",
+      "normal": "costumes/c-25-gofest-2026-cap-red-normal.svg",
+      "shiny": "costumes/c-25-gofest-2026-cap-red-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gofest-2026-cap-yellow",
+      "costumeName": "Gorra GO Fest 2026 (Amarilla)",
+      "normal": "costumes/c-25-gofest-2026-cap-yellow-normal.svg",
+      "shiny": "costumes/c-25-gofest-2026-cap-yellow-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2023-bandana",
+      "costumeName": "Pañuelo de Aura (Hoenn)",
+      "normal": "costumes/c-25-gotour-2023-bandana-normal.svg",
+      "shiny": "costumes/c-25-gotour-2023-bandana-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2023-hat",
+      "costumeName": "Gorro de Bruno (Hoenn)",
+      "normal": "costumes/c-25-gotour-2023-hat-normal.svg",
+      "shiny": "costumes/c-25-gotour-2023-hat-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2024-a",
+      "costumeName": "Gorra de León (Sinnoh)",
+      "normal": "costumes/c-25-gotour-2024-a-normal.svg",
+      "shiny": "costumes/c-25-gotour-2024-a-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2024-a-02",
+      "costumeName": "Gorra de Maya (Sinnoh)",
+      "normal": "costumes/c-25-gotour-2024-a-02-normal.svg",
+      "shiny": "costumes/c-25-gotour-2024-a-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2024-b",
+      "costumeName": "Pañuelo de Hisui (Chico)",
+      "normal": "costumes/c-25-gotour-2024-b-normal.svg",
+      "shiny": "costumes/c-25-gotour-2024-b-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2024-b-02",
+      "costumeName": "Pañuelo de Hisui (Chica)",
+      "normal": "costumes/c-25-gotour-2024-b-02-normal.svg",
+      "shiny": "costumes/c-25-gotour-2024-b-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2025-a",
+      "costumeName": "Gorra de Lucho (Teselia)",
+      "normal": "costumes/c-25-gotour-2025-a-normal.svg",
+      "shiny": "costumes/c-25-gotour-2025-a-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2025-a-02",
+      "costumeName": "Gorra de Liza (Teselia)",
+      "normal": "costumes/c-25-gotour-2025-a-02-normal.svg",
+      "shiny": "costumes/c-25-gotour-2025-a-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2025-b",
+      "costumeName": "Visera de Rizzo (Teselia)",
+      "normal": "costumes/c-25-gotour-2025-b-normal.svg",
+      "shiny": "costumes/c-25-gotour-2025-b-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2025-b-02",
+      "costumeName": "Visera de Nanci (Teselia)",
+      "normal": "costumes/c-25-gotour-2025-b-02-normal.svg",
+      "shiny": "costumes/c-25-gotour-2025-b-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2026-a",
+      "costumeName": "GO Tour 2026 (Estilo A1)",
+      "normal": "costumes/c-25-gotour-2026-a-normal.svg",
+      "shiny": "costumes/c-25-gotour-2026-a-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2026-a-02",
+      "costumeName": "GO Tour 2026 (Estilo A2)",
+      "normal": "costumes/c-25-gotour-2026-a-02-normal.svg",
+      "shiny": "costumes/c-25-gotour-2026-a-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2026-b",
+      "costumeName": "GO Tour 2026 (Estilo B1)",
+      "normal": "costumes/c-25-gotour-2026-b-normal.svg",
+      "shiny": "costumes/c-25-gotour-2026-b-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2026-b-02",
+      "costumeName": "GO Tour 2026 (Estilo B2)",
+      "normal": "costumes/c-25-gotour-2026-b-02-normal.svg",
+      "shiny": "costumes/c-25-gotour-2026-b-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2026-c",
+      "costumeName": "GO Tour 2026 (Estilo C1)",
+      "normal": "costumes/c-25-gotour-2026-c-normal.svg",
+      "shiny": "costumes/c-25-gotour-2026-c-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-gotour-2026-c-02",
+      "costumeName": "GO Tour 2026 (Estilo C2)",
+      "normal": "costumes/c-25-gotour-2026-c-02-normal.svg",
+      "shiny": "costumes/c-25-gotour-2026-c-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "pikachu-bruja",
+      "costumeName": "Sombrero de bruja",
+      "normal": "costumes/pikachu-bruja-normal.svg",
+      "shiny": "costumes/pikachu-bruja-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-halloween-2021-noevolve",
+      "costumeName": "Disfraz de Halloween 2021",
+      "normal": "costumes/c-25-halloween-2021-noevolve-normal.svg",
+      "shiny": "costumes/c-25-halloween-2021-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-halloween-2026",
+      "costumeName": "Disfraz de Halloween 2026",
+      "normal": "costumes/c-25-halloween-2026-normal.svg",
+      "shiny": "costumes/c-25-halloween-2026-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-hoenn-2020-noevolve",
+      "costumeName": "Gorra de Rayquaza",
+      "normal": "costumes/c-25-hoenn-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-25-hoenn-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-holiday-2016",
+      "costumeName": "Gorro de Navidad (2016)",
+      "normal": "costumes/c-25-holiday-2016-normal.svg",
+      "shiny": "costumes/c-25-holiday-2016-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-holiday-2023",
+      "costumeName": "Traje navideño (2023)",
+      "normal": "costumes/c-25-holiday-2023-normal.svg",
+      "shiny": "costumes/c-25-holiday-2023-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-horizons",
+      "costumeName": "Pikachu Capitán",
+      "normal": "costumes/c-25-horizons-normal.svg",
+      "shiny": "costumes/c-25-horizons-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-indonesia-2025-noevolve",
+      "costumeName": "Camisa Batik (Indonesia)",
+      "normal": "costumes/c-25-indonesia-2025-noevolve-normal.svg",
+      "shiny": "costumes/c-25-indonesia-2025-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-25-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-25-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-jan-2023-noevolve",
+      "costumeName": "Gorro Año Nuevo 2023",
+      "normal": "costumes/c-25-jan-2023-noevolve-normal.svg",
+      "shiny": "costumes/c-25-jan-2023-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-jeju",
+      "costumeName": "Camisa de cítricos (Jeju)",
+      "normal": "costumes/c-25-jeju-normal.svg",
+      "shiny": "costumes/c-25-jeju-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-johto-2020-noevolve",
+      "costumeName": "Gorra de Umbreon",
+      "normal": "costumes/c-25-johto-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-25-johto-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-kanto-2020-noevolve",
+      "costumeName": "Gorra de Charizard",
+      "normal": "costumes/c-25-kanto-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-25-kanto-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-kariyushi",
+      "costumeName": "Camisa Kariyushi (Okinawa)",
+      "normal": "costumes/c-25-kariyushi-normal.svg",
+      "shiny": "costumes/c-25-kariyushi-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-kurta",
+      "costumeName": "Traje Kurta",
+      "normal": "costumes/c-25-kurta-normal.svg",
+      "shiny": "costumes/c-25-kurta-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-k-2026-a-01",
+      "costumeName": "Disfraz Especial 2026",
+      "normal": "costumes/c-25-k-2026-a-01-normal.svg",
+      "shiny": "costumes/c-25-k-2026-a-01-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-may-2019-noevolve",
+      "costumeName": "Detective Pikachu",
+      "normal": "costumes/c-25-may-2019-noevolve-normal.svg",
+      "shiny": "costumes/c-25-may-2019-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-november-2018",
+      "costumeName": "Corona de flores",
+      "normal": "costumes/c-25-november-2018-normal.svg",
+      "shiny": "costumes/c-25-november-2018-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "pikachu-gorra-ash",
+      "costumeName": "Gorra de Ash",
+      "normal": "costumes/pikachu-gorra-ash-normal.svg",
+      "shiny": "costumes/pikachu-gorra-ash-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-pi",
+      "costumeName": "Gorro de Pikachu",
+      "normal": "costumes/c-25-pi-normal.svg",
+      "shiny": "costumes/c-25-pi-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-pop-star",
+      "costumeName": "Estrella del Pop",
+      "normal": "costumes/c-25-pop-star-normal.svg",
+      "shiny": "costumes/c-25-pop-star-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-pxp-2026",
+      "costumeName": "Evento Especial 2026",
+      "normal": "costumes/c-25-pxp-2026-normal.svg",
+      "shiny": "costumes/c-25-pxp-2026-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-rock-star",
+      "costumeName": "Estrella del Rock",
+      "normal": "costumes/c-25-rock-star-normal.svg",
+      "shiny": "costumes/c-25-rock-star-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-safari-2020-noevolve",
+      "costumeName": "Gorro Safari",
+      "normal": "costumes/c-25-safari-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-25-safari-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-sinnoh-2020-noevolve",
+      "costumeName": "Gorra de Lucario",
+      "normal": "costumes/c-25-sinnoh-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-25-sinnoh-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-spring-2023",
+      "costumeName": "Flores de cerezo",
+      "normal": "costumes/c-25-spring-2023-normal.svg",
+      "shiny": "costumes/c-25-spring-2023-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-summer-2018",
+      "costumeName": "Sombrero de paja y gafas",
+      "normal": "costumes/c-25-summer-2018-normal.svg",
+      "shiny": "costumes/c-25-summer-2018-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-summer-2023-a",
+      "costumeName": "Corona de flores (Roja)",
+      "normal": "costumes/c-25-summer-2023-a-normal.svg",
+      "shiny": "costumes/c-25-summer-2023-a-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-summer-2023-b",
+      "costumeName": "Corona de flores (Verde)",
+      "normal": "costumes/c-25-summer-2023-b-normal.svg",
+      "shiny": "costumes/c-25-summer-2023-b-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-summer-2023-c",
+      "costumeName": "Corona de flores (Azul)",
+      "normal": "costumes/c-25-summer-2023-c-normal.svg",
+      "shiny": "costumes/c-25-summer-2023-c-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-summer-2023-d",
+      "costumeName": "Corona de flores (Amarilla)",
+      "normal": "costumes/c-25-summer-2023-d-normal.svg",
+      "shiny": "costumes/c-25-summer-2023-d-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-summer-2023-e",
+      "costumeName": "Corona de flores (Rosa)",
+      "normal": "costumes/c-25-summer-2023-e-normal.svg",
+      "shiny": "costumes/c-25-summer-2023-e-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-tcg-2022-noevolve",
+      "costumeName": "Gorra JCC Pokémon",
+      "normal": "costumes/c-25-tcg-2022-noevolve-normal.svg",
+      "shiny": "costumes/c-25-tcg-2022-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-tshirt-01",
+      "costumeName": "Camiseta verde (Safari)",
+      "normal": "costumes/c-25-tshirt-01-normal.svg",
+      "shiny": "costumes/c-25-tshirt-01-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-tshirt-02",
+      "costumeName": "Camiseta azul (Safari)",
+      "normal": "costumes/c-25-tshirt-02-normal.svg",
+      "shiny": "costumes/c-25-tshirt-02-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-tshirt-03",
+      "costumeName": "Camiseta especial 3",
+      "normal": "costumes/c-25-tshirt-03-normal.svg",
+      "shiny": "costumes/c-25-tshirt-03-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-visor-2026",
+      "costumeName": "Visera especial (2026)",
+      "normal": "costumes/c-25-visor-2026-normal.svg",
+      "shiny": "costumes/c-25-visor-2026-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-vs-2019",
+      "costumeName": "Pikachu Libre",
+      "normal": "costumes/c-25-vs-2019-normal.svg",
+      "shiny": "costumes/c-25-vs-2019-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-wcs-2022",
+      "costumeName": "Mundial Pokémon 2022",
+      "normal": "costumes/c-25-wcs-2022-normal.svg",
+      "shiny": "costumes/c-25-wcs-2022-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-wcs-2023",
+      "costumeName": "Mundial Pokémon 2023",
+      "normal": "costumes/c-25-wcs-2023-normal.svg",
+      "shiny": "costumes/c-25-wcs-2023-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-wcs-2024",
+      "costumeName": "Traje de buceo (Mundial 2024)",
+      "normal": "costumes/c-25-wcs-2024-normal.svg",
+      "shiny": "costumes/c-25-wcs-2024-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-wcs-2025",
+      "costumeName": "Chaqueta Universitaria (Mundial 2025)",
+      "normal": "costumes/c-25-wcs-2025-normal.svg",
+      "shiny": "costumes/c-25-wcs-2025-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-wcs-2026",
+      "costumeName": "Mundial Pokémon 2026",
+      "normal": "costumes/c-25-wcs-2026-normal.svg",
+      "shiny": "costumes/c-25-wcs-2026-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-winter-2018",
+      "costumeName": "Gorro navideño (2018)",
+      "normal": "costumes/c-25-winter-2018-normal.svg",
+      "shiny": "costumes/c-25-winter-2018-shiny.svg"
+    },
+    {
+      "dexId": 25,
+      "costumeId": "c-25-winter-2020",
+      "costumeName": "Traje de invierno (2020)",
+      "normal": "costumes/c-25-winter-2020-normal.svg",
+      "shiny": "costumes/c-25-winter-2020-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-anniversary",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-26-anniversary-normal.svg",
+      "shiny": "costumes/c-26-anniversary-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-costume-1",
+      "costumeName": "Gorro festivo (Clásico 1)",
+      "normal": "costumes/c-26-costume-1-normal.svg",
+      "shiny": "costumes/c-26-costume-1-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-costume-2",
+      "costumeName": "Gorro de fiesta (Clásico 2)",
+      "normal": "costumes/c-26-costume-2-normal.svg",
+      "shiny": "costumes/c-26-costume-2-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-fall-2018",
+      "costumeName": "Gorra especial (2018)",
+      "normal": "costumes/c-26-fall-2018-normal.svg",
+      "shiny": "costumes/c-26-fall-2018-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-feb-2019",
+      "costumeName": "Corona de flores",
+      "normal": "costumes/c-26-feb-2019-normal.svg",
+      "shiny": "costumes/c-26-feb-2019-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-halloween-2017",
+      "costumeName": "Sombrero de bruja",
+      "normal": "costumes/c-26-halloween-2017-normal.svg",
+      "shiny": "costumes/c-26-halloween-2017-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-holiday-2016",
+      "costumeName": "Gorro de Navidad",
+      "normal": "costumes/c-26-holiday-2016-normal.svg",
+      "shiny": "costumes/c-26-holiday-2016-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-holiday-2023",
+      "costumeName": "Traje navideño (2023)",
+      "normal": "costumes/c-26-holiday-2023-normal.svg",
+      "shiny": "costumes/c-26-holiday-2023-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-november-2018",
+      "costumeName": "Corona de flores",
+      "normal": "costumes/c-26-november-2018-normal.svg",
+      "shiny": "costumes/c-26-november-2018-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-one-year-anniversary",
+      "costumeName": "Gorra de Ash",
+      "normal": "costumes/c-26-one-year-anniversary-normal.svg",
+      "shiny": "costumes/c-26-one-year-anniversary-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-pi",
+      "costumeName": "Gorro de Pikachu",
+      "normal": "costumes/c-26-pi-normal.svg",
+      "shiny": "costumes/c-26-pi-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-spring-2023",
+      "costumeName": "Flores de cerezo",
+      "normal": "costumes/c-26-spring-2023-normal.svg",
+      "shiny": "costumes/c-26-spring-2023-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-summer-2018",
+      "costumeName": "Sombrero de verano",
+      "normal": "costumes/c-26-summer-2018-normal.svg",
+      "shiny": "costumes/c-26-summer-2018-shiny.svg"
+    },
+    {
+      "dexId": 26,
+      "costumeId": "c-26-winter-2018",
+      "costumeName": "Gorro de invierno (2018)",
+      "normal": "costumes/c-26-winter-2018-normal.svg",
+      "shiny": "costumes/c-26-winter-2018-shiny.svg"
+    },
+    {
+      "dexId": 31,
+      "costumeId": "c-31-royal-noevolve",
+      "costumeName": "Corona real",
+      "normal": "costumes/c-31-royal-noevolve-normal.svg",
+      "shiny": "costumes/c-31-royal-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 33,
+      "costumeId": "c-33-jan-2020-noevolve",
+      "costumeName": "Gorro de fiesta",
+      "normal": "costumes/c-33-jan-2020-noevolve-normal.svg",
+      "shiny": "costumes/c-33-jan-2020-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 34,
+      "costumeId": "c-34-royal-noevolve",
+      "costumeName": "Corona real",
+      "normal": "costumes/c-34-royal-noevolve-normal.svg",
+      "shiny": "costumes/c-34-royal-noevolve-shiny.svg"
+    },
+    {
+      "dexId": 37,
+      "costumeId": "c-37-fall-2022",
+      "costumeName": "Disfraz de Halloween 2022",
+      "normal": "costumes/c-37-fall-2022-normal.svg",
+      "shiny": "costumes/c-37-fall-2022-shiny.svg"
+    },
+    {
+      "dexId": 38,
+      "costumeId": "c-38-fall-2022",
+      "costumeName": "Disfraz de Halloween 2022",
+      "normal": "costumes/c-38-fall-2022-normal.svg",
+      "shiny": "costumes/c-38-fall-2022-shiny.svg"
+    },
+    {
+      "dexId": 39,
+      "costumeId": "c-39-jan-2024",
+      "costumeName": "Lazo Año Nuevo 2024",
+      "normal": "costumes/c-39-jan-2024-normal.svg",
+      "shiny": "costumes/c-39-jan-2024-shiny.svg"
+    },
+    {
+      "dexId": 40,
+      "costumeId": "c-40-jan-2024",
+      "costumeName": "Lazo Año Nuevo 2024",
+      "normal": "costumes/c-40-jan-2024-normal.svg",
+      "shiny": "costumes/c-40-jan-2024-shiny.svg"
+    },
+    {
+      "dexId": 41,
+      "costumeId": "c-41-halloween-2026-01",
+      "costumeName": "Disfraz de Halloween 2026 (Var. 1)",
+      "normal": "costumes/c-41-halloween-2026-01-normal.svg",
+      "shiny": "costumes/c-41-halloween-2026-01-shiny.svg"
+    },
+    {
+      "dexId": 42,
+      "costumeId": "c-42-halloween-2026-01",
+      "costumeName": "Disfraz de Halloween 2026 (Var. 1)",
+      "normal": "costumes/c-42-halloween-2026-01-normal.svg",
+      "shiny": "costumes/c-42-halloween-2026-01-shiny.svg"
+    },
+    {
+      "dexId": 50,
+      "costumeId": "c-50-fall-2022",
+      "costumeName": "Disfraz de Halloween 2022",
+      "normal": "costumes/c-50-fall-2022-normal.svg",
+      "shiny": "costumes/c-50-fall-2022-shiny.svg"
     }
   ]
 }

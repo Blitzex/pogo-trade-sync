@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Gloom Normal (TradeSync PG Original v4)">
   <defs>
-    <radialGradient id="g44n_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="g44_base_n_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#1e293d" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#1e293d" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g44n_body" x1="20%" y1="0%" x2="80%" y2="100%">
+    <linearGradient id="g44_base_n_body" x1="20%" y1="0%" x2="80%" y2="100%">
       <stop offset="0%" stop-color="#3b82f6"/>
       <stop offset="100%" stop-color="#b91c1c" stop-opacity="0.92"/>
     </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g44n_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#g44_base_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.93) translate(-256 -264)">
     <ellipse cx="212" cy="154" rx="28" ry="64" transform="rotate(-24 212 154)" fill="#b91c1c" stroke="#0f172a" stroke-width="8"/>
     <ellipse cx="256" cy="138" rx="28" ry="72" fill="#b91c1c" stroke="#0f172a" stroke-width="8"/>
     <ellipse cx="300" cy="154" rx="28" ry="64" transform="rotate(24 300 154)" fill="#b91c1c" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="256" cy="296" r="88" fill="url(#g44n_body)" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="296" r="88" fill="url(#g44_base_n_body)" stroke="#0f172a" stroke-width="9"/>
     <circle cx="224" cy="288" r="13" fill="#1e293b"/><circle cx="288" cy="288" r="13" fill="#1e293b"/>
     <path d="M240,322 Q256,336 272,322" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
   </g>

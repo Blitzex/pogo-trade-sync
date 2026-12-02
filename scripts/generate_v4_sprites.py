@@ -3,8 +3,13 @@
 TradeSync PG — Original Copyright-Free SVG Creature Generator (v4.0 Preparation).
 
 Generates clean, high-definition (512x512 viewBox, razor-sharp at 720p/1080p)
-100% original stylized vector SVG sprites for both `normal` and `shiny` palettes,
-stored in `assets/v4-sprites/svg/` WITHOUT applying them to the app yet.
+100% original stylized vector SVG sprites for:
+  1. Base species (`assets/v4-sprites/svg/{dex:04d}-{normal|shiny}.svg`)
+  2. Regional & alternate forms (`assets/v4-sprites/forms/{formId}-{normal|shiny}.svg`)
+  3. Costumes & Clones (`assets/v4-sprites/costumes/{costumeId}-{normal|shiny}.svg`)
+
+Stored outside `src/` and `public/` (`appliedToApp: false`) so they are NOT
+applied to the app until v4.0 is explicitly triggered.
 
 Usage:
   python3 scripts/generate_v4_sprites.py --start 1 --end 50
@@ -13,7 +18,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,13 +29,14 @@ from typing import Dict, List, Optional, Tuple
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_ROOT = REPO_ROOT / "assets" / "v4-sprites"
 SVG_DIR = OUT_ROOT / "svg"
+FORMS_DIR = OUT_ROOT / "forms"
+COSTUMES_DIR = OUT_ROOT / "costumes"
 MANIFEST_PATH = OUT_ROOT / "manifest.json"
 
-# Archetype visual blueprints: each species (#001..#050) has bespoke silhouette,
-# anatomy accent, primary/secondary/accent colors (normal & shiny), and scale.
-# Format:
-# dexId: (name, archetype, normalPalette(bg, primary, secondary, accent, eye),
-#         shinyPalette(bg, primary, secondary, accent, eye), stageScale, extras)
+FORMS_TS = REPO_ROOT / "src" / "data" / "pokemonForms.ts"
+COSTUMES_TS = REPO_ROOT / "src" / "data" / "costumes.ts"
+
+# Species #001..#050 visual blueprints (normal & shiny palettes)
 SPECIES_BATCH_1: Dict[int, dict] = {
     1:  {"n": "Bulbasaur",  "a": "bulb_quad",   "np": ("#1f3a2e","#62c3a4","#3a8f6e","#4da65b","#e11d48"), "sp": ("#293b1f","#8cd977","#59a845","#94c93d","#f43f5e"), "sc": 0.86, "ex": "seed_bulb"},
     2:  {"n": "Ivysaur",    "a": "bulb_quad",   "np": ("#1d3538","#4ab3b0","#2e7d82","#f472b6","#e11d48"), "sp": ("#2c3820","#7fd46b","#4d9c48","#fbbf24","#ef4444"), "sc": 0.94, "ex": "flower_bud"},
@@ -82,19 +90,154 @@ SPECIES_BATCH_1: Dict[int, dict] = {
     50: {"n": "Diglett",    "a": "mole",        "np": ("#332519","#92400e","#f472b6","#78350f","#1e293b"), "sp": ("#2b2233","#92400e","#60a5fa","#78350f","#1e293b"), "sc": 0.88, "ex": "earth_mound"},
 }
 
+# Regional form elemental palette overrides for #001..#050 (Alola forms)
+REGIONAL_FORM_OVERRIDES: Dict[str, dict] = {
+    "f-19-alola": {"np": ("#1c1d26","#334155","#e2e8f0","#1e293b","#ef4444"), "sp": ("#3b1c24","#991b1b","#fecaca","#7f1d1d","#ef4444"), "extra_svg": '<path d="M214,296 Q178,284 166,304 M298,296 Q334,284 346,304" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>'},
+    "f-20-alola": {"np": ("#1a1b24","#1e293b","#cbd5e1","#0f172a","#ef4444"), "sp": ("#3d1d24","#b91c1c","#fee2e2","#7f1d1d","#facc15"), "extra_svg": '<path d="M206,302 Q168,286 154,310 M306,302 Q344,286 358,310" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>'},
+    "f-26-alola": {"np": ("#33261a","#b45309","#fef3c7","#38bdf8","#0ea5e9"), "sp": ("#2e1f16","#78350f","#fde68a","#67e8f9","#0284c7"), "extra_svg": '<ellipse cx="256" cy="404" rx="112" ry="18" fill="#facc15" stroke="#0f172a" stroke-width="6"/>'},
+    "f-27-alola": {"np": ("#162c3d","#bae6fd","#e0f2fe","#38bdf8","#1e293b"), "sp": ("#15283b","#7dd3fc","#0284c7","#bae6fd","#1e293b"), "extra_svg": '<polygon points="256,118 228,158 284,158" fill="#e0f2fe" stroke="#0284c7" stroke-width="5"/>'},
+    "f-28-alola": {"np": ("#152a3d","#38bdf8","#e0f2fe","#0284c7","#1e293b"), "sp": ("#192347","#60a5fa","#c7d2fe","#4f46e5","#1e293b"), "extra_svg": '<polygon points="212,118 256,82 300,118" fill="#bae6fd" stroke="#0284c7" stroke-width="6"/>'},
+    "f-37-alola": {"np": ("#162b3d","#f8fafc","#bae6fd","#38bdf8","#0284c7"), "sp": ("#24223d","#f5f3ff","#c4b5fd","#a78bfa","#7c3aed"), "extra_svg": '<circle cx="136" cy="144" r="10" fill="#bae6fd" opacity="0.8"/><circle cx="378" cy="156" r="8" fill="#e0f2fe" opacity="0.8"/>'},
+    "f-38-alola": {"np": ("#172940","#e0f2fe","#93c5fd","#38bdf8","#0284c7"), "sp": ("#292042","#ede9fe","#c4b5fd","#a855f7","#7c3aed"), "extra_svg": '<polygon points="256,64 266,86 288,92 266,98 256,120 246,98 224,92 246,86" fill="#bae6fd" opacity="0.85"/>'},
+    "f-50-alola": {"np": ("#332519","#92400e","#f472b6","#78350f","#1e293b"), "sp": ("#2b2233","#92400e","#60a5fa","#78350f","#1e293b"), "extra_svg": '<path d="M236,162 Q220,118 242,108 M256,158 Q256,104 274,104 M276,162 Q302,120 288,110" fill="none" stroke="#facc15" stroke-width="9" stroke-linecap="round"/>'},
+}
 
-def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
-    bg, c1, c2, c3, eye = spec["sp"] if shiny else spec["np"]
+ACCENT_WHEEL = [
+    ("#ef4444", "#fde047"), ("#3b82f6", "#bae6fd"), ("#22c55e", "#fef08a"),
+    ("#a855f7", "#f9a8d4"), ("#f97316", "#fef3c7"), ("#ec4899", "#fbcfe8"),
+    ("#14b8a6", "#ccfbf1"), ("#eab308", "#1e293b"), ("#6366f1", "#e0e7ff"),
+    ("#f43f5e", "#ffe4e6"),
+]
+
+
+def deterministic_colors(seed_str: str) -> Tuple[str, str]:
+    h = int(hashlib.sha256(seed_str.encode("utf-8")).hexdigest()[:8], 16)
+    return ACCENT_WHEEL[h % len(ACCENT_WHEEL)]
+
+
+def build_costume_overlay_svg(costume_id: str, costume_label: str, event_label: str) -> str:
+    """Builds a crisp, original vector costume/clone accessory overlay tailored to the costume theme."""
+    text = f"{costume_id} {costume_label} {event_label}".lower()
+    col_a, col_b = deterministic_colors(costume_id)
+
+    # 1. Movie Clones (Venusaur, Charizard, Blastoise)
+    if "copy" in text or "clon" in text:
+        return (
+            '<g opacity="0.88">'
+            '<path d="M196,262 L236,274 L208,292 M316,262 L276,274 L304,292" '
+            'fill="none" stroke="#0f172a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<path d="M226,330 L256,344 L286,330" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>'
+            '<circle cx="256" cy="264" r="204" fill="none" stroke="#a855f7" stroke-width="5" stroke-dasharray="14 10" opacity="0.7"/>'
+            '</g>'
+        )
+
+    # 2. Balloons / Flying Pikachu
+    if "balloon" in text or "globo" in text or "flying" in text or "vuelo" in text:
+        return (
+            '<g>'
+            '<line x1="256" y1="220" x2="188" y2="108" stroke="#cbd5e1" stroke-width="4"/>'
+            '<line x1="256" y1="220" x2="256" y2="88" stroke="#cbd5e1" stroke-width="4"/>'
+            '<line x1="256" y1="220" x2="324" y2="108" stroke="#cbd5e1" stroke-width="4"/>'
+            f'<ellipse cx="184" cy="96" rx="30" ry="36" fill="{col_a}" stroke="#0f172a" stroke-width="6"/>'
+            f'<ellipse cx="256" cy="76" rx="32" ry="38" fill="{col_b}" stroke="#0f172a" stroke-width="6"/>'
+            '<ellipse cx="328" cy="96" rx="30" ry="36" fill="#38bdf8" stroke="#0f172a" stroke-width="6"/>'
+            '</g>'
+        )
+
+    # 3. Sunglasses / Aviator goggles
+    if "gafas" in text or "summer" in text or "goggles" in text or "aviador" in text or "sol" in text:
+        return (
+            '<g>'
+            f'<rect x="196" y="180" width="52" height="28" rx="10" fill="#0f172a" stroke="{col_a}" stroke-width="5"/>'
+            f'<rect x="264" y="180" width="52" height="28" rx="10" fill="#0f172a" stroke="{col_a}" stroke-width="5"/>'
+            f'<line x1="248" y1="192" x2="264" y2="192" stroke="{col_a}" stroke-width="6"/>'
+            '<line x1="206" y1="188" x2="222" y2="188" stroke="#fff" stroke-width="3" opacity="0.65"/>'
+            '<line x1="274" y1="188" x2="290" y2="188" stroke="#fff" stroke-width="3" opacity="0.65"/>'
+            '</g>'
+        )
+
+    # 4. Crowns / Tiaras / Sun & Moon
+    if "corona" in text or "crown" in text or "tiara" in text or "luna" in text or "moon" in text or "sun" in text:
+        return (
+            '<g>'
+            f'<polygon points="204,148 214,96 238,124 256,84 274,124 298,96 308,148" fill="{col_a}" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>'
+            f'<circle cx="256" cy="126" r="8" fill="{col_b}"/>'
+            '<circle cx="226" cy="134" r="5" fill="#fff"/><circle cx="286" cy="134" r="5" fill="#fff"/>'
+            '</g>'
+        )
+
+    # 5. Party Hat / New Year / Anniversary
+    if "fiesta" in text or "party" in text or "jan" in text or "aniversario" in text or "cumple" in text or "cake" in text or "tarta" in text:
+        return (
+            '<g>'
+            f'<polygon points="212,148 256,64 300,148" fill="{col_a}" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>'
+            f'<line x1="226" y1="126" x2="286" y2="126" stroke="{col_b}" stroke-width="7"/>'
+            f'<circle cx="256" cy="60" r="14" fill="{col_b}" stroke="#0f172a" stroke-width="5"/>'
+            '</g>'
+        )
+
+    # 6. Halloween / Witch / Mimikyu / Pumpkin / Spooky
+    if any(k in text for k in ("halloween", "fall", "bruja", "witch", "mimikyu", "cubone", "shedinja", "yamask", "calabaza", "pumpkin", "spooky")):
+        return (
+            '<g>'
+            '<ellipse cx="256" cy="146" rx="76" ry="16" fill="#3b0764" stroke="#0f172a" stroke-width="6"/>'
+            '<path d="M214,144 L248,66 L298,144 Z" fill="#581c87" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>'
+            f'<rect x="230" y="128" width="52" height="14" rx="4" fill="{col_a}"/>'
+            '</g>'
+        )
+
+    # 7. Winter / Santa / Scarf / Holiday
+    if any(k in text for k in ("winter", "invierno", "navidad", "santa", "holiday", "festiv", "bufanda", "scarf")):
+        return (
+            '<g>'
+            f'<path d="M206,144 C216,84 282,78 308,118 L298,144 Z" fill="{col_a}" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>'
+            '<rect x="200" y="134" width="108" height="20" rx="10" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/>'
+            '<circle cx="312" cy="118" r="14" fill="#f8fafc" stroke="#0f172a" stroke-width="5"/>'
+            f'<rect x="204" y="250" width="104" height="22" rx="10" fill="{col_a}" stroke="#0f172a" stroke-width="6"/>'
+            f'<rect x="274" y="266" width="24" height="48" rx="8" fill="{col_b}" stroke="#0f172a" stroke-width="6"/>'
+            '</g>'
+        )
+
+    # 8. Flowers / Spring / Ribbon / Bow / Cherry Blossom
+    if any(k in text for k in ("flor", "flower", "spring", "primavera", "lazo", "bow", "ribbon", "sakura", "cerezo", "pascua")):
+        return (
+            '<g>'
+            f'<circle cx="222" cy="136" r="18" fill="{col_a}" stroke="#0f172a" stroke-width="5"/>'
+            f'<circle cx="256" cy="126" r="20" fill="{col_b}" stroke="#0f172a" stroke-width="5"/>'
+            f'<circle cx="290" cy="136" r="18" fill="{col_a}" stroke="#0f172a" stroke-width="5"/>'
+            '<circle cx="256" cy="126" r="7" fill="#fef08a"/>'
+            '</g>'
+        )
+
+    # 9. Shirts / Outfits / Pop / Rock / Libre / Saree / Kurta / Worlds / Captain / Trainer Caps
+    return (
+        '<g>'
+        f'<path d="M202,146 C206,96 306,96 310,146 Z" fill="{col_a}" stroke="#0f172a" stroke-width="7"/>'
+        f'<path d="M190,146 Q256,162 328,144" fill="none" stroke="{col_b}" stroke-width="11" stroke-linecap="round"/>'
+        f'<circle cx="256" cy="122" r="11" fill="{col_b}" stroke="#0f172a" stroke-width="4"/>'
+        f'<path d="M214,254 Q256,274 298,254" fill="none" stroke="{col_a}" stroke-width="12" stroke-linecap="round"/>'
+        '</g>'
+    )
+
+
+def build_creature_svg(
+    dex_id: int,
+    spec: dict,
+    shiny: bool,
+    uid_suffix: str,
+    label_text: str,
+    palette_override: Optional[Tuple[str, str, str, str, str]] = None,
+    extra_overlay_svg: str = "",
+) -> str:
+    bg, c1, c2, c3, eye = palette_override if palette_override else (spec["sp"] if shiny else spec["np"])
     arch = spec["a"]
     sc = spec["sc"]
-    name = spec["n"]
     ex = spec["ex"]
-    uid = f"g{dex_id}{'s' if shiny else 'n'}"
+    uid = f"g{dex_id}_{uid_suffix}_{'s' if shiny else 'n'}"
 
     shapes: List[str] = []
 
     if arch == "bulb_quad":
-        # Back botanical element
         if ex == "seed_bulb":
             shapes.append(f'<path d="M200,210 C190,120 256,88 256,88 C256,88 322,120 312,210 Z" fill="{c3}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
             shapes.append(f'<path d="M256,94 C244,142 246,182 256,208" fill="none" stroke="{c2}" stroke-width="6" stroke-linecap="round"/>')
@@ -104,8 +247,7 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         else:
             shapes.append(f'<path d="M138,225 L256,155 L374,225 L256,245 Z" fill="{c2}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
             shapes.append(f'<ellipse cx="256" cy="148" rx="92" ry="44" fill="{c3}" stroke="#0f172a" stroke-width="8"/>')
-            shapes.append(f'<circle cx="256" cy="144" r="26" fill="#fde047" stroke="#0f172a" stroke-width="6"/>')
-        # Quadruped body + ears + spots
+            shapes.append('<circle cx="256" cy="144" r="26" fill="#fde047" stroke="#0f172a" stroke-width="6"/>')
         shapes.append(f'<ellipse cx="256" cy="296" rx="118" ry="86" fill="url(#{uid}_body)" stroke="#0f172a" stroke-width="9"/>')
         shapes.append(f'<polygon points="168,236 146,192 204,214" fill="{c1}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
         shapes.append(f'<polygon points="344,236 366,192 308,214" fill="{c1}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
@@ -121,11 +263,9 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         if arch == "winged_drake":
             shapes.append(f'<path d="M220,248 L88,128 C76,184 102,256 176,288 Z" fill="{c3}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
             shapes.append(f'<path d="M292,248 L424,128 C436,184 410,256 336,288 Z" fill="{c3}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
-        # Tail + flame
         shapes.append(f'<path d="M312,340 Q390,342 404,268" fill="none" stroke="{c1}" stroke-width="22" stroke-linecap="round"/>')
         shapes.append(f'<path d="M404,268 C382,238 408,196 414,192 C422,206 444,234 422,268 Z" fill="{c3}" stroke="#0f172a" stroke-width="6"/>')
         shapes.append('<circle cx="412" cy="242" r="11" fill="#fef08a"/>')
-        # Body + belly + head
         shapes.append(f'<ellipse cx="256" cy="316" rx="82" ry="92" fill="url(#{uid}_body)" stroke="#0f172a" stroke-width="9"/>')
         shapes.append(f'<ellipse cx="256" cy="328" rx="48" ry="62" fill="{c2}"/>')
         shapes.append(f'<circle cx="256" cy="196" r="68" fill="url(#{uid}_body)" stroke="#0f172a" stroke-width="9"/>')
@@ -145,8 +285,8 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
             shapes.append(f'<path d="M316,170 Q374,140 368,198 Q342,206 316,192 Z" fill="{c3}" stroke="#0f172a" stroke-width="7"/>')
         shapes.append(f'<ellipse cx="256" cy="312" rx="108" ry="96" fill="{c2}" stroke="#0f172a" stroke-width="9"/>')
         shapes.append(f'<ellipse cx="256" cy="318" rx="76" ry="72" fill="{c3}" stroke="#0f172a" stroke-width="7"/>')
-        shapes.append(f'<line x1="256" y1="248" x2="256" y2="388" stroke="#0f172a" stroke-width="5" opacity="0.35"/>')
-        shapes.append(f'<line x1="184" y1="318" x2="328" y2="318" stroke="#0f172a" stroke-width="5" opacity="0.35"/>')
+        shapes.append('<line x1="256" y1="248" x2="256" y2="388" stroke="#0f172a" stroke-width="5" opacity="0.35"/>')
+        shapes.append('<line x1="184" y1="318" x2="328" y2="318" stroke="#0f172a" stroke-width="5" opacity="0.35"/>')
         shapes.append(f'<circle cx="256" cy="196" r="66" fill="url(#{uid}_body)" stroke="#0f172a" stroke-width="9"/>')
         shapes.append(f'<circle cx="230" cy="194" r="13" fill="{eye}"/><circle cx="282" cy="194" r="13" fill="{eye}"/>')
         shapes.append('<circle cx="226" cy="189" r="4" fill="#fff"/><circle cx="278" cy="189" r="4" fill="#fff"/>')
@@ -159,7 +299,7 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         if ex == "y_antenna":
             shapes.append(f'<path d="M194,218 L194,180 M194,182 L166,148 M194,182 L222,148" fill="none" stroke="{c3}" stroke-width="11" stroke-linecap="round"/>')
         else:
-            shapes.append(f'<polygon points="194,174 178,220 210,220" fill="#fef3c7" stroke="#0f172a" stroke-width="7"/>')
+            shapes.append('<polygon points="194,174 178,220 210,220" fill="#fef3c7" stroke="#0f172a" stroke-width="7"/>')
             shapes.append(f'<circle cx="194" cy="276" r="18" fill="{c3}" stroke="#0f172a" stroke-width="6"/>')
         shapes.append(f'<circle cx="174" cy="254" r="11" fill="{eye}"/><circle cx="214" cy="254" r="11" fill="{eye}"/>')
         shapes.append('<circle cx="171" cy="250" r="3.5" fill="#fff"/><circle cx="211" cy="250" r="3.5" fill="#fff"/>')
@@ -168,11 +308,10 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         shapes.append(f'<path d="M256,104 C332,146 352,256 320,392 C276,412 236,412 192,392 C160,256 180,146 256,104 Z" fill="url(#{uid}_body)" stroke="#0f172a" stroke-width="9"/>')
         shapes.append(f'<path d="M206,204 L256,232 L306,204" fill="none" stroke="{c2}" stroke-width="8" stroke-linecap="round"/>')
         shapes.append(f'<path d="M198,284 L256,312 L314,284" fill="none" stroke="{c2}" stroke-width="8" stroke-linecap="round"/>')
-        shapes.append(f'<polygon points="212,248 242,260 212,268" fill="#fff" stroke="#0f172a" stroke-width="5"/>')
-        shapes.append(f'<polygon points="300,248 270,260 300,268" fill="#fff" stroke="#0f172a" stroke-width="5"/>')
+        shapes.append('<polygon points="212,248 242,260 212,268" fill="#fff" stroke="#0f172a" stroke-width="5"/>')
+        shapes.append('<polygon points="300,248 270,260 300,268" fill="#fff" stroke="#0f172a" stroke-width="5"/>')
 
     elif arch in ("butterfly", "wasp"):
-        # Symmetrical stylized wings
         shapes.append(f'<ellipse cx="152" cy="216" rx="92" ry="72" transform="rotate(-18 152 216)" fill="{c2}" stroke="#0f172a" stroke-width="8"/>')
         shapes.append(f'<ellipse cx="360" cy="216" rx="92" ry="72" transform="rotate(18 360 216)" fill="{c2}" stroke="#0f172a" stroke-width="8"/>')
         shapes.append(f'<ellipse cx="176" cy="316" rx="68" ry="52" transform="rotate(14 176 316)" fill="{c2}" stroke="#0f172a" stroke-width="8"/>')
@@ -199,7 +338,7 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
 
     elif arch == "serpent":
         shapes.append(f'<path d="M168,368 C132,368 132,300 206,300 L316,300 C376,300 376,374 282,374 L196,374" fill="none" stroke="{c1}" stroke-width="46" stroke-linecap="round"/>')
-        shapes.append(f'<path d="M168,368 C132,368 132,300 206,300 L316,300 C376,300 376,374 282,374 L196,374" fill="none" stroke="#0f172a" stroke-width="54" stroke-linecap="round" opacity="0.22"/>')
+        shapes.append('<path d="M168,368 C132,368 132,300 206,300 L316,300 C376,300 376,374 282,374 L196,374" fill="none" stroke="#0f172a" stroke-width="54" stroke-linecap="round" opacity="0.22"/>')
         if ex == "cobra_hood":
             shapes.append(f'<ellipse cx="256" cy="218" rx="98" ry="82" fill="url(#{uid}_body)" stroke="#0f172a" stroke-width="9"/>')
             shapes.append(f'<ellipse cx="226" cy="222" rx="18" ry="24" fill="{c2}" stroke="{c3}" stroke-width="5"/>')
@@ -209,9 +348,7 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         shapes.append('<path d="M256,228 L256,254 L246,266 M256,254 L266,266" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>')
 
     elif arch == "elec_mouse":
-        # Stylized lightning tail
         shapes.append(f'<polygon points="318,324 388,274 364,252 426,184 344,218 364,242 308,296" fill="{c1}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
-        # Long pointed ears
         shapes.append(f'<polygon points="204,162 154,76 238,142" fill="{c1}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
         shapes.append(f'<polygon points="308,162 358,76 274,142" fill="{c1}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
         shapes.append(f'<polygon points="154,76 178,104 196,94" fill="{c3}"/>')
@@ -225,7 +362,6 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         shapes.append('<path d="M242,218 Q256,230 270,218" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>')
 
     elif arch == "fox":
-        # Fan of stylized tails
         tail_angles = [-42, -22, 0, 22, 42] if ex == "nine_tails" else [-28, 0, 28]
         for ang in tail_angles:
             shapes.append(f'<ellipse cx="256" cy="176" rx="30" ry="88" transform="rotate({ang} 256 300)" fill="{c2}" stroke="#0f172a" stroke-width="7"/>')
@@ -278,7 +414,6 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         shapes.append('<circle cx="220" cy="214" r="4" fill="#fff"/><circle cx="288" cy="214" r="4" fill="#fff"/>')
 
     else:
-        # Clean stylized creature template for rodent, pangolin, spiked_quad, armored_biped, star_puff, round_singer, fluff_moth
         if arch in ("spiked_quad", "armored_biped", "pangolin"):
             shapes.append(f'<polygon points="256,102 226,176 286,176" fill="{c2}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
             shapes.append(f'<polygon points="184,192 146,120 220,164" fill="{c1}" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>')
@@ -291,7 +426,6 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
             shapes.append(f'<circle cx="336" cy="176" r="42" fill="{c1}" stroke="#0f172a" stroke-width="8"/>')
             shapes.append(f'<circle cx="176" cy="176" r="22" fill="{c2}"/><circle cx="336" cy="176" r="22" fill="{c2}"/>')
         else:
-            # fluff_moth antennae
             shapes.append(f'<line x1="224" y1="162" x2="196" y2="108" stroke="{c3}" stroke-width="10" stroke-linecap="round"/>')
             shapes.append(f'<line x1="288" y1="162" x2="316" y2="108" stroke="{c3}" stroke-width="10" stroke-linecap="round"/>')
 
@@ -302,6 +436,9 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         shapes.append('<circle cx="213" cy="250" r="5" fill="#fff"/><circle cx="289" cy="250" r="5" fill="#fff"/>')
         shapes.append('<path d="M236,304 Q256,322 276,304" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>')
 
+    if extra_overlay_svg:
+        shapes.append(extra_overlay_svg)
+
     sparkle = (
         '<g fill="#fde047" opacity="0.92">'
         '<polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/>'
@@ -311,10 +448,11 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
         else ""
     )
 
+    safe_aria = label_text.replace('"', "'").replace("&", "y")
     body_svg = "\n    ".join(shapes)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" '
-        f'role="img" aria-label="{name} {"Shiny" if shiny else "Normal"} (TradeSync PG Original v4)">\n'
+        f'role="img" aria-label="{safe_aria}">\n'
         f'  <defs>\n'
         f'    <radialGradient id="{uid}_bg" cx="50%" cy="42%" r="55%">\n'
         f'      <stop offset="0%" stop-color="{bg}" stop-opacity="0.95"/>\n'
@@ -335,6 +473,44 @@ def build_archetype_svg(dex_id: int, spec: dict, shiny: bool) -> str:
     )
 
 
+def load_forms_in_range(start: int, end: int) -> List[dict]:
+    src = FORMS_TS.read_text(encoding="utf-8")
+    m = re.search(r"const RAW_FORM_GROUPS: RawFormGroup\[\] = (\[.*?\]);", src, re.S)
+    if not m:
+        return []
+    groups = json.loads(m.group(1))
+    out: List[dict] = []
+    for g in groups:
+        dex = int(g["d"])
+        if not (start <= dex <= end):
+            continue
+        for v in g["v"]:
+            # Skip base Kanto form (already covered by base species sprite)
+            if v.get("r") == "kanto" or v["id"].endswith("-kanto"):
+                continue
+            out.append({"dexId": dex, "pokemonName": g["p"], "formId": v["id"], "label": v["l"]})
+    return out
+
+
+def load_costumes_in_range(start: int, end: int) -> List[dict]:
+    src = COSTUMES_TS.read_text(encoding="utf-8")
+    m = re.search(r"const RAW_COSTUMES: RawCostume\[\] = (\[.*?\]);", src, re.S)
+    if not m:
+        return []
+    items = json.loads(m.group(1))
+    return [
+        {
+            "dexId": int(c["d"]),
+            "pokemonName": c["p"],
+            "costumeId": c["id"],
+            "costumeName": c["c"],
+            "eventName": c.get("e", ""),
+        }
+        for c in items
+        if start <= int(c["d"]) <= end
+    ]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", type=int, default=1)
@@ -342,8 +518,14 @@ def main() -> int:
     args = parser.parse_args()
 
     SVG_DIR.mkdir(parents=True, exist_ok=True)
-    generated_entries = []
+    FORMS_DIR.mkdir(parents=True, exist_ok=True)
+    COSTUMES_DIR.mkdir(parents=True, exist_ok=True)
 
+    base_entries = []
+    form_entries = []
+    costume_entries = []
+
+    # 1. Base species (#start..#end)
     for dex_id in range(args.start, args.end + 1):
         spec = SPECIES_BATCH_1.get(dex_id)
         if not spec:
@@ -351,13 +533,14 @@ def main() -> int:
         dex_str = f"{dex_id:04d}"
         for is_shiny in (False, True):
             variant = "shiny" if is_shiny else "normal"
-            svg_text = build_archetype_svg(dex_id, spec, is_shiny)
-            # Validate well-formed XML before writing
+            svg_text = build_creature_svg(
+                dex_id, spec, is_shiny, "base",
+                f"{spec['n']} {'Shiny' if is_shiny else 'Normal'} (TradeSync PG Original v4)"
+            )
             ET.fromstring(svg_text)
-            out_file = SVG_DIR / f"{dex_str}-{variant}.svg"
-            out_file.write_text(svg_text, encoding="utf-8")
+            (SVG_DIR / f"{dex_str}-{variant}.svg").write_text(svg_text, encoding="utf-8")
 
-        generated_entries.append({
+        base_entries.append({
             "dexId": dex_id,
             "name": spec["n"],
             "archetype": spec["a"],
@@ -365,19 +548,81 @@ def main() -> int:
             "shiny": f"svg/{dex_str}-shiny.svg",
         })
 
+    # 2. Regional & alternate forms in range
+    for fm in load_forms_in_range(args.start, args.end):
+        dex_id = fm["dexId"]
+        spec = SPECIES_BATCH_1.get(dex_id)
+        if not spec:
+            continue
+        fid = fm["formId"]
+        ov = REGIONAL_FORM_OVERRIDES.get(fid, {})
+        for is_shiny in (False, True):
+            variant = "shiny" if is_shiny else "normal"
+            pal = ov.get("sp" if is_shiny else "np")
+            svg_text = build_creature_svg(
+                dex_id, spec, is_shiny, re.sub(r"[^a-zA-Z0-9]", "_", fid),
+                f"{fm['pokemonName']} ({fm['label']}) {'Shiny' if is_shiny else 'Normal'}",
+                palette_override=pal,
+                extra_overlay_svg=ov.get("extra_svg", ""),
+            )
+            ET.fromstring(svg_text)
+            (FORMS_DIR / f"{fid}-{variant}.svg").write_text(svg_text, encoding="utf-8")
+
+        form_entries.append({
+            "dexId": dex_id,
+            "formId": fid,
+            "label": fm["label"],
+            "normal": f"forms/{fid}-normal.svg",
+            "shiny": f"forms/{fid}-shiny.svg",
+        })
+
+    # 3. Costumes & Clones in range
+    for ct in load_costumes_in_range(args.start, args.end):
+        dex_id = ct["dexId"]
+        spec = SPECIES_BATCH_1.get(dex_id)
+        if not spec:
+            continue
+        cid = ct["costumeId"]
+        overlay = build_costume_overlay_svg(cid, ct["costumeName"], ct["eventName"])
+        for is_shiny in (False, True):
+            variant = "shiny" if is_shiny else "normal"
+            svg_text = build_creature_svg(
+                dex_id, spec, is_shiny, re.sub(r"[^a-zA-Z0-9]", "_", cid),
+                f"{ct['pokemonName']} - {ct['costumeName']} {'Shiny' if is_shiny else 'Normal'}",
+                extra_overlay_svg=overlay,
+            )
+            ET.fromstring(svg_text)
+            (COSTUMES_DIR / f"{cid}-{variant}.svg").write_text(svg_text, encoding="utf-8")
+
+        costume_entries.append({
+            "dexId": dex_id,
+            "costumeId": cid,
+            "costumeName": ct["costumeName"],
+            "normal": f"costumes/{cid}-normal.svg",
+            "shiny": f"costumes/{cid}-shiny.svg",
+        })
+
+    total_svg = (len(base_entries) + len(form_entries) + len(costume_entries)) * 2
     manifest = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "targetRelease": "4.0.0",
         "appliedToApp": False,
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "completedSpeciesCount": len(generated_entries),
+        "completedSpeciesCount": len(base_entries),
         "totalTargetSpecies": 1025,
-        "totalSvgFiles": len(generated_entries) * 2,
-        "nextStartDexId": (args.end + 1),
-        "entries": generated_entries,
+        "completedFormsCount": len(form_entries),
+        "completedCostumesAndClonesCount": len(costume_entries),
+        "totalSvgFiles": total_svg,
+        "nextStartDexId": args.end + 1,
+        "base": base_entries,
+        "forms": form_entries,
+        "costumes": costume_entries,
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"[v4-sprites] Generated {len(generated_entries)} species ({len(generated_entries)*2} validated SVGs) in {SVG_DIR}")
+    print(
+        f"[v4-sprites] OK — {len(base_entries)} base species, {len(form_entries)} regional forms, "
+        f"{len(costume_entries)} costumes/clones ({total_svg} validated SVGs total)."
+    )
     return 0
 
 
