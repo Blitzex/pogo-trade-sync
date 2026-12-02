@@ -3,6 +3,14 @@ import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
 import type { IvRenameRules } from '../engine/ivRenameEngine';
 
 export type TrainerTeam = 'valor' | 'mystic' | 'instinct';
+export type BackendMode = 'relay' | 'custom_server';
+export type FriendshipLevel = 'good' | 'great' | 'ultra' | 'best';
+
+export interface FriendCodeEntry {
+  id: string;
+  code: string; // Formatted 12 digits: "0000 0000 0000"
+  label?: string;
+}
 
 export interface TrainerProfile {
   id: string;
@@ -10,13 +18,21 @@ export interface TrainerProfile {
   city: string;
   team: TrainerTeam;
   trainerLevel?: number;
-  pin?: string; // Optional simple 4-digit PIN for quick local lock / profile switch
+  vivillonPatternId?: string;
+  /** Primary + optional extra friend codes (by default 1 entry shown) */
+  friendCodes?: FriendCodeEntry[];
+  /** Cryptographic profile ownership key (public hex + local recovery key for nick protection) */
+  ownerPublicKey?: string;
+  recoveryKey?: string;
+  pin?: string;
   createdAt: number;
 }
 
 export interface SavedRoomEntry {
   code: string;
   label: string;
+  maxMembers?: number; // 0 or undefined = unlimited
+  hasPassword?: boolean;
   lastUsedAt: number;
 }
 
@@ -24,12 +40,41 @@ export interface CategoryState {
   filter: FilterConfig;
   costumeStatuses: Record<string, CostumeStatus>;
   customCostumes: CostumeItem[];
-  /** Visual checklist of obtained Unown letters (A-Z, !, ?) — does not alter PoGO search string */
   unownObtained?: Record<string, boolean>;
-  /** Visual checklist of obtained Pokémon forms (regional & multi-form) */
   formsObtained?: Record<string, boolean>;
   updatedAt: number;
   lastChangeNote?: string;
+}
+
+export interface TradeOfferEntry {
+  dexId: number;
+  shiny?: boolean;
+  costumeNote?: string;
+  quantity?: number;
+}
+
+export interface LuckyTradeEntry {
+  id: string;
+  friendName: string;
+  friendMemberId?: string;
+  myOffer: string;
+  theirOffer: string;
+  notes?: string;
+  completed?: boolean;
+  updatedAt: number;
+}
+
+export interface SavedShowcaseCandidate {
+  id: string;
+  dexId: number;
+  formId?: string;
+  name: string;
+  heightM: number;
+  weightKg: number;
+  isXxl: boolean;
+  minPoints: number;
+  maxPoints: number;
+  savedAt: number;
 }
 
 export type CompetitionPresetId = 'standard' | 'gofest' | 'gotour' | 'wildarea' | 'custom';
@@ -54,10 +99,12 @@ export interface CompetitionGuestPlayer {
 export interface CompetitionLogItem {
   id: string;
   time: string;
+  ruleId: string;
   ruleLabel: string;
   delta: number;
   pointsDelta: number;
   day: CompetitionDayKey;
+  targetId?: string; // 'me' or guestId
 }
 
 export interface CompetitionState {
@@ -65,6 +112,9 @@ export interface CompetitionState {
   eventName: string;
   presetId: CompetitionPresetId;
   activeDay: CompetitionDayKey;
+  scheduleStart?: string; // e.g. "10:00"
+  scheduleEnd?: string;   // e.g. "18:00"
+  rulesHash?: string;
   rules: CompetitionRule[];
   myCountsByDay: Record<CompetitionDayKey, Record<string, number>>;
   guestPlayers: CompetitionGuestPlayer[];
@@ -72,15 +122,27 @@ export interface CompetitionState {
   updatedAt: number;
 }
 
+export interface RoomMetadata {
+  roomName: string;
+  maxMembers: number; // 0 = unlimited
+  createdBy: string;
+  createdAt: number;
+  hasPassword?: boolean;
+  competitionRules?: CompetitionRule[];
+  competitionRulesHash?: string;
+}
+
 export interface MemberSnapshot {
   profile: TrainerProfile;
   hundo: CategoryState;
   shiny: CategoryState;
+  /** Optional list of Pokémon offered for trade (used by TradeMatchEngine) */
+  offers?: TradeOfferEntry[];
+  /** Room-wide metadata broadcast by creator/members */
+  roomMeta?: RoomMetadata;
   updatedAt: number;
   version: number;
-  /** Optional shared update channel (GitHub repo or version.json / APK URL) so friends auto-receive app updates */
   sharedUpdateSource?: string;
-  /** Live 8-hour event competition counts & rules synced across the room */
   competition?: CompetitionState;
 }
 
@@ -90,6 +152,9 @@ export interface SyncRoomConfig {
   mode: SyncMode;
   endpointUrl: string;
   roomCode: string;
+  roomName?: string;
+  maxMembers?: number; // 0 = unlimited
+  roomPassword?: string;
   authSecret?: string;
   pollIntervalMs?: number;
   customRelays?: string[];
@@ -104,24 +169,75 @@ export interface ActivityLogEntry {
   isRemote?: boolean;
 }
 
+export interface FeatureFlags {
+  showDeveloperCredits: boolean;
+}
+
+export interface BagCleanerPreset {
+  id: string;
+  name: string;
+  query: string;
+  createdAt: number;
+}
+
+export type EventInterestLevel = 'priority' | 'interested' | 'skip';
+
+export interface EventTargetMark {
+  dexId: number;
+  interest: EventInterestLevel;
+  tags: ('100%' | 'Shiny' | 'PvP' | 'XXL')[];
+}
+
+export interface CustomEventPlan {
+  id: string;
+  name: string;
+  dateRange: string;
+  sections: {
+    id: string;
+    title: string;
+    dexIds: number[];
+  }[];
+  marks: Record<number, EventTargetMark>;
+  isCustom?: boolean;
+  updatedAt: number;
+}
+
+export interface BugReportItem {
+  id: string;
+  createdAt: number;
+  reporterName: string;
+  screen: string;
+  description: string;
+  appVersion: string;
+  platform: string;
+  recentLogs: string[];
+  resolved?: boolean;
+}
+
 export interface AppSettings {
   notificationsEnabled: boolean;
-  /** Local protected storage tags appended when copying a friend's filter into MY game */
   protectedStorageTags: string[];
   autoAppendProtectedTags: boolean;
-  /** Optional GitHub "usuario/repo", version.json URL, or direct APK URL for in-app updates */
   updateSourceUrl: string;
-  /** PokeGenie-style IV renaming hierarchy rules */
   ivRenameRules?: IvRenameRules;
+  backendMode?: BackendMode;
+  customBackendUrl?: string;
+  featureFlags?: FeatureFlags;
 }
 
 export interface PersistedAppState {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2 | 3;
   activeProfile: TrainerProfile | null;
   savedProfiles: TrainerProfile[];
   savedRooms?: SavedRoomEntry[];
   myHundo: CategoryState;
   myShiny: CategoryState;
+  myOffers?: TradeOfferEntry[];
+  luckyTrades?: LuckyTradeEntry[];
+  showcaseCandidates?: SavedShowcaseCandidate[];
+  bagCleanerPresets?: BagCleanerPreset[];
+  eventPlans?: Record<string, Record<number, EventTargetMark>>;
+  customEvents?: CustomEventPlan[];
   competition?: CompetitionState;
   roomConfig: SyncRoomConfig;
   remoteMembers: Record<string, MemberSnapshot>;
@@ -132,12 +248,15 @@ export interface PersistedAppState {
 }
 
 export interface AccountBackupPayload {
-  app: 'pogo-trade-sync';
-  schemaVersion: 1;
+  app: 'pogo-trade-sync' | 'tradesync-pg';
+  schemaVersion: 1 | 2 | 3;
   exportedAt: number;
   profile: TrainerProfile;
   hundo: CategoryState;
   shiny: CategoryState;
+  offers?: TradeOfferEntry[];
+  luckyTrades?: LuckyTradeEntry[];
+  showcaseCandidates?: SavedShowcaseCandidate[];
   roomConfig: SyncRoomConfig;
   settings: AppSettings;
 }

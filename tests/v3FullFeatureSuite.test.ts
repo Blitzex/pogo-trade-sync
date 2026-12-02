@@ -1,0 +1,339 @@
+import { describe, expect, it } from 'vitest';
+import { APP_INFO } from '../src/config/appInfo';
+import {
+  invertPogoSearch,
+  migrateDexEntries,
+  parsePogoFilter,
+} from '../src/engine/pogoFilterEngine';
+import { calculateShowcaseScore } from '../src/engine/showcaseEngine';
+import {
+  createEmptyHundoState,
+  createEmptyShinyState,
+  formatFriendCode,
+  parseAndValidateBackup,
+} from '../src/services/storageService';
+import { getBackendProvider } from '../src/services/backend/BackendRegistry';
+import {
+  calculateTradeStardust,
+  computeRoomTradeMatches,
+} from '../src/features/tradeMatch/TradeMatchEngine';
+import {
+  evaluateEvolutionFamilyPvp,
+  evaluatePvpSpread,
+} from '../src/features/pvp/pvpRankEngine';
+import { calculatePowerUpCost } from '../src/features/pvp/pvpCpmTable';
+import {
+  evaluateShopBox,
+  parseBoxTextHelper,
+} from '../src/features/boxValue/boxValueEngine';
+import { DEFAULT_EVENTS_CATALOG } from '../src/features/events/eventsCatalog';
+import {
+  autoMatchEventWithLists,
+  buildEventSearchString,
+  summarizeEventMarks,
+} from '../src/features/events/eventPlannerEngine';
+import {
+  DEFAULT_BAG_CLEANER_OPTIONS,
+  buildBagCleanerQuery,
+} from '../src/features/bagCleaner/bagCleanerEngine';
+import { analyzeRaidBoss } from '../src/features/raids/raidEngine';
+import { refreshDataCatalog } from '../src/services/dataCatalogService';
+import { isDeveloperAccount } from '../src/features/devTools/DeveloperModePanel';
+import { computeCompetitionRulesHash } from '../src/components/CompetitionPanel';
+import { DEFAULT_COMPETITION_RULES } from '../src/data/competitionTemplates';
+import { getCombatStats } from '../src/data/pokemonCombatStats';
+import type { MemberSnapshot } from '../src/types/appTypes';
+
+describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () => {
+  it('migrates legacy { dex } entries and v1/v2 backup payloads without data loss', () => {
+    const migrated = migrateDexEntries([{ dex: 25, notes: ['kanto'] }, { dexId: 133, notes: [] }]);
+    expect(migrated).toEqual([
+      { dexId: 25, notes: ['kanto'] },
+      { dexId: 133, notes: [] },
+    ]);
+
+    const legacyBackup = JSON.stringify({
+      app: 'pogo-trade-sync',
+      schemaVersion: 1,
+      exportedAt: Date.now(),
+      profile: { id: 'p1', username: 'Entrenador1', city: 'Valencia', team: 'mystic', createdAt: 1 },
+      hundo: {
+        filter: {
+          dexEntries: [{ dex: 1, notes: [] }, { dex: 25, notes: ['disfraz'] }],
+          namedEntries: [],
+          excludedVivillon: {},
+          customTags: ['!4*'],
+        },
+        costumeStatuses: {},
+        customCostumes: [],
+        updatedAt: 100,
+      },
+      shiny: {
+        filter: {
+          dexEntries: [{ dex: 150, notes: [] }],
+          namedEntries: [],
+          excludedVivillon: {},
+          customTags: ['!variocolor'],
+        },
+        costumeStatuses: {},
+        customCostumes: [],
+        updatedAt: 100,
+      },
+      roomConfig: { mode: 'instant', endpointUrl: '', roomCode: 'TEST-1234' },
+      settings: {
+        notificationsEnabled: true,
+        protectedStorageTags: [],
+        autoAppendProtectedTags: true,
+        updateSourceUrl: '',
+      },
+    });
+
+    const parsed = parseAndValidateBackup(legacyBackup);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.payload.hundo.filter.dexEntries[0].dexId).toBe(1);
+      expect(parsed.payload.hundo.filter.dexEntries[1].dexId).toBe(25);
+      expect(parsed.payload.shiny.filter.dexEntries[0].dexId).toBe(150);
+    }
+  });
+
+  it('enforces unique profile names and blocks impersonating reserved or existing nicks', async () => {
+    const backend = getBackendProvider('relay');
+    const localProfiles = [{ username: 'AlexGo', ownerPublicKey: 'pk-alex-1' }];
+
+    const dup = await backend.profileRegistry.checkUsernameAvailability('  alex go ', localProfiles);
+    expect(dup.available).toBe(false);
+
+    const reserved = await backend.profileRegistry.checkUsernameAvailability('BLITZEX', []);
+    expect(reserved.available).toBe(false);
+
+    const fresh = await backend.profileRegistry.checkUsernameAvailability('NuevoEntrenador', localProfiles);
+    expect(fresh.available).toBe(true);
+  });
+
+  it('formats 12-digit friend codes cleanly', () => {
+    expect(formatFriendCode('123456789012')).toBe('1234 5678 9012');
+    expect(formatFriendCode('1234-5678-9012-999')).toBe('1234 5678 9012');
+  });
+
+  it('computes official Stardust trade costs and automatic bidirectional room trade matches', () => {
+    expect(
+      calculateTradeStardust({
+        friendship: 'good',
+        isShiny: false,
+        isLegendaryOrSpecial: false,
+        isRegistered: true,
+      })
+    ).toBe(100);
+    expect(
+      calculateTradeStardust({
+        friendship: 'good',
+        isShiny: true,
+        isLegendaryOrSpecial: true,
+        isRegistered: false,
+      })
+    ).toBe(1_000_000);
+    expect(
+      calculateTradeStardust({
+        friendship: 'best',
+        isShiny: true,
+        isLegendaryOrSpecial: false,
+        isRegistered: false,
+      })
+    ).toBe(40_000);
+    expect(
+      calculateTradeStardust({
+        friendship: 'best',
+        isShiny: true,
+        isLegendaryOrSpecial: false,
+        isRegistered: true,
+      })
+    ).toBe(800);
+
+    const myHundo = createEmptyHundoState();
+    myHundo.filter = parsePogoFilter('150,384').config;
+    const myShiny = createEmptyShinyState();
+    myShiny.filter = parsePogoFilter('25').config;
+
+    const friendHundo = createEmptyHundoState();
+    friendHundo.filter = parsePogoFilter('443').config;
+    const friendShiny = createEmptyShinyState();
+
+    const remoteMembers: Record<string, MemberSnapshot> = {
+      friend1: {
+        profile: { id: 'f1', username: 'Compa', city: 'Bilbao', team: 'valor', createdAt: 1 },
+        hundo: friendHundo,
+        shiny: friendShiny,
+        offers: [{ dexId: 150, shiny: false }, { dexId: 25, shiny: true }],
+        updatedAt: Date.now(),
+        version: 2,
+      },
+    };
+
+    const matches = computeRoomTradeMatches({
+      myHundo,
+      myShiny,
+      myOffers: [{ dexId: 443, shiny: false }],
+      remoteMembers,
+      friendship: 'best',
+    });
+
+    expect(matches.length).toBe(1);
+    expect(matches[0].totalMatches).toBe(3);
+    expect(matches[0].theyCanGiveMe.some((m) => m.dexId === 150 && !m.shiny)).toBe(true);
+    expect(matches[0].theyCanGiveMe.some((m) => m.dexId === 25 && m.shiny)).toBe(true);
+    expect(matches[0].iCanGiveThem.some((m) => m.dexId === 443)).toBe(true);
+  });
+
+  it('verifies repaired dataset integrity (#902 Basculegion + corrected Legendary BCRs)', () => {
+    const basc = getCombatStats(902);
+    expect(basc).toBeDefined();
+    expect(basc?.baseAtk).toBe(217);
+    expect(basc?.baseSta).toBe(260);
+
+    expect(getCombatStats(487)?.bcr).toBe(0.02); // Giratina
+    expect(getCombatStats(641)?.bcr).toBe(0.02); // Tornadus
+    expect(getCombatStats(642)?.bcr).toBe(0.02); // Thundurus
+    expect(getCombatStats(645)?.bcr).toBe(0.02); // Landorus
+  });
+
+  it('evaluates PvP ranks accurately (Azumarill #1, Eevee full family, and power-up costs)', () => {
+    const azu = evaluatePvpSpread({
+      dexId: 184,
+      atkIv: 0,
+      defIv: 15,
+      staIv: 15,
+      league: 'great',
+      levelCap: 50,
+      ivFloor: 0,
+      currentLevel: 20,
+    });
+    expect(azu).not.toBeNull();
+    expect(azu!.spread.rank).toBe(1);
+    expect(azu!.spread.cp).toBeLessThanOrEqual(1500);
+    expect(azu!.spread.statProductPct).toBe(100);
+    expect(azu!.powerUpCost.stardust).toBeGreaterThan(200_000);
+    expect(azu!.powerUpCost.xlCandy).toBeGreaterThan(0);
+
+    const eeveeFamily = evaluateEvolutionFamilyPvp({
+      dexId: 133,
+      atkIv: 0,
+      defIv: 15,
+      staIv: 15,
+      league: 'great',
+    });
+    expect(eeveeFamily.length).toBeGreaterThanOrEqual(8); // Eevee + Eeveelutions
+
+    const cost = calculatePowerUpCost(20, 40);
+    expect(cost.stardust).toBe(225_000);
+    expect(cost.candy).toBe(248);
+    expect(cost.xlCandy).toBe(0);
+  });
+
+  it('evaluates shop boxes accurately (Chollo vs Timo, presets, filler ignore, and text helper)', () => {
+    const chollo = evaluateShopBox({
+      boxPriceCoins: 5425,
+      counts: { premium_pass: 99, super_incubator: 10 },
+      preset: 'all',
+      ignoreFarmableFiller: true,
+    });
+    expect(chollo.verdict).toBe('buena');
+    expect(chollo.realMarketValueCoins).toBeGreaterThan(5425);
+
+    const timo = evaluateShopBox({
+      boxPriceCoins: 2000,
+      counts: { premium_pass: 3, filler_items: 50 },
+      preset: 'all',
+      ignoreFarmableFiller: true,
+    });
+    expect(timo.verdict).toBe('timo');
+
+    const parsed = parseBoxTextHelper('5425 monedas: 99 pases premium, 2 superincubadoras y 5 huevos suerte');
+    expect(parsed.priceCoins).toBe(5425);
+    expect(parsed.counts.premium_pass).toBe(99);
+    expect(parsed.counts.super_incubator).toBe(2);
+    expect(parsed.counts.lucky_egg).toBe(5);
+  });
+
+  it('plans events by auto cross-matching missing 100% and Shiny lists', () => {
+    const evt = DEFAULT_EVENTS_CATALOG[0];
+    const hundo = createEmptyHundoState();
+    hundo.filter = parsePogoFilter('800,888').config;
+    const shiny = createEmptyShinyState();
+    shiny.filter = parsePogoFilter('25,800').config;
+
+    const marks = autoMatchEventWithLists(evt, hundo, shiny);
+    expect(marks[800]?.interest).toBe('priority');
+    expect(marks[800]?.tags).toEqual(expect.arrayContaining(['100%', 'Shiny']));
+    expect(marks[25]?.interest).toBe('priority');
+
+    const summary = summarizeEventMarks(evt, marks);
+    expect(summary.priority).toBe(3);
+    expect(buildEventSearchString(summary.priorityDexIds)).toBe('25,800,888');
+  });
+
+  it('builds safe Bag Cleaner queries and inverts search strings', () => {
+    const query = buildBagCleanerQuery({
+      ...DEFAULT_BAG_CLEANER_OPTIONS,
+      customProtectedTags: ['PvP', 'Intercambio'],
+    });
+    expect(query).toContain('0*,1*,2*');
+    expect(query).toContain('!4*');
+    expect(query).toContain('!variocolor');
+    expect(query).toContain('!PvP');
+    expect(query).toContain('!Intercambio');
+
+    const inverted = invertPogoSearch('025,133,150');
+    expect(inverted).toBe('!025&!133&!150');
+  });
+
+  it('computes exact Raid Boss Lv 20 / Lv 25 Hundo CP and double weaknesses', () => {
+    const ray = analyzeRaidBoss(384); // Rayquaza (Dragon / Flying)
+    expect(ray).not.toBeNull();
+    expect(ray!.lv20HundoCp).toBe(2191);
+    expect(ray!.lv25HundoCp).toBe(2739);
+    expect(ray!.doubleWeaknesses).toContain('ice');
+    expect(ray!.weaknesses).toEqual(expect.arrayContaining(['dragon', 'rock', 'fairy']));
+  });
+
+  it('calculates regional form Showcase scores (Exeggutor Alola vs Kanto)', () => {
+    const alola = calculateShowcaseScore({
+      dexId: 103,
+      formId: 'alola',
+      heightM: 16.5,
+      weightKg: 600,
+      atk: 15,
+      def: 15,
+      sta: 15,
+      isXxl: true,
+      mode: 'species',
+    });
+    expect(alola.speciesBase.heightM).toBe(10.9);
+    expect(alola.exactPoints).toBeGreaterThan(950);
+    expect(alola.exactPoints).toBeLessThan(1200);
+  });
+
+  it('preserves offline fallback when remote catalog manifest is corrupt or unreachable', async () => {
+    const badRes = await refreshDataCatalog('https://invalid.local/manifest.json', async () => ({
+      garbage: true,
+    }));
+    expect(badRes.ok).toBe(false);
+    expect(badRes.status.speciesCount).toBe(1025);
+  });
+
+  it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
+    expect(APP_INFO.appName).toBe('TradeSync PG');
+    expect(APP_INFO.versionName).toBe('3.0.0');
+    expect(APP_INFO.showDeveloperCredits).toBe(false);
+    expect(isDeveloperAccount('Blitzex')).toBe(true);
+    expect(isDeveloperAccount('  blitz ex ')).toBe(true);
+    expect(isDeveloperAccount('OtroEntrenador')).toBe(false);
+
+    const hashA = computeCompetitionRulesHash(DEFAULT_COMPETITION_RULES);
+    const modified = DEFAULT_COMPETITION_RULES.map((r, i) =>
+      i === 0 ? { ...r, points: r.points + 5 } : r
+    );
+    const hashB = computeCompetitionRulesHash(modified);
+    expect(hashA).not.toBe(hashB);
+  });
+});

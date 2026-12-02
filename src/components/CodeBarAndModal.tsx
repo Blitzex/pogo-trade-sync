@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Copy, Check, Share2, ClipboardPaste, Code2, X, ShieldCheck } from 'lucide-react';
+import { Copy, Check, Share2, ClipboardPaste, Code2, X, ShieldCheck, ArrowLeftRight } from 'lucide-react';
 import { copyTextToClipboard, shareTextNative } from '../services/storageService';
-import { parsePogoFilter, type FilterConfig } from '../engine/pogoFilterEngine';
+import { invertPogoSearch, parsePogoFilter, type FilterConfig } from '../engine/pogoFilterEngine';
 
 interface CodeBarAndModalProps {
   code: string;
@@ -31,9 +31,15 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
   onToast,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [invertedView, setInvertedView] = useState(false);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [importDraft, setImportDraft] = useState('');
+
+  const effectiveCode = useMemo(
+    () => (invertedView ? invertPogoSearch(code) : code),
+    [code, invertedView]
+  );
 
   useEffect(() => {
     if (openImportTrigger && openImportTrigger > 0 && !readOnly) {
@@ -52,10 +58,14 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
   }, [importDraft]);
 
   const handleCopy = async () => {
-    const ok = await copyTextToClipboard(code);
+    const ok = await copyTextToClipboard(effectiveCode);
     if (ok) {
       setCopied(true);
-      onToast(`Código de ${ownerName} copiado`);
+      onToast(
+        invertedView
+          ? `Cadena invertida de ${ownerName} copiada`
+          : `Código de ${ownerName} copiado`
+      );
       setTimeout(() => setCopied(false), 1600);
     } else {
       onToast('No se pudo copiar; ábrelo tocando el código');
@@ -63,7 +73,10 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
   };
 
   const handleShare = async () => {
-    await shareTextNative(`Filtro Pokémon GO - ${ownerName} (${categoryLabel})`, code);
+    await shareTextNative(
+      `Filtro Pokémon GO - ${ownerName} (${categoryLabel}${invertedView ? ' · Invertido' : ''})`,
+      effectiveCode
+    );
     onToast('Código listo para compartir');
   };
 
@@ -166,23 +179,35 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
             <textarea
               readOnly
               rows={7}
-              value={code}
+              value={effectiveCode}
               className="w-full p-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs font-mono text-zinc-800 select-all"
             />
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleCopy}
                 className="flex-1 py-2.5 rounded-full team-btn font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <Copy className="w-4 h-4" />
-                Copiar código
+                {invertedView ? 'Copiar invertido' : 'Copiar código'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setInvertedView((v) => !v)}
+                className={`px-3.5 py-2.5 rounded-full font-semibold text-xs flex items-center gap-1.5 border transition ${
+                  invertedView
+                    ? 'team-pill-active'
+                    : 'bg-zinc-100 border-transparent text-zinc-800'
+                }`}
+              >
+                <ArrowLeftRight className="w-4 h-4" />
+                {invertedView ? 'Normal' : 'Invertir'}
               </button>
               <button
                 type="button"
                 onClick={handleShare}
-                className="px-4 py-2.5 rounded-full bg-zinc-100 text-zinc-800 font-semibold text-xs flex items-center gap-1.5"
+                className="px-3.5 py-2.5 rounded-full bg-zinc-100 text-zinc-800 font-semibold text-xs flex items-center gap-1.5"
               >
                 <Share2 className="w-4 h-4" />
                 Compartir

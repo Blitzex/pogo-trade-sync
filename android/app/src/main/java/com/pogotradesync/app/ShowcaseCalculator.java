@@ -84,6 +84,7 @@ public final class ShowcaseCalculator {
     private static final List<SpeciesSize> ALL_SPECIES = new ArrayList<>();
     private static final List<SpeciesSize> BY_NAME_LEN_DESC = new ArrayList<>();
     private static final Map<Integer, SpeciesSize> BY_DEX = new HashMap<>();
+    private static final Map<String, SpeciesSize> BY_DEX_FORM = new HashMap<>();
     private static final Map<String, SpeciesSize> BY_NORM = new HashMap<>();
 
     private static final SpeciesSize DEFAULT_WAILORD =
@@ -110,6 +111,27 @@ public final class ShowcaseCalculator {
                 BY_DEX.put(dexId, sp);
                 BY_NORM.put(sp.normalized, sp);
             }
+            // Load optional regional/alternate form sizes (e.g. Exeggutor Alola, Pumpkaboo sizes)
+            try (BufferedReader fbr = new BufferedReader(
+                new InputStreamReader(context.getAssets().open("pokemon_form_variants.tsv"), StandardCharsets.UTF_8)
+            )) {
+                String fline = fbr.readLine(); // skip header
+                while ((fline = fbr.readLine()) != null) {
+                    String[] p = fline.split("\t");
+                    if (p.length < 9) continue;
+                    int dexId = Integer.parseInt(p[0].trim());
+                    String formId = p[1].trim().toLowerCase(Locale.ROOT);
+                    String label = p[2].trim();
+                    double h = Double.parseDouble(p[6].trim());
+                    double w = Double.parseDouble(p[7].trim());
+                    double mult = Double.parseDouble(p[8].trim());
+                    SpeciesSize formSp = new SpeciesSize(dexId, label, h, w, mult);
+                    BY_DEX_FORM.put(dexId + ":" + formId, formSp);
+                    BY_NORM.put(formSp.normalized, formSp);
+                }
+            } catch (Exception ignored) {
+                // Optional asset
+            }
             BY_NAME_LEN_DESC.addAll(ALL_SPECIES);
             Collections.sort(BY_NAME_LEN_DESC, new Comparator<SpeciesSize>() {
                 @Override
@@ -121,6 +143,14 @@ public final class ShowcaseCalculator {
         } catch (Exception ignored) {
             // Keep graceful fallback
         }
+    }
+
+    public static SpeciesSize getByDexAndForm(int dexId, String formId) {
+        if (formId != null && !formId.trim().isEmpty()) {
+            SpeciesSize found = BY_DEX_FORM.get(dexId + ":" + formId.trim().toLowerCase(Locale.ROOT));
+            if (found != null) return found;
+        }
+        return getByDex(dexId);
     }
 
     public static String normalize(String input) {

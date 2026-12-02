@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   Tag,
@@ -49,7 +49,7 @@ function formatHomeNumber(id: number): string {
   return String(id).padStart(4, '0');
 }
 
-export const PokedexGrid: React.FC<PokedexGridProps> = ({
+export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   config,
   category,
   readOnly,
@@ -69,16 +69,33 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
   const [customNoteInput, setCustomNoteInput] = useState('');
   const [newNamedToken, setNewNamedToken] = useState('');
   const [newNamedNote, setNewNamedNote] = useState('');
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setStatusFilter(config.dexEntries.length === 0 && !readOnly ? 'all' : 'wanted');
     setVisibleLimit(60);
   }, [category, readOnly]);
 
+  // Infinite scroll via IntersectionObserver (loads +60 Pokémon automatically on scroll)
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleLimit((n) => n + 60);
+        }
+      },
+      { rootMargin: '220px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [homeTab, statusFilter, region, search]);
+
   const wantedMap = useMemo(() => {
     const map = new Map<number, DexFilterEntry>();
     for (const e of config.dexEntries) {
-      map.set(e.dex, e);
+      map.set(e.dexId, e);
     }
     return map;
   }, [config.dexEntries]);
@@ -134,10 +151,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
     const exists = wantedMap.has(species.id);
     let nextEntries: DexFilterEntry[];
     if (exists) {
-      nextEntries = config.dexEntries.filter((e) => e.dex !== species.id);
+      nextEntries = config.dexEntries.filter((e) => e.dexId !== species.id);
     } else {
-      nextEntries = [...config.dexEntries, { dex: species.id, notes: [] }].sort(
-        (a, b) => a.dex - b.dex
+      nextEntries = [...config.dexEntries, { dexId: species.id, notes: [] }].sort(
+        (a, b) => a.dexId - b.dexId
       );
     }
     onChange(
@@ -155,13 +172,13 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
     let nextEntries: DexFilterEntry[];
     if (allWanted) {
       const removeSet = new Set(familyIds);
-      nextEntries = config.dexEntries.filter((e) => !removeSet.has(e.dex));
+      nextEntries = config.dexEntries.filter((e) => !removeSet.has(e.dexId));
     } else {
       const map = new Map(wantedMap);
       for (const id of familyIds) {
-        if (!map.has(id)) map.set(id, { dex: id, notes: [] });
+        if (!map.has(id)) map.set(id, { dexId: id, notes: [] });
       }
-      nextEntries = Array.from(map.values()).sort((a, b) => a.dex - b.dex);
+      nextEntries = Array.from(map.values()).sort((a, b) => a.dexId - b.dexId);
     }
     onChange(
       { ...config, dexEntries: nextEntries },
@@ -171,21 +188,21 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
     );
   };
 
-  const toggleNoteForDex = (dex: number, noteText: string) => {
+  const toggleNoteForDex = (dexId: number, noteText: string) => {
     if (readOnly) return;
     const clean = noteText.replace(/^\/+/, '').trim();
     if (!clean) return;
     const map = new Map(wantedMap);
-    const existing = map.get(dex) ?? { dex, notes: [] };
+    const existing = map.get(dexId) ?? { dexId, notes: [] };
     const hasNote = existing.notes.some((n) => normalizeToken(n) === normalizeToken(clean));
     const nextNotes = hasNote
       ? existing.notes.filter((n) => normalizeToken(n) !== normalizeToken(clean))
       : [...existing.notes, clean];
-    map.set(dex, { dex, notes: nextNotes });
-    const nextEntries = Array.from(map.values()).sort((a, b) => a.dex - b.dex);
+    map.set(dexId, { dexId, notes: nextNotes });
+    const nextEntries = Array.from(map.values()).sort((a, b) => a.dexId - b.dexId);
     onChange(
       { ...config, dexEntries: nextEntries },
-      `${hasNote ? 'Quitada' : 'Añadida'} nota //${clean} en #${formatDexNumber(dex)}`
+      `${hasNote ? 'Quitada' : 'Añadida'} nota //${clean} en #${formatDexNumber(dexId)}`
     );
   };
 
@@ -475,6 +492,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
                       src={getPokemonSpriteUrl(p.id, category === 'shiny')}
                       alt={p.name}
                       loading="lazy"
+                      decoding="async"
                       className="w-20 h-20 object-contain"
                     />
                     <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-1">
@@ -499,13 +517,15 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
           </div>
 
           {filteredList.length > visibleLimit && (
-            <button
-              type="button"
-              onClick={() => setVisibleLimit((n) => n + 90)}
-              className="w-full py-2.5 rounded-full bg-white border border-zinc-200 text-xs font-bold text-zinc-700"
-            >
-              Mostrar más ({filteredList.length - visibleLimit} restantes)
-            </button>
+            <div ref={loadMoreRef} className="pt-1">
+              <button
+                type="button"
+                onClick={() => setVisibleLimit((n) => n + 90)}
+                className="w-full py-2.5 rounded-full bg-white border border-zinc-200 text-xs font-bold text-zinc-700"
+              >
+                Mostrar más ({filteredList.length - visibleLimit} restantes)
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -577,25 +597,27 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
             ))}
 
             {notedEntries.map((e) => {
-              const sp = POKEDEX_BY_ID.get(e.dex);
+              const sp = POKEDEX_BY_ID.get(e.dexId);
               return (
                 <button
-                  key={e.dex}
+                  key={e.dexId}
                   type="button"
                   onClick={() => {
-                    setEditingDex(e.dex);
+                    setEditingDex(e.dexId);
                     setCustomNoteInput('');
                   }}
                   className="w-full soft-card rounded-full px-4 py-2 flex items-center justify-between gap-2 text-left"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <img
-                      src={getPokemonSpriteUrl(e.dex, category === 'shiny')}
+                      src={getPokemonSpriteUrl(e.dexId, category === 'shiny')}
                       alt={sp?.name ?? ''}
+                      loading="lazy"
+                      decoding="async"
                       className="w-7 h-7 object-contain shrink-0"
                     />
                     <span className="text-xs font-bold text-zinc-900 truncate">
-                      N.° {formatHomeNumber(e.dex)} {sp?.name}
+                      N.° {formatHomeNumber(e.dexId)} {sp?.name}
                     </span>
                   </div>
                   <div className="flex gap-1 shrink-0">
@@ -738,4 +760,4 @@ export const PokedexGrid: React.FC<PokedexGridProps> = ({
       )}
     </div>
   );
-};
+});

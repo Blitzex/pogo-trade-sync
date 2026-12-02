@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import {
@@ -21,13 +21,22 @@ import {
   ChevronLeft,
   Menu,
   X,
-  Plus,
   Copy,
   Home,
-  Check,
   ClipboardPaste,
   Flame,
+  ArrowLeftRight,
+  UserCircle2,
+  Swords,
+  Package,
+  Calendar,
+  Sparkles,
+  ShieldAlert,
+  Info,
 } from 'lucide-react';
+import { APP_INFO } from './config/appInfo';
+import { isDeveloperAccount } from './features/devTools/DeveloperModePanel';
+import { recordDiagnosticLog } from './services/loggerService';
 import {
   DEFAULT_UPDATE_SOURCE,
   FALLBACK_APP_VERSION,
@@ -41,7 +50,6 @@ import {
 import {
   buildBackupPayload,
   copyTextToClipboard,
-  createDefaultHundoState,
   createEmptyHundoState,
   createEmptyShinyState,
   createHundoStateFromCode,
@@ -71,15 +79,64 @@ import { LoginScreen, type InitialListChoice } from './components/LoginScreen';
 import { PokedexGrid } from './components/PokedexGrid';
 import { VivillonPanel } from './components/VivillonPanel';
 import { TagsAndFiltersPanel } from './components/TagsAndFiltersPanel';
-import { CostumesPanel } from './components/CostumesPanel';
 import { UnownPanel } from './components/UnownPanel';
-import { FormsPanel } from './components/FormsPanel';
-import { CalcyPanel } from './components/CalcyPanel';
-import { ShowcasePanel } from './components/ShowcasePanel';
-import { CompetitionPanel } from './components/CompetitionPanel';
-import { UpdateChangelogModal } from './components/UpdateChangelogModal';
 import { CodeBarAndModal } from './components/CodeBarAndModal';
-import { SyncAndAccountModal } from './components/SyncAndAccountModal';
+
+// Lazy-loaded heavy secondary panels & modals to slash cold-start JS parse time & RAM on Android WebView
+const CostumesPanel = lazy(() =>
+  import('./components/CostumesPanel').then((m) => ({ default: m.CostumesPanel }))
+);
+const FormsPanel = lazy(() =>
+  import('./components/FormsPanel').then((m) => ({ default: m.FormsPanel }))
+);
+const IvScannerPanel = lazy(() =>
+  import('./components/IvScannerPanel').then((m) => ({ default: m.IvScannerPanel }))
+);
+const ShowcasePanel = lazy(() =>
+  import('./components/ShowcasePanel').then((m) => ({ default: m.ShowcasePanel }))
+);
+const CompetitionPanel = lazy(() =>
+  import('./components/CompetitionPanel').then((m) => ({ default: m.CompetitionPanel }))
+);
+const UpdateChangelogModal = lazy(() =>
+  import('./components/UpdateChangelogModal').then((m) => ({ default: m.UpdateChangelogModal }))
+);
+const SyncAndAccountModal = lazy(() =>
+  import('./components/SyncAndAccountModal').then((m) => ({ default: m.SyncAndAccountModal }))
+);
+const ProfileModal = lazy(() =>
+  import('./features/profile/ProfileModal').then((m) => ({ default: m.ProfileModal }))
+);
+const RoomManagementModal = lazy(() =>
+  import('./features/rooms/RoomManagementModal').then((m) => ({ default: m.RoomManagementModal }))
+);
+const TradeMatchPanel = lazy(() =>
+  import('./features/tradeMatch/TradeMatchPanel').then((m) => ({ default: m.TradeMatchPanel }))
+);
+const PvpEvaluatorPanel = lazy(() =>
+  import('./features/pvp/PvpEvaluatorPanel').then((m) => ({ default: m.PvpEvaluatorPanel }))
+);
+const BoxValuePanel = lazy(() =>
+  import('./features/boxValue/BoxValuePanel').then((m) => ({ default: m.BoxValuePanel }))
+);
+const EventPlannerPanel = lazy(() =>
+  import('./features/events/EventPlannerPanel').then((m) => ({ default: m.EventPlannerPanel }))
+);
+const BagCleanerPanel = lazy(() =>
+  import('./features/bagCleaner/BagCleanerPanel').then((m) => ({ default: m.BagCleanerPanel }))
+);
+const RaidCheatsheetPanel = lazy(() =>
+  import('./features/raids/RaidCheatsheetPanel').then((m) => ({ default: m.RaidCheatsheetPanel }))
+);
+const AppInfoModal = lazy(() =>
+  import('./features/profile/AppInfoModal').then((m) => ({ default: m.AppInfoModal }))
+);
+const BugReportModal = lazy(() =>
+  import('./features/devTools/BugReportModal').then((m) => ({ default: m.BugReportModal }))
+);
+const DeveloperModePanel = lazy(() =>
+  import('./features/devTools/DeveloperModePanel').then((m) => ({ default: m.DeveloperModePanel }))
+);
 import {
   computePlayerTotals,
   createDefaultCompetitionState,
@@ -96,18 +153,30 @@ type SubTab =
   | 'forms'
   | 'costumes'
   | 'competition'
+  | 'tradeMatch'
+  | 'pvp'
+  | 'boxValue'
+  | 'events'
+  | 'bagCleaner'
+  | 'raids'
   | 'iv'
   | 'xxl'
   | 'tags';
 
 const SECTION_TITLES: Record<SubTab, string> = {
-  home: 'PoGO Trade Sync',
+  home: APP_INFO.appName,
   pokedex: 'Pokédex',
   vivillon: 'Vivillon',
   unown: 'Unown',
   forms: 'Formas',
   costumes: 'Disfraces',
   competition: 'Competición 8h',
+  tradeMatch: 'Intercambios',
+  pvp: 'Evaluador PvP',
+  boxValue: 'Calculadora de Cajas',
+  events: 'Planificador de Eventos',
+  bagCleaner: 'Limpiador de Bolsa',
+  raids: 'Chuleta de Raids',
   tags: 'Filtros',
   iv: 'Evaluador IV',
   xxl: 'Exhibiciones XXL',
@@ -120,7 +189,10 @@ export default function App() {
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('me');
   const [subTab, setSubTab] = useState<SubTab>('home');
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
-  const [quickRoomInput, setQuickRoomInput] = useState('');
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [appInfoOpen, setAppInfoOpen] = useState(false);
+  const [bugReportOpen, setBugReportOpen] = useState(false);
+  const [devModeOpen, setDevModeOpen] = useState(false);
   const [radialMenuOpen, setRadialMenuOpen] = useState(false);
   const [connectionState, setConnectionState] = useState<ConnectionState>('offline');
   const [connectionMessage, setConnectionMessage] = useState('Modo local');
@@ -142,6 +214,98 @@ export default function App() {
   const notifiedUpdateVersionRef = useRef<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  // Navigation history stack for Android Back gesture / tactile Back button
+  const tabHistoryRef = useRef<SubTab[]>([]);
+  const prevSubTabRef = useRef<SubTab>('home');
+  const poppingBackRef = useRef(false);
+
+  useEffect(() => {
+    if (poppingBackRef.current) {
+      poppingBackRef.current = false;
+      prevSubTabRef.current = subTab;
+      return;
+    }
+    if (prevSubTabRef.current !== subTab) {
+      if (subTab === 'home') {
+        tabHistoryRef.current = [];
+      } else {
+        tabHistoryRef.current = [...tabHistoryRef.current.slice(-15), prevSubTabRef.current];
+      }
+      prevSubTabRef.current = subTab;
+    }
+  }, [subTab]);
+
+  // Expose native Android back handler (closes open modals/menus first, then steps back through menus)
+  useEffect(() => {
+    const win = window as unknown as { __pogoHandleBack?: () => boolean };
+    win.__pogoHandleBack = () => {
+      if (radialMenuOpen) {
+        setRadialMenuOpen(false);
+        return true;
+      }
+      if (roomMenuOpen) {
+        setRoomMenuOpen(false);
+        return true;
+      }
+      if (devModeOpen) {
+        setDevModeOpen(false);
+        return true;
+      }
+      if (bugReportOpen) {
+        setBugReportOpen(false);
+        return true;
+      }
+      if (appInfoOpen) {
+        setAppInfoOpen(false);
+        return true;
+      }
+      if (profileModalOpen) {
+        setProfileModalOpen(false);
+        return true;
+      }
+      if (modalOpen) {
+        setModalOpen(false);
+        return true;
+      }
+      if (availableUpdate && dismissedUpdateVersion !== availableUpdate.versionName) {
+        setDismissedUpdateVersion(availableUpdate.versionName);
+        return true;
+      }
+      // Close any inner dialog/sheet (e.g. Disfraces/Formas modal or Pegar código modal)
+      const openDialog = document.querySelector('[role="dialog"]');
+      if (openDialog) {
+        const closeBtn = openDialog.querySelector(
+          'button[aria-label*="Cerrar"], button[aria-label*="cerrar"]'
+        ) as HTMLButtonElement | null;
+        if (closeBtn) {
+          closeBtn.click();
+          return true;
+        }
+      }
+      if (subTab !== 'home') {
+        const prev = tabHistoryRef.current.pop() ?? 'home';
+        poppingBackRef.current = true;
+        setSubTab(prev);
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete win.__pogoHandleBack;
+    };
+  }, [
+    radialMenuOpen,
+    roomMenuOpen,
+    devModeOpen,
+    bugReportOpen,
+    appInfoOpen,
+    profileModalOpen,
+    modalOpen,
+    availableUpdate,
+    dismissedUpdateVersion,
+    subTab,
+  ]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -194,7 +358,7 @@ export default function App() {
           showToast(`🚀 Nueva actualización disponible: v${res.latest.versionName}`);
           if (stateRef.current.settings.notificationsEnabled) {
             void sendUpdateNotification(
-              `Actualización PoGO Trade Sync v${res.latest.versionName}`,
+              `Actualización ${APP_INFO.appName} v${res.latest.versionName}`,
               'Abre la app y pulsa Actualizar para instalarla en 1 toque.'
             );
           }
@@ -315,6 +479,16 @@ export default function App() {
       profile: s.activeProfile,
       hundo: s.myHundo,
       shiny: s.myShiny,
+      offers: s.myOffers ?? [],
+      roomMeta: {
+        roomName: s.roomConfig.roomName || s.roomConfig.roomCode,
+        maxMembers: s.roomConfig.maxMembers ?? 0,
+        createdBy: s.activeProfile.username,
+        createdAt: s.activeProfile.createdAt,
+        hasPassword: Boolean(s.roomConfig.roomPassword),
+        competitionRules: s.competition?.rules,
+        competitionRulesHash: s.competition?.rulesHash,
+      },
       competition: s.competition,
       updatedAt: Math.max(
         s.myHundo.updatedAt,
@@ -337,6 +511,7 @@ export default function App() {
         onStatusChange: (st, msg) => {
           setConnectionState(st);
           setConnectionMessage(msg ?? st);
+          recordDiagnosticLog('RoomSync', `${st}: ${msg ?? ''}`);
         },
         onMembersSnapshot: (remoteMembers) => {
           setState((prev) => {
@@ -363,11 +538,17 @@ export default function App() {
                 ...prev,
                 myHundo: cloudSelf.hundo,
                 myShiny: cloudSelf.shiny,
+                myOffers: cloudSelf.offers ?? prev.myOffers,
                 version: cloudSelf.version,
               };
             }
             return prev;
           });
+        },
+        onRoomFull: (limit, activeCount) => {
+          showToast(
+            `⛔ Sala llena (${activeCount}/${limit} miembros). Crea o únete a otra sala.`
+          );
         },
         onRemoteUpdate: (ev) => {
           setUnreadRemoteCount((c) => c + 1);
@@ -387,7 +568,7 @@ export default function App() {
 
           if (stateRef.current.settings.notificationsEnabled) {
             void sendUpdateNotification(
-              `PoGO Trade Sync — ${ev.snapshot.profile.username}`,
+              `${APP_INFO.appName} — ${ev.snapshot.profile.username}`,
               ev.summary
             );
           }
@@ -443,6 +624,8 @@ export default function App() {
     state.roomConfig.mode,
     state.roomConfig.endpointUrl,
     state.roomConfig.roomCode,
+    state.roomConfig.roomPassword,
+    state.roomConfig.maxMembers,
     state.roomConfig.authSecret,
   ]);
 
@@ -524,10 +707,6 @@ export default function App() {
           nextHundo = createHundoStateFromCode(initialList.hundoCode, 'Código inicial importado');
           nextShiny = createEmptyShinyState();
           nextVersion = 2;
-        } else if (initialList.kind === 'blitzex-preset') {
-          nextHundo = createDefaultHundoState();
-          nextShiny = createEmptyShinyState();
-          nextVersion = 2;
         }
       }
 
@@ -566,6 +745,9 @@ export default function App() {
         savedProfiles,
         myHundo: payload.hundo,
         myShiny: payload.shiny,
+        myOffers: payload.offers ?? prev.myOffers ?? [],
+        luckyTrades: payload.luckyTrades ?? prev.luckyTrades ?? [],
+        showcaseCandidates: payload.showcaseCandidates ?? prev.showcaseCandidates ?? [],
         roomConfig: payload.roomConfig,
         settings: payload.settings,
         version: prev.version + 1,
@@ -618,7 +800,7 @@ export default function App() {
   if (!hydrated) {
     return (
       <div className="min-h-screen bg-[#0b1020] flex items-center justify-center text-slate-400 text-sm">
-        Cargando PoGO Trade Sync...
+        Cargando {APP_INFO.appName}...
       </div>
     );
   }
@@ -729,32 +911,62 @@ export default function App() {
       ? state.savedRooms
       : [{ code: state.roomConfig.roomCode, label: 'Sala principal', lastUsedAt: Date.now() }];
 
-  const handleSelectOrCreateRoom = (rawCode: string, label?: string) => {
-    const code = normalizeRoomCode(rawCode);
+  const handleSelectRoomConfig = (cfg: SyncRoomConfig, label?: string) => {
+    const code = normalizeRoomCode(cfg.roomCode);
     if (code.length < 4) return;
     setSelectedOwnerId('me');
     setState((prev) => {
       const existing = prev.savedRooms ?? [];
+      const roomLabel = label || cfg.roomName || code;
       const nextRooms = existing.some((r) => normalizeRoomCode(r.code) === code)
         ? existing.map((r) =>
             normalizeRoomCode(r.code) === code
-              ? { ...r, label: label || r.label, lastUsedAt: Date.now() }
+              ? {
+                  ...r,
+                  label: roomLabel || r.label,
+                  maxMembers: cfg.maxMembers ?? r.maxMembers,
+                  hasPassword: Boolean(cfg.roomPassword) || r.hasPassword,
+                  lastUsedAt: Date.now(),
+                }
               : r
           )
-        : [{ code, label: label || code, lastUsedAt: Date.now() }, ...existing];
+        : [
+            {
+              code,
+              label: roomLabel,
+              maxMembers: cfg.maxMembers,
+              hasPassword: Boolean(cfg.roomPassword),
+              lastUsedAt: Date.now(),
+            },
+            ...existing,
+          ];
       return {
         ...prev,
         savedRooms: nextRooms,
         roomConfig: {
-          mode: 'instant',
-          endpointUrl: '',
+          ...cfg,
           roomCode: code,
-          authSecret: '',
-          pollIntervalMs: 8000,
+          roomName: roomLabel,
         },
         remoteMembers: {},
       };
     });
+  };
+
+  const handleSelectOrCreateRoom = (rawCode: string, label?: string) => {
+    const code = normalizeRoomCode(rawCode);
+    if (code.length < 4) return;
+    handleSelectRoomConfig(
+      {
+        mode: 'instant',
+        endpointUrl: '',
+        roomCode: code,
+        roomName: label || code,
+        authSecret: '',
+        pollIntervalMs: 8000,
+      },
+      label
+    );
   };
 
   const handleDeleteSavedRoom = (rawCode: string) => {
@@ -765,7 +977,16 @@ export default function App() {
     }));
   };
 
-  const isToolTab = subTab === 'iv' || subTab === 'xxl' || subTab === 'competition';
+  const isToolTab =
+    subTab === 'iv' ||
+    subTab === 'xxl' ||
+    subTab === 'competition' ||
+    subTab === 'tradeMatch' ||
+    subTab === 'pvp' ||
+    subTab === 'boxValue' ||
+    subTab === 'events' ||
+    subTab === 'bagCleaner' ||
+    subTab === 'raids';
   const isHome = subTab === 'home';
   const myInitials = (state.activeProfile.username || 'YO').slice(0, 2).toUpperCase();
   const hundoCount = (viewingRemote ? viewingRemote.hundo : state.myHundo).filter.dexEntries.length;
@@ -820,6 +1041,13 @@ export default function App() {
       pastel: 'bg-teal-100 text-teal-700',
     },
     {
+      key: 'tradeMatch' as const,
+      title: 'Intercambios',
+      subtitle: `${(state.myOffers ?? []).length} ofrezco · ${(state.luckyTrades ?? []).length} suerte`,
+      icon: ArrowLeftRight,
+      pastel: 'bg-cyan-100 text-cyan-700',
+    },
+    {
       key: 'competition' as const,
       title: 'Competición 8h',
       subtitle: `${myCompTotals.total} pts · ${activeCompetition.eventName}`,
@@ -828,15 +1056,43 @@ export default function App() {
     },
   ];
 
-  const handleQuickRoomSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = normalizeRoomCode(quickRoomInput);
-    if (clean.length < 4) return;
-    handleSelectOrCreateRoom(clean, clean);
-    setQuickRoomInput('');
-    setRoomMenuOpen(false);
-    showToast(`Sala cambiada a ${clean}`);
-  };
+  const utilityToolCards = [
+    {
+      key: 'pvp' as const,
+      title: 'Rangos PvP',
+      subtitle: 'Super, Ultra y Máster',
+      icon: Swords,
+      pastel: 'bg-indigo-100 text-indigo-700',
+    },
+    {
+      key: 'boxValue' as const,
+      title: 'Cajas Tienda',
+      subtitle: 'Valor real vs oficial',
+      icon: Package,
+      pastel: 'bg-amber-100 text-amber-700',
+    },
+    {
+      key: 'events' as const,
+      title: 'Eventos',
+      subtitle: 'Planificador y PNG',
+      icon: Calendar,
+      pastel: 'bg-violet-100 text-violet-700',
+    },
+    {
+      key: 'bagCleaner' as const,
+      title: 'Limpiar Bolsa',
+      subtitle: 'Cadenas seguras',
+      icon: Sparkles,
+      pastel: 'bg-emerald-100 text-emerald-700',
+    },
+    {
+      key: 'raids' as const,
+      title: 'Chuleta Raids',
+      subtitle: 'PC 100% y debilidades',
+      icon: ShieldAlert,
+      pastel: 'bg-rose-100 text-rose-700',
+    },
+  ];
 
   return (
     <div
@@ -914,14 +1170,33 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setProfileModalOpen(true)}
+              title="Mi perfil de entrenador y código QR"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-xs font-bold text-zinc-800"
+            >
+              <UserCircle2 className="w-3.5 h-3.5" />
+              <span>@{state.activeProfile.username}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAppInfoOpen(true)}
+              title="Información, privacidad y reportar fallo"
+              className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+            >
+              <Info className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 setModalTab('account');
                 setModalOpen(true);
               }}
-              title="Cuenta, respaldo y sala"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-xs font-bold text-zinc-800"
+              title="Ajustes, cuenta y respaldo"
+              className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
             >
-              <span>@{state.activeProfile.username}</span>
+              <Settings className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -989,82 +1264,58 @@ export default function App() {
         )}
       </header>
 
-      {/* Room Quick Dropdown Popover */}
+      {/* Full Room Management Modal (replaces old tiny dropdown) */}
       {roomMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-zinc-950/25 backdrop-blur-[1px]"
-          onClick={() => setRoomMenuOpen(false)}
-        >
-          <div
-            className="max-w-sm mx-4 mt-16 bg-white border border-zinc-200 rounded-3xl p-4 shadow-2xl space-y-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
-                Mis Salas
-              </span>
-              <button
-                type="button"
-                onClick={async () => {
-                  await copyTextToClipboard(state.roomConfig.roomCode);
-                  showToast(`Código ${state.roomConfig.roomCode} copiado`);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-100 text-[11px] font-semibold text-zinc-700"
-              >
-                <Copy className="w-3 h-3" />
-                Copiar actual
-              </button>
-            </div>
+        <Suspense fallback={null}>
+          <RoomManagementModal
+            open={roomMenuOpen}
+            roomConfig={state.roomConfig}
+            savedRooms={savedRooms}
+            activeProfile={state.activeProfile}
+            remoteMembers={state.remoteMembers}
+            connectionState={connectionState}
+            connectionMessage={connectionMessage}
+            onSelectRoom={(cfg, label) => {
+              handleSelectRoomConfig(cfg, label);
+              setRoomMenuOpen(false);
+              showToast(`Sala activa: ${cfg.roomCode}`);
+            }}
+            onDeleteRoom={handleDeleteSavedRoom}
+            onSelectMemberToView={(memberId) => {
+              setSelectedOwnerId(memberId);
+              setUnreadRemoteCount(0);
+            }}
+            onClose={() => setRoomMenuOpen(false)}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
 
-            <div className="space-y-1.5 max-h-48 overflow-y-auto">
-              {savedRooms.map((r) => {
-                const isCurrent =
-                  normalizeRoomCode(r.code) === normalizeRoomCode(state.roomConfig.roomCode);
-                return (
-                  <button
-                    key={r.code}
-                    type="button"
-                    onClick={() => {
-                      handleSelectOrCreateRoom(r.code, r.label);
-                      setRoomMenuOpen(false);
-                      showToast(`Conectando a ${r.code}`);
-                    }}
-                    className={`w-full px-3 py-2.5 rounded-2xl border flex items-center justify-between text-left transition ${
-                      isCurrent
-                        ? 'team-pill-active font-bold'
-                        : 'bg-zinc-50 border-zinc-200/80 text-zinc-700 hover:bg-zinc-100'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-mono font-bold truncate">{r.code}</div>
-                      {r.label && r.label !== r.code && (
-                        <div className="text-[10px] opacity-75 truncate">{r.label}</div>
-                      )}
-                    </div>
-                    {isCurrent && <Check className="w-4 h-4 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            <form onSubmit={handleQuickRoomSubmit} className="flex gap-1.5 pt-1 border-t border-zinc-100">
-              <input
-                type="text"
-                value={quickRoomInput}
-                onChange={(e) => setQuickRoomInput(e.target.value.toUpperCase())}
-                placeholder="Unirse o crear sala..."
-                className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs font-mono text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-300"
-              />
-              <button
-                type="submit"
-                className="px-3.5 py-2 rounded-full team-btn text-xs font-bold flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Ir
-              </button>
-            </form>
-          </div>
-        </div>
+      {/* Trainer Profile & Friend Code QR Modal */}
+      {profileModalOpen && (
+        <Suspense fallback={null}>
+          <ProfileModal
+            open={profileModalOpen}
+            profile={state.activeProfile}
+            onSave={(nextProfile) => {
+              pushUpdate(
+                (prev) => ({
+                  ...prev,
+                  activeProfile: nextProfile,
+                  savedProfiles: prev.savedProfiles.map((p) =>
+                    p.id === nextProfile.id ? nextProfile : p
+                  ),
+                }),
+                `Perfil actualizado (${nextProfile.username})`,
+                'sync'
+              );
+              setProfileModalOpen(false);
+              showToast('Perfil de entrenador guardado');
+            }}
+            onClose={() => setProfileModalOpen(false)}
+            onToast={showToast}
+          />
+        </Suspense>
       )}
 
       {/* Main Content */}
@@ -1323,6 +1574,38 @@ export default function App() {
                 );
               })}
             </div>
+
+            {/* Tools Hub Strip (PvP, Cajas, Eventos, Bolsa, Raids) */}
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
+                Herramientas de Entrenador
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {utilityToolCards.map((tool) => {
+                  const Icon = tool.icon;
+                  return (
+                    <button
+                      key={tool.key}
+                      type="button"
+                      onClick={() => setSubTab(tool.key)}
+                      className="soft-card rounded-3xl p-3.5 text-left flex items-center gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${tool.pastel}`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-zinc-900 truncate">
+                          {tool.title}
+                        </div>
+                        <div className="text-[10px] text-zinc-500 truncate">{tool.subtitle}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 
@@ -1385,6 +1668,13 @@ export default function App() {
           />
         )}
 
+        <Suspense
+          fallback={
+            <div className="soft-card rounded-3xl p-8 text-center text-xs text-zinc-500">
+              Cargando sección...
+            </div>
+          }
+        >
         {subTab === 'forms' && (
           <FormsPanel
             category={category}
@@ -1418,7 +1708,7 @@ export default function App() {
         )}
 
         {subTab === 'iv' && (
-          <CalcyPanel
+          <IvScannerPanel
             rules={state.settings.ivRenameRules ?? DEFAULT_IV_RENAME_RULES}
             team={state.activeProfile.team}
             onUpdateRules={(nextRules) =>
@@ -1435,9 +1725,72 @@ export default function App() {
           <ShowcasePanel
             rules={state.settings.ivRenameRules ?? DEFAULT_IV_RENAME_RULES}
             team={state.activeProfile.team}
+            savedCandidates={state.showcaseCandidates ?? []}
+            onChangeCandidates={(next) =>
+              setState((prev) => ({ ...prev, showcaseCandidates: next }))
+            }
             onToast={showToast}
           />
         )}
+
+        {subTab === 'tradeMatch' && (
+          <TradeMatchPanel
+            profile={state.activeProfile}
+            myHundo={state.myHundo}
+            myShiny={state.myShiny}
+            myOffers={state.myOffers ?? []}
+            luckyTrades={state.luckyTrades ?? []}
+            remoteMembers={state.remoteMembers}
+            onChangeOffers={(nextOffers) =>
+              pushUpdate(
+                (prev) => ({ ...prev, myOffers: nextOffers }),
+                `Actualizada lista de Ofrezco (${nextOffers.length} Pokémon)`,
+                'sync'
+              )
+            }
+            onChangeLuckyTrades={(nextLucky) =>
+              setState((prev) => ({ ...prev, luckyTrades: nextLucky }))
+            }
+            onToast={showToast}
+          />
+        )}
+
+        {subTab === 'pvp' && <PvpEvaluatorPanel />}
+
+        {subTab === 'boxValue' && <BoxValuePanel onToast={showToast} />}
+
+        {subTab === 'events' && (
+          <EventPlannerPanel
+            profile={state.activeProfile}
+            myHundo={state.myHundo}
+            myShiny={state.myShiny}
+            eventPlans={state.eventPlans ?? {}}
+            customEvents={state.customEvents ?? []}
+            onChangeEventMarks={(eventId, marks) =>
+              setState((prev) => ({
+                ...prev,
+                eventPlans: { ...(prev.eventPlans ?? {}), [eventId]: marks },
+              }))
+            }
+            onChangeCustomEvents={(next) =>
+              setState((prev) => ({ ...prev, customEvents: next }))
+            }
+            onToast={showToast}
+          />
+        )}
+
+        {subTab === 'bagCleaner' && (
+          <BagCleanerPanel
+            protectedTags={state.settings.protectedStorageTags}
+            presets={state.bagCleanerPresets ?? []}
+            onChangePresets={(next) =>
+              setState((prev) => ({ ...prev, bagCleanerPresets: next }))
+            }
+            onToast={showToast}
+          />
+        )}
+
+        {subTab === 'raids' && <RaidCheatsheetPanel />}
 
         {subTab === 'competition' && (
           <CompetitionPanel
@@ -1481,6 +1834,7 @@ export default function App() {
             onDeleteCustomCostume={deleteCustomCostume}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Live Toast */}
@@ -1518,6 +1872,12 @@ export default function App() {
                 { label: 'Unown', icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
                 { label: 'Formas', icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
                 { label: 'Disfraces', icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
+                { label: 'Intercambios', icon: ArrowLeftRight, bg: 'bg-cyan-100 text-cyan-700', onClick: () => setSubTab('tradeMatch') },
+                { label: 'PvP', icon: Swords, bg: 'bg-indigo-100 text-indigo-700', onClick: () => setSubTab('pvp') },
+                { label: 'Cajas', icon: Package, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('boxValue') },
+                { label: 'Eventos', icon: Calendar, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('events') },
+                { label: 'Bolsa', icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
+                { label: 'Raids', icon: ShieldAlert, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('raids') },
                 { label: 'Competición', icon: Flame, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('competition') },
                 { label: 'Filtros', icon: SlidersHorizontal, bg: 'bg-teal-100 text-teal-700', onClick: () => setSubTab('tags') },
                 { label: 'IV', icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
@@ -1569,16 +1929,18 @@ export default function App() {
       )}
 
       {/* Rich Visual Update & What's New Modal */}
-      {availableUpdate && (
-        <UpdateChangelogModal
-          open={dismissedUpdateVersion !== availableUpdate.versionName}
-          currentVersion={appVersion}
-          remoteUpdate={availableUpdate}
-          isDownloading={Boolean(updateProgress)}
-          downloadProgress={updateProgress}
-          onDownloadAndInstall={() => void handleInstallUpdate(availableUpdate.apkUrl)}
-          onClose={() => setDismissedUpdateVersion(availableUpdate.versionName)}
-        />
+      {availableUpdate && dismissedUpdateVersion !== availableUpdate.versionName && (
+        <Suspense fallback={null}>
+          <UpdateChangelogModal
+            open={true}
+            currentVersion={appVersion}
+            remoteUpdate={availableUpdate}
+            isDownloading={Boolean(updateProgress)}
+            downloadProgress={updateProgress}
+            onDownloadAndInstall={() => void handleInstallUpdate(availableUpdate.apkUrl)}
+            onClose={() => setDismissedUpdateVersion(availableUpdate.versionName)}
+          />
+        </Suspense>
       )}
 
       {/* SINGLE UNIFIED BOTTOM STACK (CodeBar + Playus Floating Pill Nav + HOME Menu Btn)
@@ -1626,7 +1988,7 @@ export default function App() {
             aria-label="Navegación principal"
             className="pointer-events-auto flex items-center gap-2 px-3 w-full max-w-md justify-center"
           >
-            <div className="flex-1 flex items-center p-1.5 rounded-full bg-zinc-200/90 backdrop-blur-xl border border-white/70 shadow-lg">
+            <div className="flex-1 flex items-center p-1.5 rounded-full bg-zinc-200 border border-white/70 shadow-lg">
               <button
                 type="button"
                 onClick={() => setSubTab('home')}
@@ -1679,9 +2041,65 @@ export default function App() {
         </div>
       </div>
 
-      {/* Room Sync, Account, Backup & History Modal */}
-      <SyncAndAccountModal
-        open={modalOpen}
+      {/* App Info, Legal & Privacy Modal */}
+      {appInfoOpen && (
+        <Suspense fallback={null}>
+          <AppInfoModal
+            open={appInfoOpen}
+            appVersion={appVersion}
+            featureFlags={state.settings.featureFlags}
+            checkingUpdate={checkingUpdate}
+            isDeveloperProfile={isDeveloperAccount(state.activeProfile.username)}
+            onCheckUpdate={() =>
+              void handleCheckUpdate(
+                state.settings.updateSourceUrl?.trim() || DEFAULT_UPDATE_SOURCE,
+                false
+              )
+            }
+            onOpenBugReport={() => setBugReportOpen(true)}
+            onOpenDevMode={() => setDevModeOpen(true)}
+            onClose={() => setAppInfoOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {/* In-App Encrypted Bug Report Modal */}
+      {bugReportOpen && (
+        <Suspense fallback={null}>
+          <BugReportModal
+            open={bugReportOpen}
+            reporterName={state.activeProfile.username}
+            currentScreen={SECTION_TITLES[subTab]}
+            appVersion={appVersion}
+            backendMode={state.settings.backendMode}
+            customBackendUrl={state.settings.customBackendUrl}
+            onClose={() => setBugReportOpen(false)}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
+
+      {/* Developer Mode Panel (strictly gated to normalized profile "blitzex" + PIN) */}
+      {devModeOpen && isDeveloperAccount(state.activeProfile.username) && (
+        <Suspense fallback={null}>
+          <DeveloperModePanel
+            open={devModeOpen}
+            username={state.activeProfile.username}
+            settings={state.settings}
+            connectionState={connectionState}
+            connectionMessage={connectionMessage}
+            onUpdateSettings={(next) => setState((prev) => ({ ...prev, settings: next }))}
+            onClose={() => setDevModeOpen(false)}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
+
+      {/* Room Sync, Account, Backup & History Modal (lazy mounted only when opened) */}
+      {modalOpen && (
+        <Suspense fallback={null}>
+          <SyncAndAccountModal
+            open={modalOpen}
         initialTab={modalTab}
         profile={state.activeProfile}
         roomConfig={state.roomConfig}
@@ -1777,6 +2195,8 @@ export default function App() {
         }}
         onToast={showToast}
       />
+        </Suspense>
+      )}
     </div>
   );
 }

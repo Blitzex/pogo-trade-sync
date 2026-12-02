@@ -47,7 +47,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
   const dexEntryById = useMemo(() => {
     const map = new Map<number, string[]>();
     for (const e of config.dexEntries) {
-      map.set(e.dex, e.notes);
+      map.set(e.dexId, e.notes);
     }
     return map;
   }, [config.dexEntries]);
@@ -101,22 +101,22 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
   const togglePerPokemonRegionNote = (dexId: number, pokemonName: string, regionTag: string) => {
     if (readOnly) return;
     const clean = regionTag.trim().toLowerCase();
-    const existing = config.dexEntries.find((e) => e.dex === dexId);
+    const existing = config.dexEntries.find((e) => e.dexId === dexId);
     if (existing) {
       const hasNote = existing.notes.some((n) => normalizeToken(n) === normalizeToken(clean));
       const nextNotes = hasNote
         ? existing.notes.filter((n) => normalizeToken(n) !== normalizeToken(clean))
         : [...existing.notes, clean];
       const nextEntries = config.dexEntries.map((e) =>
-        e.dex === dexId ? { ...e, notes: nextNotes } : e
+        e.dexId === dexId ? { ...e, notes: nextNotes } : e
       );
       onChangeFilter(
         { ...config, dexEntries: nextEntries },
         `${hasNote ? 'Quitada' : 'Añadida'} nota regional //${clean} en ${pokemonName}`
       );
     } else {
-      const nextEntries = [...config.dexEntries, { dex: dexId, notes: [clean] }].sort(
-        (a, b) => a.dex - b.dex
+      const nextEntries = [...config.dexEntries, { dexId, notes: [clean] }].sort(
+        (a, b) => a.dexId - b.dexId
       );
       onChangeFilter(
         { ...config, dexEntries: nextEntries },

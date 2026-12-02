@@ -1,5 +1,6 @@
 package com.pogotradesync.app;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -20,11 +21,29 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "ApkUpdater")
 public class ApkUpdaterPlugin extends Plugin {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean downloading = new AtomicBoolean(false);
+
+    public static void cleanUpdateCache(Context ctx) {
+        if (ctx == null) return;
+        try {
+            File updatesDir = new File(ctx.getCacheDir(), "updates");
+            if (updatesDir.exists() && updatesDir.isDirectory()) {
+                File[] files = updatesDir.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
 
     @PluginMethod
     public void getAppVersion(PluginCall call) {
@@ -101,9 +120,15 @@ public class ApkUpdaterPlugin extends Plugin {
             return;
         }
 
+        if (!downloading.compareAndSet(false, true)) {
+            call.reject("Ya hay una descarga de actualización en curso.");
+            return;
+        }
+
         executor.execute(() -> {
             HttpURLConnection conn = null;
             try {
+                cleanUpdateCache(getContext());
                 File updatesDir = new File(getContext().getCacheDir(), "updates");
                 if (!updatesDir.exists() && !updatesDir.mkdirs()) {
                     call.reject("No se pudo crear la carpeta temporal de actualización.");
@@ -112,10 +137,6 @@ public class ApkUpdaterPlugin extends Plugin {
                 String safeName = fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
                 if (!safeName.endsWith(".apk")) safeName = safeName + ".apk";
                 File apkFile = new File(updatesDir, safeName);
-                if (apkFile.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    apkFile.delete();
-                }
 
                 // Follow up to 6 redirects (GitHub Releases CDN / Drive / etc.)
                 String currentUrl = cleanUrl;
@@ -217,6 +238,7 @@ public class ApkUpdaterPlugin extends Plugin {
             } catch (Exception e) {
                 call.reject("Error al descargar o instalar la APK: " + e.getMessage());
             } finally {
+                downloading.set(false);
                 if (conn != null) conn.disconnect();
             }
         });

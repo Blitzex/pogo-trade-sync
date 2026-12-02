@@ -8,7 +8,7 @@ import {
 } from '../src/sync/roomCrypto';
 import { InstantRoomSyncClient } from '../src/sync/instantRoomSync';
 import {
-  createDefaultHundoState,
+  createHundoStateFromCode,
   createDefaultShinyState,
 } from '../src/services/storageService';
 import type { MemberSnapshot } from '../src/types/appTypes';
@@ -115,7 +115,7 @@ describe('Zero-Config Instant Room Crypto & End-to-End Live Relay Sync', () => {
     // Madrid publishes his list
     const blitzexSnap: MemberSnapshot = {
       profile: { id: 'blitzex', username: 'Blitzex', city: 'Madrid', team: 'mystic', createdAt: Date.now() },
-      hundo: createDefaultHundoState(),
+      hundo: createHundoStateFromCode('025,026,133,664,665,666'),
       shiny: createDefaultShinyState(),
       updatedAt: Date.now(),
       version: 2,
@@ -126,7 +126,7 @@ describe('Zero-Config Instant Room Crypto & End-to-End Live Relay Sync', () => {
     // Sevilla publishes his list with Floral Vivillon excluded
     const escopetaSnap: MemberSnapshot = {
       profile: { id: 'elsirescopeta', username: 'ElSirEscopeta', city: 'Sevilla', team: 'valor', createdAt: Date.now() },
-      hundo: createDefaultHundoState(),
+      hundo: createHundoStateFromCode('025,026,133,664,665,666'),
       shiny: createDefaultShinyState(),
       updatedAt: Date.now(),
       version: 2,

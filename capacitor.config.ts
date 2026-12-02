@@ -2,15 +2,15 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.pogotradesync.app',
-  appName: 'PoGO Trade Sync',
+  appName: 'TradeSync PG',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    cleartext: true,
+    cleartext: false,
   },
   android: {
-    allowMixedContent: true,
-    backgroundColor: '#0b1020',
+    allowMixedContent: false,
+    backgroundColor: '#15171e',
   },
 };
 

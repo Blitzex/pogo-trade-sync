@@ -5,15 +5,16 @@ import { Share } from '@capacitor/share';
 import type {
   AccountBackupPayload,
   CategoryState,
+  MemberSnapshot,
   PersistedAppState,
   TrainerProfile,
 } from '../types/appTypes';
-import { parsePogoFilter } from '../engine/pogoFilterEngine';
-import { USER_DEFAULT_HUNDO_CODE } from '../data/defaultUserFilter';
+import { migrateDexEntries, parsePogoFilter } from '../engine/pogoFilterEngine';
 import { generateFriendlyRoomCode } from '../sync/roomCrypto';
 import { DEFAULT_UPDATE_SOURCE } from './updaterService';
 import { createDefaultCompetitionState } from '../data/competitionTemplates';
 import { DEFAULT_IV_RENAME_RULES } from '../engine/ivRenameEngine';
+import { APP_INFO } from '../config/appInfo';
 
 const STORAGE_KEY = 'pogo_trade_sync_state_v1';
 
@@ -33,7 +34,10 @@ export function createEmptyHundoState(): CategoryState {
   };
 }
 
-export function createHundoStateFromCode(rawCode: string, note = 'Código inicial importado'): CategoryState {
+export function createHundoStateFromCode(
+  rawCode: string,
+  note = 'Código inicial importado'
+): CategoryState {
   const parsed = parsePogoFilter(rawCode);
   return {
     filter: parsed.config,
@@ -41,21 +45,6 @@ export function createHundoStateFromCode(rawCode: string, note = 'Código inicia
     customCostumes: [],
     updatedAt: Date.now(),
     lastChangeNote: note,
-  };
-}
-
-export function createDefaultHundoState(): CategoryState {
-  const parsed = parsePogoFilter(USER_DEFAULT_HUNDO_CODE);
-  return {
-    filter: parsed.config,
-    costumeStatuses: {
-      'snorlax-chaqueta': 'wanted',
-      'snorlax-cowboy': 'wanted',
-      'decidueye-halloween': 'wanted',
-    },
-    customCostumes: [],
-    updatedAt: Date.now(),
-    lastChangeNote: 'Plantilla de Blitzex cargada',
   };
 }
 
@@ -74,35 +63,13 @@ export function createDefaultShinyState(): CategoryState {
   return createEmptyShinyState();
 }
 
-export function createInitialAppState(): PersistedAppState {
-  const initialRoomCode = generateFriendlyRoomCode();
-  return {
-    schemaVersion: 1,
-    activeProfile: null,
-    savedProfiles: [],
-    savedRooms: [{ code: initialRoomCode, label: 'Sala principal', lastUsedAt: Date.now() }],
-    myHundo: createEmptyHundoState(),
-    myShiny: createEmptyShinyState(),
-    competition: createDefaultCompetitionState(),
-    roomConfig: {
-      mode: 'instant',
-      endpointUrl: '',
-      roomCode: initialRoomCode,
-      authSecret: '',
-      pollIntervalMs: 8000,
-    },
-    remoteMembers: {},
-    settings: {
-      notificationsEnabled: true,
-      protectedStorageTags: ['pvp', '+favoritos'],
-      autoAppendProtectedTags: false,
-      updateSourceUrl: DEFAULT_UPDATE_SOURCE,
-      ivRenameRules: DEFAULT_IV_RENAME_RULES,
-    },
-    activityLog: [],
-    pendingSync: false,
-    version: 1,
-  };
+export function normalizeProfileName(username: string): string {
+  return username
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '');
 }
 
 export function createProfileId(username: string): string {
@@ -114,6 +81,193 @@ export function createProfileId(username: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return slug || `trainer-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function formatFriendCode(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 12);
+  return digits.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+}
+
+/** Migrates any legacy v1/v2 CategoryState (where dex entries used `{ dex }` instead of `{ dexId }`) */
+export function migrateCategoryState(
+  raw: Partial<CategoryState> | undefined,
+  fallback: CategoryState
+): CategoryState {
+  if (!raw || !raw.filter) return fallback;
+  return {
+    filter: {
+      ...fallback.filter,
+      ...raw.filter,
+      dexEntries: migrateDexEntries(raw.filter.dexEntries),
+      namedEntries: Array.isArray(raw.filter.namedEntries) ? raw.filter.namedEntries : [],
+      builtInFilters: Array.isArray(raw.filter.builtInFilters)
+        ? raw.filter.builtInFilters
+        : fallback.filter.builtInFilters,
+      customTags: Array.isArray(raw.filter.customTags) ? raw.filter.customTags : [],
+      excludedVivillon:
+        raw.filter.excludedVivillon && typeof raw.filter.excludedVivillon === 'object'
+          ? raw.filter.excludedVivillon
+          : {},
+      optimizeNamedPlacement: Boolean(raw.filter.optimizeNamedPlacement),
+    },
+    costumeStatuses:
+      raw.costumeStatuses && typeof raw.costumeStatuses === 'object' ? raw.costumeStatuses : {},
+    customCostumes: Array.isArray(raw.customCostumes) ? raw.customCostumes : [],
+    unownObtained: raw.unownObtained ?? {},
+    formsObtained: raw.formsObtained ?? {},
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : Date.now(),
+    lastChangeNote: raw.lastChangeNote,
+  };
+}
+
+export function migrateProfile(raw: Partial<TrainerProfile> | null | undefined): TrainerProfile | null {
+  if (!raw || !raw.username) return null;
+  const friendCodes = Array.isArray(raw.friendCodes)
+    ? raw.friendCodes
+        .filter((f) => f && typeof f.code === 'string')
+        .map((f, idx) => ({
+          id: f.id || `fc-${idx}`,
+          code: formatFriendCode(f.code),
+          label: f.label,
+        }))
+    : [];
+  return {
+    id: raw.id || createProfileId(raw.username),
+    username: raw.username.trim(),
+    city: raw.city?.trim() || '',
+    team: raw.team === 'valor' || raw.team === 'instinct' || raw.team === 'mystic' ? raw.team : 'mystic',
+    trainerLevel: typeof raw.trainerLevel === 'number' ? raw.trainerLevel : 40,
+    vivillonPatternId: raw.vivillonPatternId,
+    friendCodes,
+    ownerPublicKey: raw.ownerPublicKey,
+    recoveryKey: raw.recoveryKey,
+    pin: raw.pin,
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
+  };
+}
+
+export function createInitialAppState(): PersistedAppState {
+  const initialRoomCode = generateFriendlyRoomCode();
+  return {
+    schemaVersion: 3,
+    activeProfile: null,
+    savedProfiles: [],
+    savedRooms: [{ code: initialRoomCode, label: 'Sala principal', maxMembers: 0, lastUsedAt: Date.now() }],
+    myHundo: createEmptyHundoState(),
+    myShiny: createEmptyShinyState(),
+    myOffers: [],
+    luckyTrades: [],
+    showcaseCandidates: [],
+    bagCleanerPresets: [],
+    eventPlans: {},
+    customEvents: [],
+    competition: createDefaultCompetitionState(),
+    roomConfig: {
+      mode: 'instant',
+      endpointUrl: '',
+      roomCode: initialRoomCode,
+      roomName: 'Sala principal',
+      maxMembers: 0,
+      authSecret: '',
+      pollIntervalMs: 8000,
+    },
+    remoteMembers: {},
+    settings: {
+      notificationsEnabled: true,
+      protectedStorageTags: ['pvp', '+favoritos'],
+      autoAppendProtectedTags: false,
+      updateSourceUrl: DEFAULT_UPDATE_SOURCE,
+      ivRenameRules: DEFAULT_IV_RENAME_RULES,
+      backendMode: 'relay',
+      customBackendUrl: '',
+      featureFlags: {
+        showDeveloperCredits: APP_INFO.showDeveloperCredits,
+      },
+    },
+    activityLog: [],
+    pendingSync: false,
+    version: 1,
+  };
+}
+
+/**
+ * Automatic schema migration layer (v1/v2 -> v3):
+ * Preserves every existing profile, Pokémon list, Vivillon, costume, and room seamlessly.
+ */
+export function migratePersistedState(parsed: Partial<PersistedAppState>): PersistedAppState {
+  const base = createInitialAppState();
+  const mergedSettings = {
+    ...base.settings,
+    ...(parsed.settings ?? {}),
+    ivRenameRules: {
+      ...DEFAULT_IV_RENAME_RULES,
+      ...(parsed.settings?.ivRenameRules ?? {}),
+    },
+    backendMode: parsed.settings?.backendMode ?? 'relay',
+    featureFlags: {
+      showDeveloperCredits:
+        parsed.settings?.featureFlags?.showDeveloperCredits ?? APP_INFO.showDeveloperCredits,
+    },
+  };
+  if (!mergedSettings.updateSourceUrl?.trim()) {
+    mergedSettings.updateSourceUrl = DEFAULT_UPDATE_SOURCE;
+  }
+
+  const roomCfg = {
+    ...base.roomConfig,
+    ...(parsed.roomConfig ?? {}),
+    roomName: parsed.roomConfig?.roomName || parsed.roomConfig?.roomCode || 'Sala principal',
+    maxMembers: typeof parsed.roomConfig?.maxMembers === 'number' ? parsed.roomConfig.maxMembers : 0,
+  };
+
+  const existingSavedRooms = Array.isArray(parsed.savedRooms) ? parsed.savedRooms : [];
+  const savedRooms =
+    existingSavedRooms.length > 0
+      ? existingSavedRooms
+      : [{ code: roomCfg.roomCode, label: roomCfg.roomName || 'Sala principal', maxMembers: roomCfg.maxMembers, lastUsedAt: Date.now() }];
+
+  const migratedRemotes: Record<string, MemberSnapshot> = {};
+  if (parsed.remoteMembers && typeof parsed.remoteMembers === 'object') {
+    for (const [key, snap] of Object.entries(parsed.remoteMembers)) {
+      if (!snap || !snap.profile) continue;
+      const mp = migrateProfile(snap.profile);
+      if (!mp) continue;
+      migratedRemotes[key] = {
+        ...snap,
+        profile: mp,
+        hundo: migrateCategoryState(snap.hundo, createEmptyHundoState()),
+        shiny: migrateCategoryState(snap.shiny, createEmptyShinyState()),
+      };
+    }
+  }
+
+  const savedProfiles = Array.isArray(parsed.savedProfiles)
+    ? parsed.savedProfiles
+        .map((p) => migrateProfile(p))
+        .filter((p): p is TrainerProfile => p !== null)
+    : [];
+
+  return {
+    ...base,
+    ...parsed,
+    schemaVersion: 3,
+    activeProfile: migrateProfile(parsed.activeProfile),
+    savedProfiles,
+    settings: mergedSettings,
+    roomConfig: roomCfg,
+    savedRooms,
+    myHundo: migrateCategoryState(parsed.myHundo, base.myHundo),
+    myShiny: migrateCategoryState(parsed.myShiny, base.myShiny),
+    myOffers: Array.isArray(parsed.myOffers) ? parsed.myOffers : [],
+    luckyTrades: Array.isArray(parsed.luckyTrades) ? parsed.luckyTrades : [],
+    showcaseCandidates: Array.isArray(parsed.showcaseCandidates) ? parsed.showcaseCandidates : [],
+    bagCleanerPresets: Array.isArray(parsed.bagCleanerPresets) ? parsed.bagCleanerPresets : [],
+    eventPlans: parsed.eventPlans && typeof parsed.eventPlans === 'object' ? parsed.eventPlans : {},
+    customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
+    competition: parsed.competition ?? base.competition,
+    remoteMembers: migratedRemotes,
+    activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
+  };
 }
 
 export async function loadPersistedState(): Promise<PersistedAppState> {
@@ -128,38 +282,7 @@ export async function loadPersistedState(): Promise<PersistedAppState> {
 
     if (!raw) return createInitialAppState();
     const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
-    const base = createInitialAppState();
-    const mergedSettings = {
-      ...base.settings,
-      ...(parsed.settings ?? {}),
-      ivRenameRules: {
-        ...DEFAULT_IV_RENAME_RULES,
-        ...(parsed.settings?.ivRenameRules ?? {}),
-      },
-    };
-    if (!mergedSettings.updateSourceUrl?.trim()) {
-      mergedSettings.updateSourceUrl = DEFAULT_UPDATE_SOURCE;
-    }
-    const roomCfg = { ...base.roomConfig, ...(parsed.roomConfig ?? {}) };
-    const existingSavedRooms = parsed.savedRooms ?? [];
-    const savedRooms =
-      existingSavedRooms.length > 0
-        ? existingSavedRooms
-        : [{ code: roomCfg.roomCode, label: 'Sala principal', lastUsedAt: Date.now() }];
-
-    return {
-      ...base,
-      ...parsed,
-      settings: mergedSettings,
-      roomConfig: roomCfg,
-      savedRooms,
-      myHundo: parsed.myHundo ?? base.myHundo,
-      myShiny: parsed.myShiny ?? base.myShiny,
-      competition: parsed.competition ?? base.competition,
-      remoteMembers: parsed.remoteMembers ?? {},
-      savedProfiles: parsed.savedProfiles ?? [],
-      activityLog: parsed.activityLog ?? [],
-    };
+    return migratePersistedState(parsed);
   } catch {
     return createInitialAppState();
   }
@@ -185,36 +308,46 @@ export async function savePersistedState(state: PersistedAppState): Promise<void
 
 export function buildBackupPayload(state: PersistedAppState): AccountBackupPayload {
   const fallbackProfile: TrainerProfile = state.activeProfile ?? {
-    id: 'blitzex',
-    username: 'Blitzex',
-    city: 'Madrid',
+    id: 'trainer',
+    username: 'Entrenador',
+    city: '',
     team: 'mystic',
     createdAt: Date.now(),
   };
 
   return {
-    app: 'pogo-trade-sync',
-    schemaVersion: 1,
+    app: 'tradesync-pg',
+    schemaVersion: 3,
     exportedAt: Date.now(),
     profile: fallbackProfile,
     hundo: state.myHundo,
     shiny: state.myShiny,
+    offers: state.myOffers ?? [],
+    luckyTrades: state.luckyTrades ?? [],
+    showcaseCandidates: state.showcaseCandidates ?? [],
     roomConfig: state.roomConfig,
     settings: state.settings,
   };
 }
 
-export function parseAndValidateBackup(rawJson: string): {
-  ok: true;
-  payload: AccountBackupPayload;
-} | {
-  ok: false;
-  error: string;
-} {
+export function parseAndValidateBackup(rawJson: string):
+  | {
+      ok: true;
+      payload: AccountBackupPayload;
+    }
+  | {
+      ok: false;
+      error: string;
+    } {
   try {
     const data = JSON.parse(rawJson) as Partial<AccountBackupPayload>;
-    if (data.app !== 'pogo-trade-sync' || data.schemaVersion !== 1) {
-      return { ok: false, error: 'El archivo no corresponde a una copia de seguridad válida de PoGO Trade Sync.' };
+    const validApp = data.app === 'pogo-trade-sync' || data.app === 'tradesync-pg';
+    const validSchema = data.schemaVersion === 1 || data.schemaVersion === 2 || data.schemaVersion === 3;
+    if (!validApp || !validSchema) {
+      return {
+        ok: false,
+        error: 'El archivo no corresponde a una copia de seguridad válida de TradeSync PG.',
+      };
     }
     if (!data.profile?.username || !data.hundo?.filter || !data.shiny?.filter) {
       return { ok: false, error: 'La copia de seguridad está incompleta o dañada.' };
@@ -222,7 +355,21 @@ export function parseAndValidateBackup(rawJson: string): {
     if (!Array.isArray(data.hundo.filter.dexEntries) || !Array.isArray(data.shiny.filter.dexEntries)) {
       return { ok: false, error: 'Formato de listas de Pokémon inválido en la copia de seguridad.' };
     }
-    return { ok: true, payload: data as AccountBackupPayload };
+    const migratedProfile = migrateProfile(data.profile);
+    if (!migratedProfile) {
+      return { ok: false, error: 'Perfil inválido en la copia de seguridad.' };
+    }
+    return {
+      ok: true,
+      payload: {
+        ...data,
+        app: 'tradesync-pg',
+        schemaVersion: 3,
+        profile: migratedProfile,
+        hundo: migrateCategoryState(data.hundo, createEmptyHundoState()),
+        shiny: migrateCategoryState(data.shiny, createEmptyShinyState()),
+      } as AccountBackupPayload,
+    };
   } catch {
     return { ok: false, error: 'JSON inválido. Asegúrate de pegar o seleccionar el respaldo completo.' };
   }

@@ -1,52 +1,56 @@
-# PoGO Trade Sync (Android APK)
+# TradeSync PG
 
-Aplicación móvil Android para gestionar, visualizar, exportar y sincronizar en tiempo real entre dos o más entrenadores en redes distintas (p. ej. Madrid ↔ Sevilla) tus filtros de búsqueda de **Pokémon GO** para **Cienes (100% IV)**, **Shinies (Variocolor)**, **Patrones de Vivillon/Scatterbug** y **Excepciones visuales de Disfraces**.
+Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada para entrenadores de Pokémon GO: sincronización cifrada de listas de intercambio (100%, Shinies, Vivillon, Unown, Formas y Disfraces), escáner flotante sobre el juego (IVs, Rango PvP, Exhibiciones XXL y Captura β), planificación de eventos, competición de 8 horas y utilidades de entrenador.
 
-## Características principales
+## Novedades principales en v3.0.0
 
-- **Motor bidireccional de filtros Pokémon GO (español)**:
-  - Importa tu código actual limpiando saltos de línea accidentales (p. ej. `22\n2` → `222`).
-  - Conserva y permite editar notas inline `//` por Pokémon (`083,//kanto`, `144,//galar`, `412,//hembra,//arena`, `550,//azul,//blanca`, `585,//primavera,//invierno`, `641,//avatar`, etc.).
-  - Soporta entradas por nombre y familia (`raichu,//alola`, `+mr.mime,//galar`, `+yamask,//galar`) con opción de mantener el orden exacto original u optimizar la precedencia de operadores `,` y `&` de Pokémon GO.
-  - Incluye **Simulador de prueba de filtro** integrado para comprobar si un Pokémon concreto aparece o queda excluido.
-- **Dos categorías independientes**:
-  - **Cienes (100%)** (precargada con tu código real actual).
-  - **Shinies (Variocolor)**.
-- **Panel visual de 18 patrones de Scatterbug / Vivillon**:
-  - Toca un patrón obtenido (p. ej. `Floral`) para añadir `!Floral` automáticamente al código, personalizando el texto exacto (`!Oceano`, `!Monzon`, `!Taiga`...) y con botón rápido para quitar `664, 665, 666`.
-- **Excepciones de Disfraces (solo en la app)**:
-  - Catálogo visual específico (*Snorlax chaqueta de cuero*, *Snorlax sombrero de cowboy*, *Decidueye Halloween*, *Pikachu*, *Eevee*, *Gengar*...) + botón para crear cualquier disfraz personalizado.
-  - Tres estados independientes para Cienes y Shinies: **Me falta / Ya lo tengo / No lo quiero**.
-- **Sincronización en tiempo real Madrid ↔ Sevilla**:
-  - Compatible con **Firebase Realtime Database** (plan Spark 100% gratuito) y con servidor propio (`server/sync-relay.mjs`).
-  - Invitación en 1 toque mediante código `POGO-SYNC:...` para enviar por WhatsApp.
-  - **Notificaciones nativas Android** cuando tu amigo actualiza su lista + historial de cambios con resumen de diferencias.
-  - **Cola offline automática**: si editas sin cobertura, se sube solo al recuperar internet.
-- **Perfiles, inicio de sesión y respaldo al cambiar de móvil**:
-  - Configura tu nombre de entrenador (`Blitzex`, `ElSirEscopeta`, etc.), ciudad, equipo y PIN local opcional.
-  - **Exportar / Importar respaldo `.json`** completo con tus listas, disfraces, etiquetas protegidas y sala.
+- **Identidad TradeSync PG y arquitectura preparada para Google Play:**
+  - *Product flavors* de Gradle: `sideload` (distribución directa con auto-actualizador OTA) y `playStore` (sin `REQUEST_INSTALL_PACKAGES`, sin auto-actualizador externo y listo para `.aab` con R8/ProGuard).
+  - Capa de red desacoplada (`RelayBackendProvider` activo por defecto sin servidor propio + `CustomServerBackendProvider` listo para conectar un servidor futuro).
+  - Migración automática de datos y respaldos `.json` desde versiones anteriores (`{ dex }` → `dexId`) sin pérdida de información.
+- **Perfiles protegidos y Salas multi-usuario:**
+  - Nicks únicos con clave criptográfica de propiedad y recuperación local (impide duplicados y suplantaciones).
+  - Ficha de entrenador con región de Vivillon (18 patrones), código de amigo en 1 toque, **código QR local escaneable** y opción de añadir códigos extra.
+  - Salas con nombre, límite configurable de miembros (`2 / 4 / 8 / 16 / Sin límite`), contraseña opcional y buscador de participantes.
+- **Intercambios inteligentes:**
+  - Lista de *Ofrezco* sincronizada en la sala, cruce automático bidireccional de *Matches* con coste oficial de Polvos Estelares según nivel de amistad, seguimiento de intercambios con suerte y exportación de tarjeta infográfica **PNG** (*Busco / Ofrezco*).
+- **Nuevas herramientas activas para todos los usuarios:**
+  - **Evaluador de Rangos PvP:** Copa Chica (`500`), Liga Super (`1500`), Liga Ultra (`2500`) y Liga Máster, tope Nv. 40/50/51, suelos de IV, familia evolutiva completa, coste exacto en Polvos/Caramelos/XL y tabla Top 5.
+  - **Calculadora de Cajas de tienda:** valor oficial vs valor real histórico, modo *Solo lo que te importa* (ignorar relleno farmeable), presets, extractor de texto pegado y tabla de precios editables.
+  - **Planificador de Eventos:** eventos estructurados y personalizados, cruce automático con tus faltantes 100%/Shiny, prioridades/etiquetas y exportación PNG.
+  - **Limpiador de Bolsa:** constructor visual de cadenas seguras (`0*,1*,2*&!4*&!variocolor...`) con presets guardables.
+  - **Chuleta de Incursiones:** PC exacto de 100% y mínimo (Nv. 20 normal y Nv. 25 con clima) + tabla de debilidades (`×2,56` / `×1,6`).
+- **Escáner flotante nativo mejorado:**
+  - Burbuja con el **logo oficial de la app** y badge de modo (`IV / XXL / PC`).
+  - **Modo compacto** (`Expandido ↔ Compacto ↔ Burbuja`), historial reciente de los últimos 10 escaneos y **rango PvP instantáneo (Super/Ultra)** tras escanear IVs.
+  - Captura bajo demanda (`VirtualDisplay.setSurface(null)` en reposo = 0% consumo GPU/batería inactivo), normalización OCR de dígitos y caché bidireccional entre ficha normal y valoración.
+- **Competición 8h, Datasets offline-first y Soporte in-app:**
+  - Confirmación de reinicio a 0, deshacer último registro, horario/cuenta atrás configurable, desglose por jugador y aviso de reglas distintas en la sala.
+  - Script unificado `scripts/sync_all_datasets.py` con respaldo offline (1.025 especies completas incluyendo `#902 Basculegion`, BCR oficiales auditados y 35 formas regionales/tamaño).
+  - Ventana de Información/Privacidad/Aviso Legal in-app y reporte de errores cifrado.
 
-## Instalar la APK en Android
-
-La APK compilada y verificada está en:
-`dist-apk/PoGO-Trade-Sync.apk`
-
-1. Pasa `PoGO-Trade-Sync.apk` a ambos móviles Android (por WhatsApp, Telegram, Google Drive o USB).
-2. Ábrela y permite **Instalar aplicaciones de orígenes desconocidos** si Android lo solicita.
-3. En el primer arranque, cada entrenador crea su perfil (ej. `Blitzex` en Madrid y `ElSirEscopeta` en Sevilla).
-
-## Conectar ambos móviles en tiempo real (todo desde la app, sin webs externas)
-
-1. Instala `PoGO-Trade-Sync.apk` en ambos móviles Android.
-2. El primer entrenador abre la app, escribe su nombre (ej. `Blitzex`) y pulsa **Crear sala nueva**: la app genera al instante un código corto cifrado de extremo a extremo (ej. `PIKA-7K4M`).
-3. Pásale ese código a tu amigo por WhatsApp (o toca el código arriba en la cabecera / botón **Enviar a mi amigo**).
-4. Tu amigo abre la app, escribe su nombre (ej. `ElSirEscopeta`), elige **Unirme a una sala**, escribe `PIKA-7K4M` y entra.
-5. ¡Listo! Ambos quedáis sincronizados en tiempo real entre Madrid y Sevilla, con notificaciones nativas y respaldo automático en la nube sin tener que registrar cuentas ni visitar páginas externas.
-
-## Comandos de desarrollo y pruebas
+## Desarrollo, Tests y Compilación
 
 ```bash
-npm test            # Ejecuta todos los tests unitarios, de sincronización 2 dispositivos y de UI
-npm run build       # Compila TypeScript y bundle web
-npm run android:apk # Recompila la APK Android en android/app/build/outputs/apk/debug/app-debug.apk
+# 1. Sincronizar y auditar datasets offline-first (obligatorio antes de compilar)
+python3 scripts/sync_all_datasets.py
+
+# 2. Ejecutar tests unitarios web (Vitest) y compilar bundle
+npm test
+npm run build
+
+# 3. Sincronizar proyecto Android Capacitor
+npx cap sync android
+
+# 4. Ejecutar tests unitarios nativos Android (JUnit)
+cd android
+./gradlew testSideloadDebugUnitTest
+
+# 5. Compilar APK (sideload) o verificar compilación Google Play
+./gradlew assembleSideloadDebug
+./gradlew assemblePlayStoreDebug
 ```
+
+## Aviso Legal
+
+TradeSync PG es una herramienta comunitaria independiente creada por aficionados. No está afiliada, respaldada ni patrocinada por Niantic, Inc., Nintendo, Creatures Inc. ni GAME FREAK Inc.

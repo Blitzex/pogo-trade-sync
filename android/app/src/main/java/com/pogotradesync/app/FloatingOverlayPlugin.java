@@ -15,8 +15,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-@CapacitorPlugin(name = "CalcyOverlay")
-public class CalcyOverlayPlugin extends Plugin {
+@CapacitorPlugin(name = "FloatingOverlay")
+public class FloatingOverlayPlugin extends Plugin {
 
     @PluginMethod
     public void getStatus(PluginCall call) {
@@ -24,9 +24,9 @@ public class CalcyOverlayPlugin extends Plugin {
             || Settings.canDrawOverlays(getContext());
 
         JSObject res = new JSObject();
-        res.put("running", CalcyOverlayService.isRunning);
+        res.put("running", FloatingOverlayService.isRunning);
         res.put("hasOverlayPermission", canDraw);
-        res.put("hasScreenScanPermission", CalcyOverlayService.hasProjection);
+        res.put("hasScreenScanPermission", FloatingOverlayService.hasProjection);
         call.resolve(res);
     }
 
@@ -67,8 +67,8 @@ public class CalcyOverlayPlugin extends Plugin {
             return;
         }
 
-        Intent svc = new Intent(getContext(), CalcyOverlayService.class);
-        svc.setAction(CalcyOverlayService.ACTION_START);
+        Intent svc = new Intent(getContext(), FloatingOverlayService.class);
+        svc.setAction(FloatingOverlayService.ACTION_START);
         putConfigExtras(svc, call);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -84,8 +84,8 @@ public class CalcyOverlayPlugin extends Plugin {
 
     @PluginMethod
     public void stopOverlay(PluginCall call) {
-        Intent svc = new Intent(getContext(), CalcyOverlayService.class);
-        svc.setAction(CalcyOverlayService.ACTION_STOP);
+        Intent svc = new Intent(getContext(), FloatingOverlayService.class);
+        svc.setAction(FloatingOverlayService.ACTION_STOP);
         getContext().startService(svc);
 
         JSObject res = new JSObject();
@@ -95,9 +95,9 @@ public class CalcyOverlayPlugin extends Plugin {
 
     @PluginMethod
     public void updateConfig(PluginCall call) {
-        if (CalcyOverlayService.isRunning) {
-            Intent svc = new Intent(getContext(), CalcyOverlayService.class);
-            svc.setAction(CalcyOverlayService.ACTION_UPDATE_CONFIG);
+        if (FloatingOverlayService.isRunning) {
+            Intent svc = new Intent(getContext(), FloatingOverlayService.class);
+            svc.setAction(FloatingOverlayService.ACTION_UPDATE_CONFIG);
             putConfigExtras(svc, call);
             getContext().startService(svc);
         }
@@ -124,8 +124,8 @@ public class CalcyOverlayPlugin extends Plugin {
     private void onScreenCaptureResult(PluginCall call, ActivityResult result) {
         if (call == null) return;
         if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-            Intent svc = new Intent(getContext(), CalcyOverlayService.class);
-            svc.setAction(CalcyOverlayService.ACTION_SET_PROJECTION);
+            Intent svc = new Intent(getContext(), FloatingOverlayService.class);
+            svc.setAction(FloatingOverlayService.ACTION_SET_PROJECTION);
             svc.putExtra("resultCode", result.getResultCode());
             svc.putExtra("resultData", result.getData());
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

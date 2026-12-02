@@ -17,6 +17,7 @@ export interface SyncClientCallbacks {
   onMembersSnapshot: (members: Record<string, MemberSnapshot>) => void;
   onRemoteUpdate: (event: RemoteUpdateEvent) => void;
   onOwnCloudSnapshot?: (snapshot: MemberSnapshot) => void;
+  onRoomFull?: (maxMembers: number, activeCount: number) => void;
 }
 
 function sanitizePathSegment(raw: string): string {
@@ -213,6 +214,8 @@ export class RoomSyncClient {
   private queuedSnapshot: MemberSnapshot | null = null;
   private disposed = false;
   private hasInitialLoad = false;
+  private roomFullBlocked = false;
+  private memberEmitTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     config: SyncRoomConfig,
@@ -226,8 +229,69 @@ export class RoomSyncClient {
     this.knownMembers = { ...initialKnownMembers };
   }
 
+  private getEffectiveRoomKey(): string {
+    const code = this.config.roomCode.trim();
+    const pwd = this.config.roomPassword?.trim();
+    return pwd ? `${code}::${pwd}` : code;
+  }
+
+  private checkRoomCapacity(membersMap: Record<string, MemberSnapshot>): boolean {
+    let declaredLimit = this.config.maxMembers ?? 0;
+    for (const snap of Object.values(membersMap)) {
+      if (snap.roomMeta?.maxMembers && snap.roomMeta.maxMembers > 0) {
+        declaredLimit =
+          declaredLimit > 0
+            ? Math.min(declaredLimit, snap.roomMeta.maxMembers)
+            : snap.roomMeta.maxMembers;
+      }
+    }
+    if (declaredLimit <= 0) {
+      this.roomFullBlocked = false;
+      return true;
+    }
+    const memberIds = new Set(Object.keys(membersMap).map((k) => sanitizePathSegment(k)));
+    if (memberIds.has(this.myMemberId)) {
+      this.roomFullBlocked = false;
+      return true;
+    }
+    if (memberIds.size >= declaredLimit) {
+      this.roomFullBlocked = true;
+      this.callbacks.onStatusChange(
+        'error',
+        `Sala llena (${memberIds.size}/${declaredLimit} miembros)`
+      );
+      this.callbacks.onRoomFull?.(declaredLimit, memberIds.size);
+      return false;
+    }
+    this.roomFullBlocked = false;
+    return true;
+  }
+
+  private emitRemoteMembers(): void {
+    const remoteOnly: Record<string, MemberSnapshot> = {};
+    for (const [key, snap] of Object.entries(this.knownMembers)) {
+      if (sanitizePathSegment(key) !== this.myMemberId) {
+        remoteOnly[key] = snap;
+      }
+    }
+    // Debounce bursty multi-user updates slightly when room has >4 members to avoid React thrashing
+    const count = Object.keys(remoteOnly).length;
+    if (count > 4) {
+      if (this.memberEmitTimer) clearTimeout(this.memberEmitTimer);
+      this.memberEmitTimer = setTimeout(() => {
+        this.memberEmitTimer = null;
+        if (!this.disposed) {
+          this.callbacks.onMembersSnapshot(remoteOnly);
+        }
+      }, 150);
+    } else {
+      this.callbacks.onMembersSnapshot(remoteOnly);
+    }
+  }
+
   public start(): void {
     this.disposed = false;
+    this.roomFullBlocked = false;
 
     if (this.config.mode === 'offline' || !this.config.roomCode.trim()) {
       this.callbacks.onStatusChange('offline', 'Modo local (sin sala)');
@@ -236,10 +300,12 @@ export class RoomSyncClient {
 
     if (this.config.mode === 'instant') {
       this.instantClient = new InstantRoomSyncClient(
-        this.config.roomCode,
+        this.getEffectiveRoomKey(),
         this.myMemberId,
         {
-          onStatusChange: (st, msg) => this.callbacks.onStatusChange(st, msg),
+          onStatusChange: (st, msg) => {
+            if (!this.roomFullBlocked) this.callbacks.onStatusChange(st, msg);
+          },
           onSnapshotReceived: (memberId, snapshot, isOwnEcho) => {
             if (isOwnEcho) {
               this.callbacks.onOwnCloudSnapshot?.(snapshot);
@@ -271,6 +337,10 @@ export class RoomSyncClient {
 
   public stop(): void {
     this.disposed = true;
+    if (this.memberEmitTimer) {
+      clearTimeout(this.memberEmitTimer);
+      this.memberEmitTimer = null;
+    }
     if (this.instantClient) {
       this.instantClient.stop();
       this.instantClient = null;
@@ -290,7 +360,7 @@ export class RoomSyncClient {
   }
 
   public async pushSnapshot(snapshot: MemberSnapshot): Promise<boolean> {
-    if (this.config.mode === 'offline') return false;
+    if (this.config.mode === 'offline' || this.roomFullBlocked) return false;
 
     if (this.config.mode === 'instant' && this.instantClient) {
       return this.instantClient.pushSnapshot(snapshot);
@@ -305,6 +375,12 @@ export class RoomSyncClient {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(snapshot),
       });
+      if (res.status === 403) {
+        this.roomFullBlocked = true;
+        this.callbacks.onStatusChange('error', 'Sala llena: límite de miembros alcanzado');
+        this.callbacks.onRoomFull?.(this.config.maxMembers ?? 0, Object.keys(this.knownMembers).length);
+        return false;
+      }
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -401,13 +477,16 @@ export class RoomSyncClient {
 
   private startFallbackPolling(): void {
     if (this.pollTimer) clearInterval(this.pollTimer);
-    const interval = Math.max(3000, this.config.pollIntervalMs ?? 8000);
+    const memberCount = Object.keys(this.knownMembers).length;
+    const baseInterval = Math.max(3000, this.config.pollIntervalMs ?? 8000);
+    // Scale polling interval gracefully as room size grows to save battery and bandwidth
+    const adaptiveInterval = Math.round(baseInterval * (1 + Math.min(2, memberCount / 8)));
     this.pollTimer = setInterval(() => {
       if (this.disposed) return;
       if (!this.eventSource || this.eventSource.readyState !== 1 || this.queuedSnapshot) {
         void this.fetchOnce();
       }
-    }, interval);
+    }, adaptiveInterval);
   }
 
   private applyFirebaseSsePayload(path: string, data: unknown): void {
@@ -433,6 +512,7 @@ export class RoomSyncClient {
     if (!isNewer) return;
 
     this.knownMembers = { ...this.knownMembers, [id]: snapshot };
+    this.checkRoomCapacity(this.knownMembers);
 
     if (this.hasInitialLoad) {
       const { summary, category } = summarizeMemberDiff(prev, snapshot);
@@ -444,13 +524,7 @@ export class RoomSyncClient {
       });
     }
 
-    const remoteOnly: Record<string, MemberSnapshot> = {};
-    for (const [key, snap] of Object.entries(this.knownMembers)) {
-      if (sanitizePathSegment(key) !== this.myMemberId) {
-        remoteOnly[key] = snap;
-      }
-    }
-    this.callbacks.onMembersSnapshot(remoteOnly);
+    this.emitRemoteMembers();
   }
 
   private handleIncomingMembers(incoming: Record<string, MemberSnapshot>): void {
@@ -482,13 +556,7 @@ export class RoomSyncClient {
 
     this.knownMembers = validMembers;
     this.hasInitialLoad = true;
-
-    const remoteOnly: Record<string, MemberSnapshot> = {};
-    for (const [id, snap] of Object.entries(validMembers)) {
-      if (sanitizePathSegment(id) !== this.myMemberId) {
-        remoteOnly[id] = snap;
-      }
-    }
-    this.callbacks.onMembersSnapshot(remoteOnly);
+    this.checkRoomCapacity(validMembers);
+    this.emitRemoteMembers();
   }
 }

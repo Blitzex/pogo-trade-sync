@@ -1,7 +1,17 @@
 {
-  "versionCode": 16,
-  "versionName": "2.2.0",
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v2.2.0/PoGO-Trade-Sync.apk",
-  "changelog": "Modo Competición 8h sincronizado en vivo con plantilla equilibrada (GO Fest, GO Tour, Área Silvestre y reglas personalizables positivas/negativas, Día 1/Día 2 y ranking exportable)\nValoración experimental de IV en Captura (Captura β): estima el rango de IV y posible 100% usando el PC y el color del círculo de captura con selector de Poké/Super/Ultra Ball y Clima\nArreglado el falso error de altura en metros exactos sin decimales (como 2m en Duraludon) y mejorado el recorte de botones en el panel flotante\nNueva ventana visual de Novedades al actualizar con tarjetas categorizadas por tipo de cambio y barra de progreso en vivo",
-  "publishedAt": "2026-12-02T18:05:00Z"
+  "versionName": "3.0.0",
+  "versionCode": 18,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.0/PoGO-Trade-Sync.apk",
+  "releaseNotes": "TradeSync PG v3.0.0: Evaluador PvP completo y en overlay, Calculadora de Cajas, Planificador de Eventos, Limpiador de Bolsa, Chuleta de Raids, Intercambios con tarjeta PNG, Perfiles con QR y protección de nick, Salas multi-usuario, burbuja flotante con logo y modo compacto.",
+  "highlights": [
+    "Nuevo: Identidad TradeSync PG + Evaluador PvP (Super/Ultra/Máster, familia evolutiva y rango rápido en el flotante)",
+    "Nuevo: Calculadora de Cajas de tienda, Planificador de Eventos con tarjeta PNG, Limpiador de Bolsa y Chuleta de Raids",
+    "Nuevo: Perfil de entrenador con código de amigo, QR escaneable, Vivillon y protección de nicks únicos",
+    "Nuevo: Salas multi-usuario con límite de miembros, contraseña opcional y cruce automático de Intercambios (Matches + tarjeta PNG)",
+    "Diseño: Burbuja flotante con logo oficial de la app, modo compacto (Expandido/Compacto/Burbuja) e historial de 10 escaneos",
+    "Arreglo: Restaurado #902 Basculegion, corregidos BCR oficiales de legendarios, formas regionales en XXL y normalización OCR de dígitos",
+    "Arreglo: Competición 8h con confirmación de reinicio, botón Deshacer, horario/temporizador, desglose por miembro y sincronización de reglas",
+    "Rendimiento: Carga diferida en todos los módulos nuevos, scroll infinito en Pokédex, botón Invertir cadena y captura flotante con consumo cero en reposo"
+  ],
+  "publishedAt": "2026-12-02T21:15:00Z"
 }

@@ -3,29 +3,61 @@ apply plugin: 'com.android.application'
 android {
     namespace "com.pogotradesync.app"
     compileSdk rootProject.ext.compileSdkVersion
+
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId "com.pogotradesync.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 16
-        versionName "2.2.0"
+        versionCode 18
+        versionName "3.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
-             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
-             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    buildTypes {
-        release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+
+    flavorDimensions "distribution"
+    productFlavors {
+        // Active default distribution: preserves applicationId for seamless OTA updates over existing APKs
+        sideload {
+            dimension "distribution"
+            applicationId "com.pogotradesync.app"
+            buildConfigField "boolean", "ENABLE_SIDELOAD_UPDATER", "true"
+            buildConfigField "String", "DISTRIBUTION_CHANNEL", "\"sideload\""
+            manifestPlaceholders = [usesCleartextTraffic: "true"]
         }
+        // Prepared for future Google Play .aab submission (inactive until explicitly requested)
+        playStore {
+            dimension "distribution"
+            applicationId "com.tradesyncpg.app"
+            buildConfigField "boolean", "ENABLE_SIDELOAD_UPDATER", "false"
+            buildConfigField "String", "DISTRIBUTION_CHANNEL", "\"playStore\""
+            manifestPlaceholders = [usesCleartextTraffic: "false"]
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
     }
 }
 
 repositories {
-    flatDir{
+    flatDir {
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
 }

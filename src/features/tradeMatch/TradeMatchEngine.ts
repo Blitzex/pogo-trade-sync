@@ -1,0 +1,179 @@
+import { POKEDEX_BY_ID } from '../../data/pokedex';
+import type {
+  CategoryState,
+  FriendshipLevel,
+  MemberSnapshot,
+  TradeOfferEntry,
+} from '../../types/appTypes';
+
+export interface StardustCostResult {
+  registeredNormal: number;
+  registeredSpecial: number;
+  unregisteredNormal: number;
+  unregisteredSpecial: number;
+}
+
+export const FRIENDSHIP_LABELS: Record<FriendshipLevel, string> = {
+  good: 'Buena amistad (1★)',
+  great: 'Gran amistad (2★)',
+  ultra: 'Ultraamistad (3★)',
+  best: 'Amistad sin igual (4★)',
+};
+
+/**
+ * Official Pokémon GO Stardust trade costs by Friendship Level.
+ * Normal registered is always 100 dust.
+ * Special trade = Shiny, Legendary, Mythical/UB, or new Dex entry.
+ */
+export const STARDUST_COSTS: Record<FriendshipLevel, StardustCostResult> = {
+  good: {
+    registeredNormal: 100,
+    registeredSpecial: 20_000,
+    unregisteredNormal: 20_000,
+    unregisteredSpecial: 1_000_000,
+  },
+  great: {
+    registeredNormal: 100,
+    registeredSpecial: 16_000,
+    unregisteredNormal: 16_000,
+    unregisteredSpecial: 800_000,
+  },
+  ultra: {
+    registeredNormal: 100,
+    registeredSpecial: 1_600,
+    unregisteredNormal: 1_600,
+    unregisteredSpecial: 80_000,
+  },
+  best: {
+    registeredNormal: 100,
+    registeredSpecial: 800,
+    unregisteredNormal: 800,
+    unregisteredSpecial: 40_000,
+  },
+};
+
+export function calculateTradeStardust(options: {
+  friendship: FriendshipLevel;
+  isShiny: boolean;
+  isLegendaryOrSpecial: boolean;
+  isRegistered: boolean;
+}): number {
+  const table = STARDUST_COSTS[options.friendship];
+  const special = options.isShiny || options.isLegendaryOrSpecial;
+  if (options.isRegistered) {
+    return special ? table.registeredSpecial : table.registeredNormal;
+  }
+  return special ? table.unregisteredSpecial : table.unregisteredNormal;
+}
+
+export interface TradeMatchItem {
+  dexId: number;
+  pokemonName: string;
+  shiny: boolean;
+  costumeNote?: string;
+  stardustRegistered: number;
+  stardustUnregistered: number;
+}
+
+export interface FriendTradeMatchSummary {
+  friendId: string;
+  friendName: string;
+  friendCity: string;
+  iCanGiveThem: TradeMatchItem[];
+  theyCanGiveMe: TradeMatchItem[];
+  totalMatches: number;
+}
+
+function buildWantedSet(state: CategoryState | undefined): Set<number> {
+  if (!state?.filter?.dexEntries) return new Set();
+  return new Set(state.filter.dexEntries.map((e) => e.dexId));
+}
+
+function matchOffersAgainstWanted(
+  offers: TradeOfferEntry[] | undefined,
+  wantedHundo: Set<number>,
+  wantedShiny: Set<number>,
+  friendship: FriendshipLevel
+): TradeMatchItem[] {
+  if (!offers || offers.length === 0) return [];
+  const results: TradeMatchItem[] = [];
+  const seen = new Set<string>();
+
+  for (const offer of offers) {
+    const isShiny = Boolean(offer.shiny);
+    const wantsIt = isShiny ? wantedShiny.has(offer.dexId) : wantedHundo.has(offer.dexId);
+    if (!wantsIt) continue;
+
+    const key = `${offer.dexId}-${isShiny ? 's' : 'n'}-${offer.costumeNote ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const sp = POKEDEX_BY_ID.get(offer.dexId);
+    const isLeg = Boolean(sp?.isLegendary || sp?.isMythical);
+    results.push({
+      dexId: offer.dexId,
+      pokemonName: sp?.name ?? `#${offer.dexId}`,
+      shiny: isShiny,
+      costumeNote: offer.costumeNote,
+      stardustRegistered: calculateTradeStardust({
+        friendship,
+        isShiny,
+        isLegendaryOrSpecial: isLeg,
+        isRegistered: true,
+      }),
+      stardustUnregistered: calculateTradeStardust({
+        friendship,
+        isShiny,
+        isLegendaryOrSpecial: isLeg,
+        isRegistered: false,
+      }),
+    });
+  }
+
+  return results.sort((a, b) => a.dexId - b.dexId);
+}
+
+/**
+ * Automatically cross-matches what I offer against what each room member wants,
+ * and what each room member offers against my Hundo & Shiny wanted lists.
+ */
+export function computeRoomTradeMatches(params: {
+  myHundo: CategoryState;
+  myShiny: CategoryState;
+  myOffers: TradeOfferEntry[];
+  remoteMembers: Record<string, MemberSnapshot>;
+  friendship: FriendshipLevel;
+}): FriendTradeMatchSummary[] {
+  const myWantedHundo = buildWantedSet(params.myHundo);
+  const myWantedShiny = buildWantedSet(params.myShiny);
+
+  const summaries: FriendTradeMatchSummary[] = [];
+  for (const [id, member] of Object.entries(params.remoteMembers)) {
+    const theirWantedHundo = buildWantedSet(member.hundo);
+    const theirWantedShiny = buildWantedSet(member.shiny);
+
+    const iCanGiveThem = matchOffersAgainstWanted(
+      params.myOffers,
+      theirWantedHundo,
+      theirWantedShiny,
+      params.friendship
+    );
+    const theyCanGiveMe = matchOffersAgainstWanted(
+      member.offers,
+      myWantedHundo,
+      myWantedShiny,
+      params.friendship
+    );
+
+    summaries.push({
+      friendId: id,
+      friendName: member.profile.username,
+      friendCity: member.profile.city || '',
+      iCanGiveThem,
+      theyCanGiveMe,
+      totalMatches: iCanGiveThem.length + theyCanGiveMe.length,
+    });
+  }
+
+  return summaries.sort((a, b) => b.totalMatches - a.totalMatches);
+}

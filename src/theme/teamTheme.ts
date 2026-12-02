@@ -3,6 +3,7 @@ import type { TrainerTeam } from '../types/appTypes';
 export interface TeamThemePalette {
   id: TrainerTeam;
   label: string;
+  accentHex: string;
   statusBarHex: string;
   headerBg: string;
   headerBorder: string;
@@ -18,6 +19,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
   mystic: {
     id: 'mystic',
     label: 'Sabiduría',
+    accentHex: '#5865f2',
     statusBarHex: '#15171e',
     headerBg: 'bg-[#15171e]/92',
     headerBorder: 'border-white/8',
@@ -31,6 +33,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
   valor: {
     id: 'valor',
     label: 'Valor',
+    accentHex: '#f23f43',
     statusBarHex: '#171518',
     headerBg: 'bg-[#171518]/92',
     headerBorder: 'border-white/8',
@@ -44,6 +47,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
   instinct: {
     id: 'instinct',
     label: 'Instinto',
+    accentHex: '#f0b232',
     statusBarHex: '#171614',
     headerBg: 'bg-[#171614]/92',
     headerBorder: 'border-white/8',

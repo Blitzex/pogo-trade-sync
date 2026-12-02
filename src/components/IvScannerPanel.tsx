@@ -20,20 +20,20 @@ import {
   stopFloatingOverlay,
   syncOverlayConfig,
   type OverlayStatus,
-} from '../services/calcyOverlayService';
+} from '../services/floatingOverlayService';
 import { copyTextToClipboard } from '../services/storageService';
 import { POKEDEX } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type { TrainerTeam } from '../types/appTypes';
 
-interface CalcyPanelProps {
+interface IvScannerPanelProps {
   rules: IvRenameRules;
   team: TrainerTeam;
   onUpdateRules: (next: IvRenameRules) => void;
   onToast: (msg: string) => void;
 }
 
-export const CalcyPanel: React.FC<CalcyPanelProps> = ({
+export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
   rules,
   team,
   onUpdateRules,

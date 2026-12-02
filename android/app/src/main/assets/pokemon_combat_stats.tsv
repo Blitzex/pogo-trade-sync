@@ -473,7 +473,7 @@ dex	name	atk	def	sta	bcr
 472	Gliscor	185	222	181	0.125
 473	Mamoswine	247	146	242	0.05
 474	Porygon-Z	264	150	198	0.05
-475	Gallade	237	195	169	0.5
+475	Gallade	237	195	169	0.05
 476	Probopass	135	275	155	0.1
 477	Dusknoir	180	254	128	0.1
 478	Froslass	171	150	172	0.2
@@ -485,7 +485,7 @@ dex	name	atk	def	sta	bcr
 484	Palkia	280	215	189	0.02
 485	Heatran	251	213	209	0.02
 486	Regigigas	287	210	221	0.02
-487	Giratina	187	225	284	0.2
+487	Giratina	187	225	284	0.02
 488	Cresselia	152	258	260	0.02
 489	Phione	162	162	190	0.02
 490	Manaphy	210	210	225	0.02
@@ -639,11 +639,11 @@ dex	name	atk	def	sta	bcr
 638	Cobalion	192	229	209	0.02
 639	Terrakion	260	192	209	0.02
 640	Virizion	192	229	209	0.02
-641	Tornadus	266	164	188	0.2
-642	Thundurus	266	164	188	0.2
+641	Tornadus	266	164	188	0.02
+642	Thundurus	266	164	188	0.02
 643	Reshiram	275	211	205	0.02
 644	Zekrom	275	211	205	0.02
-645	Landorus	261	182	205	0.2
+645	Landorus	261	182	205	0.02
 646	Kyurem	246	170	245	0.02
 647	Keldeo	260	192	209	0.02
 648	Meloetta	250	225	225	0.02
@@ -899,7 +899,8 @@ dex	name	atk	def	sta	bcr
 898	Calyrex	162	162	225	0.02
 899	Wyrdeer	206	145	230	0.2
 900	Kleavor	253	174	172	0.2
-901	Ursaluna	243	181	277	0.5
+901	Ursaluna	243	181	277	0.05
+902	Basculegion	217	143	260	0.15
 903	Sneasler	259	158	190	0.15
 904	Overqwil	222	171	198	0.2
 905	Enamorus	281	162	179	0.02
@@ -976,7 +977,7 @@ dex	name	atk	def	sta	bcr
 976	Veluza	196	139	207	0.25
 977	Dondozo	176	178	312	0.1
 978	Tatsugiri	226	166	169	0.25
-979	Annihilape	220	178	242	0.01
+979	Annihilape	220	178	242	0.05
 980	Clodsire	127	151	277	0.2
 981	Farigiraf	209	136	260	0.13
 982	Dudunsparce	188	150	268	0.13

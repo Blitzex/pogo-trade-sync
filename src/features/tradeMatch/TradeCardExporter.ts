@@ -1,0 +1,165 @@
+import { POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
+import type { TrainerProfile, TradeOfferEntry } from '../../types/appTypes';
+
+export interface TradeCardExportOptions {
+  profile: TrainerProfile;
+  wantedDexIds: number[];
+  wantedCategoryLabel: string;
+  offers: TradeOfferEntry[];
+  teamAccentHex: string;
+}
+
+/**
+ * Generates a crisp, shareable PNG infographic ("Busco / Ofrezco") via Canvas
+ * ready to save or share in WhatsApp / Discord.
+ */
+export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  // Discord-grade dark background
+  ctx.fillStyle = '#15171e';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Team accent header bar
+  ctx.fillStyle = options.teamAccentHex;
+  ctx.fillRect(0, 0, canvas.width, 16);
+
+  // Header card
+  ctx.fillStyle = '#1e2028';
+  roundRect(ctx, 48, 52, 984, 170, 28);
+  ctx.fill();
+
+  ctx.fillStyle = '#f2f3f5';
+  ctx.font = 'bold 48px sans-serif';
+  ctx.fillText(options.profile.username, 84, 126);
+
+  ctx.fillStyle = '#b5bac1';
+  ctx.font = '600 26px sans-serif';
+  const primaryCode = options.profile.friendCodes?.[0]?.code;
+  const sub = [
+    'TradeSync PG',
+    options.profile.trainerLevel ? `Nv. ${options.profile.trainerLevel}` : '',
+    primaryCode ? `Código: ${primaryCode}` : '',
+  ]
+    .filter(Boolean)
+    .join('  ·  ');
+  ctx.fillText(sub, 84, 178);
+
+  // Section 1: BUSCO
+  drawSection(
+    ctx,
+    48,
+    256,
+    984,
+    480,
+    `BUSCO (${options.wantedCategoryLabel} · ${options.wantedDexIds.length})`,
+    options.teamAccentHex,
+    options.wantedDexIds.slice(0, 36).map((id) => {
+      const sp = POKEDEX_BY_ID.get(id);
+      return `#${formatDexNumber(id)} ${sp?.name ?? id}`;
+    })
+  );
+
+  // Section 2: OFREZCO
+  drawSection(
+    ctx,
+    48,
+    770,
+    984,
+    480,
+    `OFREZCO PARA CAMBIAR (${options.offers.length})`,
+    '#23a55a',
+    options.offers.slice(0, 36).map((o) => {
+      const sp = POKEDEX_BY_ID.get(o.dexId);
+      const star = o.shiny ? '★ ' : '';
+      return `${star}#${formatDexNumber(o.dexId)} ${sp?.name ?? o.dexId}`;
+    })
+  );
+
+  // Footer
+  ctx.fillStyle = '#80848e';
+  ctx.font = '600 22px sans-serif';
+  ctx.fillText('Generado con TradeSync PG v3.0', 48, 1304);
+
+  return canvas;
+}
+
+function drawSection(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  title: string,
+  accent: string,
+  items: string[]
+): void {
+  ctx.fillStyle = '#1e2028';
+  roundRect(ctx, x, y, w, h, 28);
+  ctx.fill();
+
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 28px sans-serif';
+  ctx.fillText(title, x + 36, y + 54);
+
+  if (items.length === 0) {
+    ctx.fillStyle = '#80848e';
+    ctx.font = '500 24px sans-serif';
+    ctx.fillText('Sin elementos añadidos todavía.', x + 36, y + 112);
+    return;
+  }
+
+  const cols = 3;
+  const colW = (w - 72) / cols;
+  ctx.font = '600 22px sans-serif';
+  items.forEach((label, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const px = x + 36 + col * colW;
+    const py = y + 98 + row * 32;
+    if (py > y + h - 22) return;
+    ctx.fillStyle = '#f2f3f5';
+    ctx.fillText(label.slice(0, 22), px, py);
+  });
+}
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+export function downloadTradeCardPng(options: TradeCardExportOptions): string {
+  const canvas = renderTradeCardCanvas(options);
+  const dataUrl = canvas.toDataURL('image/png');
+  try {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `tradesync-${options.profile.username.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch {
+    // Non-DOM test environment fallback
+  }
+  return dataUrl;
+}

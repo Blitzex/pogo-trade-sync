@@ -123,6 +123,7 @@ public final class CatchIvEstimator {
 
     private static volatile boolean loaded = false;
     private static final Map<Integer, CombatStats> BY_DEX = new HashMap<>();
+    private static final Map<String, CombatStats> BY_DEX_FORM = new HashMap<>();
 
     private CatchIvEstimator() {}
 
@@ -143,6 +144,27 @@ public final class CatchIvEstimator {
                 double bcr = Double.parseDouble(parts[5].trim());
                 BY_DEX.put(dex, new CombatStats(dex, name, atk, def, sta, bcr));
             }
+            // Load optional regional/alternate form combat stats
+            try (BufferedReader fbr = new BufferedReader(
+                new InputStreamReader(context.getAssets().open("pokemon_form_variants.tsv"), StandardCharsets.UTF_8)
+            )) {
+                String fline = fbr.readLine(); // skip header
+                while ((fline = fbr.readLine()) != null) {
+                    String[] p = fline.split("\t");
+                    if (p.length < 6) continue;
+                    int dex = Integer.parseInt(p[0].trim());
+                    String formId = p[1].trim().toLowerCase();
+                    String label = p[2].trim();
+                    int atk = Integer.parseInt(p[3].trim());
+                    int def = Integer.parseInt(p[4].trim());
+                    int sta = Integer.parseInt(p[5].trim());
+                    CombatStats base = BY_DEX.get(dex);
+                    double bcr = base != null ? base.bcr : 0.20;
+                    BY_DEX_FORM.put(dex + ":" + formId, new CombatStats(dex, label, atk, def, sta, bcr));
+                }
+            } catch (Exception ignored) {
+                // Optional asset
+            }
             loaded = true;
         } catch (Exception ignored) {
             // Graceful fallback
@@ -150,6 +172,14 @@ public final class CatchIvEstimator {
     }
 
     public static CombatStats getByDex(int dexId) {
+        return BY_DEX.get(dexId);
+    }
+
+    public static CombatStats getByDexAndForm(int dexId, String formId) {
+        if (formId != null && !formId.trim().isEmpty()) {
+            CombatStats form = BY_DEX_FORM.get(dexId + ":" + formId.trim().toLowerCase());
+            if (form != null) return form;
+        }
         return BY_DEX.get(dexId);
     }
 
@@ -266,13 +296,24 @@ public final class CatchIvEstimator {
         int maxLvFound = Integer.MIN_VALUE;
         boolean hasHundo = false;
 
+        // Precompute sqrt tables once (32 ops instead of ~40,000 Math.sqrt calls -> <0.2ms total)
+        double[] sqrtDef = new double[16];
+        double[] sqrtSta = new double[16];
+        for (int iv = ivFloor; iv <= 15; iv++) {
+            sqrtDef[iv] = Math.sqrt(st.baseDef + iv);
+            sqrtSta[iv] = Math.sqrt(st.baseSta + iv);
+        }
+        double minDefSta = sqrtDef[ivFloor] * sqrtSta[ivFloor];
+        double maxDefSta = sqrtDef[15] * sqrtSta[15];
+
         // Tolerance on ring color probability accounts for lighting, anti-aliasing, and Silver/Gold/Platinum type medals
         final double ringTolerance = 0.14;
 
         for (int lv = minAllowedLv; lv <= maxAllowedLv; lv++) {
             double cpm = CPM[lv];
-            int cpLow = computeCp(st, ivFloor, ivFloor, ivFloor, cpm);
-            int cpHigh = computeCp(st, 15, 15, 15, cpm);
+            double cpmSq10 = (cpm * cpm) / 10.0;
+            int cpLow = Math.max(10, (int) Math.floor((st.baseAtk + ivFloor) * minDefSta * cpmSq10));
+            int cpHigh = Math.max(10, (int) Math.floor((st.baseAtk + 15) * maxDefSta * cpmSq10));
             if (targetCp < cpLow || targetCp > cpHigh) continue;
 
             if (ringCatchProb != null) {
@@ -288,11 +329,18 @@ public final class CatchIvEstimator {
 
             boolean matchedThisLevel = false;
             for (int a = ivFloor; a <= 15; a++) {
-                double atkTerm = (st.baseAtk + a) * cpm * cpm / 10.0;
+                double atkTerm = (st.baseAtk + a) * cpmSq10;
+                // Early skip if even max def/sta can't reach targetCp, or min def/sta exceeds targetCp
+                if (Math.max(10, (int) Math.floor(atkTerm * maxDefSta)) < targetCp) continue;
+                if (Math.max(10, (int) Math.floor(atkTerm * minDefSta)) > targetCp) break;
+
                 for (int d = ivFloor; d <= 15; d++) {
-                    double adTerm = atkTerm * Math.sqrt(st.baseDef + d);
+                    double adTerm = atkTerm * sqrtDef[d];
+                    if (Math.max(10, (int) Math.floor(adTerm * sqrtSta[15])) < targetCp) continue;
+                    if (Math.max(10, (int) Math.floor(adTerm * sqrtSta[ivFloor])) > targetCp) break;
+
                     for (int s = ivFloor; s <= 15; s++) {
-                        int cp = Math.max(10, (int) Math.floor(adTerm * Math.sqrt(st.baseSta + s)));
+                        int cp = Math.max(10, (int) Math.floor(adTerm * sqrtSta[s]));
                         if (cp == targetCp) {
                             matchedThisLevel = true;
                             int sum = a + d + s;
@@ -301,6 +349,8 @@ public final class CatchIvEstimator {
                             totalSum += sum;
                             count++;
                             if (sum == 45) hasHundo = true;
+                        } else if (cp > targetCp) {
+                            break;
                         }
                     }
                 }

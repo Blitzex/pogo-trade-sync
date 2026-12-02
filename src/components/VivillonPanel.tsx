@@ -20,7 +20,7 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
   const [customTagText, setCustomTagText] = useState('');
 
   const hasScatterbugFamily = config.dexEntries.some(
-    (e) => e.dex === 664 || e.dex === 665 || e.dex === 666
+    (e) => e.dexId === 664 || e.dexId === 665 || e.dexId === 666
   );
   const excludedCount = Object.keys(config.excludedVivillon).length;
 
@@ -74,14 +74,14 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
     let nextEntries;
     if (hasScatterbugFamily) {
       nextEntries = config.dexEntries.filter(
-        (e) => e.dex !== 664 && e.dex !== 665 && e.dex !== 666
+        (e) => e.dexId !== 664 && e.dexId !== 665 && e.dexId !== 666
       );
     } else {
-      const existing = new Set(config.dexEntries.map((e) => e.dex));
+      const existing = new Set(config.dexEntries.map((e) => e.dexId));
       const additions = [664, 665, 666]
         .filter((id) => !existing.has(id))
-        .map((dex) => ({ dex, notes: [] }));
-      nextEntries = [...config.dexEntries, ...additions].sort((a, b) => a.dex - b.dex);
+        .map((dexId) => ({ dexId, notes: [] }));
+      nextEntries = [...config.dexEntries, ...additions].sort((a, b) => a.dexId - b.dexId);
     }
     onChange(
       { ...config, dexEntries: nextEntries },

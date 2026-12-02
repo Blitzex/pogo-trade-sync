@@ -199,7 +199,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
                   key={p.label}
                   type="button"
                   onClick={() => {
-                    setTestDex(String(p.mon.dex));
+                    setTestDex(String(p.mon.dexId ?? p.mon.dex ?? 25));
                     setTestNickname(p.mon.nickname ?? '');
                     setTestTags((p.mon.tags ?? []).join(','));
                   }}

@@ -4,8 +4,27 @@ import { findVivillonByTag, normalizeToken } from '../data/vivillon';
 export type FilterCategory = 'hundo' | 'shiny';
 
 export interface DexFilterEntry {
-  dex: number;
+  dexId: number;
   notes: string[]; // Inline Pokémon GO comment notes without leading `//`, e.g. ["galar"], ["hembra", "arena"]
+}
+
+/** Migrates legacy v1/v2 `{ dex: number }` entries transparently into `{ dexId: number }` */
+export function migrateDexEntries(entries: unknown): DexFilterEntry[] {
+  if (!Array.isArray(entries)) return [];
+  const out: DexFilterEntry[] = [];
+  const seen = new Set<number>();
+  for (const raw of entries) {
+    if (!raw || typeof raw !== 'object') continue;
+    const obj = raw as { dexId?: unknown; dex?: unknown; notes?: unknown };
+    const id = typeof obj.dexId === 'number' ? obj.dexId : typeof obj.dex === 'number' ? obj.dex : NaN;
+    if (!Number.isInteger(id) || id < 1 || id > 1025 || seen.has(id)) continue;
+    seen.add(id);
+    const notes = Array.isArray(obj.notes)
+      ? obj.notes.filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
+      : [];
+    out.push({ dexId: id, notes });
+  }
+  return out.sort((a, b) => a.dexId - b.dexId);
 }
 
 export interface NamedFilterEntry {
@@ -179,12 +198,12 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
               }
             }
           } else if (isPureDexNumber(part)) {
-            const dex = parseInt(part, 10);
-            if (dex >= 1 && dex <= 1025) {
-              let existing = dexMap.get(dex);
+            const dexId = parseInt(part, 10);
+            if (dexId >= 1 && dexId <= 1025) {
+              let existing = dexMap.get(dexId);
               if (!existing) {
-                existing = { dex, notes: [] };
-                dexMap.set(dex, existing);
+                existing = { dexId, notes: [] };
+                dexMap.set(dexId, existing);
               }
               lastTarget = { kind: 'dex', entry: existing };
             } else {
@@ -230,9 +249,9 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
             lastNamed.notes.push(note);
           }
         } else if (isPureDexNumber(part)) {
-          const dex = parseInt(part, 10);
-          if (dex >= 1 && dex <= 1025 && !dexMap.has(dex)) {
-            dexMap.set(dex, { dex, notes: [] });
+          const dexId = parseInt(part, 10);
+          if (dexId >= 1 && dexId <= 1025 && !dexMap.has(dexId)) {
+            dexMap.set(dexId, { dexId, notes: [] });
           }
         } else {
           const existing = namedEntries.find(
@@ -263,7 +282,7 @@ export function parsePogoFilter(rawInput: string): ParsedFilterResult {
     }
   });
 
-  const dexEntries = Array.from(dexMap.values()).sort((a, b) => a.dex - b.dex);
+  const dexEntries = Array.from(dexMap.values()).sort((a, b) => a.dexId - b.dexId);
 
   return {
     config: {
@@ -332,10 +351,10 @@ export function serializePogoFilter(
 
   // 1. Main OR block (wanted Pokémon + inline `//notes`)
   const mainOrParts: string[] = [];
-  const sortedDex = [...config.dexEntries].sort((a, b) => a.dex - b.dex);
+  const sortedDex = [...config.dexEntries].sort((a, b) => a.dexId - b.dexId);
 
   for (const entry of sortedDex) {
-    mainOrParts.push(formatDexNumber(entry.dex));
+    mainOrParts.push(formatDexNumber(entry.dexId));
     for (const note of entry.notes) {
       const clean = note.replace(/^\/+/, '').trim();
       if (clean) {
@@ -472,8 +491,8 @@ export function serializePogoFilter(
  * Computes human-readable diff between two FilterConfigs (used for real-time notifications).
  */
 export function diffFilterConfigs(prev: FilterConfig, next: FilterConfig): FilterDiffSummary {
-  const prevDex = new Set(prev.dexEntries.map((e) => e.dex));
-  const nextDex = new Set(next.dexEntries.map((e) => e.dex));
+  const prevDex = new Set(prev.dexEntries.map((e) => e.dexId));
+  const nextDex = new Set(next.dexEntries.map((e) => e.dexId));
 
   const addedDex = [...nextDex].filter((d) => !prevDex.has(d));
   const removedDex = [...prevDex].filter((d) => !nextDex.has(d));
@@ -511,7 +530,9 @@ export function diffFilterConfigs(prev: FilterConfig, next: FilterConfig): Filte
  * Virtual Pokémon model for mathematically testing any Pokémon GO search string!
  */
 export interface SimulatedPokemon {
-  dex: number;
+  dexId?: number;
+  /** @deprecated Legacy alias kept for backwards compatibility; prefer dexId */
+  dex?: number;
   name?: string;
   nickname?: string;
   tags?: string[];
@@ -557,12 +578,13 @@ function evaluateAtom(rawAtom: string, mon: SimulatedPokemon): boolean {
   }
 
   const norm = normalizeToken(atom);
+  const monDex = mon.dexId ?? mon.dex ?? 0;
 
   // Built-in Spanish keywords
-  if (norm === 'legendario') return Boolean(mon.legendary ?? POKEDEX_BY_ID.get(mon.dex)?.isLegendary);
-  if (norm === 'mitico') return Boolean(mon.mythical ?? POKEDEX_BY_ID.get(mon.dex)?.isMythical);
-  if (norm === 'singular') return Boolean(mon.singular ?? POKEDEX_BY_ID.get(mon.dex)?.isMythical);
-  if (norm === 'ultraente') return Boolean(mon.ultraBeast ?? ULTRA_BEAST_DEX.has(mon.dex));
+  if (norm === 'legendario') return Boolean(mon.legendary ?? POKEDEX_BY_ID.get(monDex)?.isLegendary);
+  if (norm === 'mitico') return Boolean(mon.mythical ?? POKEDEX_BY_ID.get(monDex)?.isMythical);
+  if (norm === 'singular') return Boolean(mon.singular ?? POKEDEX_BY_ID.get(monDex)?.isMythical);
+  if (norm === 'ultraente') return Boolean(mon.ultraBeast ?? ULTRA_BEAST_DEX.has(monDex));
   if (norm === 'variocolor' || norm === 'shiny') return Boolean(mon.shiny);
   if (norm === 'oscuro') return Boolean(mon.shadow);
   if (norm === 'purificado') return Boolean(mon.purified);
@@ -575,13 +597,13 @@ function evaluateAtom(rawAtom: string, mon: SimulatedPokemon): boolean {
   if (norm === 'xxl') return Boolean(mon.xxl);
   if (['alola', 'galar', 'hisui', 'paldea', 'kanto', 'johto', 'hoenn', 'sinnoh', 'teselia', 'kalos'].includes(norm)) {
     if (mon.regionalForm) return mon.regionalForm === norm;
-    const speciesRegion = POKEDEX_BY_ID.get(mon.dex)?.region;
+    const speciesRegion = POKEDEX_BY_ID.get(monDex)?.region;
     return speciesRegion ? normalizeToken(speciesRegion) === norm : false;
   }
 
   // Pure dex number
   if (/^\d{1,4}$/.test(atom)) {
-    return mon.dex === parseInt(atom, 10);
+    return monDex === parseInt(atom, 10);
   }
 
   // Dex range e.g. 1-151
@@ -589,7 +611,7 @@ function evaluateAtom(rawAtom: string, mon: SimulatedPokemon): boolean {
   if (rangeMatch) {
     const start = parseInt(rangeMatch[1], 10);
     const end = parseInt(rangeMatch[2], 10);
-    return mon.dex >= start && mon.dex <= end;
+    return monDex >= start && monDex <= end;
   }
 
   // Family operator `+name` (also handles `+tag` if user used `+favoritos`)
@@ -601,7 +623,7 @@ function evaluateAtom(rawAtom: string, mon: SimulatedPokemon): boolean {
     if (mon.tags?.some((t) => normalizeToken(t) === normBody)) return true;
     const matchedSpecies = findSpeciesByName(body);
     if (matchedSpecies.length > 0) {
-      const monFamily = getFamilyDexIds(mon.dex);
+      const monFamily = getFamilyDexIds(monDex);
       return matchedSpecies.some((id) => monFamily.has(id));
     }
     return false;
@@ -618,7 +640,7 @@ function evaluateAtom(rawAtom: string, mon: SimulatedPokemon): boolean {
   }
 
   // Species name prefix match
-  const speciesName = mon.name ?? POKEDEX_BY_ID.get(mon.dex)?.name ?? '';
+  const speciesName = mon.name ?? POKEDEX_BY_ID.get(monDex)?.name ?? '';
   if (
     normalizeToken(speciesName).replace(/\./g, '').replace(/\s+/g, '').startsWith(
       norm.replace(/\./g, '').replace(/\s+/g, '')
@@ -647,9 +669,53 @@ export function evaluatePogoSearch(searchString: string, mon: SimulatedPokemon):
   return true;
 }
 
+/**
+ * Inverts a Pokémon GO search string (De Morgan's Law for Pokémon GO precedence):
+ * - Single OR list of dex numbers `025,133,150` -> `!025&!133&!150`
+ * - Combined `A&B` -> `!A,!B` (or for filter configs, negates the main dex block cleanly)
+ */
+export function invertPogoSearch(searchString: string): string {
+  const sanitized = sanitizePogoString(searchString);
+  if (!sanitized) return '';
+
+  const andClauses = sanitized.split('&').filter(Boolean);
+  if (andClauses.length === 1) {
+    const orTerms = andClauses[0]
+      .split(',')
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0 && !t.startsWith('//'));
+    return orTerms
+      .map((t) => (t.startsWith('!') ? t.slice(1) : `!${t}`))
+      .join('&');
+  }
+
+  // Preserve safety exclusions (e.g. !4*, !variocolor, !legendario) while inverting the main wanted species list
+  const [first, ...rest] = andClauses;
+  const firstTerms = first
+    .split(',')
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0 && !t.startsWith('//'));
+  const firstLooksLikeDexList = firstTerms.some((t) => /^\d{1,4}$/.test(t));
+  if (firstLooksLikeDexList) {
+    const invertedFirst = firstTerms
+      .map((t) => (t.startsWith('!') ? t.slice(1) : `!${t}`))
+      .join('&');
+    return [invertedFirst, ...rest].join('&');
+  }
+
+  return andClauses
+    .map((c) => {
+      const terms = c.split(',').map((t) => t.trim()).filter((t) => t && !t.startsWith('//'));
+      return terms.map((t) => (t.startsWith('!') ? t.slice(1) : `!${t}`)).join('&');
+    })
+    .join(',');
+}
+
 export function analyzeFilter(config: FilterConfig): FilterAnalysisWarning[] {
   const warnings: FilterAnalysisWarning[] = [];
-  const hasVivillonDex = config.dexEntries.some((e) => e.dex === 664 || e.dex === 665 || e.dex === 666);
+  const hasVivillonDex = config.dexEntries.some(
+    (e) => e.dexId === 664 || e.dexId === 665 || e.dexId === 666
+  );
   const excludedCount = Object.keys(config.excludedVivillon).length;
 
   if (!hasVivillonDex && excludedCount > 0) {

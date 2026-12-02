@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Plus, Trash2, Layers, Power, ScanEye } from 'lucide-react';
 import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
-import { getPokemonSizeData, type PokemonTypeId } from '../data/showcaseSizes';
+import { type PokemonTypeId } from '../data/showcaseSizes';
+import { getFormVariantsForDex } from '../data/pokemonCombatStats';
 import { normalizeToken } from '../data/vivillon';
 import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../engine/ivRenameEngine';
 import {
   POKEMON_TYPES_ES,
   calculateShowcaseScore,
+  getEffectiveSpeciesSize,
   getTopShowcaseSpecies,
   type ShowcaseMode,
 } from '../engine/showcaseEngine';
@@ -17,34 +19,28 @@ import {
   stopFloatingOverlay,
   syncOverlayConfig,
   type OverlayStatus,
-} from '../services/calcyOverlayService';
-import type { TrainerTeam } from '../types/appTypes';
-
-interface SavedCandidate {
-  id: string;
-  dexId: number;
-  name: string;
-  heightM: number;
-  weightKg: number;
-  isXxl: boolean;
-  minPoints: number;
-  maxPoints: number;
-}
+} from '../services/floatingOverlayService';
+import type { SavedShowcaseCandidate, TrainerTeam } from '../types/appTypes';
 
 interface ShowcasePanelProps {
   rules?: IvRenameRules;
   team?: TrainerTeam;
+  savedCandidates?: SavedShowcaseCandidate[];
+  onChangeCandidates?: (next: SavedShowcaseCandidate[]) => void;
   onToast?: (msg: string) => void;
 }
 
 export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   rules = DEFAULT_IV_RENAME_RULES,
   team = 'mystic',
+  savedCandidates,
+  onChangeCandidates,
   onToast,
 }) => {
   const [mode, setMode] = useState<ShowcaseMode>('species');
   const [typeFilter, setTypeFilter] = useState<PokemonTypeId>('dragon');
   const [dexId, setDexId] = useState<number | null>(null);
+  const [formId, setFormId] = useState<string>('');
   const [speciesSearch, setSpeciesSearch] = useState('');
   const [heightInput, setHeightInput] = useState('');
   const [weightInput, setWeightInput] = useState('');
@@ -52,7 +48,16 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   const [def, setDef] = useState(0);
   const [sta, setSta] = useState(0);
   const [isXxl, setIsXxl] = useState(false);
-  const [candidates, setCandidates] = useState<SavedCandidate[]>([]);
+  const [localCandidates, setLocalCandidates] = useState<SavedShowcaseCandidate[]>([]);
+  const candidates = savedCandidates ?? localCandidates;
+  const setCandidates = (updater: (prev: SavedShowcaseCandidate[]) => SavedShowcaseCandidate[]) => {
+    const next = updater(candidates);
+    if (onChangeCandidates) {
+      onChangeCandidates(next);
+    } else {
+      setLocalCandidates(next);
+    }
+  };
   const [overlayStatus, setOverlayStatus] = useState<OverlayStatus>({
     running: false,
     hasOverlayPermission: false,
@@ -60,7 +65,14 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   });
 
   const selectedSpecies = dexId != null ? POKEDEX_BY_ID.get(dexId) : undefined;
-  const baseSize = useMemo(() => (dexId != null ? getPokemonSizeData(dexId) : null), [dexId]);
+  const formVariants = useMemo(
+    () => (dexId != null ? getFormVariantsForDex(dexId) : []),
+    [dexId]
+  );
+  const baseSize = useMemo(
+    () => (dexId != null ? getEffectiveSpeciesSize(dexId, formId || undefined) : null),
+    [dexId, formId]
+  );
 
   const parsedHeight = parseFloat(heightInput.replace(',', '.')) || 0;
   const parsedWeight = parseFloat(weightInput.replace(',', '.')) || 0;
@@ -130,6 +142,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
     }
     return calculateShowcaseScore({
       dexId,
+      formId: formId || undefined,
       heightM: parsedHeight,
       weightKg: parsedWeight,
       atk,
@@ -139,7 +152,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       mode,
       typeFilter: mode === 'type-legacy' ? typeFilter : undefined,
     });
-  }, [dexId, parsedHeight, parsedWeight, atk, def, sta, isXxl, mode, typeFilter]);
+  }, [dexId, formId, parsedHeight, parsedWeight, atk, def, sta, isXxl, mode, typeFilter]);
 
   const topSpecies = useMemo(() => {
     if (mode === 'type-legacy') return getTopShowcaseSpecies(typeFilter, 5);
@@ -149,6 +162,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
   const selectSpecies = (newDex: number) => {
     setDexId(newDex);
+    setFormId('');
     setSpeciesSearch('');
     setHeightInput('');
     setWeightInput('');
@@ -157,19 +171,23 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
   const addToComparator = () => {
     if (dexId == null || score.exactPoints <= 0) return;
-    const item: SavedCandidate = {
-      id: `${dexId}-${Date.now()}`,
+    const activeForm = formVariants.find((v) => v.formId === formId);
+    const item: SavedShowcaseCandidate = {
+      id: `${dexId}-${formId || 'base'}-${Date.now()}`,
       dexId,
-      name: selectedSpecies?.name ?? `#${dexId}`,
+      formId: formId || undefined,
+      name: activeForm?.label ?? selectedSpecies?.name ?? `#${dexId}`,
       heightM: parsedHeight,
       weightKg: parsedWeight,
       isXxl,
       minPoints: score.minPoints,
       maxPoints: score.maxPoints,
+      savedAt: Date.now(),
     };
     setCandidates((prev) =>
-      [item, ...prev].sort((a, b) => b.maxPoints - a.maxPoints).slice(0, 8)
+      [item, ...prev].sort((a, b) => b.maxPoints - a.maxPoints).slice(0, 12)
     );
+    onToast?.(`Guardado en comparador: ${item.name} (${item.maxPoints} pts)`);
   };
 
   const scoreRangeText =
@@ -343,6 +361,41 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
             </div>
           )}
 
+          {formVariants.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-[11px] font-bold text-zinc-500">
+                Forma regional / tamaño base:
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setFormId('')}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                    formId === ''
+                      ? 'team-pill-active'
+                      : 'bg-zinc-100 text-zinc-700 border-transparent'
+                  }`}
+                >
+                  Forma normal
+                </button>
+                {formVariants.map((fv) => (
+                  <button
+                    key={fv.formId}
+                    type="button"
+                    onClick={() => setFormId(fv.formId)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                      formId === fv.formId
+                        ? 'team-pill-active'
+                        : 'bg-zinc-100 text-zinc-700 border-transparent'
+                    }`}
+                  >
+                    {fv.label} ({fv.heightM}m / {fv.weightKg}kg)
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {dexId != null && selectedSpecies && baseSize ? (
             <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/70">
               <img
@@ -452,7 +505,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
             <span className="text-xs font-extrabold text-zinc-800">Comparador</span>
             <button
               type="button"
-              onClick={() => setCandidates([])}
+              onClick={() => setCandidates(() => [])}
               className="text-xs font-semibold text-zinc-400"
             >
               Limpiar

@@ -116,7 +116,7 @@ describe('In-App APK Updater & Error Handling Audit', () => {
 
     // Empty / whitespace / weird semicolons / out-of-range dex numbers don't crash
     const weird = parsePogoFilter('  000 ; 9999 ; ; 025 , //gorra ; & && !4* & !variocolor  ');
-    expect(weird.config.dexEntries).toEqual([{ dex: 25, notes: ['gorra'] }]);
+    expect(weird.config.dexEntries).toEqual([{ dexId: 25, notes: ['gorra'] }]);
     expect(weird.warnings.some((w) => w.code === 'INVALID_DEX')).toBe(true);
 
     const serialized = serializePogoFilter(weird.config);

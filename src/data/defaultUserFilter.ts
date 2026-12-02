@@ -1,9 +1,0 @@
-/**
- * Exact default 100% IV (Cienes) filter string supplied by the user.
- * Note: Includes the exact line-break artifact (`22\n2`) handled automatically by our parser.
- */
-export const USER_DEFAULT_HUNDO_CODE =
-  '026,060,061,083,//kanto,122,128,131,144,//galar,145,//galar,146,//galar,151,172,175,186,222,//johto,236,239,240,243,244,245,250,251,292,314,336,351,//hielo,352,358,366,367,368,369,377,378,379,381,382,385,386,406,412,//hembra,//arena,413,//arena,417,421,//encapuchado,433,438,441,442,447,448,479,481,482,484,485,486,487,488,489,490,492,493,550,//azul,//blanca,551,552,553,556,561,562,585,//primavera,//invierno,586,//primavera,//invierno,592,//macho,593,//macho,621,626,638,639,640,641,//avatar,642,643,644,645,647,648,649,664,665,666,667,//macho,668,//macho,716,718,719,721,744,745,746,757,758,764,771,772,773,774,776,780,781,785,786,787,788,789,790,791,792,793,794,796,798,799,800,801,802,803,804,805,806,807,808,809,824,825,826,833,834,845,846,847,848,849,859,860,861,866,867,868,869,871,872,873,874,875,876,877,878,879,880,881,882,883,884,890,891,892,893,894,895,896,897,898,899,900,901,902,905,931,935,936,937,942,943,944,945,946,947,951,952,953,954,955,956,962,963,964,965,966,967,968,969,970,976,977,978,979,981,983,984,985,986,987,988,989,990,991,992,993,994,995,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1012,1013,1014,1015,1016,1017,1018,1020,1021,1022,1023,1024,1025&!legendario&!mítico&!singular&!variocolor&!oscuro&!purificado&!intercambiados&!4*&!pvp&!ultraente,raichu,//alola,+mr.mime,//galar,+yamask,//galar&!+favoritos&!ceuta&!kufa&!alfredo&!pv&!triturar&!elsobix&!gofest&!tradegionales&!marcos&!alex&!Estepa&!Marino&!Moderno&!Desierto&!Oceano&!Monzon&!Taiga';
-
-export const DEFAULT_SHINY_CODE =
-  'variocolor&!legendario&!mítico&!singular&!oscuro&!purificado&!intercambiados&!4*';

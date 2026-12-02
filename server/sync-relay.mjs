@@ -9,6 +9,8 @@ import http from 'node:http';
 export function createSyncRelayServer() {
   /** @type {Map<string, Record<string, any>>} */
   const rooms = new Map();
+  /** @type {Map<string, Record<string, any>>} */
+  const roomMetas = new Map();
   /** @type {Map<string, Set<http.ServerResponse>>} */
   const sseClients = new Map();
   let simulateOutage = false;
@@ -45,8 +47,36 @@ export function createSyncRelayServer() {
     }
 
     const urlObj = new URL(req.url || '/', 'http://localhost');
+    const metaMatch = urlObj.pathname.match(/^\/rooms\/([^/]+)\/meta\.json$/);
     const membersMatch = urlObj.pathname.match(/^\/rooms\/([^/]+)\/members\.json$/);
     const memberMatch = urlObj.pathname.match(/^\/rooms\/([^/]+)\/members\/([^/]+)\.json$/);
+
+    if (metaMatch && req.method === 'GET') {
+      const roomId = decodeURIComponent(metaMatch[1]);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(roomMetas.get(roomId) || {}));
+      return;
+    }
+
+    if (metaMatch && req.method === 'PUT') {
+      const roomId = decodeURIComponent(metaMatch[1]);
+      let body = '';
+      req.on('data', (chunk) => {
+        body += chunk;
+      });
+      req.on('end', () => {
+        try {
+          const parsed = JSON.parse(body);
+          roomMetas.set(roomId, parsed);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify(parsed));
+        } catch {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Invalid JSON' }));
+        }
+      });
+      return;
+    }
 
     if (membersMatch && req.method === 'GET') {
       const roomId = decodeURIComponent(membersMatch[1]);
@@ -83,6 +113,20 @@ export function createSyncRelayServer() {
         try {
           const parsed = JSON.parse(body);
           const room = getRoom(roomId);
+          const meta = roomMetas.get(roomId) || parsed.roomMeta;
+          if (parsed.roomMeta && !roomMetas.has(roomId)) {
+            roomMetas.set(roomId, parsed.roomMeta);
+          }
+          const maxMembers = Number(meta?.maxMembers || 0);
+          if (
+            maxMembers > 0 &&
+            !Object.prototype.hasOwnProperty.call(room, memberId) &&
+            Object.keys(room).length >= maxMembers
+          ) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Room full', maxMembers }));
+            return;
+          }
           room[memberId] = parsed;
           broadcast(roomId, `/${memberId}`, parsed);
           res.writeHead(200, { 'Content-Type': 'application/json' });

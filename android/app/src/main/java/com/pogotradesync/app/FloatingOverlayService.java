@@ -38,6 +38,8 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -59,7 +61,7 @@ import java.util.Locale;
  *   (e.g. Candela covering height digits) and surfaces explicit warnings, with zero hardcoded
  *   default Pokémon values.
  */
-public class CalcyOverlayService extends Service {
+public class FloatingOverlayService extends Service {
 
     public static final String ACTION_START = "com.pogotradesync.app.OVERLAY_START";
     public static final String ACTION_STOP = "com.pogotradesync.app.OVERLAY_STOP";
@@ -78,12 +80,16 @@ public class CalcyOverlayService extends Service {
     public static volatile boolean hasProjection = false;
 
     private WindowManager windowManager;
-    private TextView bubbleView;
+    private FrameLayout bubbleView;
+    private TextView bubbleModeBadge;
     private WindowManager.LayoutParams bubbleParams;
     private View panelView;
     private WindowManager.LayoutParams panelParams;
     private int savedPanelX = Integer.MIN_VALUE;
     private int savedPanelY = -1;
+    private boolean compactMode = false;
+    private boolean showHistoryDrawer = false;
+    private final OverlayScanHistory scanHistory = new OverlayScanHistory();
 
     private MediaProjection mediaProjection;
     private ImageReader persistentReader;
@@ -141,11 +147,19 @@ public class CalcyOverlayService extends Service {
     private double currentBallMult = 1.0; // 1.0 Poké, 1.5 Super, 2.0 Ultra
     private boolean currentWeatherBoost = false;
 
-    // Last clean normal-screen scan cache (for 2-step workflow: normal screen -> appraisal screen of SAME species)
+    // Last clean scan cache — links Normal Screen <-> Appraisal Screen of the SAME Pokémon
+    // by EITHER species name OR CP (handles renamed Pokémon like "XXL 1072" seamlessly!)
+    private int lastCleanCp = 0;
     private String lastCleanSpecies = "";
     private double lastCleanHeightM = 0.0;
     private double lastCleanWeightKg = 0.0;
     private boolean lastCleanIsXxl = false;
+    private boolean lastCleanHasIv = false;
+    private int lastCleanAtk = 0;
+    private int lastCleanDef = 0;
+    private int lastCleanSta = 0;
+    private long lastCleanTimeMs = 0L;
+    private TextView activeWarnBoxRef = null;
 
     @Override
     public void onCreate() {
@@ -263,9 +277,9 @@ public class CalcyOverlayService extends Service {
         }
 
         Notification notif = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("PoGO Trade Sync · Flotante IV + XXL activo")
-            .setContentText("Toca la burbuja sobre Pokémon GO para evaluar IVs o Exhibiciones XXL")
-            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setContentTitle("TradeSync PG · Flotante IV + XXL activo")
+            .setContentText("Toca el logo flotante sobre Pokémon GO para evaluar IVs, PvP o XXL")
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setOngoing(true)
             .build();
 
@@ -294,13 +308,48 @@ public class CalcyOverlayService extends Service {
     private void createFloatingBubble() {
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
 
-        TextView btn = new TextView(this);
-        btn.setTextColor(Color.WHITE);
-        btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setGravity(Gravity.CENTER);
-        btn.setElevation(dp(6));
+        int size = dp(56);
+        FrameLayout container = new FrameLayout(this);
+        container.setElevation(dp(6));
 
-        int size = dp(54);
+        // Official TradeSync PG App Logo inside circular floating bubble
+        ImageView logoImg = new ImageView(this);
+        logoImg.setImageResource(R.mipmap.ic_launcher_round);
+        logoImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        int inset = dp(3);
+        FrameLayout.LayoutParams imgLp = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        );
+        imgLp.setMargins(inset, inset, inset, inset);
+        logoImg.setLayoutParams(imgLp);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            logoImg.setClipToOutline(true);
+            logoImg.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                }
+            });
+        }
+        container.addView(logoImg);
+
+        // Compact bottom-right mode badge (IV / XXL / PC)
+        TextView badge = new TextView(this);
+        badge.setTextColor(Color.WHITE);
+        badge.setTextSize(8.5f);
+        badge.setTypeface(Typeface.DEFAULT_BOLD);
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(dp(4), dp(1), dp(4), dp(1));
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM | Gravity.END
+        );
+        badge.setLayoutParams(badgeLp);
+        container.addView(badge);
+        bubbleModeBadge = badge;
+
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
@@ -316,7 +365,7 @@ public class CalcyOverlayService extends Service {
         bubbleParams.x = dp(12);
         bubbleParams.y = dp(220);
 
-        btn.setOnTouchListener(new View.OnTouchListener() {
+        container.setOnTouchListener(new View.OnTouchListener() {
             private int initialX, initialY;
             private float initialTouchX, initialTouchY;
             private long downTime;
@@ -351,7 +400,7 @@ public class CalcyOverlayService extends Service {
             }
         });
 
-        bubbleView = btn;
+        bubbleView = container;
         refreshBubbleAppearance();
         windowManager.addView(bubbleView, bubbleParams);
     }
@@ -360,17 +409,24 @@ public class CalcyOverlayService extends Service {
         if (bubbleView == null) return;
         boolean isXxlMode = "xxl".equals(activeTab);
         boolean isCatchMode = "catch".equals(activeTab);
-        bubbleView.setText(isXxlMode ? "XXL" : (isCatchMode ? "PC" : "IV"));
-        bubbleView.setTextSize(isXxlMode ? 13 : 14);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(
-            isXxlMode
-                ? Color.parseColor("#D97706")
-                : (isCatchMode ? Color.parseColor("#23A55A") : getTeamPrimaryColor())
-        );
-        bg.setStroke(dp(2), Color.WHITE);
-        bubbleView.setBackground(bg);
+        int ringColor = isXxlMode
+            ? Color.parseColor("#F0B232")
+            : (isCatchMode ? Color.parseColor("#23A55A") : getTeamPrimaryColor());
+
+        GradientDrawable ringBg = new GradientDrawable();
+        ringBg.setShape(GradientDrawable.OVAL);
+        ringBg.setColor(Color.parseColor("#181A22"));
+        ringBg.setStroke(dp(2), ringColor);
+        bubbleView.setBackground(ringBg);
+
+        if (bubbleModeBadge != null) {
+            bubbleModeBadge.setText(isXxlMode ? "XXL" : (isCatchMode ? "PC" : "IV"));
+            GradientDrawable badgeBg = new GradientDrawable();
+            badgeBg.setColor(ringColor);
+            badgeBg.setCornerRadius(dp(6));
+            badgeBg.setStroke(dp(1), Color.parseColor("#181A22"));
+            bubbleModeBadge.setBackground(badgeBg);
+        }
     }
 
     private void restoreBubbleVisible() {
@@ -479,10 +535,13 @@ public class CalcyOverlayService extends Service {
                 return;
             }
 
-            // Run pixel IV bar scan & catch-circle HSV scan on background capture thread (keeps UI thread 100% smooth)
-            final AppraisalScanner.ScanResult ivRes = AppraisalScanner.scanAppraisalBitmap(bmp);
+            // Run pixel IV bar scan only on IV/XXL tabs, and catch-ring HSV scan only on Catch tab (saves CPU & battery)
+            final AppraisalScanner.ScanResult ivRes =
+                "catch".equals(activeTab)
+                    ? new AppraisalScanner.ScanResult(false, 0, 0, 0)
+                    : AppraisalScanner.scanAppraisalBitmap(bmp);
             final CatchRingScanner.RingResult ringRes =
-                ("catch".equals(activeTab) || !ivRes.found)
+                "catch".equals(activeTab)
                     ? CatchRingScanner.scanEncounterBitmap(bmp)
                     : CatchRingScanner.RingResult.none();
 
@@ -597,7 +656,7 @@ public class CalcyOverlayService extends Service {
             }
         });
 
-        // After 130ms (panel & bubble gone), arm capture and toggle INVISIBLE to force a brand-new live frame
+        // After 95ms (panel & bubble gone — ~6 frames at 60Hz), arm capture and toggle INVISIBLE to force a fresh frame
         mainHandler.postDelayed(() -> {
             if (!captureInProgress) return;
             captureNotBeforeMs = SystemClock.uptimeMillis();
@@ -605,8 +664,8 @@ public class CalcyOverlayService extends Service {
             if (bubbleView != null) {
                 bubbleView.setVisibility(View.INVISIBLE);
             }
-            mainHandler.postDelayed(captureTimeoutRunnable, 950);
-        }, 130);
+            mainHandler.postDelayed(captureTimeoutRunnable, 900);
+        }, 95);
     }
 
     private void runOcrAndShowResult(
@@ -645,100 +704,134 @@ public class CalcyOverlayService extends Service {
             }
 
             // Update Catch-Screen state on every scan
-            if (ocrRes.cp != null && ocrRes.cp >= 10) {
-                currentCatchCp = ocrRes.cp;
+            final int scannedCp = (ocrRes.cp != null && ocrRes.cp >= 10) ? ocrRes.cp : 0;
+            if (scannedCp >= 10) {
+                currentCatchCp = scannedCp;
             } else if ("catch".equals(activeTab)) {
                 currentCatchCp = 0;
             }
             currentRing = (ringRes != null && ringRes.detected) ? ringRes : CatchRingScanner.RingResult.none();
 
-            // Detect species switch (e.g. Staryu -> Venusaur) and wipe stale values immediately!
-            boolean speciesChanged = false;
-            if (ocrRes.species != null) {
-                String newName = ocrRes.species.name;
-                if (!currentSpecies.isEmpty() && !currentSpecies.equalsIgnoreCase(newName)) {
-                    speciesChanged = true;
-                    currentHeightM = 0.0;
-                    currentWeightKg = 0.0;
-                    currentIsXxl = false;
-                    hasIvData = false;
-                    currentAtk = 0;
-                    currentDef = 0;
-                    currentSta = 0;
-                }
-                currentSpecies = newName;
+            long nowMs = SystemClock.uptimeMillis();
+            boolean recentCache = lastCleanTimeMs > 0L && (nowMs - lastCleanTimeMs) < 180_000L;
+
+            // Detect switching to a DIFFERENT Pokémon (by CP or by Species) and wipe stale values cleanly!
+            boolean cpDiffers = recentCache && scannedCp >= 10 && lastCleanCp >= 10 && scannedCp != lastCleanCp;
+            boolean speciesDiffers = ocrRes.species != null
+                && !currentSpecies.isEmpty()
+                && !ocrRes.species.name.equalsIgnoreCase(currentSpecies);
+            boolean differentPokemon = cpDiffers || speciesDiffers;
+
+            if (differentPokemon) {
+                currentSpecies = "";
+                currentHeightM = 0.0;
+                currentWeightKg = 0.0;
+                currentIsXxl = false;
+                hasIvData = false;
+                currentAtk = 0;
+                currentDef = 0;
+                currentSta = 0;
+                clearCleanCache();
             }
 
-            boolean sameAsLastClean = !currentSpecies.isEmpty()
-                && currentSpecies.equalsIgnoreCase(lastCleanSpecies);
+            boolean sameByCp = !differentPokemon && recentCache && scannedCp >= 10 && scannedCp == lastCleanCp;
+            boolean sameBySpecies = !differentPokemon && recentCache && ocrRes.species != null
+                && !lastCleanSpecies.isEmpty()
+                && ocrRes.species.name.equalsIgnoreCase(lastCleanSpecies);
+            boolean sameAsLastClean = sameByCp || sameBySpecies;
 
-            // Update IVs
+            // Species resolution (direct OCR -> or inherited from prior scan of same CP if nicknamed!)
+            if (ocrRes.species != null) {
+                currentSpecies = ocrRes.species.name;
+            } else if (sameAsLastClean && !lastCleanSpecies.isEmpty()) {
+                currentSpecies = lastCleanSpecies;
+            } else if (differentPokemon) {
+                currentSpecies = "";
+            }
+
+            // IV resolution
             if (ivFound) {
                 currentAtk = ivRes.atk;
                 currentDef = ivRes.def;
                 currentSta = ivRes.sta;
                 hasIvData = true;
-            } else if (speciesChanged) {
+            } else if (sameAsLastClean && lastCleanHasIv) {
+                currentAtk = lastCleanAtk;
+                currentDef = lastCleanDef;
+                currentSta = lastCleanSta;
+                hasIvData = true;
+            } else if (differentPokemon) {
                 hasIvData = false;
             }
 
-            // Update Height / Weight with occlusion awareness
+            // Height & Weight resolution with bidirectional 2-step memory (Normal <-> Appraisal)
             boolean reusedCleanHeight = false;
             boolean reusedCleanWeight = false;
 
             if (ocrRes.heightM != null) {
                 currentHeightM = ocrRes.heightM;
-            } else if (ocrRes.heightOccluded || ivFound) {
-                if (sameAsLastClean && lastCleanHeightM > 0) {
-                    currentHeightM = lastCleanHeightM;
-                    reusedCleanHeight = true;
-                } else {
-                    currentHeightM = 0.0;
-                }
-            } else if (speciesChanged) {
+            } else if (sameAsLastClean && lastCleanHeightM > 0) {
+                currentHeightM = lastCleanHeightM;
+                reusedCleanHeight = true;
+            } else if (ocrRes.heightOccluded || ivFound || differentPokemon) {
                 currentHeightM = 0.0;
             }
 
             if (ocrRes.weightKg != null) {
                 currentWeightKg = ocrRes.weightKg;
-            } else if (ocrRes.weightOccluded || ivFound) {
-                if (sameAsLastClean && lastCleanWeightKg > 0) {
-                    currentWeightKg = lastCleanWeightKg;
-                    reusedCleanWeight = true;
-                } else {
-                    currentWeightKg = 0.0;
-                }
-            } else if (speciesChanged) {
+            } else if (sameAsLastClean && lastCleanWeightKg > 0) {
+                currentWeightKg = lastCleanWeightKg;
+                reusedCleanWeight = true;
+            } else if (ocrRes.weightOccluded || ivFound || differentPokemon) {
                 currentWeightKg = 0.0;
             }
 
-            // Explicit XXL badge rule: ONLY mark XXL if Pokémon GO's XXL badge was actually read!
-            // If not read in the interface -> leave UNCHECKED (unless reusing clean normal-screen scan of SAME species under appraisal occlusion).
+            // Explicit XXL badge rule: ONLY mark XXL if Pokémon GO's XXL badge was actually read,
+            // or inherited from a clean normal-screen scan of the EXACT same Pokémon (CP/species).
             if (ocrRes.xxlBadgeDetected) {
                 currentIsXxl = true;
-            } else if ((ocrRes.heightOccluded || ivFound) && sameAsLastClean && lastCleanHeightM > 0 && !ocrRes.otherSizeBadgeDetected) {
+            } else if (sameAsLastClean && lastCleanHeightM > 0 && !ocrRes.otherSizeBadgeDetected && (ocrRes.heightOccluded || ivFound)) {
                 currentIsXxl = lastCleanIsXxl;
             } else {
                 currentIsXxl = false;
             }
 
-            // Save clean normal-screen scan for optional 2-step workflow (Normal -> Appraisal)
-            if (ocrRes.species != null && ocrRes.heightM != null && ocrRes.weightKg != null && !ocrRes.heightOccluded && !ocrRes.weightOccluded) {
-                lastCleanSpecies = ocrRes.species.name;
-                lastCleanHeightM = ocrRes.heightM;
-                lastCleanWeightKg = ocrRes.weightKg;
-                lastCleanIsXxl = ocrRes.xxlBadgeDetected;
+            // Update clean cache so Normal Screen <-> Appraisal Screen link seamlessly even on renamed Pokémon!
+            if (scannedCp >= 10 || ocrRes.species != null) {
+                if (scannedCp >= 10) lastCleanCp = scannedCp;
+                if (ocrRes.species != null) lastCleanSpecies = ocrRes.species.name;
+                if (ocrRes.heightM != null && !ocrRes.heightOccluded) lastCleanHeightM = ocrRes.heightM;
+                if (ocrRes.weightKg != null && !ocrRes.weightOccluded) lastCleanWeightKg = ocrRes.weightKg;
+                if (ocrRes.heightM != null && !ocrRes.heightOccluded && ocrRes.weightKg != null && !ocrRes.weightOccluded) {
+                    lastCleanIsXxl = ocrRes.xxlBadgeDetected;
+                } else if (ocrRes.xxlBadgeDetected) {
+                    lastCleanIsXxl = true;
+                }
+                if (ivFound) {
+                    lastCleanHasIv = true;
+                    lastCleanAtk = ivRes.atk;
+                    lastCleanDef = ivRes.def;
+                    lastCleanSta = ivRes.sta;
+                }
+                lastCleanTimeMs = nowMs;
             }
 
-            // Build success header & explicit warnings/errors
+            // Build success header & strictly tab-relevant warnings/errors
             StringBuilder okBanner = new StringBuilder();
             List<String> warnings = new ArrayList<>();
             boolean hasHardError = false;
 
             if (!currentSpecies.isEmpty()) {
                 okBanner.append(currentSpecies);
+            } else if (scannedCp >= 10 && currentHeightM > 0 && currentWeightKg > 0 && "xxl".equals(activeTab)) {
+                okBanner.append("PC ").append(scannedCp);
+                warnings.add(
+                    "Pokémon con mote personalizado · abre Valoración y vuelve a escanear para detectar la especie (ya guardados " +
+                    String.format(Locale.US, "%.2fm / %.2fkg", currentHeightM, currentWeightKg) +
+                    (currentIsXxl ? " · XXL" : "") + ")"
+                );
             } else {
-                warnings.add("No se pudo leer el nombre del Pokémon");
+                warnings.add("No se pudo leer el nombre del Pokémon" + (ivFound ? "" : " (si tiene mote, abre Valoración)"));
                 hasHardError = true;
             }
 
@@ -775,45 +868,66 @@ public class CalcyOverlayService extends Service {
                 if (currentIsXxl) okBanner.append(" · XXL");
             }
 
-            if (ocrRes.heightOccluded) {
-                if (reusedCleanHeight) {
-                    warnings.add(
-                        "Altura tapada por el líder ('" + safeRaw(ocrRes.occludedHeightRaw) +
-                        "') · usando " + String.format(Locale.US, "%.2fm", currentHeightM) + " del escaneo previo"
-                    );
-                } else {
-                    warnings.add(
-                        "Altura ilegible ('" + safeRaw(ocrRes.occludedHeightRaw) +
-                        "' — el líder tapa parte del dato). Escanea primero la ficha normal sin valoración o introdúcela abajo."
-                    );
+            // Show height/weight occlusion warnings ONLY on the XXL tab (never spam the IV tab when IVs already succeeded!)
+            if ("xxl".equals(activeTab)) {
+                if (ocrRes.heightOccluded) {
+                    if (reusedCleanHeight) {
+                        warnings.add(
+                            "Altura tapada por el líder ('" + safeRaw(ocrRes.occludedHeightRaw) +
+                            "') · usando " + String.format(Locale.US, "%.2fm", currentHeightM) + " del escaneo previo"
+                        );
+                    } else {
+                        warnings.add(
+                            "Altura ilegible ('" + safeRaw(ocrRes.occludedHeightRaw) +
+                            "' — el líder tapa parte del dato). Escanea primero la ficha normal sin valoración o introdúcela abajo."
+                        );
+                        hasHardError = true;
+                    }
+                } else if (currentHeightM <= 0) {
+                    warnings.add("No se pudo leer la altura (m)" + (ivFound ? " — el líder puede estar tapándola" : ""));
                     hasHardError = true;
                 }
-            } else if ("xxl".equals(activeTab) && currentHeightM <= 0) {
-                warnings.add("No se pudo leer la altura (m)" + (ivFound ? " — el líder puede estar tapándola" : ""));
-                hasHardError = true;
-            }
 
-            if (ocrRes.weightOccluded) {
-                if (reusedCleanWeight) {
-                    warnings.add(
-                        "Peso tapado ('" + safeRaw(ocrRes.occludedWeightRaw) +
-                        "') · usando " + String.format(Locale.US, "%.2fkg", currentWeightKg) + " previo"
-                    );
-                } else {
-                    warnings.add("Peso ilegible ('" + safeRaw(ocrRes.occludedWeightRaw) + "'). Corrígelo abajo.");
+                if (ocrRes.weightOccluded) {
+                    if (reusedCleanWeight) {
+                        warnings.add(
+                            "Peso tapado ('" + safeRaw(ocrRes.occludedWeightRaw) +
+                            "') · usando " + String.format(Locale.US, "%.2fkg", currentWeightKg) + " previo"
+                        );
+                    } else {
+                        warnings.add("Peso ilegible ('" + safeRaw(ocrRes.occludedWeightRaw) + "'). Corrígelo abajo.");
+                        hasHardError = true;
+                    }
+                } else if (currentWeightKg <= 0) {
+                    warnings.add("No se pudo leer el peso (kg)");
                     hasHardError = true;
                 }
-            } else if ("xxl".equals(activeTab) && currentWeightKg <= 0) {
-                warnings.add("No se pudo leer el peso (kg)");
-                hasHardError = true;
             }
 
             final String statusText = okBanner.length() > 0 ? okBanner.toString() : null;
             final String warningText = warnings.isEmpty() ? null : joinLines(warnings);
             final boolean isError = hasHardError;
 
+            // Record clean scan into bounded recent scan history (last 10)
+            if (statusText != null && !currentSpecies.isEmpty()) {
+                scanHistory.record(activeTab.toUpperCase(Locale.ROOT), statusText);
+            }
+
             mainHandler.post(() -> openFloatingPanel(statusText, warningText, isError));
         });
+    }
+
+    private void clearCleanCache() {
+        lastCleanCp = 0;
+        lastCleanSpecies = "";
+        lastCleanHeightM = 0.0;
+        lastCleanWeightKg = 0.0;
+        lastCleanIsXxl = false;
+        lastCleanHasIv = false;
+        lastCleanAtk = 0;
+        lastCleanDef = 0;
+        lastCleanSta = 0;
+        lastCleanTimeMs = 0L;
     }
 
     private void resetScannedState() {
@@ -827,6 +941,7 @@ public class CalcyOverlayService extends Service {
         currentIsXxl = false;
         currentCatchCp = 0;
         currentRing = CatchRingScanner.RingResult.none();
+        clearCleanCache();
     }
 
     private static String safeRaw(String s) {
@@ -921,6 +1036,21 @@ public class CalcyOverlayService extends Service {
             header.addView(rescanBtn);
         }
 
+        // Compact Mode toggle button (Expandido <-> Compacto) so the overlay never feels oversized
+        Button compactBtn = new Button(this);
+        compactBtn.setText(compactMode ? "⤢" : "—");
+        compactBtn.setTextSize(12);
+        compactBtn.setTextColor(Color.parseColor("#CBD5E1"));
+        compactBtn.setBackgroundColor(Color.TRANSPARENT);
+        compactBtn.setMinWidth(dp(28));
+        compactBtn.setMinimumWidth(dp(28));
+        compactBtn.setPadding(dp(4), 0, dp(4), 0);
+        compactBtn.setOnClickListener(v -> {
+            compactMode = !compactMode;
+            openFloatingPanel(scanStatusNote, scanWarningNote, isHardError);
+        });
+        header.addView(compactBtn);
+
         Button closeBtn = new Button(this);
         closeBtn.setText("✕");
         closeBtn.setTextColor(Color.WHITE);
@@ -932,6 +1062,7 @@ public class CalcyOverlayService extends Service {
         root.addView(header);
 
         // Explicit Warning / Error Box (when leader covers data or fields are missing)
+        activeWarnBoxRef = null;
         if (scanWarningNote != null && !scanWarningNote.trim().isEmpty()) {
             TextView warnBox = new TextView(this);
             warnBox.setText("⚠ " + scanWarningNote);
@@ -949,49 +1080,59 @@ public class CalcyOverlayService extends Service {
             );
             warnLp.setMargins(0, dp(6), 0, dp(2));
             warnBox.setLayoutParams(warnLp);
+            activeWarnBoxRef = warnBox;
             root.addView(warnBox);
         }
 
-        // Mode Switch Tabs: [ IV ]  [ XXL ]  [ Captura β ]
-        LinearLayout tabRow = new LinearLayout(this);
-        tabRow.setOrientation(LinearLayout.HORIZONTAL);
-        tabRow.setPadding(0, dp(6), 0, dp(8));
-
-        Button ivTabBtn = buildTabButton("IV", "iv".equals(activeTab), getTeamPrimaryColor());
-        ivTabBtn.setOnClickListener(v -> {
-            if (!"iv".equals(activeTab)) {
-                activeTab = "iv";
-                openFloatingPanel(null, null, false);
-            }
-        });
-
-        Button xxlTabBtn = buildTabButton("XXL", "xxl".equals(activeTab), Color.parseColor("#F0B232"));
-        xxlTabBtn.setOnClickListener(v -> {
-            if (!"xxl".equals(activeTab)) {
-                activeTab = "xxl";
-                openFloatingPanel(null, null, false);
-            }
-        });
-
-        Button catchTabBtn = buildTabButton("Captura β", "catch".equals(activeTab), Color.parseColor("#23A55A"));
-        catchTabBtn.setOnClickListener(v -> {
-            if (!"catch".equals(activeTab)) {
-                activeTab = "catch";
-                openFloatingPanel(null, null, false);
-            }
-        });
-
-        tabRow.addView(ivTabBtn);
-        tabRow.addView(xxlTabBtn);
-        tabRow.addView(catchTabBtn);
-        root.addView(tabRow);
-
-        if ("xxl".equals(activeTab)) {
-            buildXxlTabContent(root);
-        } else if ("catch".equals(activeTab)) {
-            buildCatchTabContent(root);
+        if (compactMode) {
+            buildCompactBody(root);
         } else {
-            buildIvTabContent(root);
+            // Mode Switch Tabs: [ IV ]  [ XXL ]  [ Captura β ]
+            LinearLayout tabRow = new LinearLayout(this);
+            tabRow.setOrientation(LinearLayout.HORIZONTAL);
+            tabRow.setPadding(0, dp(6), 0, dp(8));
+
+            Button ivTabBtn = buildTabButton("IV", "iv".equals(activeTab), getTeamPrimaryColor());
+            ivTabBtn.setOnClickListener(v -> {
+                if (!"iv".equals(activeTab)) {
+                    activeTab = "iv";
+                    openFloatingPanel(null, null, false);
+                }
+            });
+
+            Button xxlTabBtn = buildTabButton("XXL", "xxl".equals(activeTab), Color.parseColor("#F0B232"));
+            xxlTabBtn.setOnClickListener(v -> {
+                if (!"xxl".equals(activeTab)) {
+                    activeTab = "xxl";
+                    openFloatingPanel(null, null, false);
+                }
+            });
+
+            Button catchTabBtn = buildTabButton("Captura β", "catch".equals(activeTab), Color.parseColor("#23A55A"));
+            catchTabBtn.setOnClickListener(v -> {
+                if (!"catch".equals(activeTab)) {
+                    activeTab = "catch";
+                    openFloatingPanel(null, null, false);
+                }
+            });
+
+            tabRow.addView(ivTabBtn);
+            tabRow.addView(xxlTabBtn);
+            tabRow.addView(catchTabBtn);
+            root.addView(tabRow);
+
+            if ("xxl".equals(activeTab)) {
+                buildXxlTabContent(root);
+            } else if ("catch".equals(activeTab)) {
+                buildCatchTabContent(root);
+            } else {
+                buildIvTabContent(root);
+            }
+
+            // Optional collapsible Recent Scan History drawer (last 10 scans)
+            if (scanHistory.size() > 0) {
+                buildHistorySection(root, scanStatusNote, scanWarningNote, isHardError);
+            }
         }
 
         scrollView.addView(root);
@@ -1000,7 +1141,7 @@ public class CalcyOverlayService extends Service {
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
 
-        int panelW = dp(296);
+        int panelW = compactMode ? dp(238) : dp(296);
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int maxPanelHeight = (int) (dm.heightPixels * 0.78f);
         if (savedPanelX == Integer.MIN_VALUE) {
@@ -1079,13 +1220,170 @@ public class CalcyOverlayService extends Service {
         return b;
     }
 
+    private String formatPvpQuickBadge() {
+        if (currentSpecies.isEmpty() || !hasIvData) return "";
+        ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
+        if (sp == null) return "";
+        CatchIvEstimator.CombatStats stats = CatchIvEstimator.getByDex(sp.dexId);
+        if (stats == null) return "";
+        PvpQuickRank.QuickRankResult gl = PvpQuickRank.evaluate(stats, currentAtk, currentDef, currentSta, 1500);
+        PvpQuickRank.QuickRankResult ul = PvpQuickRank.evaluate(stats, currentAtk, currentDef, currentSta, 2500);
+        StringBuilder sb = new StringBuilder();
+        if (gl != null) {
+            sb.append("Super #").append(gl.rank).append(" (").append(gl.statProductPct).append("%)");
+        }
+        if (ul != null) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append("Ultra #").append(ul.rank);
+        }
+        return sb.toString();
+    }
+
+    private void buildCompactBody(LinearLayout root) {
+        TextView summaryTv = new TextView(this);
+        summaryTv.setTextColor(Color.parseColor("#F2F3F5"));
+        summaryTv.setTextSize(14);
+        summaryTv.setTypeface(Typeface.DEFAULT_BOLD);
+        summaryTv.setPadding(0, dp(4), 0, dp(2));
+
+        TextView subTv = new TextView(this);
+        subTv.setTextColor(Color.parseColor("#949BA4"));
+        subTv.setTextSize(11);
+        subTv.setPadding(0, 0, 0, dp(6));
+
+        if ("xxl".equals(activeTab)) {
+            ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
+            if (sp != null && currentHeightM > 0 && currentWeightKg > 0) {
+                ShowcaseCalculator.ScoreResult sc = ShowcaseCalculator.calculate(
+                    sp, currentHeightM, currentWeightKg,
+                    hasIvData ? currentAtk : 0, hasIvData ? currentDef : 0, hasIvData ? currentSta : 0,
+                    currentIsXxl, currentBuddyMode
+                );
+                summaryTv.setText(sp.name + " · " + sc.rangeText() + " pts");
+                summaryTv.setTextColor(Color.parseColor("#FDE68A"));
+                subTv.setText(String.format(Locale.US, "%.2fm · %.2fkg%s", currentHeightM, currentWeightKg, currentIsXxl ? " · XXL" : ""));
+            } else {
+                summaryTv.setText("XXL · Sin datos");
+                subTv.setText("Pulsa Escanear en la ficha");
+            }
+        } else if ("catch".equals(activeTab)) {
+            ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
+            if (sp != null && currentCatchCp >= 10) {
+                Double ringProb = (currentRing != null && currentRing.detected) ? currentRing.catchProb : null;
+                CatchIvEstimator.EstimateResult est = CatchIvEstimator.estimate(
+                    sp.dexId, currentCatchCp, ringProb, currentBallMult, currentWeatherBoost
+                );
+                summaryTv.setText(sp.name + " · IV " + (est != null && est.valid ? est.rangeText() : "—"));
+                summaryTv.setTextColor(Color.parseColor("#4ADE80"));
+                subTv.setText("PC " + currentCatchCp + (est != null && est.valid ? " · Nv." + est.minLevel + "-" + est.maxLevel : ""));
+            } else {
+                summaryTv.setText("Captura β · Sin datos");
+                subTv.setText("Escanea encuentro salvaje");
+            }
+        } else {
+            if (!currentSpecies.isEmpty() && hasIvData) {
+                int pct = Math.round(((currentAtk + currentDef + currentSta) / 45f) * 100f);
+                summaryTv.setText(formatNickname() + " (" + currentAtk + "/" + currentDef + "/" + currentSta + " · " + pct + "%)");
+                String pvpLine = formatPvpQuickBadge();
+                subTv.setText(pvpLine.isEmpty() ? "Toca Copiar o ⤢ para editar" : pvpLine);
+            } else {
+                summaryTv.setText("IV · Sin datos");
+                subTv.setText("Abre Valoración y pulsa Escanear");
+            }
+        }
+
+        root.addView(summaryTv);
+        root.addView(subTv);
+
+        LinearLayout compactRow = new LinearLayout(this);
+        compactRow.setOrientation(LinearLayout.HORIZONTAL);
+        if ("iv".equals(activeTab) && !currentSpecies.isEmpty()) {
+            Button copyBtn = buildPrimaryButton("Copiar", getTeamPrimaryColor());
+            copyBtn.setOnClickListener(v -> {
+                copyNicknameToClipboard();
+                closePanel();
+            });
+            compactRow.addView(copyBtn);
+        }
+        Button expandBtn = buildSmallSecondaryButton("Expandir", v -> {
+            compactMode = false;
+            openFloatingPanel(null, null, false);
+        });
+        compactRow.addView(expandBtn);
+        root.addView(compactRow);
+    }
+
+    private Button buildSmallSecondaryButton(String label, View.OnClickListener listener) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(11);
+        b.setTextColor(Color.parseColor("#CBD5E1"));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#2B2D37"));
+        bg.setCornerRadius(dp(10));
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(listener);
+        return b;
+    }
+
+    private void buildHistorySection(
+        LinearLayout root,
+        String scanStatusNote,
+        String scanWarningNote,
+        boolean isHardError
+    ) {
+        Button histBtn = new Button(this);
+        histBtn.setText((showHistoryDrawer ? "▾ " : "▸ ") + "Historial reciente (" + scanHistory.size() + ")");
+        histBtn.setAllCaps(false);
+        histBtn.setTextSize(10.5f);
+        histBtn.setTextColor(Color.parseColor("#949BA4"));
+        histBtn.setBackgroundColor(Color.TRANSPARENT);
+        histBtn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        histBtn.setPadding(dp(2), dp(6), dp(2), dp(2));
+        histBtn.setOnClickListener(v -> {
+            showHistoryDrawer = !showHistoryDrawer;
+            openFloatingPanel(scanStatusNote, scanWarningNote, isHardError);
+        });
+        root.addView(histBtn);
+
+        if (showHistoryDrawer) {
+            LinearLayout list = new LinearLayout(this);
+            list.setOrientation(LinearLayout.VERTICAL);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(Color.parseColor("#161820"));
+            bg.setCornerRadius(dp(10));
+            list.setBackground(bg);
+            list.setPadding(dp(8), dp(6), dp(8), dp(6));
+            for (OverlayScanHistory.Entry entry : scanHistory.getAll()) {
+                TextView row = new TextView(this);
+                row.setText(entry.time + " [" + entry.mode + "] " + entry.summary);
+                row.setTextColor(Color.parseColor("#CBD5E1"));
+                row.setTextSize(10f);
+                row.setPadding(0, dp(2), 0, dp(2));
+                list.addView(row);
+            }
+            root.addView(list);
+        }
+    }
+
     private void buildIvTabContent(LinearLayout root) {
         TextView previewTv = new TextView(this);
         previewTv.setTextColor(Color.parseColor("#F2F3F5"));
         previewTv.setTextSize(17);
         previewTv.setTypeface(Typeface.DEFAULT_BOLD);
-        previewTv.setPadding(0, dp(2), 0, dp(6));
+        previewTv.setPadding(0, dp(2), 0, dp(2));
         root.addView(previewTv);
+
+        TextView pvpRankTv = new TextView(this);
+        pvpRankTv.setTextColor(Color.parseColor("#93C5FD"));
+        pvpRankTv.setTextSize(11);
+        pvpRankTv.setTypeface(Typeface.DEFAULT_BOLD);
+        pvpRankTv.setPadding(0, 0, 0, dp(6));
+        root.addView(pvpRankTv);
 
         EditText speciesEt = styledInput(currentSpecies, "Escanea o escribe Pokémon...", InputType.TYPE_CLASS_TEXT);
         root.addView(speciesEt);
@@ -1094,12 +1392,21 @@ public class CalcyOverlayService extends Service {
             if (currentSpecies.isEmpty() && !hasIvData) {
                 previewTv.setText("Sin datos · escanea valoración");
                 previewTv.setTextColor(Color.parseColor("#949BA4"));
+                pvpRankTv.setVisibility(View.GONE);
                 return;
             }
             int pct = Math.round(((currentAtk + currentDef + currentSta) / 45f) * 100f);
             String nick = formatNickname();
             previewTv.setTextColor(Color.parseColor("#F2F3F5"));
             previewTv.setText(nick + "   (" + currentAtk + "/" + currentDef + "/" + currentSta + " · " + pct + "%)");
+
+            String pvpLine = formatPvpQuickBadge();
+            if (!pvpLine.isEmpty()) {
+                pvpRankTv.setText("PvP · " + pvpLine);
+                pvpRankTv.setVisibility(View.VISIBLE);
+            } else {
+                pvpRankTv.setVisibility(View.GONE);
+            }
         };
 
         speciesEt.addTextChangedListener(new SimpleWatcher(s -> {
@@ -1520,10 +1827,26 @@ public class CalcyOverlayService extends Service {
             detailTv.setText(sp.name + " · PC " + currentCatchCp + " · " + est.note);
         };
 
-        rGreen.setOnClickListener(v -> { currentRing = CatchRingScanner.RingResult.fromManualColor("green"); refreshCatchEstimate.run(); });
-        rYellow.setOnClickListener(v -> { currentRing = CatchRingScanner.RingResult.fromManualColor("yellow"); refreshCatchEstimate.run(); });
-        rOrange.setOnClickListener(v -> { currentRing = CatchRingScanner.RingResult.fromManualColor("orange"); refreshCatchEstimate.run(); });
-        rRed.setOnClickListener(v -> { currentRing = CatchRingScanner.RingResult.fromManualColor("red"); refreshCatchEstimate.run(); });
+        rGreen.setOnClickListener(v -> {
+            currentRing = CatchRingScanner.RingResult.fromManualColor("green");
+            if (activeWarnBoxRef != null) activeWarnBoxRef.setVisibility(View.GONE);
+            refreshCatchEstimate.run();
+        });
+        rYellow.setOnClickListener(v -> {
+            currentRing = CatchRingScanner.RingResult.fromManualColor("yellow");
+            if (activeWarnBoxRef != null) activeWarnBoxRef.setVisibility(View.GONE);
+            refreshCatchEstimate.run();
+        });
+        rOrange.setOnClickListener(v -> {
+            currentRing = CatchRingScanner.RingResult.fromManualColor("orange");
+            if (activeWarnBoxRef != null) activeWarnBoxRef.setVisibility(View.GONE);
+            refreshCatchEstimate.run();
+        });
+        rRed.setOnClickListener(v -> {
+            currentRing = CatchRingScanner.RingResult.fromManualColor("red");
+            if (activeWarnBoxRef != null) activeWarnBoxRef.setVisibility(View.GONE);
+            refreshCatchEstimate.run();
+        });
         rNone.setOnClickListener(v -> { currentRing = CatchRingScanner.RingResult.none(); refreshCatchEstimate.run(); });
 
         pokeBtn.setOnClickListener(v -> { currentBallMult = 1.0; refreshCatchEstimate.run(); });
@@ -1772,6 +2095,7 @@ public class CalcyOverlayService extends Service {
             bubbleView = null;
         }
         releaseProjectionResources();
+        PokemonScreenOcr.closeRecognizer();
         isRunning = false;
     }
 }

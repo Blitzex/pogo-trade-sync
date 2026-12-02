@@ -3,25 +3,28 @@ import {
   analyzeFilter,
   diffFilterConfigs,
   evaluatePogoSearch,
+  invertPogoSearch,
   parsePogoFilter,
   serializePogoFilter,
   type SimulatedPokemon,
 } from '../src/engine/pogoFilterEngine';
-import { USER_DEFAULT_HUNDO_CODE } from '../src/data/defaultUserFilter';
 
-// Raw string with the exact line break (`22\n2`) from the user's pasted message
-const USER_RAW_CODE_WITH_NEWLINE = USER_DEFAULT_HUNDO_CODE.replace('222,//johto', '22\n2,//johto');
+// Representative neutral test search code with inline notes, Vivillon tags, and legacy named entries
+const SAMPLE_HUNDO_CODE =
+  '026,083,//kanto,144,//galar,145,//galar,146,//galar,222,//johto,351,//hielo,412,//hembra,//arena,413,//arena,421,//encapuchado,550,//azul,//blanca,585,//primavera,//invierno,586,//primavera,//invierno,592,//macho,593,//macho,641,//avatar,664,665,666,667,//macho,668,//macho,1025&!legendario&!mítico&!singular&!variocolor&!oscuro&!purificado&!intercambiados&!4*&!ultraente,raichu,//alola,+mr.mime,//galar,+yamask,//galar&!pvp&!+favoritos&!Estepa&!Marino&!Moderno&!Desierto&!Oceano&!Monzon&!Taiga';
 
-describe('Pokémon GO Filter Engine — User Real Code & Semantics', () => {
-  it('cleans accidental copy-paste line breaks (22\\n2 -> 222) and parses all dex entries, notes, tags, and Vivillon patterns', () => {
-    const parsed = parsePogoFilter(USER_RAW_CODE_WITH_NEWLINE);
+const SAMPLE_CODE_WITH_NEWLINE = SAMPLE_HUNDO_CODE.replace('222,//johto', '22\n2,//johto');
+
+describe('Pokémon GO Filter Engine — Parsing, Serialization & Semantics', () => {
+  it('cleans accidental copy-paste line breaks (22\\n2 -> 222) and parses all dexId entries, notes, tags, and Vivillon patterns', () => {
+    const parsed = parsePogoFilter(SAMPLE_CODE_WITH_NEWLINE);
 
     expect(parsed.warnings.some((w) => w.code === 'LINE_BREAK_CLEANED')).toBe(true);
     expect(parsed.warnings.some((w) => w.code === 'PRECEDENCE_INLINE_NAMES')).toBe(true);
 
-    const byDex = new Map(parsed.config.dexEntries.map((e) => [e.dex, e.notes]));
+    const byDex = new Map(parsed.config.dexEntries.map((e) => [e.dexId, e.notes]));
 
-    // Verify specific dex entries and inline `//` comments
+    // Verify specific dexId entries and inline `//` comments
     expect(byDex.has(26)).toBe(true);
     expect(byDex.get(83)).toEqual(['kanto']);
     expect(byDex.get(144)).toEqual(['galar']);
@@ -44,7 +47,10 @@ describe('Pokémon GO Filter Engine — User Real Code & Semantics', () => {
     expect(byDex.get(667)).toEqual(['macho']);
     expect(byDex.get(668)).toEqual(['macho']);
     expect(byDex.has(1025)).toBe(true);
-    expect(parsed.config.dexEntries.length).toBeGreaterThan(220);
+    expect(parsed.config.dexEntries.length).toBe(22);
+
+    // Verify invertPogoSearch
+    expect(invertPogoSearch('025,133,150')).toBe('!025&!133&!150');
 
     // Verify named/family entries parsed from after `!ultraente`
     expect(parsed.config.namedEntries).toEqual([
@@ -65,9 +71,7 @@ describe('Pokémon GO Filter Engine — User Real Code & Semantics', () => {
     });
 
     // Verify custom exclusion tags preserved
-    for (const tag of ['pvp', 'ceuta', 'kufa', 'alfredo', 'pv', 'triturar', 'elsobix', 'gofest', 'tradegionales', 'marcos', 'alex']) {
-      expect(parsed.config.customTags).toContain(tag);
-    }
+    expect(parsed.config.customTags).toContain('pvp');
 
     // Verify built-in Spanish filters preserved
     for (const f of ['!legendario', '!mítico', '!singular', '!variocolor', '!oscuro', '!purificado', '!intercambiados', '!4*', '!ultraente', '!+favoritos']) {
@@ -76,7 +80,7 @@ describe('Pokémon GO Filter Engine — User Real Code & Semantics', () => {
   });
 
   it('round-trips parse -> serialize -> parse with zero data loss and identical evaluation results', () => {
-    const parsed1 = parsePogoFilter(USER_DEFAULT_HUNDO_CODE);
+    const parsed1 = parsePogoFilter(SAMPLE_HUNDO_CODE);
     const serialized = serializePogoFilter(parsed1.config);
     const parsed2 = parsePogoFilter(serialized);
 
@@ -86,32 +90,31 @@ describe('Pokémon GO Filter Engine — User Real Code & Semantics', () => {
     expect(parsed2.config.customTags).toEqual(parsed1.config.customTags);
 
     const testStorage: SimulatedPokemon[] = [
-      { dex: 26 }, // Raichu wanted -> MATCH
-      { dex: 26, shiny: true }, // Shiny excluded -> NO
-      { dex: 26, iv100: true }, // 4* excluded -> NO
-      { dex: 83 }, // Farfetch'd wanted -> MATCH
-      { dex: 83, tags: ['alfredo'] }, // Reserved for alfredo -> NO
-      { dex: 83, tags: ['pvp'] }, // PvP -> NO
-      { dex: 83, traded: true }, // Already traded -> NO
-      { dex: 83, shadow: true }, // Shadow -> NO
-      { dex: 83, purified: true }, // Purified -> NO
-      { dex: 1 }, // Bulbasaur not wanted -> NO
-      { dex: 144, legendary: true }, // Legendary excluded by !legendario -> NO
-      { dex: 664, nickname: 'Estepa' }, // Vivillon Estepa excluded -> NO
-      { dex: 664, nickname: 'Floral' }, // Vivillon Floral NOT excluded yet -> MATCH
-      { dex: 664, nickname: 'Oceano' }, // Vivillon Oceano excluded -> NO
-      { dex: 793, ultraBeast: true }, // Ultra beast excluded -> NO
+      { dexId: 26 },
+      { dexId: 26, shiny: true },
+      { dexId: 26, iv100: true },
+      { dexId: 83 },
+      { dexId: 83, tags: ['pvp'] },
+      { dexId: 83, traded: true },
+      { dexId: 83, shadow: true },
+      { dexId: 83, purified: true },
+      { dexId: 1 },
+      { dexId: 144, legendary: true },
+      { dexId: 664, nickname: 'Estepa' },
+      { dexId: 664, nickname: 'Floral' },
+      { dexId: 664, nickname: 'Oceano' },
+      { dexId: 793, ultraBeast: true },
     ];
 
     for (const mon of testStorage) {
       expect(evaluatePogoSearch(serialized, mon)).toBe(
-        evaluatePogoSearch(USER_DEFAULT_HUNDO_CODE, mon)
+        evaluatePogoSearch(SAMPLE_HUNDO_CODE, mon)
       );
     }
   });
 
   it('handles the exact Scatterbug Floral workflow (marking Floral obtained adds !Floral and excludes nicknamed Floral Scatterbugs)', () => {
-    const parsed = parsePogoFilter(USER_DEFAULT_HUNDO_CODE);
+    const parsed = parsePogoFilter(SAMPLE_HUNDO_CODE);
     const beforeCode = serializePogoFilter(parsed.config);
 
     const scatterbugFloral: SimulatedPokemon = { dex: 664, nickname: 'Floral' };
@@ -135,7 +138,7 @@ describe('Pokémon GO Filter Engine — User Real Code & Semantics', () => {
   });
 
   it('respects Pokémon GO precedence for +mr.mime and +yamask when optimizeNamedPlacement is enabled', () => {
-    const parsed = parsePogoFilter(USER_DEFAULT_HUNDO_CODE);
+    const parsed = parsePogoFilter(SAMPLE_HUNDO_CODE);
     const mimeJr: SimulatedPokemon = { dex: 439, name: 'Mime Jr.' };
     const cofagrigus: SimulatedPokemon = { dex: 563, name: 'Cofagrigus' };
 
@@ -150,7 +153,7 @@ describe('Pokémon GO Filter Engine — User Real Code & Semantics', () => {
     expect(evaluatePogoSearch(optimizedCode, cofagrigus)).toBe(true);
     // And still excludes shinies / 4* / reserved tags!
     expect(evaluatePogoSearch(optimizedCode, { ...mimeJr, shiny: true })).toBe(false);
-    expect(evaluatePogoSearch(optimizedCode, { ...cofagrigus, tags: ['ceuta'] })).toBe(false);
+    expect(evaluatePogoSearch(optimizedCode, { ...cofagrigus, tags: ['pvp'] })).toBe(false);
   });
 
   it('appends local protected storage tags without duplicates when copying a friend filter', () => {

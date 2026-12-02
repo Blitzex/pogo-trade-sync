@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Trophy,
   Plus,
@@ -11,6 +11,11 @@ import {
   Crown,
   Check,
   History,
+  Undo2,
+  Clock,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   COMPETITION_GROUP_LABELS,
@@ -50,6 +55,21 @@ const GROUP_ORDER: CompetitionRuleGroup[] = [
   'custom',
 ];
 
+export function computeCompetitionRulesHash(rules: CompetitionRule[]): string {
+  return rules
+    .filter((r) => r.enabled)
+    .map((r) => `${r.id}:${r.points}`)
+    .sort()
+    .join('|');
+}
+
+function parseHhMmToMinutes(val: string | undefined, fallbackMin: number): number {
+  if (!val) return fallbackMin;
+  const m = val.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return fallbackMin;
+  return Math.min(23, Number(m[1])) * 60 + Math.min(59, Number(m[2]));
+}
+
 export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
   competition,
   activeProfile,
@@ -63,10 +83,60 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
   const [newRuleLabel, setNewRuleLabel] = useState('');
   const [newRulePoints, setNewRulePoints] = useState('3');
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
+  const [nowMinuteTick, setNowMinuteTick] = useState(() => Math.floor(Date.now() / 60_000));
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!document.hidden) setNowMinuteTick(Math.floor(Date.now() / 60_000));
+    }, 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const scheduleStart = competition.scheduleStart || '10:00';
+  const scheduleEnd = competition.scheduleEnd || '18:00';
+
+  const scheduleStatusText = useMemo(() => {
+    void nowMinuteTick;
+    const now = new Date();
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    const startMin = parseHhMmToMinutes(scheduleStart, 600);
+    const endMin = parseHhMmToMinutes(scheduleEnd, 1080);
+    if (curMin < startMin) {
+      const diff = startMin - curMin;
+      return `Empieza en ${Math.floor(diff / 60)}h ${diff % 60}m`;
+    }
+    if (curMin >= endMin) {
+      return `Finalizado (${scheduleStart}–${scheduleEnd})`;
+    }
+    const left = endMin - curMin;
+    return `Quedan ${Math.floor(left / 60)}h ${left % 60}m`;
+  }, [scheduleStart, scheduleEnd, nowMinuteTick]);
 
   const activeDay = competition.activeDay;
   const rules = competition.rules;
+  const myRulesHash = useMemo(() => computeCompetitionRulesHash(rules), [rules]);
   const enabledRules = useMemo(() => rules.filter((r) => r.enabled), [rules]);
+
+  // Detect if any room member is using different competition rules
+  const mismatchedRoomRules = useMemo(() => {
+    for (const member of Object.values(remoteMembers)) {
+      if (member.profile.id === activeProfile.id) continue;
+      const remoteRules = member.competition?.rules;
+      if (!remoteRules || remoteRules.length === 0) continue;
+      const remoteHash = computeCompetitionRulesHash(remoteRules);
+      if (remoteHash !== myRulesHash) {
+        return {
+          username: member.profile.username,
+          rules: remoteRules,
+          eventName: member.competition?.eventName,
+          presetId: member.competition?.presetId ?? 'custom',
+        };
+      }
+    }
+    return null;
+  }, [remoteMembers, activeProfile.id, myRulesHash]);
 
   // Active target counts (either myself or a manual guest player)
   const activeGuest =
@@ -88,7 +158,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     [activeDayCounts, rules]
   );
 
-  // Build unified live leaderboard: Me + Room Members + Manual Guests
+  // Build unified live leaderboard: Me + Room Members + Manual Guests (with breakdown counts)
   const leaderboard = useMemo(() => {
     const rows: {
       id: string;
@@ -98,12 +168,14 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       day2: number;
       total: number;
       totalCatches: number;
+      countsByDay: Record<CompetitionDayKey, Record<string, number>>;
     }[] = [];
 
     rows.push({
       id: 'me',
       name: activeProfile.username,
       source: 'me',
+      countsByDay: competition.myCountsByDay,
       ...myTotals,
     });
 
@@ -115,6 +187,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
         id: `room-${member.profile.id}`,
         name: member.profile.username,
         source: 'room',
+        countsByDay: remoteComp?.myCountsByDay ?? { day1: {}, day2: {} },
         ...totals,
       });
     }
@@ -125,12 +198,13 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
         id: guest.id,
         name: guest.name,
         source: 'guest',
+        countsByDay: guest.countsByDay,
         ...totals,
       });
     }
 
     return rows.sort((a, b) => b.total - a.total || b.totalCatches - a.totalCatches);
-  }, [activeProfile, myTotals, remoteMembers, competition.guestPlayers, rules]);
+  }, [activeProfile, myTotals, competition.myCountsByDay, remoteMembers, competition.guestPlayers, rules]);
 
   const groupedEnabledRules = useMemo(() => {
     const map = new Map<CompetitionRuleGroup, CompetitionRule[]>();
@@ -188,10 +262,12 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       {
         id: `${now}-${rule.id}`,
         time: timeStr,
+        ruleId: rule.id,
         ruleLabel: rule.label,
         delta,
         pointsDelta: delta * rule.points,
         day: activeDay,
+        targetId: 'me',
       },
       ...competition.recentEvents,
     ].slice(0, 15);
@@ -305,7 +381,65 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     });
   };
 
-  const handleResetScores = () => {
+  const handleUndoLastEvent = () => {
+    const last = competition.recentEvents[0];
+    if (!last) return;
+    const dayKey = last.day;
+    const targetId = last.targetId ?? 'me';
+    const remainingLog = competition.recentEvents.slice(1);
+
+    if (targetId !== 'me') {
+      const updatedGuests = competition.guestPlayers.map((g) => {
+        if (g.id !== targetId) return g;
+        const curr = g.countsByDay[dayKey]?.[last.ruleId] ?? 0;
+        const reverted = Math.max(0, curr - last.delta);
+        return {
+          ...g,
+          countsByDay: {
+            ...g.countsByDay,
+            [dayKey]: { ...(g.countsByDay[dayKey] ?? {}), [last.ruleId]: reverted },
+          },
+        };
+      });
+      onChange({
+        ...competition,
+        guestPlayers: updatedGuests,
+        recentEvents: remainingLog,
+        updatedAt: Date.now(),
+      });
+      onToast(`Deshecho: ${last.ruleLabel}`);
+      return;
+    }
+
+    const curr = competition.myCountsByDay[dayKey]?.[last.ruleId] ?? 0;
+    const reverted = Math.max(0, curr - last.delta);
+    onChange({
+      ...competition,
+      myCountsByDay: {
+        ...competition.myCountsByDay,
+        [dayKey]: { ...(competition.myCountsByDay[dayKey] ?? {}), [last.ruleId]: reverted },
+      },
+      recentEvents: remainingLog,
+      updatedAt: Date.now(),
+    });
+    onToast(`Deshecho: ${last.ruleLabel}`);
+  };
+
+  const handleAdoptRoomRules = () => {
+    if (!mismatchedRoomRules) return;
+    onChange({
+      ...competition,
+      eventName: mismatchedRoomRules.eventName || competition.eventName,
+      presetId: mismatchedRoomRules.presetId,
+      rules: mismatchedRoomRules.rules,
+      rulesHash: computeCompetitionRulesHash(mismatchedRoomRules.rules),
+      updatedAt: Date.now(),
+    });
+    onToast(`Reglas adoptadas de ${mismatchedRoomRules.username}`);
+  };
+
+  const handleResetScoresConfirmed = () => {
+    setConfirmResetOpen(false);
     onChange({
       ...competition,
       eventId: `evt-${Date.now()}`,
@@ -410,13 +544,64 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           </button>
           <button
             type="button"
-            onClick={handleResetScores}
+            onClick={() => setConfirmResetOpen(true)}
             className="px-3 py-2 rounded-full bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1 shrink-0"
             title="Reiniciar marcadores a 0"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        {/* Event schedule / countdown pill */}
+        <div className="flex items-center justify-between gap-2 text-[11px] px-3 py-1.5 rounded-2xl bg-zinc-100/75 text-zinc-700">
+          <span className="flex items-center gap-1.5 font-bold">
+            <Clock className="w-3.5 h-3.5 team-text" />
+            Horario {scheduleStart}–{scheduleEnd}
+          </span>
+          <span className="font-mono font-extrabold team-text">{scheduleStatusText}</span>
+        </div>
+
+        {/* Mandatory 2-step reset confirmation banner */}
+        {confirmResetOpen && (
+          <div className="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-rose-700">
+              ¿Seguro que quieres poner todos los marcadores a 0?
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700 text-[11px] font-bold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleResetScoresConfirmed}
+                className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold"
+              >
+                Sí, reiniciar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Room rules mismatch warning with 1-tap adopt */}
+        {mismatchedRoomRules && (
+          <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2 text-xs">
+            <span className="flex items-center gap-1.5 font-bold text-amber-800">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
+              {mismatchedRoomRules.username} usa otras reglas en la sala
+            </span>
+            <button
+              type="button"
+              onClick={handleAdoptRoomRules}
+              className="shrink-0 px-3 py-1 rounded-full team-btn text-[11px] font-bold"
+            >
+              Adoptar reglas
+            </button>
+          </div>
+        )}
 
         {/* Sub-tabs: Capturar | Ranking | Reglas */}
         <div className="grid grid-cols-3 border-b border-zinc-200/80 pt-1">
@@ -566,12 +751,22 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             </div>
           ))}
 
-          {/* Recent Captures Mini-Log */}
+          {/* Recent Captures Mini-Log with 1-tap Undo */}
           {competition.recentEvents.length > 0 && (
             <div className="soft-card rounded-3xl p-3.5 space-y-2">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5 px-1">
-                <History className="w-3.5 h-3.5" />
-                Últimos registros
+              <div className="flex items-center justify-between px-1">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5" />
+                  Últimos registros
+                </div>
+                <button
+                  type="button"
+                  onClick={handleUndoLastEvent}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-[11px] font-bold text-zinc-700"
+                >
+                  <Undo2 className="w-3 h-3" />
+                  Deshacer último
+                </button>
               </div>
               <div className="space-y-1">
                 {competition.recentEvents.slice(0, 6).map((ev) => (
@@ -620,54 +815,105 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             <div className="space-y-2">
               {leaderboard.map((row, idx) => {
                 const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                const isExpanded = expandedRowId === row.id;
+                const breakdownItems = rules
+                  .map((r) => {
+                    const c1 = row.countsByDay.day1?.[r.id] ?? 0;
+                    const c2 = row.countsByDay.day2?.[r.id] ?? 0;
+                    const tot = c1 + c2;
+                    return { rule: r, c1, c2, tot, pts: tot * r.points };
+                  })
+                  .filter((x) => x.tot > 0);
+
                 return (
                   <div
                     key={row.id}
-                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 ${
+                    className={`rounded-2xl border overflow-hidden ${
                       idx === 0
                         ? 'bg-amber-100 border-amber-400/50'
                         : 'bg-zinc-50 border-zinc-200/70'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-base font-black w-7 text-center shrink-0">
-                        {medal}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-sm font-extrabold text-zinc-900 truncate flex items-center gap-1.5">
-                          {row.name}
-                          {row.source === 'me' && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full team-pill-active border">
-                              Tú
-                            </span>
-                          )}
-                          {row.source === 'room' && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                              En vivo
-                            </span>
-                          )}
+                    <div className="p-3 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedRowId(isExpanded ? null : row.id)}
+                        className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+                      >
+                        <span className="text-base font-black w-7 text-center shrink-0">
+                          {medal}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-extrabold text-zinc-900 truncate flex items-center gap-1.5">
+                            {row.name}
+                            {row.source === 'me' && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full team-pill-active border">
+                                Tú
+                              </span>
+                            )}
+                            {row.source === 'room' && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                                En vivo
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-zinc-500 font-mono">
+                            Día 1: {row.day1} · Día 2: {row.day2} · {row.totalCatches} reg.
+                          </div>
                         </div>
-                        <div className="text-[11px] text-zinc-500 font-mono">
-                          Día 1: {row.day1} · Día 2: {row.day2} · {row.totalCatches} reg.
-                        </div>
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4 text-zinc-400 shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />
+                        )}
+                      </button>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-lg font-black font-mono text-zinc-900">
+                          {row.total} <span className="text-[10px] text-zinc-500">pts</span>
+                        </span>
+                        {row.source === 'guest' && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveGuest(row.id)}
+                            aria-label={`Eliminar a ${row.name}`}
+                            className="p-1.5 text-zinc-400 hover:text-rose-500"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-lg font-black font-mono text-zinc-900">
-                        {row.total} <span className="text-[10px] text-zinc-500">pts</span>
-                      </span>
-                      {row.source === 'guest' && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveGuest(row.id)}
-                          aria-label={`Eliminar a ${row.name}`}
-                          className="p-1.5 text-zinc-400 hover:text-rose-500"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+                    {isExpanded && (
+                      <div className="px-3 pb-3 pt-1.5 border-t border-zinc-200/60 space-y-1">
+                        {breakdownItems.length === 0 ? (
+                          <div className="text-[11px] text-zinc-500">
+                            Sin capturas registradas todavía.
+                          </div>
+                        ) : (
+                          breakdownItems.map((b) => (
+                            <div
+                              key={b.rule.id}
+                              className="flex items-center justify-between text-[11px] font-mono text-zinc-700"
+                            >
+                              <span className="truncate font-sans font-semibold">
+                                {b.rule.label} ({b.tot}×)
+                              </span>
+                              <span
+                                className={
+                                  b.pts < 0
+                                    ? 'text-rose-700 font-bold'
+                                    : 'text-emerald-700 font-bold'
+                                }
+                              >
+                                {b.pts > 0 ? `+${b.pts}` : b.pts} pts
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -681,7 +927,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
               Añadir jugador manual (sin app)
             </div>
             <p className="text-[11px] text-zinc-500">
-              Los amigos conectados a tu sala aparecen solos en vivo. Aquí puedes añadir a alguien más del grupo (ej: Marin, Sergio, Alberto) para llevar su marcador.
+              Los amigos conectados a tu sala aparecen solos en vivo. Aquí puedes añadir a alguien más del grupo (ej: Jugador 2, Jugador 3...) para llevar su marcador.
             </p>
             <div className="flex gap-2">
               <input
@@ -739,6 +985,46 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                   </div>
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Event Schedule (Start / End time) */}
+          <div className="soft-card rounded-3xl p-4 space-y-2.5">
+            <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
+              <Clock className="w-4 h-4 team-text" />
+              Horario del evento (temporizador)
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-[11px] font-bold text-zinc-500 space-y-1">
+                <span>Inicio</span>
+                <input
+                  type="time"
+                  value={scheduleStart}
+                  onChange={(e) =>
+                    onChange({
+                      ...competition,
+                      scheduleStart: e.target.value,
+                      updatedAt: Date.now(),
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-mono text-zinc-900"
+                />
+              </label>
+              <label className="text-[11px] font-bold text-zinc-500 space-y-1">
+                <span>Fin</span>
+                <input
+                  type="time"
+                  value={scheduleEnd}
+                  onChange={(e) =>
+                    onChange({
+                      ...competition,
+                      scheduleEnd: e.target.value,
+                      updatedAt: Date.now(),
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-mono text-zinc-900"
+                />
+              </label>
             </div>
           </div>
 

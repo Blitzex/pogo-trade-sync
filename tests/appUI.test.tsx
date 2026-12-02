@@ -10,7 +10,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
   it('starts a new friend with an EMPTY list (0 Pokémon) by default instead of Blitzex list', async () => {
     render(<App />);
 
-    expect(await screen.findByText('PoGO Trade Sync')).toBeInTheDocument();
+    expect(await screen.findByText('TradeSync PG')).toBeInTheDocument();
 
     const usernameInput = screen.getByLabelText(/Nombre de entrenador/i);
     expect(usernameInput).toHaveValue('');
@@ -40,10 +40,10 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
   it('allows pasting an initial Pokémon GO filter on login, toggling Vivillon Floral, managing costumes, switching to Shinies, and Undo', async () => {
     render(<App />);
 
-    expect(await screen.findByText('PoGO Trade Sync')).toBeInTheDocument();
+    expect(await screen.findByText('TradeSync PG')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Nombre de entrenador/i), {
-      target: { value: 'Blitzex' },
+      target: { value: 'TrainerUno' },
     });
 
     // Choose "Pegar mi código" and paste custom code
@@ -54,10 +54,10 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     });
     expect(screen.getByText(/Detectados 5 Pokémon/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como Blitzex/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como TrainerUno/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Mi lista \(Blitzex\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Mi lista \(TrainerUno\)/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Código Pokémon GO \(5 Pokémon\)/i)).toBeInTheDocument();
 

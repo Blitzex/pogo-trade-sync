@@ -8,8 +8,8 @@ import {
 } from '../src/sync/syncEngine';
 import {
   buildBackupPayload,
-  createDefaultHundoState,
   createDefaultShinyState,
+  createHundoStateFromCode,
   createInitialAppState,
   parseAndValidateBackup,
 } from '../src/services/storageService';
@@ -55,7 +55,7 @@ describe('Room Invite Codes & Account Backup Migration', () => {
       team: 'mystic',
       createdAt: 1700000000000,
     };
-    state.myHundo = createDefaultHundoState();
+    state.myHundo = createHundoStateFromCode('025,026,133,150,664,665,666&!4*&!variocolor');
     state.myHundo.costumeStatuses['snorlax-chaqueta'] = 'obtained';
 
     const payload = buildBackupPayload(state);
@@ -66,7 +66,7 @@ describe('Room Invite Codes & Account Backup Migration', () => {
     if (restored.ok) {
       expect(restored.payload.profile.username).toBe('Blitzex');
       expect(restored.payload.hundo.costumeStatuses['snorlax-chaqueta']).toBe('obtained');
-      expect(restored.payload.hundo.filter.dexEntries.length).toBeGreaterThan(220);
+      expect(restored.payload.hundo.filter.dexEntries.length).toBe(7);
     }
 
     expect(parseAndValidateBackup('{not json').ok).toBe(false);
@@ -128,15 +128,15 @@ describe('Two-Device Cross-Network Real-Time Sync (Madrid <-> Sevilla)', () => {
 
     // 1. Both devices start and push initial state
     const blitzexSnap: MemberSnapshot = {
-      profile: { id: 'blitzex', username: 'Blitzex', city: 'Madrid', team: 'mystic', createdAt: 1000 },
-      hundo: createDefaultHundoState(),
+      profile: { id: 'trainer-a', username: 'TrainerA', city: 'CiudadA', team: 'mystic', createdAt: 1000 },
+      hundo: createHundoStateFromCode('025,026,133,664,665,666&!4*&!variocolor'),
       shiny: createDefaultShinyState(),
       updatedAt: 1000,
       version: 1,
     };
     const escopetaSnap: MemberSnapshot = {
-      profile: { id: 'elsirescopeta', username: 'ElSirEscopeta', city: 'Sevilla', team: 'valor', createdAt: 1000 },
-      hundo: createDefaultHundoState(),
+      profile: { id: 'trainer-b', username: 'TrainerB', city: 'CiudadB', team: 'valor', createdAt: 1000 },
+      hundo: createHundoStateFromCode('025,026,133,664,665,666&!4*&!variocolor'),
       shiny: createDefaultShinyState(),
       updatedAt: 1000,
       version: 1,
@@ -149,17 +149,17 @@ describe('Two-Device Cross-Network Real-Time Sync (Madrid <-> Sevilla)', () => {
     await madridClient.fetchOnce();
     await sevillaClient.fetchOnce();
 
-    expect(madridRemoteMap['elsirescopeta']?.profile.username).toBe('ElSirEscopeta');
-    expect(sevillaRemoteMap['blitzex']?.profile.username).toBe('Blitzex');
+    expect(madridRemoteMap['elsirescopeta']?.profile.username).toBe('TrainerB');
+    expect(sevillaRemoteMap['blitzex']?.profile.username).toBe('TrainerA');
 
-    // 2. Sevilla updates his Hundo list (gets Floral Vivillon & removes #026 Raichu)
+    // 2. Device B updates Hundo list (gets Floral Vivillon & removes #026 Raichu)
     const updatedEscopeta: MemberSnapshot = {
       ...escopetaSnap,
       hundo: {
         ...escopetaSnap.hundo,
         filter: {
           ...escopetaSnap.hundo.filter,
-          dexEntries: escopetaSnap.hundo.filter.dexEntries.filter((e) => e.dex !== 26),
+          dexEntries: escopetaSnap.hundo.filter.dexEntries.filter((e) => e.dexId !== 26),
           excludedVivillon: {
             ...escopetaSnap.hundo.filter.excludedVivillon,
             meadow: 'Floral',
@@ -175,7 +175,7 @@ describe('Two-Device Cross-Network Real-Time Sync (Madrid <-> Sevilla)', () => {
     // Madrid receives the remote update with a human-readable notification summary!
     await madridClient.fetchOnce();
     expect(madridUpdates.length).toBe(1);
-    expect(madridUpdates[0].summary).toContain('ElSirEscopeta');
+    expect(madridUpdates[0].summary).toContain('TrainerB');
     expect(madridUpdates[0].summary).toContain('Cienes');
     expect(madridRemoteMap['elsirescopeta'].hundo.filter.excludedVivillon['meadow']).toBe('Floral');
 

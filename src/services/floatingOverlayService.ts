@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { IvRenameRules } from '../engine/ivRenameEngine';
 import type { TrainerTeam } from '../types/appTypes';
 
-export type OverlayTabMode = 'iv' | 'xxl';
+export type OverlayTabMode = 'iv' | 'xxl' | 'catch';
 
 export interface OverlayStatus {
   running: boolean;
@@ -17,7 +17,7 @@ export interface OverlayLaunchExtras {
   defaultIsXxl?: boolean;
 }
 
-interface CalcyOverlayNativePlugin {
+interface FloatingOverlayNativePlugin {
   getStatus(): Promise<OverlayStatus>;
   requestOverlayPermission(): Promise<{ granted: boolean }>;
   startOverlay(options: {
@@ -50,7 +50,7 @@ interface CalcyOverlayNativePlugin {
   }): Promise<void>;
 }
 
-const CalcyOverlayNative = registerPlugin<CalcyOverlayNativePlugin>('CalcyOverlay');
+const FloatingOverlayNative = registerPlugin<FloatingOverlayNativePlugin>('FloatingOverlay');
 
 export async function getOverlayStatus(): Promise<OverlayStatus> {
   if (!Capacitor.isNativePlatform()) {
@@ -61,7 +61,7 @@ export async function getOverlayStatus(): Promise<OverlayStatus> {
     };
   }
   try {
-    return await CalcyOverlayNative.getStatus();
+    return await FloatingOverlayNative.getStatus();
   } catch {
     return {
       running: false,
@@ -73,7 +73,7 @@ export async function getOverlayStatus(): Promise<OverlayStatus> {
 
 export async function startFloatingOverlay(
   rules: IvRenameRules,
-  defaultSpecies = 'Kyurem',
+  defaultSpecies = '',
   team: TrainerTeam = 'mystic',
   extras?: OverlayLaunchExtras
 ): Promise<{ ok: boolean; running: boolean; message: string }> {
@@ -85,7 +85,7 @@ export async function startFloatingOverlay(
     };
   }
   try {
-    const res = await CalcyOverlayNative.startOverlay({
+    const res = await FloatingOverlayNative.startOverlay({
       ivStyle: rules.ivStyle,
       tickSymbol: rules.tickSymbol,
       level40Threshold: rules.level40Threshold,
@@ -101,10 +101,15 @@ export async function startFloatingOverlay(
         running: false,
         message:
           res.message ??
-          'Activa "Mostrar sobre otras aplicaciones" para PoGO Trade Sync y vuelve a pulsar Activar.',
+          'Activa "Mostrar sobre otras aplicaciones" para TradeSync PG y vuelve a pulsar Activar.',
       };
     }
-    const modeLabel = extras?.initialTab === 'xxl' ? 'XXL (Exhibiciones)' : 'IV + XXL';
+    const modeLabel =
+      extras?.initialTab === 'xxl'
+        ? 'XXL (Exhibiciones)'
+        : extras?.initialTab === 'catch'
+          ? 'Captura β'
+          : 'IV + PvP + XXL';
     return {
       ok: true,
       running: res.running,
@@ -124,7 +129,7 @@ export async function stopFloatingOverlay(): Promise<{ ok: boolean; message: str
     return { ok: true, message: 'Botón flotante desactivado.' };
   }
   try {
-    await CalcyOverlayNative.stopOverlay();
+    await FloatingOverlayNative.stopOverlay();
     return { ok: true, message: 'Botón flotante desactivado.' };
   } catch (err) {
     return {
@@ -138,17 +143,17 @@ export async function enableOverlayScreenScan(): Promise<{ ok: boolean; message:
   if (!Capacitor.isNativePlatform()) {
     return {
       ok: false,
-      message: 'El escaneo en pantalla (IV + altura/peso XXL) funciona en la APK Android.',
+      message: 'El escaneo en pantalla (IV + altura/peso XXL) funciona en la app Android.',
     };
   }
   try {
-    const res = await CalcyOverlayNative.requestScreenScanPermission();
+    const res = await FloatingOverlayNative.requestScreenScanPermission();
     return {
       ok: res.granted,
       message:
         res.message ??
         (res.granted
-          ? 'Escaneo automático (IV + altura/peso XXL) activado.'
+          ? 'Escaneo automático (IV + XXL + Captura β) activado.'
           : 'Permiso de captura cancelado; el modo manual flotante sigue activo.'),
     };
   } catch (err) {
@@ -167,7 +172,7 @@ export async function syncOverlayConfig(
 ): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    await CalcyOverlayNative.updateConfig({
+    await FloatingOverlayNative.updateConfig({
       ivStyle: rules.ivStyle,
       tickSymbol: rules.tickSymbol,
       level40Threshold: rules.level40Threshold,

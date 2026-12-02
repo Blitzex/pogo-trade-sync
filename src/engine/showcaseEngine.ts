@@ -5,6 +5,7 @@ import {
   type PokemonSizeData,
   type PokemonTypeId,
 } from '../data/showcaseSizes';
+import { POKEMON_FORM_VARIANTS } from '../data/pokemonCombatStats';
 import { clampIv } from './ivRenameEngine';
 
 export type ShowcaseMode = 'species' | 'type-legacy' | 'buddy';
@@ -43,6 +44,7 @@ export const POKEMON_TYPES_ES: PokemonTypeMeta[] = [
 
 export interface ShowcaseInput {
   dexId: number;
+  formId?: string;
   heightM: number;
   weightKg: number;
   atk: number;
@@ -67,10 +69,29 @@ export interface ShowcaseScoreResult {
   speciesBase: PokemonSizeData;
 }
 
+export function getEffectiveSpeciesSize(dexId: number, formId?: string): PokemonSizeData {
+  const base = getPokemonSizeData(dexId);
+  if (formId) {
+    const variant = POKEMON_FORM_VARIANTS.find(
+      (v) => v.dexId === dexId && v.formId === formId
+    );
+    if (variant) {
+      return {
+        ...base,
+        heightM: variant.heightM,
+        weightKg: variant.weightKg,
+        xxlMultiplier: variant.xxlMultiplier || base.xxlMultiplier,
+      };
+    }
+  }
+  return base;
+}
+
 function getBaselineForMode(
   dexId: number,
   mode: ShowcaseMode,
-  typeFilter?: PokemonTypeId
+  typeFilter?: PokemonTypeId,
+  formId?: string
 ): { dex: number; size: PokemonSizeData } {
   if (mode === 'buddy') {
     return { dex: 321, size: getPokemonSizeData(321) }; // Wailord
@@ -81,7 +102,7 @@ function getBaselineForMode(
       return { dex: meta.baselineDex, size: getPokemonSizeData(meta.baselineDex) };
     }
   }
-  return { dex: dexId, size: getPokemonSizeData(dexId) };
+  return { dex: dexId, size: getEffectiveSpeciesSize(dexId, formId) };
 }
 
 function computeRawPoints(
@@ -136,8 +157,8 @@ export function estimateSizeCategory(
  * Also computes min/max rounding range (+/-0.005m height, +/-0.05kg weight).
  */
 export function calculateShowcaseScore(input: ShowcaseInput): ShowcaseScoreResult {
-  const speciesBase = getPokemonSizeData(input.dexId);
-  const baseline = getBaselineForMode(input.dexId, input.mode, input.typeFilter);
+  const speciesBase = getEffectiveSpeciesSize(input.dexId, input.formId);
+  const baseline = getBaselineForMode(input.dexId, input.mode, input.typeFilter, input.formId);
 
   const exact = computeRawPoints(
     baseline.size,

@@ -71,13 +71,44 @@ public final class PokemonScreenOcr {
     }
 
     private static final Pattern CP_PATTERN =
-        Pattern.compile("\\b(?:PC|CP)\\s*([0-9]{2,4})\\b", Pattern.CASE_INSENSITIVE);
+        Pattern.compile("\\b(?:PC|CP)\\s*([0-9OoIl|Ss]{2,4})\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern WEIGHT_PATTERN =
-        Pattern.compile("(\\d{1,4}(?:[.,]\\d{1,3})?)\\s*(?:kg|kq|k9)\\b", Pattern.CASE_INSENSITIVE);
+        Pattern.compile("([0-9OoIl|]{1,4}(?:[.,][0-9OoIl|]{1,3})?)\\s*(?:kg|kq|k9)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern HEIGHT_PATTERN =
-        Pattern.compile("(?<![a-zA-Z])(\\d{1,3}(?:[.,]\\d{1,3})?)\\s*m\\b", Pattern.CASE_INSENSITIVE);
+        Pattern.compile("(?<![a-zA-Z])([0-9OoIl|]{1,3}(?:[.,][0-9OoIl|]{1,3})?)\\s*m\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEADING_DOT_HEIGHT =
-        Pattern.compile("(?<![\\d])([.,]\\d{1,3})\\s*m\\b", Pattern.CASE_INSENSITIVE);
+        Pattern.compile("(?<![\\d])([.,][0-9OoIl|]{1,3})\\s*m\\b", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Normalizes common ML Kit OCR character confusions inside numeric tokens:
+     * O/o -> 0, I/l/| -> 1, S/s -> 5 (applied only to matched CP/height/weight tokens).
+     */
+    public static String normalizeOcrDigits(String raw) {
+        if (raw == null) return "";
+        StringBuilder sb = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            switch (c) {
+                case 'O':
+                case 'o':
+                    sb.append('0');
+                    break;
+                case 'I':
+                case 'l':
+                case '|':
+                    sb.append('1');
+                    break;
+                case 'S':
+                case 's':
+                    sb.append('5');
+                    break;
+                default:
+                    sb.append(c);
+                    break;
+            }
+        }
+        return sb.toString();
+    }
 
     // Spanish & English appraisal speech bubble patterns:
     // "Este Litwick fue atrapado el...", "Tu Venusaur es...", "This Litwick was caught..."
@@ -95,6 +126,15 @@ public final class PokemonScreenOcr {
             recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         }
         return recognizer;
+    }
+
+    public static synchronized void closeRecognizer() {
+        if (recognizer != null) {
+            try {
+                recognizer.close();
+            } catch (Exception ignored) {}
+            recognizer = null;
+        }
     }
 
     public static void scanBitmap(Bitmap bmp, Callback callback) {
@@ -163,7 +203,8 @@ public final class PokemonScreenOcr {
                 Matcher cpm = CP_PATTERN.matcher(trimmed);
                 if (cpm.find()) {
                     try {
-                        int val = Integer.parseInt(cpm.group(1));
+                        String normCp = normalizeOcrDigits(cpm.group(1));
+                        int val = Integer.parseInt(normCp);
                         if (val >= 10 && val <= 9999) {
                             foundCp = val;
                         }
@@ -173,10 +214,11 @@ public final class PokemonScreenOcr {
 
             // Detect Pokémon GO's XXL / XL / XS / XXS pill badges in the stats section
             // Badges sit on the left (weight column, x < 0.42) or right (height column, x > 0.58),
-            // avoiding centered Pokémon nicknames or user tags.
+            // and never contain digits (prevents nicknames like "XXL 1072" from matching).
             if (yFrac >= 0.30f && yFrac <= 0.76f) {
                 boolean inStatColumn = (box == null) || (xFrac < 0.42f || xFrac > 0.58f);
-                if (inStatColumn) {
+                boolean hasDigits = upper.matches(".*\\d.*");
+                if (inStatColumn && !hasDigits) {
                     if (upper.equals("XXL") || upper.matches(".*\\bXXL\\b.*")) {
                         foundXxlBadge = true;
                     } else if (upper.matches(".*\\b(?:XXS|XS|XL)\\b.*")) {
@@ -189,7 +231,7 @@ public final class PokemonScreenOcr {
             if (foundWeight == null && !weightOccluded && yFrac > 0.25f && yFrac < 0.82f) {
                 Matcher wm = WEIGHT_PATTERN.matcher(trimmed);
                 if (wm.find()) {
-                    String numToken = wm.group(1);
+                    String numToken = normalizeOcrDigits(wm.group(1));
                     Double val = parseDecimal(numToken);
                     boolean hasDec = numToken != null && (numToken.contains(".") || numToken.contains(","));
                     if (val != null && val > 0.01 && val < 9999.0) {
@@ -211,7 +253,7 @@ public final class PokemonScreenOcr {
                 } else {
                     hm.reset();
                     if (hm.find()) {
-                        String numToken = hm.group(1);
+                        String numToken = normalizeOcrDigits(hm.group(1));
                         String rawMatch = hm.group(0).trim();
                         boolean hasDec = numToken != null && (numToken.contains(".") || numToken.contains(","));
                         Double val = parseDecimal(numToken);
@@ -230,15 +272,19 @@ public final class PokemonScreenOcr {
                 if (speechSpecies != null) continue;
             }
 
-            // Ignore obvious UI labels when looking for Pokémon species name
+            // Ignore obvious UI labels (including Mega Energy lines like "MEGAENERGÍA X RAICHU" on a renamed Pikachu!)
             if (upper.contains("PESO") || upper.contains("ALTURA") || upper.contains("WEIGHT")
                 || upper.contains("HEIGHT") || upper.contains("POLVO")
                 || upper.contains("ESTELAR") || upper.contains("STARDUST")
+                || upper.contains("MEGAENERG") || upper.contains("MEGA ENERG")
                 || upper.contains("DAR MÁS") || upper.contains("MÁS PODER")
                 || upper.contains("POWER UP") || upper.contains("EVOLUCION")
                 || upper.contains("CARAMELO") || upper.contains("CANDY")
                 || upper.contains("ATAQUE") || upper.contains("DEFENSA")
                 || upper.contains("ATTACK") || upper.contains("DEFENSE")
+                || upper.contains("GIMNASIO") || upper.contains("INCURSION")
+                || upper.contains("COMBATE") || upper.contains("ENTRENADOR")
+                || upper.contains("INTERCAMBIO") || upper.contains("TARJETA")
                 || upper.contains("GRANDE") || upper.contains("PEQUEÑ")
                 || upper.startsWith("PC") || upper.startsWith("CP")
                 || upper.equals("PS") || upper.equals("HP")
@@ -246,15 +292,16 @@ public final class PokemonScreenOcr {
                 continue;
             }
 
-            // Pokémon name sits between ~14% and ~62% of screen height (encounter header + summary card)
-            if (yFrac >= 0.14f && yFrac <= 0.62f) {
+            // Pokémon name ONLY sits in encounter header (0.14..0.34) or summary card title (0.34..0.54).
+            // Never read species names from y > 0.56 (where Candies, Mega Energy, and Attacks live!).
+            if (yFrac >= 0.14f && yFrac <= 0.54f) {
                 if (bestNameSpecies == null) {
                     ShowcaseCalculator.SpeciesSize matched = ShowcaseCalculator.matchOcrNameLine(trimmed);
                     if (matched != null) {
                         bestNameSpecies = matched;
                     }
                 }
-            } else if (fallbackSpecies == null && yFrac > 0.08f && yFrac < 0.84f) {
+            } else if (fallbackSpecies == null && yFrac > 0.08f && yFrac <= 0.58f) {
                 ShowcaseCalculator.SpeciesSize matched = ShowcaseCalculator.matchOcrNameLine(trimmed);
                 if (matched != null) {
                     fallbackSpecies = matched;
