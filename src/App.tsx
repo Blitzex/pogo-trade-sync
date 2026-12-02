@@ -19,6 +19,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import {
+  DEFAULT_UPDATE_SOURCE,
   FALLBACK_APP_VERSION,
   checkForAppUpdate,
   downloadAndInstallApk,
@@ -91,9 +92,12 @@ export default function App() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateProgress, setUpdateProgress] = useState<DownloadProgressEvent | null>(null);
   const [updateStatusMsg, setUpdateStatusMsg] = useState<string | null>(null);
+  const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<string | null>(null);
   const [importModalTrigger, setImportModalTrigger] = useState(0);
 
   const syncClientRef = useRef<RoomSyncClient | null>(null);
+  const lastAutoUpdateCheckRef = useRef<number>(0);
+  const notifiedUpdateVersionRef = useRef<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -143,7 +147,18 @@ export default function App() {
       if (res.hasUpdate && res.latest) {
         setAvailableUpdate(res.latest);
         setUpdateStatusMsg(`Disponible versión ${res.latest.versionName}`);
-        if (!silent) showToast(`Nueva actualización disponible: ${res.latest.versionName}`);
+        if (notifiedUpdateVersionRef.current !== res.latest.versionName) {
+          notifiedUpdateVersionRef.current = res.latest.versionName;
+          showToast(`🚀 Nueva actualización disponible: v${res.latest.versionName}`);
+          if (stateRef.current.settings.notificationsEnabled) {
+            void sendUpdateNotification(
+              `Actualización PoGO Trade Sync v${res.latest.versionName}`,
+              'Abre la app y pulsa Actualizar para instalarla en 1 toque.'
+            );
+          }
+        } else if (!silent) {
+          showToast(`Nueva actualización disponible: v${res.latest.versionName}`);
+        }
       } else {
         setAvailableUpdate(null);
         if (!silent) {
@@ -169,11 +184,40 @@ export default function App() {
     [showToast]
   );
 
-  // Silent update check on startup if an update source is configured
+  // Automatic update check on startup, on returning to foreground, on network reconnect, and periodically
   useEffect(() => {
-    if (hydrated && state.settings.updateSourceUrl?.trim()) {
-      void handleCheckUpdate(state.settings.updateSourceUrl, true);
-    }
+    if (!hydrated) return;
+    const source = state.settings.updateSourceUrl?.trim() || DEFAULT_UPDATE_SOURCE;
+
+    const triggerCheckIfDue = (force = false) => {
+      const now = Date.now();
+      // Throttle automatic checks to once every 2 minutes to respect GitHub API limits
+      if (!force && now - lastAutoUpdateCheckRef.current < 120_000) return;
+      lastAutoUpdateCheckRef.current = now;
+      void handleCheckUpdate(source, true);
+    };
+
+    triggerCheckIfDue(true);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerCheckIfDue(false);
+      }
+    };
+    const onFocus = () => triggerCheckIfDue(false);
+    const onOnline = () => triggerCheckIfDue(true);
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onOnline);
+    const interval = setInterval(() => triggerCheckIfDue(false), 15 * 60_000);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onOnline);
+      clearInterval(interval);
+    };
   }, [hydrated, state.settings.updateSourceUrl, handleCheckUpdate]);
 
   // Persist every state change automatically
@@ -1018,6 +1062,69 @@ export default function App() {
         <div className="fixed top-20 inset-x-3 z-50 flex justify-center pointer-events-none">
           <div className="px-4 py-2.5 rounded-full bg-slate-900/95 border border-cyan-500/50 text-xs font-semibold text-cyan-100 shadow-2xl">
             {toast}
+          </div>
+        </div>
+      )}
+
+      {/* Automatic Update Available Popup Modal (unmissable when a newer GitHub release exists) */}
+      {availableUpdate && dismissedUpdateVersion !== availableUpdate.versionName && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-slate-900 border border-emerald-400/60 rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shrink-0">
+                <ArrowDownCircle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-emerald-200">
+                  Nueva actualización disponible
+                </h3>
+                <p className="text-xs text-slate-400 font-mono">
+                  v{appVersion.versionName} → v{availableUpdate.versionName}
+                </p>
+              </div>
+            </div>
+
+            {availableUpdate.changelog && (
+              <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 max-h-40 overflow-y-auto whitespace-pre-line">
+                {availableUpdate.changelog}
+              </div>
+            )}
+
+            {updateProgress && (
+              <div className="space-y-1">
+                <div className="flex justify-between text-[11px] font-mono text-emerald-300">
+                  <span>Descargando APK...</span>
+                  <span>{updateProgress.percent}%</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-400 transition-all"
+                    style={{ width: `${updateProgress.percent}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={Boolean(updateProgress)}
+                onClick={() => setDismissedUpdateVersion(availableUpdate.versionName)}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+              >
+                Más tarde
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(updateProgress)}
+                onClick={() => void handleInstallUpdate(availableUpdate.apkUrl)}
+                className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-extrabold text-xs"
+              >
+                {updateProgress
+                  ? `Descargando (${updateProgress.percent}%)...`
+                  : 'Descargar e instalar ahora'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4.0",
+  "versionCode": 6,
+  "versionName": "1.4.1",
   "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/latest/download/PoGO-Trade-Sync.apk",
-  "changelog": "Abecedario Unown (28), Pokémon con Formas (95 especies) con ubicaciones regionales (Oricorio, Furfrou, Flabébé, Tropius...), modo flotante IV estilo PokeGenie con tu jerarquía (Garchom¹⁰⁰✓✓), Calculadora de Exhibiciones XXL, Nivel de entrenador 1-80, temas de equipo (Sabiduría/Valor/Instinto) y menú simplificado de salas guardadas."
+  "changelog": "Aviso automático de actualización al volver a la app (ventana emergente + notificación Android) sin tener que pulsar Buscar a mano."
 }
