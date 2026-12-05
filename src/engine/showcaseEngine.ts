@@ -172,7 +172,7 @@ export function calculateShowcaseScore(input: ShowcaseInput): ShowcaseScoreResul
   const minRaw = computeRawPoints(
     baseline.size,
     Math.max(0, input.heightM - 0.005),
-    Math.max(0, input.weightKg - 0.05),
+    Math.max(0, input.weightKg - 0.005),
     input.atk,
     input.def,
     input.sta,
@@ -181,7 +181,7 @@ export function calculateShowcaseScore(input: ShowcaseInput): ShowcaseScoreResul
   const maxRaw = computeRawPoints(
     baseline.size,
     input.heightM + 0.005,
-    input.weightKg + 0.05,
+    input.weightKg + 0.005,
     input.atk,
     input.def,
     input.sta,

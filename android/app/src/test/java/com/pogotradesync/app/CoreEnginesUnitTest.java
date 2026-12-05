@@ -84,4 +84,35 @@ public class CoreEnginesUnitTest {
         assertEquals("Mejoras", parsed.releaseNotes);
         assertNull(UpdateCheckWorker.parseRemoteVersionJson("{}"));
     }
+
+    @Test
+    public void testShowcaseExactMultipliersAndOcrRegionalTypeRefinement() {
+        // Ninetales uses Game Master xxlMultiplier = 2.0 (2.14m / 38.17kg / IV 14-13-13 -> ~1116 pts, NOT 1240!)
+        ShowcaseCalculator.SpeciesSize ninetales =
+            new ShowcaseCalculator.SpeciesSize(38, "Ninetales", 1.1, 19.9, 2.0, "fire", "");
+        ShowcaseCalculator.ScoreResult ntRes =
+            ShowcaseCalculator.calculate(ninetales, 2.14, 38.17, 14, 13, 13, true, true, false);
+        assertTrue("Ninetales must be ~1116 pts, got " + ntRes.exactPoints, ntRes.exactPoints >= 1114 && ntRes.exactPoints <= 1118);
+
+        // OCR reads "SINIESTRO / NORMAL" -> refines Kanto Raticate (18.5kg) to Alolan Raticate (25.5kg)
+        java.util.List<String> ocrTypes = PokemonScreenOcr.extractTypesFromLine("SINIESTRO / NORMAL");
+        assertEquals(2, ocrTypes.size());
+        assertTrue(ocrTypes.contains("dark"));
+        assertTrue(ocrTypes.contains("normal"));
+
+        ShowcaseCalculator.SpeciesSize raticateKanto =
+            new ShowcaseCalculator.SpeciesSize(20, "Raticate", 0.7, 18.5, 1.75, "normal", "");
+        ShowcaseCalculator.SpeciesSize raticateAlola =
+            new ShowcaseCalculator.SpeciesSize(20, "Raticate de Alola", 0.7, 25.5, 1.75, "dark", "normal");
+        ShowcaseCalculator.SpeciesSize refined = ShowcaseCalculator.refineByOcrTypesFromList(
+            raticateKanto,
+            java.util.Collections.singletonList(raticateAlola),
+            ocrTypes
+        );
+        assertEquals("Raticate de Alola", refined.name);
+
+        ShowcaseCalculator.ScoreResult ratRes =
+            ShowcaseCalculator.calculate(refined, 1.13, 42.78, 2, 0, 5, true, true, false);
+        assertTrue("Alolan Raticate score must be ~1036 pts, got " + ratRes.exactPoints, ratRes.exactPoints >= 1032 && ratRes.exactPoints <= 1039);
+    }
 }

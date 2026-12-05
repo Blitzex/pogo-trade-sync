@@ -8,6 +8,10 @@ import {
 } from '../src/engine/unknownTokenEngine';
 import { parseChangelogItems } from '../src/components/UpdateChangelogModal';
 import { parseUpdateManifest } from '../src/services/updaterService';
+import { calculateShowcaseScore } from '../src/engine/showcaseEngine';
+import { POKEDEX_BY_ID } from '../src/data/pokedex';
+import { POKEMON_FORM_GROUPS } from '../src/data/pokemonForms';
+import { normalizeToken } from '../src/data/vivillon';
 
 describe('Unknown Code Token Detection & Interactive Resolution', () => {
   it('detects unknown items on a newly pasted code without false positives on valid tags', () => {
@@ -155,3 +159,69 @@ describe('Concise Deduplicated Update Changelogs', () => {
     }
   });
 });
+
+describe('v3.0.3 Showcase Multipliers, Regional Forms, Oricorio Dedup & Minior Colors', () => {
+  it('scores Ninetales (#38) accurately with Game Master xxlMultiplier = 2.0 (~1116 pts)', () => {
+    const res = calculateShowcaseScore({
+      dexId: 38,
+      heightM: 2.14,
+      weightKg: 38.17,
+      atk: 14,
+      def: 13,
+      sta: 13,
+      isXxl: true,
+      mode: 'species',
+    });
+    expect(res.speciesBase.xxlMultiplier).toBe(2);
+    expect(res.exactPoints).toBeGreaterThanOrEqual(1114);
+    expect(res.exactPoints).toBeLessThanOrEqual(1118);
+  });
+
+  it('scores Alolan Raticate (#20 alola) accurately with 25.5kg base weight (~1036 pts)', () => {
+    const res = calculateShowcaseScore({
+      dexId: 20,
+      formId: 'alola',
+      heightM: 1.13,
+      weightKg: 42.78,
+      atk: 2,
+      def: 0,
+      sta: 5,
+      isXxl: true,
+      mode: 'species',
+    });
+    expect(res.speciesBase.weightKg).toBe(25.5);
+    expect(res.exactPoints).toBeGreaterThanOrEqual(1033);
+    expect(res.exactPoints).toBeLessThanOrEqual(1038);
+  });
+
+  it('provides all 7 Minior (#774) core colors in both Pokédex and Formas', () => {
+    const minior = POKEDEX_BY_ID.get(774);
+    expect(minior?.formSuggestions).toEqual([
+      'rojo',
+      'naranja',
+      'amarillo',
+      'verde',
+      'azul',
+      'añil',
+      'violeta',
+    ]);
+    const miniorGroup = POKEMON_FORM_GROUPS.find((g) => g.dexId === 774);
+    expect(miniorGroup?.variants).toHaveLength(7);
+  });
+
+  it('deduplicates Oricorio (#741) forms ignoring accents (single plácido)', () => {
+    const oricorio = POKEDEX_BY_ID.get(741);
+    const group = POKEMON_FORM_GROUPS.find((g) => g.dexId === 741);
+    const seen = new Set<string>();
+    const deduped: string[] = [];
+    for (const s of [...(oricorio?.formSuggestions ?? []), ...(group?.variants.map((v) => v.id.split('-')[2]) ?? [])]) {
+      const norm = normalizeToken(s);
+      if (!seen.has(norm)) {
+        seen.add(norm);
+        deduped.push(s);
+      }
+    }
+    expect(deduped).toEqual(['apasionado', 'animado', 'plácido', 'refinado']);
+  });
+});
+

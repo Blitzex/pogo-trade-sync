@@ -1,11 +1,14 @@
 {
-  "versionName": "3.0.2",
-  "versionCode": 20,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.2/PoGO-Trade-Sync.apk",
-  "releaseNotes": "TradeSync PG v3.0.2: Corregido el desplazamiento horizontal de la barra superior en móvil y añadidas notificaciones automáticas de nuevas versiones en segundo plano mediante Android WorkManager (avisa aunque no hayas abierto la app).",
+  "versionName": "3.0.3",
+  "versionCode": 21,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.3/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Precisión exacta en Exhibiciones XXL (multiplicadores Game Master y detección OCR de formas regionales), asistente para elementos desconocidos en códigos, Oricorio/Minior y notas de actualización concisas.",
   "highlights": [
-    "Diseño: Corregida la barra superior para que todos los iconos (sala, perfil, campana, info y ajustes) encajen sin desplazar nunca la pantalla hacia la derecha",
-    "Nuevo: Comprobación automática de actualizaciones en segundo plano (Android WorkManager cada 4h, sin drenar batería) que notifica cuando salga una nueva versión aunque la app esté cerrada"
+    "Arreglo: Puntuación XXL exacta con multiplicadores oficiales del Game Master (1.55 / 1.75 / 2.0) en las 1.025 especies y redondeo de peso a ±0,005 kg",
+    "Nuevo: Detección automática de formas regionales al escanear leyendo los tipos en pantalla (ej. Raticate de Alola, Ninetales de Alola, Exeggutor de Alola)",
+    "Nuevo: Aviso y asistente interactivo para elegir qué hacer con cualquier elemento desconocido en códigos nuevos o ya guardados",
+    "Arreglo: Corregida la forma duplicada //plácido en Oricorio y añadidos los 7 colores de Minior",
+    "Mejora: Novedades de actualización resumidas de forma clara y sin repeticiones"
   ],
-  "publishedAt": "2026-12-02T22:16:00Z"
+  "publishedAt": "2026-12-05T13:15:00Z"
 }

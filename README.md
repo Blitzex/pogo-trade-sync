@@ -4,9 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
-### En preparación (próxima versión)
-- **Revisión interactiva de códigos:** avisa cuando un código de Pokémon GO (recién pegado o ya guardado) contiene elementos sin reconocer y permite elegir caso por caso: convertir a Pokémon/familia, expandir rango, pasar a filtro oficial o etiqueta `!etiqueta`, mantener tal cual o eliminar.
-- **Novedades de actualización más claras:** el modal de actualización y los ajustes limpian formatos Markdown, eliminan prefijos repetidos y evitan duplicar los mismos cambios en varios apartados.
+### v3.0.3 (Precisión XXL real, formas regionales OCR, revisión de códigos y catálogo)
+- **Arreglo: Precisión exacta en Exhibiciones XXL:** sincronizados los multiplicadores oficiales de Game Master (`1.55` / `1.75` / `2.0`) en las 1.025 especies (ej. Ninetales `×2.0`), ajustado el redondeo de peso (`±0,005 kg`) y rango IV automático si aún no está valorado.
+- **Nuevo: Detección automática de formas regionales en el escáner:** el OCR lee los tipos visibles (ej. `SINIESTRO / NORMAL` → Raticate de Alola `25,5 kg`) usando 86 formas regionales/alternas con sus medias exactas.
+- **Nuevo: Revisión interactiva de códigos:** avisa si un código nuevo o ya guardado tiene elementos sin reconocer y permite elegir caso por caso (convertir a Pokémon/familia, expandir rango, filtro oficial, `!etiqueta`, mantener o eliminar).
+- **Arreglo: Oricorio y Minior:** eliminada la etiqueta duplicada `//plácido` / `//placido` en Oricorio y añadidos los 7 colores de núcleo de Minior (`rojo`, `naranja`, `amarillo`, `verde`, `azul`, `añil`, `violeta`).
+- **Mejora: Novedades de actualización concisas:** el aviso de nueva versión elimina repeticiones, prefijos duplicados y ruido Markdown.
 
 ### v3.0.2 (Cabecera compacta, avisos de actualización en segundo plano y lote inicial v4.0)
 - **Cabecera móvil corregida sin desbordamiento:** ajuste de proporciones de la barra superior (`sala`, `@perfil`, notificaciones, información y ajustes) + `overflow-x: clip` global para que todos los iconos quepan sin desplazar nunca la pantalla hacia la derecha.

@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02T20:39:46Z",
+  "updatedAt": "2026-12-05T13:04:55Z",
   "datasets": {
     "combatStats": {
-      "version": "3.0.0",
+      "version": "3.0.3",
       "speciesCount": 1025,
-      "formVariantsCount": 35,
+      "formVariantsCount": 86,
       "sha256": "e9e0b2a8b9107b16"
     },
     "showcaseSizes": {
-      "version": "3.0.0",
+      "version": "3.0.3",
       "speciesCount": 1025,
-      "sha256": "822c8d0ac932060e"
+      "sha256": "0dc52d1bf1eadfad"
     },
     "formVariants": {
-      "version": "3.0.0",
-      "count": 35,
-      "sha256": "da2132aa1bd9a45e"
+      "version": "3.0.3",
+      "count": 86,
+      "sha256": "6b3bba9c7ef90572"
     }
   }
 }

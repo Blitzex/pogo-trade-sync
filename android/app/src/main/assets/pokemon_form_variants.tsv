@@ -1,36 +1,87 @@
-dexId	formId	labelEs	atk	def	sta	heightM	weightKg	xxlMultiplier
-26	alola	Raichu de Alola	201	154	155	0.7	21	1.75
-52	alola	Meowth de Alola	99	78	120	0.4	4.2	1.75
-52	galar	Meowth de Galar	115	92	137	0.4	7.5	1.75
-103	alola	Exeggutor de Alola	230	153	216	10.9	415.6	1.75
-150	armored	Mewtwo Acorazado	182	278	214	2	122	1.75
-194	paldea	Wooper de Paldea	75	66	146	0.4	11	1.75
-386	attack	Deoxys Ataque	414	46	137	1.7	60.8	1.75
-386	defense	Deoxys Defensa	144	330	137	1.7	60.8	1.75
-386	speed	Deoxys Velocidad	230	218	137	1.7	60.8	1.75
-483	origin	Dialga Origen	270	225	205	7	848.7	1.75
-484	origin	Palkia Origen	286	223	189	6.3	659	1.75
-487	origin	Giratina Origen	225	187	284	6.9	650	1.75
-492	sky	Shaymin Cielo	261	166	225	0.4	5.2	1.75
-555	galar	Darmanitan de Galar	263	114	233	1.7	120	1.75
-618	galar	Stunfisk de Galar	144	171	240	0.7	20.5	1.75
-641	therian	Tornadus Tótem	238	189	188	1.4	63	1.75
-642	therian	Thundurus Tótem	295	161	188	3	61	1.75
-645	therian	Landorus Tótem	289	179	205	1.3	68	1.75
-646	black	Kyurem Negro	310	183	245	3.3	325	1.75
-646	white	Kyurem Blanco	310	183	245	3.6	325	1.75
-710	small	Pumpkaboo Pequeño	122	124	127	0.3	3.5	1.75
-710	average	Pumpkaboo Normal	121	123	135	0.4	5	1.75
-710	large	Pumpkaboo Grande	120	122	144	0.5	7.5	1.75
-710	super	Pumpkaboo Extragrande	118	120	153	0.8	15	1.75
-711	small	Gourgeist Pequeño	171	219	146	0.7	9.5	1.75
-711	average	Gourgeist Normal	175	213	163	0.9	12.5	1.75
-711	large	Gourgeist Grande	179	206	181	1.1	14	1.75
-711	super	Gourgeist Extragrande	182	200	198	1.7	39	1.75
-720	unbound	Hoopa Desatado	311	191	173	6.5	490	1.75
-800	dusk_mane	Necrozma Melena Crepuscular	277	220	200	3.8	460	1.75
-800	dawn_wings	Necrozma Alas del Alba	277	220	200	4.2	350	1.75
-888	crowned	Zacian Espada Suprema	332	240	192	2.8	355	1.75
-889	crowned	Zamazenta Escudo Supremo	250	292	192	2.9	785	1.75
-902	female	Basculegion Hembra	199	143	260	3	110	1.75
-980	paldea	Clodsire	123	151	277	1.8	223	1.75
+dexId	formId	labelEs	atk	def	sta	heightM	weightKg	xxlMultiplier	type1	type2
+19	alola	Rattata de Alola	103	70	102	0.3	3.8	1.75	dark	normal
+20	alola	Raticate de Alola	135	154	181	0.7	25.5	1.75	dark	normal
+26	alola	Raichu de Alola	201	154	155	0.7	21	1.75	electric	psychic
+27	alola	Sandshrew de Alola	125	129	137	0.7	40	1.75	ice	steel
+28	alola	Sandslash de Alola	177	195	181	1.2	55	1.75	ice	steel
+37	alola	Vulpix de Alola	96	109	116	0.6	9.9	1.75	ice	
+38	alola	Ninetales de Alola	170	193	177	1.1	19.9	2	ice	fairy
+50	alola	Diglett de Alola	108	81	67	0.2	1	2	ground	steel
+51	alola	Dugtrio de Alola	201	142	111	0.7	66.6	1.75	ground	steel
+52	alola	Meowth de Alola	99	78	120	0.4	4.2	1.75	dark	
+52	galar	Meowth de Galar	115	92	137	0.4	7.5	1.75	steel	
+53	alola	Persian de Alola	158	136	163	1.1	33	1.75	dark	
+58	hisui	Growlithe de Hisui	142	92	155	0.8	22.7	1.75	fire	rock
+59	hisui	Arcanine de Hisui	232	165	216	2	168	1.75	fire	rock
+74	alola	Geodude de Alola	132	132	120	0.4	20.3	1.75	rock	electric
+75	alola	Graveler de Alola	164	164	146	1	110	1.75	rock	electric
+76	alola	Golem de Alola	211	198	190	1.7	316	1.75	rock	electric
+77	galar	Ponyta de Galar	170	127	137	0.8	24	1.75	psychic	
+78	galar	Rapidash de Galar	207	162	163	1.7	80	1.55	psychic	fairy
+79	galar	Slowpoke de Galar	109	98	207	1.2	36	1.75	psychic	
+80	galar	Slowbro de Galar	182	156	216	1.6	70.5	1.75	poison	psychic
+83	galar	Farfetch’d de Galar	174	114	141	0.8	42	1.75	fighting	
+88	alola	Grimer de Alola	135	90	190	0.7	42	2	poison	dark
+89	alola	Muk de Alola	190	172	233	1	52	2	poison	dark
+100	hisui	Voltorb de Hisui	109	111	120	0.5	13	2	electric	grass
+101	hisui	Electrode de Hisui	176	176	155	1.2	71	2	electric	grass
+103	alola	Exeggutor de Alola	230	153	216	10.9	415.6	2	grass	dragon
+105	alola	Marowak de Alola	144	186	155	1	34	1.75	fire	ghost
+110	galar	Weezing de Galar	174	197	163	3	16	1.75	poison	fairy
+122	galar	Mr. Mime de Galar	183	169	137	1.4	56.8	1.55	ice	psychic
+128	paldea_combat	Tauros de Paldea (Combate)	210	193	181	1.4	115	1.75	fighting	
+128	paldea_blaze	Tauros de Paldea (Ardiente)	210	193	181	1.4	85	1.75	fighting	fire
+128	paldea_aqua	Tauros de Paldea (Acuática)	210	193	181	1.4	110	1.75	fighting	water
+144	galar	Articuno de Galar	250	197	207	1.7	50.9	1.75	psychic	flying
+145	galar	Zapdos de Galar	252	189	207	1.6	58.2	1.75	fighting	flying
+146	galar	Moltres de Galar	202	231	207	2	66	1.75	dark	flying
+150	armored	Mewtwo Acorazado	182	278	214	2	122	1.75	psychic	
+157	hisui	Typhlosion de Hisui	238	172	177	1.6	69.8	1.75	fire	ghost
+194	paldea	Wooper de Paldea	75	66	146	0.41	11	1.75	poison	ground
+199	galar	Slowking de Galar	190	180	216	1.8	79.5	1.55	poison	psychic
+211	hisui	Qwilfish de Hisui	184	151	163	0.51	3.9	1.75	dark	poison
+215	hisui	Sneasel de Hisui	189	146	146	0.9	27	1.75	fighting	poison
+222	galar	Corsola de Galar	116	182	155	0.61	0.5	2	ghost	
+263	galar	Zigzagoon de Galar	58	80	116	0.4	17.5	1.75	dark	normal
+264	galar	Linoone de Galar	142	128	186	0.5	32.5	1.75	dark	normal
+386	attack	Deoxys Ataque	414	46	137	1.7	60.8	1.55	psychic	
+386	defense	Deoxys Defensa	144	330	137	1.7	60.8	1.55	psychic	
+386	speed	Deoxys Velocidad	230	218	137	1.7	60.8	1.55	psychic	
+483	origin	Dialga Origen	270	225	205	7	850	1.55	steel	dragon
+484	origin	Palkia Origen	286	223	189	6.3	660	1.55	water	dragon
+487	origin	Giratina Origen	225	187	284	6.9	650	1.55	ghost	dragon
+492	sky	Shaymin Cielo	261	166	225	0.4	5.2	1.55	grass	flying
+503	hisui	Samurott de Hisui	218	152	207	1.5	58.2	1.55	water	dark
+549	hisui	Lilligant de Hisui	208	159	172	1.2	19.2	1.4208	grass	fighting
+554	galar	Darumaka de Galar	153	86	172	0.7	40	1.55	ice	
+555	galar	Darmanitan de Galar	263	114	233	1.7	120	1.75	ice	
+562	galar	Yamask de Galar	95	141	116	0.5	1.5	1.75	ground	ghost
+570	hisui	Zorua de Hisui	162	79	111	0.7	12.5	1.75	normal	ghost
+571	hisui	Zoroark de Hisui	261	128	146	1.6	81.1	1.55	normal	ghost
+618	galar	Stunfisk de Galar	144	171	240	0.7	20.5	1.75	ground	steel
+628	hisui	Braviary de Hisui	213	137	242	1.7	43.4	1.75	psychic	flying
+641	therian	Tornadus Tótem	238	189	188	1.4	63	1.55	flying	
+642	therian	Thundurus Tótem	295	161	188	3	61	1.55	electric	flying
+645	therian	Landorus Tótem	289	179	205	1.3	68	1.55	ground	flying
+646	black	Kyurem Negro	310	183	245	3.3	325	1.4091	dragon	ice
+646	white	Kyurem Blanco	310	183	245	3.6	325	1.2917	dragon	ice
+705	hisui	Sliggoo de Hisui	159	183	151	0.7	68.5	1.75	steel	dragon
+706	hisui	Goodra de Hisui	214	242	190	1.7	334.1	1.75	steel	dragon
+710	small	Pumpkaboo Pequeño	122	124	127	0.3	3.5	1.3333	ghost	grass
+710	average	Pumpkaboo Normal	121	123	135	0.4	5	1.25	ghost	grass
+710	large	Pumpkaboo Grande	120	122	144	0.5	7.5	1.2	ghost	grass
+710	super	Pumpkaboo Extragrande	118	120	153	0.8	15	1	ghost	grass
+711	small	Gourgeist Pequeño	171	219	146	0.7	9.5	1.2857	ghost	grass
+711	average	Gourgeist Normal	175	213	163	0.9	12.5	1.2222	ghost	grass
+711	large	Gourgeist Grande	179	206	181	1.1	14	1.2727	ghost	grass
+711	super	Gourgeist Extragrande	182	200	198	1.7	39	1	ghost	grass
+713	hisui	Avalugg de Hisui	214	238	216	1.4	262.4	2.2143	ice	rock
+720	unbound	Hoopa Desatado	311	191	173	6.5	490	1.55	psychic	dark
+724	hisui	Decidueye de Hisui	213	174	204	1.6	37	1.55	grass	fighting
+800	dusk_mane	Necrozma Melena Crepuscular	277	220	200	3.8	460	1.55	psychic	steel
+800	dawn_wings	Necrozma Alas del Alba	277	220	200	4.2	350	1.55	psychic	ghost
+888	crowned	Zacian Espada Suprema	332	240	192	2.8	110	1.55	fairy	steel
+889	crowned	Zamazenta Escudo Supremo	250	292	192	2.9	210	1.55	fighting	steel
+902	female	Basculegion Hembra	199	143	260	3	110	1.75	water	ghost
+905	therian	Enamorus Tótem	250	201	179	1.6	48	1.55	fairy	flying
+980	paldea	Clodsire	123	151	277	1.8	223	1.75	poison	ground

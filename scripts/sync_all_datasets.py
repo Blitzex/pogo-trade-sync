@@ -2,7 +2,7 @@
 """
 TradeSync PG — Unified Offline-First Dataset Synchronization & Integrity Validator.
 
-Run before every APK build (mandatory per AGENTS.md / PROJECT_RULES.md):
+Run before every APK build (mandatory per AGENTS.md):
   python3 scripts/sync_all_datasets.py
 
 Features:
@@ -10,10 +10,15 @@ Features:
 - Downloads latest PokeMiners Game Master JSON when online; falls back gracefully to
   existing local datasets if any external source is unavailable or malformed.
 - Repairs & validates all 1,025 Pokémon in pokemon_combat_stats.tsv (including #902 Basculegion
-  and corrected official BCRs for Giratina, Tornadus, Thundurus, Landorus, Gallade, Ursaluna, Annihilape).
-- Generates regional/alternate form size & combat stat overrides (Exeggutor Alola, Pumpkaboo/Gourgeist sizes,
-  Giratina Origin, Therian forms, Galarian/Alolan/Hisuian/Paldean variants).
-- Generates TypeScript combat stats module (src/data/pokemonCombatStats.ts) for PvP & Raid engines.
+  and corrected official BCRs).
+- Extracts exact official Game Master `xxlUpperBound / pokedexHeightM` XXL multipliers (1.55 / 1.75 / 2.0 / custom)
+  for all 1,025 base species AND every regional/alternate form into:
+    - android/app/src/main/assets/showcase_sizes.tsv
+    - src/data/showcaseSizes.ts
+    - android/app/src/main/assets/pokemon_form_variants.tsv
+    - src/data/pokemonCombatStats.ts
+- Extracts all Alolan, Galarian, Hisuian, Paldean & key alternate forms with exact base stats,
+  height, weight, xxlMultiplier, and elemental types (`type1`, `type2`) for OCR auto-form detection.
 - Writes dist-apk/data-version.json with integrity hashes and counts.
 """
 
@@ -37,6 +42,7 @@ DIST_APK = REPO_ROOT / "dist-apk"
 
 COMBAT_TSV = ANDROID_ASSETS / "pokemon_combat_stats.tsv"
 SHOWCASE_TSV = ANDROID_ASSETS / "showcase_sizes.tsv"
+SHOWCASE_TS_OUT = SRC_DATA / "showcaseSizes.ts"
 FORM_VARIANTS_TSV = ANDROID_ASSETS / "pokemon_form_variants.tsv"
 COMBAT_TS_OUT = SRC_DATA / "pokemonCombatStats.ts"
 DATA_VERSION_JSON = DIST_APK / "data-version.json"
@@ -62,45 +68,133 @@ MISSING_SPECIES_FALLBACK: Dict[int, Tuple[str, int, int, int, float]] = {
     902: ("Basculegion", 217, 143, 260, 0.15),
 }
 
-# Key alternate & regional forms with distinct base combat stats and/or showcase height/weight
-# Tuple: (dexId, formId, labelEs, atk, def, sta, heightM, weightKg, xxlMultiplier)
-CURATED_FORM_VARIANTS: List[Tuple[int, str, str, int, int, int, float, float, float]] = [
-    (26, "alola", "Raichu de Alola", 201, 154, 155, 0.7, 21.0, 1.75),
-    (52, "alola", "Meowth de Alola", 99, 78, 120, 0.4, 4.2, 1.75),
-    (52, "galar", "Meowth de Galar", 115, 92, 137, 0.4, 7.5, 1.75),
-    (103, "alola", "Exeggutor de Alola", 230, 153, 216, 10.9, 415.6, 1.75),
-    (150, "armored", "Mewtwo Acorazado", 182, 278, 214, 2.0, 122.0, 1.75),
-    (194, "paldea", "Wooper de Paldea", 75, 66, 146, 0.4, 11.0, 1.75),
-    (386, "attack", "Deoxys Ataque", 414, 46, 137, 1.7, 60.8, 1.75),
-    (386, "defense", "Deoxys Defensa", 144, 330, 137, 1.7, 60.8, 1.75),
-    (386, "speed", "Deoxys Velocidad", 230, 218, 137, 1.7, 60.8, 1.75),
-    (483, "origin", "Dialga Origen", 270, 225, 205, 7.0, 848.7, 1.75),
-    (484, "origin", "Palkia Origen", 286, 223, 189, 6.3, 659.0, 1.75),
-    (487, "origin", "Giratina Origen", 225, 187, 284, 6.9, 650.0, 1.75),
-    (492, "sky", "Shaymin Cielo", 261, 166, 225, 0.4, 5.2, 1.75),
-    (555, "galar", "Darmanitan de Galar", 263, 114, 233, 1.7, 120.0, 1.75),
-    (618, "galar", "Stunfisk de Galar", 144, 171, 240, 0.7, 20.5, 1.75),
-    (641, "therian", "Tornadus Tótem", 238, 189, 188, 1.4, 63.0, 1.75),
-    (642, "therian", "Thundurus Tótem", 295, 161, 188, 3.0, 61.0, 1.75),
-    (645, "therian", "Landorus Tótem", 289, 179, 205, 1.3, 68.0, 1.75),
-    (646, "black", "Kyurem Negro", 310, 183, 245, 3.3, 325.0, 1.75),
-    (646, "white", "Kyurem Blanco", 310, 183, 245, 3.6, 325.0, 1.75),
-    (710, "small", "Pumpkaboo Pequeño", 122, 124, 127, 0.3, 3.5, 1.75),
-    (710, "average", "Pumpkaboo Normal", 121, 123, 135, 0.4, 5.0, 1.75),
-    (710, "large", "Pumpkaboo Grande", 120, 122, 144, 0.5, 7.5, 1.75),
-    (710, "super", "Pumpkaboo Extragrande", 118, 120, 153, 0.8, 15.0, 1.75),
-    (711, "small", "Gourgeist Pequeño", 171, 219, 146, 0.7, 9.5, 1.75),
-    (711, "average", "Gourgeist Normal", 175, 213, 163, 0.9, 12.5, 1.75),
-    (711, "large", "Gourgeist Grande", 179, 206, 181, 1.1, 14.0, 1.75),
-    (711, "super", "Gourgeist Extragrande", 182, 200, 198, 1.7, 39.0, 1.75),
-    (720, "unbound", "Hoopa Desatado", 311, 191, 173, 6.5, 490.0, 1.75),
-    (800, "dusk_mane", "Necrozma Melena Crepuscular", 277, 220, 200, 3.8, 460.0, 1.75),
-    (800, "dawn_wings", "Necrozma Alas del Alba", 277, 220, 200, 4.2, 350.0, 1.75),
-    (888, "crowned", "Zacian Espada Suprema", 332, 240, 192, 2.8, 355.0, 1.75),
-    (889, "crowned", "Zamazenta Escudo Supremo", 250, 292, 192, 2.9, 785.0, 1.75),
-    (902, "female", "Basculegion Hembra", 199, 143, 260, 3.0, 110.0, 1.75),
-    (980, "paldea", "Clodsire", 123, 151, 277, 1.8, 223.0, 1.75),
+# Key alternate & regional forms baseline (enriched & expanded automatically from Game Master)
+# Tuple: (dexId, formId, labelEs, atk, def, sta, heightM, weightKg, xxlMultiplier, type1, type2)
+FormVariantRow = Tuple[int, str, str, int, int, int, float, float, float, str, str]
+
+CURATED_FORM_VARIANTS: List[FormVariantRow] = [
+    (19, "alola", "Rattata de Alola", 103, 70, 102, 0.3, 3.8, 1.75, "dark", "normal"),
+    (20, "alola", "Raticate de Alola", 135, 154, 181, 0.7, 25.5, 1.75, "dark", "normal"),
+    (26, "alola", "Raichu de Alola", 201, 154, 155, 0.7, 21.0, 1.75, "electric", "psychic"),
+    (27, "alola", "Sandshrew de Alola", 125, 129, 137, 0.7, 40.0, 1.75, "ice", "steel"),
+    (28, "alola", "Sandslash de Alola", 177, 195, 181, 1.2, 55.0, 1.75, "ice", "steel"),
+    (37, "alola", "Vulpix de Alola", 96, 109, 116, 0.6, 9.9, 1.75, "ice", ""),
+    (38, "alola", "Ninetales de Alola", 170, 193, 177, 1.1, 19.9, 2.0, "ice", "fairy"),
+    (50, "alola", "Diglett de Alola", 108, 81, 67, 0.2, 1.0, 1.75, "ground", "steel"),
+    (51, "alola", "Dugtrio de Alola", 201, 142, 111, 0.7, 66.6, 1.75, "ground", "steel"),
+    (52, "alola", "Meowth de Alola", 99, 78, 120, 0.4, 4.2, 1.75, "dark", ""),
+    (52, "galar", "Meowth de Galar", 115, 92, 137, 0.4, 7.5, 1.75, "steel", ""),
+    (53, "alola", "Persian de Alola", 158, 136, 163, 1.1, 33.0, 1.75, "dark", ""),
+    (58, "hisui", "Growlithe de Hisui", 136, 93, 155, 0.8, 22.7, 1.75, "fire", "rock"),
+    (59, "hisui", "Arcanine de Hisui", 232, 165, 216, 2.0, 168.0, 1.75, "fire", "rock"),
+    (74, "alola", "Geodude de Alola", 132, 132, 120, 0.4, 20.3, 1.75, "rock", "electric"),
+    (75, "alola", "Graveler de Alola", 164, 164, 146, 1.0, 110.0, 1.75, "rock", "electric"),
+    (76, "alola", "Golem de Alola", 211, 198, 190, 1.7, 316.0, 1.75, "rock", "electric"),
+    (77, "galar", "Ponyta de Galar", 170, 127, 137, 0.8, 24.0, 1.75, "psychic", ""),
+    (78, "galar", "Rapidash de Galar", 207, 162, 163, 1.7, 80.0, 1.75, "psychic", "fairy"),
+    (79, "galar", "Slowpoke de Galar", 109, 98, 207, 1.2, 36.0, 1.75, "psychic", ""),
+    (80, "galar", "Slowbro de Galar", 182, 156, 216, 1.6, 70.5, 1.75, "poison", "psychic"),
+    (83, "galar", "Farfetch’d de Galar", 174, 114, 141, 0.8, 42.0, 1.75, "fighting", ""),
+    (88, "alola", "Grimer de Alola", 135, 90, 190, 0.7, 42.0, 1.75, "poison", "dark"),
+    (89, "alola", "Muk de Alola", 190, 172, 233, 1.0, 52.0, 1.75, "poison", "dark"),
+    (100, "hisui", "Voltorb de Hisui", 109, 111, 120, 0.5, 13.0, 1.75, "electric", "grass"),
+    (101, "hisui", "Electrode de Hisui", 176, 176, 155, 1.2, 71.0, 1.75, "electric", "grass"),
+    (103, "alola", "Exeggutor de Alola", 230, 153, 216, 10.9, 415.6, 1.75, "grass", "dragon"),
+    (105, "alola", "Marowak de Alola", 144, 186, 155, 1.0, 34.0, 1.75, "fire", "ghost"),
+    (110, "galar", "Weezing de Galar", 174, 197, 163, 3.0, 16.0, 1.75, "poison", "fairy"),
+    (122, "galar", "Mr. Mime de Galar", 183, 169, 137, 1.4, 56.8, 1.75, "ice", "psychic"),
+    (128, "paldea_combat", "Tauros de Paldea (Combate)", 210, 183, 181, 1.4, 115.0, 1.75, "fighting", ""),
+    (128, "paldea_blaze", "Tauros de Paldea (Ardiente)", 210, 183, 181, 1.4, 85.0, 1.75, "fighting", "fire"),
+    (128, "paldea_aqua", "Tauros de Paldea (Acuática)", 210, 183, 181, 1.4, 110.0, 1.75, "fighting", "water"),
+    (144, "galar", "Articuno de Galar", 250, 197, 207, 1.7, 50.9, 1.75, "psychic", "flying"),
+    (145, "galar", "Zapdos de Galar", 252, 189, 207, 1.6, 58.2, 1.75, "fighting", "flying"),
+    (146, "galar", "Moltres de Galar", 202, 231, 207, 2.0, 66.0, 1.75, "dark", "flying"),
+    (150, "armored", "Mewtwo Acorazado", 182, 278, 214, 2.0, 122.0, 1.75, "psychic", ""),
+    (157, "hisui", "Typhlosion de Hisui", 238, 172, 177, 1.6, 69.8, 1.75, "fire", "ghost"),
+    (194, "paldea", "Wooper de Paldea", 75, 66, 146, 0.4, 11.0, 1.75, "poison", "ground"),
+    (199, "galar", "Slowking de Galar", 190, 180, 216, 1.8, 79.5, 1.75, "poison", "psychic"),
+    (211, "hisui", "Qwilfish de Hisui", 184, 138, 163, 0.5, 3.9, 1.75, "dark", "poison"),
+    (215, "hisui", "Sneasel de Hisui", 189, 146, 146, 0.9, 27.0, 1.75, "fighting", "poison"),
+    (222, "galar", "Corsola de Galar", 118, 174, 155, 0.6, 0.5, 1.75, "ghost", ""),
+    (263, "galar", "Zigzagoon de Galar", 58, 80, 116, 0.4, 17.5, 1.75, "dark", "normal"),
+    (264, "galar", "Linoone de Galar", 142, 128, 186, 0.5, 32.5, 1.75, "dark", "normal"),
+    (386, "attack", "Deoxys Ataque", 414, 46, 137, 1.7, 60.8, 1.75, "psychic", ""),
+    (386, "defense", "Deoxys Defensa", 144, 330, 137, 1.7, 60.8, 1.75, "psychic", ""),
+    (386, "speed", "Deoxys Velocidad", 230, 218, 137, 1.7, 60.8, 1.75, "psychic", ""),
+    (483, "origin", "Dialga Origen", 270, 225, 205, 7.0, 848.7, 1.75, "steel", "dragon"),
+    (484, "origin", "Palkia Origen", 286, 223, 189, 6.3, 659.0, 1.75, "water", "dragon"),
+    (487, "origin", "Giratina Origen", 225, 187, 284, 6.9, 650.0, 1.75, "ghost", "dragon"),
+    (492, "sky", "Shaymin Cielo", 261, 166, 225, 0.4, 5.2, 1.75, "grass", "flying"),
+    (503, "hisui", "Samurott de Hisui", 218, 152, 207, 1.5, 58.2, 1.75, "water", "dark"),
+    (549, "hisui", "Lilligant de Hisui", 214, 155, 172, 1.2, 19.2, 1.75, "grass", "fighting"),
+    (554, "galar", "Darumaka de Galar", 153, 86, 172, 0.7, 40.0, 1.75, "ice", ""),
+    (555, "galar", "Darmanitan de Galar", 263, 114, 233, 1.7, 120.0, 1.75, "ice", ""),
+    (562, "galar", "Yamask de Galar", 95, 141, 116, 0.5, 1.5, 1.75, "ground", "ghost"),
+    (570, "hisui", "Zorua de Hisui", 153, 73, 111, 0.7, 12.5, 1.75, "normal", "ghost"),
+    (571, "hisui", "Zoroark de Hisui", 261, 128, 146, 1.6, 73.0, 1.75, "normal", "ghost"),
+    (618, "galar", "Stunfisk de Galar", 144, 171, 240, 0.7, 20.5, 1.75, "ground", "steel"),
+    (628, "hisui", "Braviary de Hisui", 213, 137, 242, 1.7, 43.4, 1.75, "psychic", "flying"),
+    (641, "therian", "Tornadus Tótem", 238, 189, 188, 1.4, 63.0, 1.75, "flying", ""),
+    (642, "therian", "Thundurus Tótem", 295, 161, 188, 3.0, 61.0, 1.75, "electric", "flying"),
+    (645, "therian", "Landorus Tótem", 289, 179, 205, 1.3, 68.0, 1.75, "ground", "flying"),
+    (646, "black", "Kyurem Negro", 310, 183, 245, 3.3, 325.0, 1.75, "dragon", "ice"),
+    (646, "white", "Kyurem Blanco", 310, 183, 245, 3.6, 325.0, 1.75, "dragon", "ice"),
+    (705, "hisui", "Sliggoo de Hisui", 159, 183, 151, 0.7, 68.5, 1.75, "steel", "dragon"),
+    (706, "hisui", "Goodra de Hisui", 214, 242, 190, 1.7, 334.1, 1.75, "steel", "dragon"),
+    (710, "small", "Pumpkaboo Pequeño", 122, 124, 127, 0.3, 3.5, 1.3333, "ghost", "grass"),
+    (710, "average", "Pumpkaboo Normal", 121, 123, 135, 0.4, 5.0, 1.25, "ghost", "grass"),
+    (710, "large", "Pumpkaboo Grande", 120, 122, 144, 0.5, 7.5, 1.2, "ghost", "grass"),
+    (710, "super", "Pumpkaboo Extragrande", 118, 120, 153, 0.8, 15.0, 1.0, "ghost", "grass"),
+    (711, "small", "Gourgeist Pequeño", 171, 219, 146, 0.7, 9.5, 1.2857, "ghost", "grass"),
+    (711, "average", "Gourgeist Normal", 175, 213, 163, 0.9, 12.5, 1.2222, "ghost", "grass"),
+    (711, "large", "Gourgeist Grande", 179, 206, 181, 1.1, 14.0, 1.2727, "ghost", "grass"),
+    (711, "super", "Gourgeist Extragrande", 182, 200, 198, 1.7, 39.0, 1.0, "ghost", "grass"),
+    (713, "hisui", "Avalugg de Hisui", 214, 238, 216, 1.4, 262.4, 1.75, "ice", "rock"),
+    (720, "unbound", "Hoopa Desatado", 311, 191, 173, 6.5, 490.0, 1.75, "psychic", "dark"),
+    (724, "hisui", "Decidueye de Hisui", 213, 174, 204, 1.6, 37.0, 1.75, "grass", "fighting"),
+    (800, "dusk_mane", "Necrozma Melena Crepuscular", 277, 220, 200, 3.8, 460.0, 1.75, "psychic", "steel"),
+    (800, "dawn_wings", "Necrozma Alas del Alba", 277, 220, 200, 4.2, 350.0, 1.75, "psychic", "ghost"),
+    (888, "crowned", "Zacian Espada Suprema", 332, 240, 192, 2.8, 355.0, 1.75, "fairy", "steel"),
+    (889, "crowned", "Zamazenta Escudo Supremo", 250, 292, 192, 2.9, 785.0, 1.75, "fighting", "steel"),
+    (902, "female", "Basculegion Hembra", 199, 143, 260, 3.0, 110.0, 1.75, "water", "ghost"),
+    (905, "therian", "Enamorus Tótem", 250, 201, 179, 1.6, 48.0, 1.75, "fairy", "flying"),
+    (980, "paldea", "Clodsire", 123, 151, 277, 1.8, 223.0, 1.75, "poison", "ground"),
 ]
+
+# Maps formId -> expected Game Master suffix tokens for live enrichment
+FORM_GM_SUFFIX_MAP: Dict[str, List[str]] = {
+    "alola": ["ALOLA"],
+    "galar": ["GALARIAN", "GALAR"],
+    "hisui": ["HISUIAN", "HISUI"],
+    "paldea": ["PALDEA", "PALDEAN"],
+    "paldea_combat": ["PALDEA_COMBAT"],
+    "paldea_blaze": ["PALDEA_BLAZE"],
+    "paldea_aqua": ["PALDEA_AQUA"],
+    "armored": ["A"],
+    "attack": ["ATTACK"],
+    "defense": ["DEFENSE"],
+    "speed": ["SPEED"],
+    "origin": ["ORIGIN"],
+    "sky": ["SKY"],
+    "therian": ["THERIAN"],
+    "black": ["BLACK"],
+    "white": ["WHITE"],
+    "small": ["SMALL"],
+    "average": ["AVERAGE"],
+    "large": ["LARGE"],
+    "super": ["SUPER"],
+    "unbound": ["UNBOUND"],
+    "dusk_mane": ["DUSK_MANE"],
+    "dawn_wings": ["DAWN_WINGS"],
+    "crowned": ["CROWNED_SWORD", "CROWNED_SHIELD"],
+    "female": ["FEMALE"],
+}
+
+
+def gm_type_to_id(raw_type: Optional[str]) -> str:
+    if not raw_type or not isinstance(raw_type, str):
+        return ""
+    return raw_type.replace("POKEMON_TYPE_", "").lower().strip()
 
 
 def sha256_file(path: Path) -> str:
@@ -122,7 +216,7 @@ def try_fetch_gamemaster(staging_dir: Path) -> Optional[list]:
             GAME_MASTER_URL,
             headers={"User-Agent": "TradeSyncPG-DatasetSync/3.0"},
         )
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:
             if resp.status != 200:
                 print(f"[sync_all_datasets] Game Master HTTP {resp.status}; keeping local data.")
                 return None
@@ -164,9 +258,56 @@ def load_combat_tsv(path: Path) -> Dict[int, Tuple[str, int, int, int, float]]:
     return records
 
 
-def extract_gm_base_stats(gm: list) -> Dict[int, Tuple[int, int, int]]:
-    """Extracts default species base Attack/Defense/Stamina from PokeMiners Game Master."""
-    result: Dict[int, Tuple[int, int, int]] = {}
+def load_showcase_tsv(path: Path) -> Dict[int, Tuple[str, float, float, float]]:
+    records: Dict[int, Tuple[str, float, float, float]] = {}
+    if not path.exists():
+        return records
+    with path.open("r", encoding="utf-8") as f:
+        f.readline()  # header
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 5:
+                continue
+            try:
+                dex = int(parts[0].strip())
+                name = parts[1].strip()
+                h = float(parts[2].strip())
+                w = float(parts[3].strip())
+                mult = float(parts[4].strip())
+                records[dex] = (name, h, w, mult)
+            except ValueError:
+                continue
+    return records
+
+
+def extract_gm_templates(gm: list) -> Tuple[
+    Dict[int, Tuple[int, int, int]],
+    Dict[int, Tuple[float, float, float]],
+    Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str]],
+]:
+    """
+    Extracts from PokeMiners Game Master:
+      1. Base species combat stats: dex -> (atk, def, sta)
+      2. Base species showcase sizes & EXACT xxlMultiplier: dex -> (heightM, weightKg, xxlMult)
+      3. Form templates: (dex, suffix) -> (atk, def, sta, heightM, weightKg, xxlMult, type1, type2)
+    """
+    # Map templateId (without EXTENDED_) -> xxlUpperBound
+    xxl_upper_by_tid: Dict[str, float] = {}
+    for entry in gm:
+        tid = entry.get("templateId", "")
+        if not tid.startswith("EXTENDED_V"):
+            continue
+        ext = entry.get("data", {}).get("pokemonExtendedSettings")
+        if not isinstance(ext, dict):
+            continue
+        ss = ext.get("sizeSettings")
+        if isinstance(ss, dict) and isinstance(ss.get("xxlUpperBound"), (int, float)):
+            xxl_upper_by_tid[tid[len("EXTENDED_"):]] = float(ss["xxlUpperBound"])
+
+    base_stats: Dict[int, Tuple[int, int, int]] = {}
+    base_sizes: Dict[int, Tuple[float, float, float]] = {}
+    form_templates: Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str]] = {}
+
     pat = re.compile(r"^V(\d{4})_POKEMON_([A-Z0-9_]+)$")
     for entry in gm:
         tid = entry.get("templateId", "")
@@ -174,19 +315,104 @@ def extract_gm_base_stats(gm: list) -> Dict[int, Tuple[int, int, int]]:
         if not m:
             continue
         ps = entry.get("data", {}).get("pokemonSettings")
-        if not ps:
+        if not isinstance(ps, dict):
             continue
-        # Prefer canonical base entry without form suffix
-        if ps.get("form") is not None:
-            continue
+
+        dex = int(m.group(1))
         st = ps.get("stats") or {}
         atk = st.get("baseAttack")
         df = st.get("baseDefense")
         sta = st.get("baseStamina")
-        if all(isinstance(v, int) and v > 0 for v in (atk, df, sta)):
-            dex = int(m.group(1))
-            result[dex] = (atk, df, sta)
-    return result
+        h = ps.get("pokedexHeightM")
+        w = ps.get("pokedexWeightKg")
+        t1 = gm_type_to_id(ps.get("type"))
+        t2 = gm_type_to_id(ps.get("type2"))
+
+        # Exact xxlMultiplier = xxlUpperBound / pokedexHeightM (e.g. 1.55, 1.75, 2.0)
+        xxl_upper = xxl_upper_by_tid.get(tid)
+        if xxl_upper is None and isinstance(ps.get("sizeSettings"), dict):
+            u = ps["sizeSettings"].get("xxlUpperBound")
+            if isinstance(u, (int, float)):
+                xxl_upper = float(u)
+
+        mult = 1.75
+        if isinstance(h, (int, float)) and h > 0 and isinstance(xxl_upper, (int, float)) and xxl_upper > 0:
+            raw_mult = round(float(xxl_upper) / float(h), 4)
+            # Snap clean floating noise near standard Niantic tiers (1.55, 1.75, 2.0)
+            for tier in (1.0, 1.2, 1.25, 1.55, 1.75, 2.0):
+                if abs(raw_mult - tier) < 0.002:
+                    raw_mult = tier
+                    break
+            if 0.8 <= raw_mult <= 3.0:
+                mult = raw_mult
+
+        form_name = ps.get("form")
+        if form_name is None:
+            if all(isinstance(v, int) and v > 0 for v in (atk, df, sta)):
+                base_stats[dex] = (atk, df, sta)
+            if isinstance(h, (int, float)) and h > 0 and isinstance(w, (int, float)) and w > 0:
+                base_sizes[dex] = (round(float(h), 4), round(float(w), 4), mult)
+        elif isinstance(form_name, str):
+            pid = str(ps.get("pokemonId", ""))
+            suffix = form_name
+            if pid and form_name.startswith(pid + "_"):
+                suffix = form_name[len(pid) + 1 :]
+            if (
+                all(isinstance(v, int) and v > 0 for v in (atk, df, sta))
+                and isinstance(h, (int, float))
+                and h > 0
+                and isinstance(w, (int, float))
+                and w > 0
+            ):
+                form_templates[(dex, suffix)] = (
+                    atk,
+                    df,
+                    sta,
+                    round(float(h), 4),
+                    round(float(w), 4),
+                    mult,
+                    t1,
+                    t2,
+                )
+
+    return base_stats, base_sizes, form_templates
+
+
+def enrich_form_variants(
+    base_list: List[FormVariantRow],
+    form_templates: Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str]],
+) -> List[FormVariantRow]:
+    enriched: List[FormVariantRow] = []
+    updated = 0
+    for row in base_list:
+        dex, fid, label, atk, df, sta, h, w, mult, t1, t2 = row
+        matched = None
+        for suffix in FORM_GM_SUFFIX_MAP.get(fid, [fid.upper()]):
+            if (dex, suffix) in form_templates:
+                matched = form_templates[(dex, suffix)]
+                break
+        if matched:
+            m_atk, m_df, m_sta, m_h, m_w, m_mult, m_t1, m_t2 = matched
+            new_row = (
+                dex,
+                fid,
+                label,
+                m_atk,
+                m_df,
+                m_sta,
+                m_h,
+                m_w,
+                m_mult,
+                m_t1 or t1,
+                m_t2,
+            )
+            if new_row != row:
+                updated += 1
+            enriched.append(new_row)
+        else:
+            enriched.append(row)
+    print(f"[sync_all_datasets] Enriched {updated}/{len(enriched)} alternate/regional form variants from Game Master.")
+    return enriched
 
 
 def write_combat_tsv_atomically(
@@ -207,39 +433,110 @@ def write_combat_tsv_atomically(
     target.write_text(staged.read_text(encoding="utf-8"), encoding="utf-8")
 
 
-def write_form_variants_tsv(target: Path, staging_dir: Path) -> None:
+def write_showcase_tsv_atomically(
+    records: Dict[int, Tuple[str, float, float, float]],
+    target: Path,
+    staging_dir: Path,
+) -> None:
+    if len(records) < 1025:
+        raise ValueError(f"showcase_sizes.tsv incomplete: {len(records)} species")
+    staged = staging_dir / "showcase_sizes.tsv"
+    lines = ["dex\tname\theight\tweight\txxl_mult\n"]
+    for dex in sorted(records.keys()):
+        name, h, w, mult = records[dex]
+        lines.append(f"{dex}\t{name}\t{h:g}\t{w:g}\t{mult:g}\n")
+    staged.write_text("".join(lines), encoding="utf-8")
+    target.write_text(staged.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+def update_showcase_ts_module(
+    showcase_records: Dict[int, Tuple[str, float, float, float]],
+    target: Path,
+    staging_dir: Path,
+) -> int:
+    """Updates `m` (xxlMultiplier), `h`, and `w` in src/data/showcaseSizes.ts while preserving types."""
+    if not target.exists():
+        return 0
+    src = target.read_text(encoding="utf-8")
+    m = re.search(r"const RAW_SIZES: Record<number, RawSize> = (\{.*?\});", src, re.DOTALL)
+    if not m:
+        print("[sync_all_datasets] WARNING: Could not locate RAW_SIZES in showcaseSizes.ts")
+        return 0
+    raw_sizes = json.loads(m.group(1))
+    updated = 0
+    for dex, (_name, h, w, mult) in showcase_records.items():
+        key = str(dex)
+        entry = raw_sizes.get(key)
+        if not entry:
+            # Ensure missing #902 Basculegion exists in TypeScript too
+            if dex == 902:
+                entry = {"h": h, "w": w, "t1": "water", "t2": "ghost"}
+                raw_sizes[key] = entry
+                updated += 1
+            else:
+                continue
+        entry["h"] = h
+        entry["w"] = w
+        if abs(mult - 1.75) > 0.001:
+            if entry.get("m") != mult:
+                updated += 1
+            entry["m"] = mult
+        else:
+            if "m" in entry:
+                del entry["m"]
+                updated += 1
+
+    # Re-serialize cleanly sorted by numeric dexId
+    ordered = {str(k): raw_sizes[str(k)] for k in sorted(int(x) for x in raw_sizes.keys())}
+    new_json = json.dumps(ordered, separators=(",", ":"), ensure_ascii=False)
+    new_src = src[: m.start(1)] + new_json + src[m.end(1) :]
+    staged = staging_dir / "showcaseSizes.ts"
+    staged.write_text(new_src, encoding="utf-8")
+    target.write_text(staged.read_text(encoding="utf-8"), encoding="utf-8")
+    return updated
+
+
+def write_form_variants_tsv(
+    variants: List[FormVariantRow],
+    target: Path,
+    staging_dir: Path,
+) -> None:
     staged = staging_dir / "pokemon_form_variants.tsv"
-    lines = ["dexId\tformId\tlabelEs\tatk\tdef\tsta\theightM\tweightKg\txxlMultiplier\n"]
-    for row in CURATED_FORM_VARIANTS:
-        dex, fid, label, atk, df, sta, h, w, mult = row
-        lines.append(f"{dex}\t{fid}\t{label}\t{atk}\t{df}\t{sta}\t{h:g}\t{w:g}\t{mult:g}\n")
+    lines = ["dexId\tformId\tlabelEs\tatk\tdef\tsta\theightM\tweightKg\txxlMultiplier\ttype1\ttype2\n"]
+    for row in variants:
+        dex, fid, label, atk, df, sta, h, w, mult, t1, t2 = row
+        lines.append(
+            f"{dex}\t{fid}\t{label}\t{atk}\t{df}\t{sta}\t{h:g}\t{w:g}\t{mult:g}\t{t1}\t{t2}\n"
+        )
     staged.write_text("".join(lines), encoding="utf-8")
     target.write_text(staged.read_text(encoding="utf-8"), encoding="utf-8")
 
 
 def write_combat_ts_module(
     records: Dict[int, Tuple[str, int, int, int, float]],
+    variants: List[FormVariantRow],
     target: Path,
     staging_dir: Path,
 ) -> None:
-    """Writes compact TypeScript combat stats + form overrides for PvP & Raid engines."""
-    # Compact numeric tuple array: [dexId, atk, def, sta, bcr]
+    """Writes compact TypeScript combat stats + form overrides for PvP, Raid & Showcase engines."""
     rows_js = []
     for dex in sorted(records.keys()):
         _, atk, df, sta, bcr = records[dex]
         rows_js.append(f"  [{dex},{atk},{df},{sta},{bcr:g}],")
 
     forms_js = []
-    for dex, fid, label, atk, df, sta, h, w, mult in CURATED_FORM_VARIANTS:
+    for dex, fid, label, atk, df, sta, h, w, mult, t1, t2 in variants:
         safe_label = label.replace("'", "\\'")
+        t2_part = f", type2: '{t2}'" if t2 else ""
         forms_js.append(
             f"  {{ dexId: {dex}, formId: '{fid}', label: '{safe_label}', "
-            f"baseAtk: {atk}, baseDef: {df}, baseSta: {sta}, heightM: {h:g}, weightKg: {w:g}, xxlMultiplier: {mult:g} }},"
+            f"baseAtk: {atk}, baseDef: {df}, baseSta: {sta}, heightM: {h:g}, weightKg: {w:g}, "
+            f"xxlMultiplier: {mult:g}, type1: '{t1}'{t2_part} }},"
         )
 
     content = (
         "// Auto-generated by scripts/sync_all_datasets.py — DO NOT EDIT MANUALLY.\n"
-        "// Official Pokémon GO base combat stats (all 1,025 species + key alternate/regional forms).\n\n"
+        "// Official Pokémon GO base combat stats (all 1,025 species + regional/alternate forms).\n\n"
         "export interface PokemonCombatStats {\n"
         "  dexId: number;\n"
         "  baseAtk: number;\n"
@@ -257,6 +554,8 @@ def write_combat_ts_module(
         "  heightM: number;\n"
         "  weightKg: number;\n"
         "  xxlMultiplier: number;\n"
+        "  type1?: string;\n"
+        "  type2?: string;\n"
         "}\n\n"
         "const RAW_COMBAT_STATS: readonly (readonly [number, number, number, number, number])[] = [\n"
         + "\n".join(rows_js)
@@ -301,21 +600,6 @@ def write_combat_ts_module(
     target.write_text(staged.read_text(encoding="utf-8"), encoding="utf-8")
 
 
-def validate_showcase_tsv(path: Path) -> int:
-    if not path.exists():
-        raise FileNotFoundError(f"Missing {path}")
-    count = 0
-    with path.open("r", encoding="utf-8") as f:
-        f.readline()  # header
-        for line in f:
-            parts = line.rstrip("\n").split("\t")
-            if len(parts) >= 5:
-                count += 1
-    if count < 1025:
-        raise ValueError(f"showcase_sizes.tsv incomplete: {count} species")
-    return count
-
-
 def main() -> int:
     print("[sync_all_datasets] Starting offline-first dataset sync & audit...")
     with tempfile.TemporaryDirectory(prefix="tradesync_datasets_") as tmp:
@@ -326,17 +610,37 @@ def main() -> int:
             print("[sync_all_datasets] ERROR: Missing base pokemon_combat_stats.tsv", file=sys.stderr)
             return 1
 
+        showcase_records = load_showcase_tsv(SHOWCASE_TSV)
+        if not showcase_records:
+            print("[sync_all_datasets] ERROR: Missing base showcase_sizes.tsv", file=sys.stderr)
+            return 1
+
+        form_variants: List[FormVariantRow] = list(CURATED_FORM_VARIANTS)
+
         gm = try_fetch_gamemaster(staging)
         if gm:
-            gm_stats = extract_gm_base_stats(gm)
-            updated_from_gm = 0
+            gm_stats, gm_sizes, gm_forms = extract_gm_templates(gm)
+            updated_stats = 0
             for dex, (atk, df, sta) in gm_stats.items():
                 if dex in combat_records:
                     name, old_atk, old_def, old_sta, bcr = combat_records[dex]
                     if (atk, df, sta) != (old_atk, old_def, old_sta):
                         combat_records[dex] = (name, atk, df, sta, bcr)
-                        updated_from_gm += 1
-            print(f"[sync_all_datasets] Game Master stat sync updated {updated_from_gm} species.")
+                        updated_stats += 1
+
+            updated_mults = 0
+            for dex, (h, w, mult) in gm_sizes.items():
+                if dex in showcase_records:
+                    name, old_h, old_w, old_mult = showcase_records[dex]
+                    if (h, w, mult) != (old_h, old_w, old_mult):
+                        showcase_records[dex] = (name, h, w, mult)
+                        updated_mults += 1
+
+            form_variants = enrich_form_variants(form_variants, gm_forms)
+            print(
+                f"[sync_all_datasets] Game Master sync updated {updated_stats} combat stats "
+                f"and {updated_mults} showcase size/xxlMultiplier records."
+            )
 
         # Ensure all missing species (e.g. #902 Basculegion) are present
         for dex, row in MISSING_SPECIES_FALLBACK.items():
@@ -362,10 +666,11 @@ def main() -> int:
 
         # Atomic writes
         write_combat_tsv_atomically(combat_records, COMBAT_TSV, staging)
-        write_form_variants_tsv(FORM_VARIANTS_TSV, staging)
-        write_combat_ts_module(combat_records, COMBAT_TS_OUT, staging)
-
-        showcase_count = validate_showcase_tsv(SHOWCASE_TSV)
+        write_showcase_tsv_atomically(showcase_records, SHOWCASE_TSV, staging)
+        ts_size_updates = update_showcase_ts_module(showcase_records, SHOWCASE_TS_OUT, staging)
+        write_form_variants_tsv(form_variants, FORM_VARIANTS_TSV, staging)
+        write_combat_ts_module(combat_records, form_variants, COMBAT_TS_OUT, staging)
+        print(f"[sync_all_datasets] Updated {ts_size_updates} entries in showcaseSizes.ts.")
 
         # Write dist-apk/data-version.json manifest for offline-first DataCatalogService
         DIST_APK.mkdir(parents=True, exist_ok=True)
@@ -375,19 +680,19 @@ def main() -> int:
             "updatedAt": now_iso,
             "datasets": {
                 "combatStats": {
-                    "version": "3.0.0",
+                    "version": "3.0.3",
                     "speciesCount": len(combat_records),
-                    "formVariantsCount": len(CURATED_FORM_VARIANTS),
+                    "formVariantsCount": len(form_variants),
                     "sha256": sha256_file(COMBAT_TSV),
                 },
                 "showcaseSizes": {
-                    "version": "3.0.0",
-                    "speciesCount": showcase_count,
+                    "version": "3.0.3",
+                    "speciesCount": len(showcase_records),
                     "sha256": sha256_file(SHOWCASE_TSV),
                 },
                 "formVariants": {
-                    "version": "3.0.0",
-                    "count": len(CURATED_FORM_VARIANTS),
+                    "version": "3.0.3",
+                    "count": len(form_variants),
                     "sha256": sha256_file(FORM_VARIANTS_TSV),
                 },
             },
@@ -399,7 +704,7 @@ def main() -> int:
 
     print(
         f"[sync_all_datasets] OK — {len(combat_records)} combat species, "
-        f"{len(CURATED_FORM_VARIANTS)} alternate forms, {showcase_count} showcase sizes."
+        f"{len(form_variants)} alternate forms, {len(showcase_records)} showcase sizes."
     )
     return 0
 

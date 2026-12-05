@@ -26,14 +26,30 @@ public final class ShowcaseCalculator {
         public final double heightM;
         public final double weightKg;
         public final double xxlMultiplier;
+        public final String type1;
+        public final String type2;
 
         public SpeciesSize(int dexId, String name, double heightM, double weightKg, double xxlMultiplier) {
+            this(dexId, name, heightM, weightKg, xxlMultiplier, "", "");
+        }
+
+        public SpeciesSize(
+            int dexId,
+            String name,
+            double heightM,
+            double weightKg,
+            double xxlMultiplier,
+            String type1,
+            String type2
+        ) {
             this.dexId = dexId;
             this.name = name;
             this.normalized = normalize(name);
             this.heightM = heightM;
             this.weightKg = weightKg;
             this.xxlMultiplier = xxlMultiplier > 0 ? xxlMultiplier : 1.75;
+            this.type1 = type1 != null ? type1.trim().toLowerCase(Locale.ROOT) : "";
+            this.type2 = type2 != null ? type2.trim().toLowerCase(Locale.ROOT) : "";
         }
     }
 
@@ -82,8 +98,10 @@ public final class ShowcaseCalculator {
 
     private static volatile boolean loaded = false;
     private static final List<SpeciesSize> ALL_SPECIES = new ArrayList<>();
+    private static final List<SpeciesSize> ALL_VARIANTS = new ArrayList<>();
     private static final List<SpeciesSize> BY_NAME_LEN_DESC = new ArrayList<>();
     private static final Map<Integer, SpeciesSize> BY_DEX = new HashMap<>();
+    private static final Map<Integer, List<SpeciesSize>> BY_DEX_VARIANTS = new HashMap<>();
     private static final Map<String, SpeciesSize> BY_DEX_FORM = new HashMap<>();
     private static final Map<String, SpeciesSize> BY_NORM = new HashMap<>();
 
@@ -125,9 +143,18 @@ public final class ShowcaseCalculator {
                     double h = Double.parseDouble(p[6].trim());
                     double w = Double.parseDouble(p[7].trim());
                     double mult = Double.parseDouble(p[8].trim());
-                    SpeciesSize formSp = new SpeciesSize(dexId, label, h, w, mult);
+                    String t1 = p.length > 9 ? p[9].trim() : "";
+                    String t2 = p.length > 10 ? p[10].trim() : "";
+                    SpeciesSize formSp = new SpeciesSize(dexId, label, h, w, mult, t1, t2);
                     BY_DEX_FORM.put(dexId + ":" + formId, formSp);
                     BY_NORM.put(formSp.normalized, formSp);
+                    ALL_VARIANTS.add(formSp);
+                    List<SpeciesSize> list = BY_DEX_VARIANTS.get(dexId);
+                    if (list == null) {
+                        list = new ArrayList<>();
+                        BY_DEX_VARIANTS.put(dexId, list);
+                    }
+                    list.add(formSp);
                 }
             } catch (Exception ignored) {
                 // Optional asset
@@ -151,6 +178,54 @@ public final class ShowcaseCalculator {
             if (found != null) return found;
         }
         return getByDex(dexId);
+    }
+
+    /**
+     * Refines a base species (e.g. Raticate #20) to its exact regional/alternate form
+     * (e.g. Raticate de Alola: dark + normal, 25.5kg) when Pokémon GO's visible type badges
+     * uniquely match a form variant's elemental types.
+     */
+    public static SpeciesSize refineByOcrTypes(SpeciesSize species, List<String> detectedTypes) {
+        if (species == null || detectedTypes == null || detectedTypes.isEmpty()) {
+            return species;
+        }
+        List<SpeciesSize> variants = BY_DEX_VARIANTS.get(species.dexId);
+        return refineByOcrTypesFromList(species, variants, detectedTypes);
+    }
+
+    public static SpeciesSize refineByOcrTypesFromList(
+        SpeciesSize species,
+        List<SpeciesSize> variants,
+        List<String> detectedTypes
+    ) {
+        if (species == null || variants == null || variants.isEmpty() || detectedTypes == null || detectedTypes.isEmpty()) {
+            return species;
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String t : detectedTypes) {
+            if (t != null && !t.trim().isEmpty()) {
+                seen.add(t.trim().toLowerCase(Locale.ROOT));
+            }
+        }
+        if (seen.isEmpty()) return species;
+
+        // Pass 1: exact type-set match against a regional/alternate variant
+        SpeciesSize exactMatch = null;
+        int exactCount = 0;
+        for (SpeciesSize v : variants) {
+            if (v.type1.isEmpty()) continue;
+            java.util.Set<String> vTypes = new java.util.HashSet<>();
+            vTypes.add(v.type1);
+            if (!v.type2.isEmpty()) vTypes.add(v.type2);
+            if (vTypes.equals(seen)) {
+                exactMatch = v;
+                exactCount++;
+            }
+        }
+        if (exactCount == 1 && exactMatch != null) {
+            return exactMatch;
+        }
+        return species;
     }
 
     public static String normalize(String input) {
@@ -185,6 +260,19 @@ public final class ShowcaseCalculator {
 
         SpeciesSize exact = BY_NORM.get(norm);
         if (exact != null) return exact;
+
+        // Match regional/form variant input like "raticate alola" -> "Raticate de Alola"
+        String normWithoutDe = norm.replace("de", "");
+        for (SpeciesSize v : ALL_VARIANTS) {
+            if (v.normalized.equals(norm) || v.normalized.replace("de", "").equals(normWithoutDe)) {
+                return v;
+            }
+        }
+        for (SpeciesSize v : ALL_VARIANTS) {
+            if (v.normalized.startsWith(norm) || v.normalized.replace("de", "").startsWith(normWithoutDe)) {
+                return v;
+            }
+        }
 
         // Prefix match (e.g., "garchom" -> "Garchomp", "wail" -> "Wailord")
         for (SpeciesSize sp : ALL_SPECIES) {
@@ -309,28 +397,46 @@ public final class ShowcaseCalculator {
         boolean isXxl,
         boolean buddyMode
     ) {
+        return calculate(species, heightM, weightKg, atk, def, sta, true, isXxl, buddyMode);
+    }
+
+    public static ScoreResult calculate(
+        SpeciesSize species,
+        double heightM,
+        double weightKg,
+        int atk,
+        int def,
+        int sta,
+        boolean hasIvData,
+        boolean isXxl,
+        boolean buddyMode
+    ) {
         SpeciesSize baseline = buddyMode ? getByDex(321) : species;
         if (baseline == null || heightM <= 0.0 || weightKg <= 0.0) {
             return new ScoreResult(0, 0, 0, 0, 0, 0, 0, "—", species, baseline);
         }
 
-        double[] exact = computeRaw(baseline, heightM, weightKg, atk, def, sta, isXxl);
+        int effAtk = hasIvData ? atk : 8;
+        int effDef = hasIvData ? def : 8;
+        int effSta = hasIvData ? sta : 8;
+
+        double[] exact = computeRaw(baseline, heightM, weightKg, effAtk, effDef, effSta, isXxl);
         double[] minR = computeRaw(
             baseline,
             Math.max(0.0, heightM - 0.005),
-            Math.max(0.0, weightKg - 0.05),
-            atk,
-            def,
-            sta,
+            Math.max(0.0, weightKg - 0.005),
+            hasIvData ? atk : 0,
+            hasIvData ? def : 0,
+            hasIvData ? sta : 0,
             isXxl
         );
         double[] maxR = computeRaw(
             baseline,
             heightM + 0.005,
-            weightKg + 0.05,
-            atk,
-            def,
-            sta,
+            weightKg + 0.005,
+            hasIvData ? atk : 15,
+            hasIvData ? def : 15,
+            hasIvData ? sta : 15,
             isXxl
         );
 
@@ -341,7 +447,7 @@ public final class ShowcaseCalculator {
             (int) Math.round(maxR[0]),
             (int) Math.round(exact[1]),
             (int) Math.round(exact[2]),
-            (int) Math.round(exact[3]),
+            hasIvData ? (int) Math.round(exact[3]) : 0,
             (int) Math.round(exact[4]),
             sizeCat,
             species,

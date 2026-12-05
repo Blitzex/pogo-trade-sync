@@ -100,19 +100,26 @@ export function getFormTagSuggestionsForSpecies(species: PokemonSpecies): string
       'lazo',
     ];
   }
-  const merged = new Set<string>();
+  const merged: string[] = [];
+  const seenNorm = new Set<string>();
+  const addUnique = (tag: string) => {
+    const norm = normalizeToken(tag);
+    if (!norm || seenNorm.has(norm)) return;
+    seenNorm.add(norm);
+    merged.push(tag);
+  };
   if (species.formSuggestions) {
-    for (const s of species.formSuggestions) merged.add(s);
+    for (const s of species.formSuggestions) addUnique(s);
   }
   const fromCatalog = FORM_SUGGESTIONS_BY_DEX.get(species.id);
   if (fromCatalog) {
-    for (const s of fromCatalog) merged.add(s);
+    for (const s of fromCatalog) addUnique(s);
   }
   if (NOTABLE_GENDER_DEX_IDS.has(species.id)) {
-    merged.add('macho');
-    merged.add('hembra');
+    addUnique('macho');
+    addUnique('hembra');
   }
-  return Array.from(merged);
+  return merged;
 }
 
 interface PokedexGridProps {

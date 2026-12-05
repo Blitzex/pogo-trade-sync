@@ -32,6 +32,7 @@ public final class PokemonScreenOcr {
         public final String occludedHeightRaw;
         public final boolean weightOccluded;
         public final String occludedWeightRaw;
+        public final List<String> detectedTypes;
 
         public OcrResult(
             ShowcaseCalculator.SpeciesSize species,
@@ -45,6 +46,34 @@ public final class PokemonScreenOcr {
             boolean weightOccluded,
             String occludedWeightRaw
         ) {
+            this(
+                species,
+                cp,
+                heightM,
+                weightKg,
+                xxlBadgeDetected,
+                otherSizeBadgeDetected,
+                heightOccluded,
+                occludedHeightRaw,
+                weightOccluded,
+                occludedWeightRaw,
+                new ArrayList<>()
+            );
+        }
+
+        public OcrResult(
+            ShowcaseCalculator.SpeciesSize species,
+            Integer cp,
+            Double heightM,
+            Double weightKg,
+            boolean xxlBadgeDetected,
+            boolean otherSizeBadgeDetected,
+            boolean heightOccluded,
+            String occludedHeightRaw,
+            boolean weightOccluded,
+            String occludedWeightRaw,
+            List<String> detectedTypes
+        ) {
             this.species = species;
             this.cp = cp;
             this.heightM = heightM;
@@ -55,6 +84,7 @@ public final class PokemonScreenOcr {
             this.occludedHeightRaw = occludedHeightRaw;
             this.weightOccluded = weightOccluded;
             this.occludedWeightRaw = occludedWeightRaw;
+            this.detectedTypes = detectedTypes != null ? detectedTypes : new ArrayList<>();
         }
 
         public static OcrResult empty() {
@@ -159,6 +189,49 @@ public final class PokemonScreenOcr {
         }
     }
 
+    /**
+     * Extracts canonical English type IDs ("dark", "normal", "ice", "fairy", etc.)
+     * from Pokémon GO's visible type label line (e.g. "SINIESTRO / NORMAL", "HIELO / HADA", "FUEGO").
+     */
+    public static List<String> extractTypesFromLine(String line) {
+        List<String> out = new ArrayList<>();
+        if (line == null || line.trim().isEmpty()) return out;
+        String[] parts = line.split("[/|,•·\\s]+");
+        for (String rawPart : parts) {
+            String tok = ShowcaseCalculator.normalize(rawPart);
+            if (tok.isEmpty()) continue;
+            String mapped = mapTypeToken(tok);
+            if (mapped != null && !out.contains(mapped)) {
+                out.add(mapped);
+            }
+        }
+        return out;
+    }
+
+    private static String mapTypeToken(String norm) {
+        switch (norm) {
+            case "normal": return "normal";
+            case "fuego": case "fire": return "fire";
+            case "agua": case "water": return "water";
+            case "electrico": case "electric": return "electric";
+            case "planta": case "grass": return "grass";
+            case "hielo": case "ice": return "ice";
+            case "lucha": case "fighting": return "fighting";
+            case "veneno": case "poison": return "poison";
+            case "tierra": case "ground": return "ground";
+            case "volador": case "flying": return "flying";
+            case "psiquico": case "psychic": return "psychic";
+            case "bicho": case "bug": return "bug";
+            case "roca": case "rock": return "rock";
+            case "fantasma": case "ghost": return "ghost";
+            case "dragon": return "dragon";
+            case "siniestro": case "dark": return "dark";
+            case "acero": case "steel": return "steel";
+            case "hada": case "fairy": return "fairy";
+            default: return null;
+        }
+    }
+
     private static OcrResult parseVisionText(Text visionText, int screenWidth, int screenHeight) {
         Integer foundCp = null;
         Double foundWeight = null;
@@ -179,6 +252,7 @@ public final class PokemonScreenOcr {
         ShowcaseCalculator.SpeciesSize speechSpecies = null;
         ShowcaseCalculator.SpeciesSize bestNameSpecies = null;
         ShowcaseCalculator.SpeciesSize fallbackSpecies = null;
+        List<String> detectedTypes = new ArrayList<>();
 
         List<Text.Line> allLines = new ArrayList<>();
         for (Text.TextBlock block : visionText.getTextBlocks()) {
@@ -223,6 +297,22 @@ public final class PokemonScreenOcr {
                         foundXxlBadge = true;
                     } else if (upper.matches(".*\\b(?:XXS|XS|XL)\\b.*")) {
                         foundOtherSizeBadge = true;
+                    }
+                }
+            }
+
+            // Detect Pokémon GO type labels in the center column of the stats band (e.g. "SINIESTRO / NORMAL")
+            if (yFrac >= 0.42f && yFrac <= 0.72f && xFrac >= 0.22f && xFrac <= 0.78f) {
+                List<String> lineTypes = extractTypesFromLine(trimmed);
+                if (!lineTypes.isEmpty()) {
+                    // Only accept pure type lines (avoid matching attack names or random sentences)
+                    String[] words = trimmed.split("[/|,•·\\s]+");
+                    if (words.length <= 3 && lineTypes.size() >= Math.max(1, words.length - 1)) {
+                        for (String t : lineTypes) {
+                            if (!detectedTypes.contains(t) && detectedTypes.size() < 2) {
+                                detectedTypes.add(t);
+                            }
+                        }
                     }
                 }
             }
@@ -314,6 +404,11 @@ public final class PokemonScreenOcr {
             speechSpecies != null ? speechSpecies
                 : (bestNameSpecies != null ? bestNameSpecies : fallbackSpecies);
 
+        // Auto-refine regional/alternate forms (e.g. Raticate + SINIESTRO/NORMAL -> Raticate de Alola 25.5kg)
+        if (finalSpecies != null && !detectedTypes.isEmpty()) {
+            finalSpecies = ShowcaseCalculator.refineByOcrTypes(finalSpecies, detectedTypes);
+        }
+
         // Sanity-check height & weight against the species' official base measurements
         // Accepts valid exact integers like "2m" for Duraludon (1.8m), while catching occluded digits
         // like Candela covering "0," in "0,49m" -> "49m" for Litwick (0.3m)
@@ -355,7 +450,8 @@ public final class PokemonScreenOcr {
             heightOccluded,
             occludedHeightRaw,
             weightOccluded,
-            occludedWeightRaw
+            occludedWeightRaw,
+            detectedTypes
         );
     }
 

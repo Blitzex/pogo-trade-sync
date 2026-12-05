@@ -715,11 +715,14 @@ public class FloatingOverlayService extends Service {
             long nowMs = SystemClock.uptimeMillis();
             boolean recentCache = lastCleanTimeMs > 0L && (nowMs - lastCleanTimeMs) < 180_000L;
 
-            // Detect switching to a DIFFERENT Pokémon (by CP or by Species) and wipe stale values cleanly!
+            // Detect switching to a DIFFERENT Pokémon (by CP or by Dex ID so regional refinement keeps cached IVs!)
             boolean cpDiffers = recentCache && scannedCp >= 10 && lastCleanCp >= 10 && scannedCp != lastCleanCp;
+            ShowcaseCalculator.SpeciesSize prevSpObj = ShowcaseCalculator.findForUserInput(currentSpecies);
             boolean speciesDiffers = ocrRes.species != null
                 && !currentSpecies.isEmpty()
-                && !ocrRes.species.name.equalsIgnoreCase(currentSpecies);
+                && (prevSpObj == null
+                    ? !ocrRes.species.name.equalsIgnoreCase(currentSpecies)
+                    : prevSpObj.dexId != ocrRes.species.dexId);
             boolean differentPokemon = cpDiffers || speciesDiffers;
 
             if (differentPokemon) {
@@ -734,10 +737,13 @@ public class FloatingOverlayService extends Service {
                 clearCleanCache();
             }
 
+            ShowcaseCalculator.SpeciesSize lastCleanSpObj = ShowcaseCalculator.findForUserInput(lastCleanSpecies);
             boolean sameByCp = !differentPokemon && recentCache && scannedCp >= 10 && scannedCp == lastCleanCp;
             boolean sameBySpecies = !differentPokemon && recentCache && ocrRes.species != null
                 && !lastCleanSpecies.isEmpty()
-                && ocrRes.species.name.equalsIgnoreCase(lastCleanSpecies);
+                && (lastCleanSpObj == null
+                    ? ocrRes.species.name.equalsIgnoreCase(lastCleanSpecies)
+                    : lastCleanSpObj.dexId == ocrRes.species.dexId);
             boolean sameAsLastClean = sameByCp || sameBySpecies;
 
             // Species resolution (direct OCR -> or inherited from prior scan of same CP if nicknamed!)
@@ -747,6 +753,16 @@ public class FloatingOverlayService extends Service {
                 currentSpecies = lastCleanSpecies;
             } else if (differentPokemon) {
                 currentSpecies = "";
+            }
+
+            // Auto-refine regional/alternate form using visible OCR types even on custom-nicknamed Pokémon!
+            if (!currentSpecies.isEmpty() && ocrRes.detectedTypes != null && !ocrRes.detectedTypes.isEmpty()) {
+                ShowcaseCalculator.SpeciesSize baseForTypes = ShowcaseCalculator.findForUserInput(currentSpecies);
+                ShowcaseCalculator.SpeciesSize refined = ShowcaseCalculator.refineByOcrTypes(baseForTypes, ocrRes.detectedTypes);
+                if (refined != null && !refined.name.equalsIgnoreCase(currentSpecies)) {
+                    currentSpecies = refined.name;
+                    lastCleanSpecies = refined.name;
+                }
             }
 
             // IV resolution
@@ -1256,8 +1272,8 @@ public class FloatingOverlayService extends Service {
             if (sp != null && currentHeightM > 0 && currentWeightKg > 0) {
                 ShowcaseCalculator.ScoreResult sc = ShowcaseCalculator.calculate(
                     sp, currentHeightM, currentWeightKg,
-                    hasIvData ? currentAtk : 0, hasIvData ? currentDef : 0, hasIvData ? currentSta : 0,
-                    currentIsXxl, currentBuddyMode
+                    currentAtk, currentDef, currentSta,
+                    hasIvData, currentIsXxl, currentBuddyMode
                 );
                 summaryTv.setText(sp.name + " · " + sc.rangeText() + " pts");
                 summaryTv.setTextColor(Color.parseColor("#FDE68A"));
@@ -1566,6 +1582,7 @@ public class FloatingOverlayService extends Service {
                 currentAtk,
                 currentDef,
                 currentSta,
+                hasIvData,
                 currentIsXxl,
                 currentBuddyMode
             );
@@ -1575,7 +1592,7 @@ public class FloatingOverlayService extends Service {
                 breakdownTv.setText("Faltan datos: especie, altura y peso");
                 if (sp != null) {
                     speciesInfoTv.setText(
-                        sp.name + " · Media " + sp.heightM + "m / " + sp.weightKg + "kg"
+                        sp.name + " · Media " + sp.heightM + "m / " + sp.weightKg + "kg · ×" + sp.xxlMultiplier
                     );
                 } else if (!currentSpecies.isEmpty()) {
                     speciesInfoTv.setText("Especie no reconocida: " + currentSpecies);
@@ -1587,17 +1604,26 @@ public class FloatingOverlayService extends Service {
                 scoreMainTv.setText(res.rangeText() + " pts");
                 breakdownTv.setText(
                     "Alt " + res.heightPoints + " · Peso " + res.weightPoints +
-                    " · IV " + res.ivPoints + " · +" + res.xxlBonus + " XXL"
+                    (hasIvData ? (" · IV " + res.ivPoints) : " · IV 0–50") +
+                    " · +" + res.xxlBonus + " XXL"
                 );
                 speciesInfoTv.setText(
                     (res.species != null ? res.species.name : "Compañero") +
                     (res.species != null
-                        ? (" · Media " + res.species.heightM + "m / " + res.species.weightKg + "kg · Est: " + res.sizeCategory)
+                        ? (" · Media " + res.species.heightM + "m / " + res.species.weightKg + "kg · ×" + res.species.xxlMultiplier + " · Est: " + res.sizeCategory)
                         : "")
                 );
-                copyBtn.setText("Copiar XXL" + res.exactPoints);
+                copyBtn.setText(
+                    hasIvData
+                        ? ("Copiar XXL" + res.exactPoints)
+                        : ("Copiar XXL" + res.minPoints + "-" + res.maxPoints)
+                );
             }
-            ivSummaryTv.setText("IV " + currentAtk + "/" + currentDef + "/" + currentSta + " (" + res.ivPoints + "p)");
+            ivSummaryTv.setText(
+                hasIvData
+                    ? ("IV " + currentAtk + "/" + currentDef + "/" + currentSta + " (" + res.ivPoints + "p)")
+                    : "IV sin valorar (0–50p)"
+            );
         };
 
         addSmallBtn(ivQuickRow, "100%", v -> {

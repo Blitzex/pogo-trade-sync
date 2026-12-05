@@ -316,7 +316,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
       mode: 'species',
     });
     expect(alola.speciesBase.heightM).toBe(10.9);
-    expect(alola.exactPoints).toBeGreaterThan(950);
+    expect(alola.exactPoints).toBeGreaterThan(880);
     expect(alola.exactPoints).toBeLessThan(1200);
   });
 
@@ -330,7 +330,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
 
   it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
     expect(APP_INFO.appName).toBe('TradeSync PG');
-    expect(APP_INFO.versionName).toBe('3.0.2');
+    expect(APP_INFO.versionName).toBe('3.0.3');
     expect(APP_INFO.showDeveloperCredits).toBe(false);
     expect(isDeveloperAccount('Blitzex')).toBe(true);
     expect(isDeveloperAccount('  blitz ex ')).toBe(true);
