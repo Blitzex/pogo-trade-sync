@@ -1,22 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Metapod Normal (TradeSync PG Original v4)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#011 Metapod">
   <defs>
-    <radialGradient id="g11_base_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#1e3a24" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#1e3a24" stop-opacity="0.0"/>
+    <radialGradient id="p0011_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#1c3a23" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1c3a23" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g11_base_n_body" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#22c55e"/>
-      <stop offset="100%" stop-color="#15803d" stop-opacity="0.92"/>
-    </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g11_base_n_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#p0011_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
-  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <path d="M256,104 C332,146 352,256 320,392 C276,412 236,412 192,392 C160,256 180,146 256,104 Z" fill="url(#g11_base_n_body)" stroke="#0f172a" stroke-width="9"/>
-    <path d="M206,204 L256,232 L306,204" fill="none" stroke="#15803d" stroke-width="8" stroke-linecap="round"/>
-    <path d="M198,284 L256,312 L314,284" fill="none" stroke="#15803d" stroke-width="8" stroke-linecap="round"/>
-    <polygon points="212,248 242,260 212,268" fill="#fff" stroke="#0f172a" stroke-width="5"/>
-    <polygon points="300,248 270,260 300,268" fill="#fff" stroke="#0f172a" stroke-width="5"/>
+  <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
+    <polygon points="282,88 354,196 324,386 184,394 156,282 224,202" fill="#22c55e" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="282,88 318,210 292,386 242,386 262,216" fill="#15803d" opacity="0.65"/>
+    <polygon points="184,316 254,284 328,314 254,344" fill="#86efac" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="196,238 242,254 202,268" fill="#ffffff" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="216" cy="254" r="5" fill="#0f172a"/>
   </g>
   
 </svg>

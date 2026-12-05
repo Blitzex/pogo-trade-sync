@@ -1,28 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Wartortle - Gorro de fiesta Shiny">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#008 Wartortle - Gorro de fiesta Shiny">
   <defs>
-    <radialGradient id="g8_c_8_jan_2020_noevolve_s_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="c_c_8_jan_2020_noevolve_s_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#2b1e44" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#2b1e44" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g8_c_8_jan_2020_noevolve_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#9333ea"/>
-      <stop offset="100%" stop-color="#15803d" stop-opacity="0.92"/>
-    </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g8_c_8_jan_2020_noevolve_s_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_8_jan_2020_noevolve_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
-    <path d="M196,170 Q138,140 144,198 Q170,206 196,192 Z" fill="#dcfce7" stroke="#0f172a" stroke-width="7"/>
-    <path d="M316,170 Q374,140 368,198 Q342,206 316,192 Z" fill="#dcfce7" stroke="#0f172a" stroke-width="7"/>
-    <ellipse cx="256" cy="312" rx="108" ry="96" fill="#15803d" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="318" rx="76" ry="72" fill="#dcfce7" stroke="#0f172a" stroke-width="7"/>
-    <line x1="256" y1="248" x2="256" y2="388" stroke="#0f172a" stroke-width="5" opacity="0.35"/>
-    <line x1="184" y1="318" x2="328" y2="318" stroke="#0f172a" stroke-width="5" opacity="0.35"/>
-    <circle cx="256" cy="196" r="66" fill="url(#g8_c_8_jan_2020_noevolve_s_body)" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="230" cy="194" r="13" fill="#7c2d12"/><circle cx="282" cy="194" r="13" fill="#7c2d12"/>
-    <circle cx="226" cy="189" r="4" fill="#fff"/><circle cx="278" cy="189" r="4" fill="#fff"/>
-    <path d="M236,222 Q256,236 276,222" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
-    <g><polygon points="212,148 256,64 300,148" fill="#6366f1" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="126" x2="286" y2="126" stroke="#e0e7ff" stroke-width="7"/><circle cx="256" cy="60" r="14" fill="#e0e7ff" stroke="#0f172a" stroke-width="5"/></g>
+    <path d="M332,354 C422,350 434,234 366,228 C338,226 332,262 358,274" fill="#dcfce7" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+    <polygon points="196,174 114,126 138,204 196,202" fill="#dcfce7" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="316,174 398,126 374,204 316,202" fill="#dcfce7" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="316" rx="104" ry="92" fill="#15803d" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="322" rx="70" ry="66" fill="#fef3c7" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="256" cy="196" r="66" fill="#9333ea" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="214,186 244,196 236,210 214,204" fill="#7c2d12"/><polygon points="298,186 268,196 276,210 298,204" fill="#7c2d12"/>
+    <circle cx="226" cy="194" r="3.5" fill="#fff"/><circle cx="286" cy="194" r="3.5" fill="#fff"/>
+    <path d="M234,226 Q256,238 278,226" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <g><polygon points="212,138 256,52 300,138" fill="#6366f1" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="110" x2="286" y2="110" stroke="#e0e7ff" stroke-width="8"/><circle cx="256" cy="50" r="13" fill="#e0e7ff" stroke="#0f172a" stroke-width="5"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

@@ -1,27 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Sandslash (Alola) Normal">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#028 Sandslash (Alola)">
   <defs>
-    <radialGradient id="g28_f_28_alola_n_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="f_f_28_alola_n_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#152a3d" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#152a3d" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g28_f_28_alola_n_body" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.92"/>
-    </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g28_f_28_alola_n_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_28_alola_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
-  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <polygon points="256,102 226,176 286,176" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="184,192 146,120 220,164" fill="#38bdf8" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="328,192 366,120 292,164" fill="#38bdf8" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <circle cx="256" cy="276" r="108" fill="url(#g28_f_28_alola_n_body)" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="316" rx="64" ry="44" fill="#e0f2fe" opacity="0.72"/>
-    <circle cx="218" cy="256" r="16" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="294" cy="256" r="16" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="213" cy="250" r="5" fill="#fff"/><circle cx="289" cy="250" r="5" fill="#fff"/>
-    <path d="M236,304 Q256,322 276,304" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
-    <polygon points="212,118 256,82 300,118" fill="#bae6fd" stroke="#0284c7" stroke-width="6"/>
+  <g transform="translate(256 264) scale(0.97) translate(-256 -264)">
+    <polygon points="256,74 218,184 294,184" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="154,116 168,232 232,192" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="358,116 344,232 280,192" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="108,212 162,296 196,244" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="404,212 350,296 316,244" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="296" rx="92" ry="96" fill="#38bdf8" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="316" rx="58" ry="62" fill="#0284c7"/>
+    <polygon points="184,322 128,370 166,380 202,346" fill="#ffffff" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="328,322 384,370 346,380 310,346" fill="#ffffff" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="212,244 244,256 220,268" fill="#1e293b"/><polygon points="300,244 268,256 292,268" fill="#1e293b"/>
+    <polygon points="208,116 256,74 304,116" fill="#bae6fd" stroke="#0284c7" stroke-width="6"/>
   </g>
   
 </svg>

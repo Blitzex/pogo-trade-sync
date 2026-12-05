@@ -1,27 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Butterfree - Semana de la Moda Shiny">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#012 Butterfree - Semana de la Moda Shiny">
   <defs>
-    <radialGradient id="g12_c_12_fashion_2021_noevolve_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#362140" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#362140" stop-opacity="0.0"/>
+    <radialGradient id="c_c_12_fashion_2021_noevolve_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#362040" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#362040" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g12_c_12_fashion_2021_noevolve_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#9333ea"/>
-      <stop offset="100%" stop-color="#fce7f3" stop-opacity="0.92"/>
-    </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g12_c_12_fashion_2021_noevolve_s_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_12_fashion_2021_noevolve_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <ellipse cx="152" cy="216" rx="92" ry="72" transform="rotate(-18 152 216)" fill="#fce7f3" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="360" cy="216" rx="92" ry="72" transform="rotate(18 360 216)" fill="#fce7f3" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="176" cy="316" rx="68" ry="52" transform="rotate(14 176 316)" fill="#fce7f3" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="336" cy="316" rx="68" ry="52" transform="rotate(-14 336 316)" fill="#fce7f3" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="146" cy="210" r="24" fill="#22c55e" opacity="0.7"/>
-    <circle cx="366" cy="210" r="24" fill="#22c55e" opacity="0.7"/>
-    <ellipse cx="256" cy="272" rx="48" ry="86" fill="url(#g12_c_12_fashion_2021_noevolve_s_body)" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="236" cy="214" r="16" fill="#16a34a" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="276" cy="214" r="16" fill="#16a34a" stroke="#0f172a" stroke-width="5"/>
-    <g><path d="M202,146 C206,96 306,96 310,146 Z" fill="#f43f5e" stroke="#0f172a" stroke-width="7"/><path d="M190,146 Q256,162 328,144" fill="none" stroke="#ffe4e6" stroke-width="11" stroke-linecap="round"/><circle cx="256" cy="122" r="11" fill="#ffe4e6" stroke="#0f172a" stroke-width="4"/><path d="M214,254 Q256,274 298,254" fill="none" stroke="#f43f5e" stroke-width="12" stroke-linecap="round"/></g>
+    <polygon points="244,244 82,114 96,262 224,286" fill="#fce7f3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="268,244 430,114 416,262 288,286" fill="#fce7f3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="236,294 114,296 146,386 238,342" fill="#fce7f3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="276,294 398,296 366,386 274,342" fill="#fce7f3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <line x1="230" y1="248" x2="112" y2="162" stroke="#0f172a" stroke-width="6"/><line x1="282" y1="248" x2="400" y2="162" stroke="#0f172a" stroke-width="6"/>
+    <line x1="226" y1="268" x2="116" y2="232" stroke="#0f172a" stroke-width="6"/><line x1="286" y1="268" x2="396" y2="232" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="256" cy="274" rx="52" ry="80" fill="#9333ea" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="228" cy="340" r="18" fill="#f472b6" stroke="#0f172a" stroke-width="6"/><circle cx="284" cy="340" r="18" fill="#f472b6" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="232" cy="236" rx="20" ry="24" fill="#22c55e" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="280" cy="236" rx="20" ry="24" fill="#22c55e" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="226" cy="228" r="5" fill="#fff"/><circle cx="274" cy="228" r="5" fill="#fff"/>
+    <g><path d="M190,140 C190,82 322,82 322,140 Z" fill="#f43f5e" stroke="#0f172a" stroke-width="7"/><path d="M180,140 L338,140 C338,156 180,156 180,140 Z" fill="#ffe4e6" stroke="#0f172a" stroke-width="6"/><circle cx="256" cy="112" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="4"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

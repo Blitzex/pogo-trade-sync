@@ -1,26 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Jigglypuff - Lazo Año Nuevo 2024 Shiny">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#039 Jigglypuff - Lazo Año Nuevo 2024 Shiny">
   <defs>
-    <radialGradient id="g39_c_39_jan_2024_s_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="c_c_39_jan_2024_s_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#2b223d" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#2b223d" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g39_c_39_jan_2024_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#f5c2e7"/>
-      <stop offset="100%" stop-color="#e9d5ff" stop-opacity="0.92"/>
-    </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g39_c_39_jan_2024_s_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_39_jan_2024_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
-  <g transform="translate(256 264) scale(0.88) translate(-256 -264)">
-    <polygon points="196,176 156,96 236,154" fill="#f5c2e7" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="316,176 356,96 276,154" fill="#f5c2e7" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <circle cx="256" cy="276" r="108" fill="url(#g39_c_39_jan_2024_s_body)" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="316" rx="64" ry="44" fill="#e9d5ff" opacity="0.72"/>
-    <circle cx="218" cy="256" r="16" fill="#16a34a" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="294" cy="256" r="16" fill="#16a34a" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="213" cy="250" r="5" fill="#fff"/><circle cx="289" cy="250" r="5" fill="#fff"/>
-    <path d="M236,304 Q256,322 276,304" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
-    <g><polygon points="212,148 256,64 300,148" fill="#f43f5e" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="126" x2="286" y2="126" stroke="#ffe4e6" stroke-width="7"/><circle cx="256" cy="60" r="14" fill="#ffe4e6" stroke="#0f172a" stroke-width="5"/></g>
+  <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
+    <polygon points="184,196 144,110 232,164" fill="#f5c2e7" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="328,196 368,110 280,164" fill="#f5c2e7" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="182,184 160,138 214,168" fill="#4a1d3a"/><polygon points="330,184 352,138 298,168" fill="#4a1d3a"/>
+    <circle cx="256" cy="274" r="112" fill="#f5c2e7" stroke="#0f172a" stroke-width="9"/>
+    <path d="M226,174 C226,120 296,122 292,172 C288,204 250,202 254,174" fill="#f5c2e7" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="212" cy="264" r="32" fill="#e9d5ff" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="300" cy="264" r="32" fill="#e9d5ff" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="214" cy="264" r="22" fill="#16a34a"/><circle cx="298" cy="264" r="22" fill="#16a34a"/>
+    <circle cx="214" cy="268" r="12" fill="#4ade80"/><circle cx="298" cy="268" r="12" fill="#4ade80"/>
+    <circle cx="206" cy="254" r="8" fill="#fff"/><circle cx="290" cy="254" r="8" fill="#fff"/>
+    <path d="M242,310 Q256,322 270,310" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <g><polygon points="212,138 256,52 300,138" fill="#f43f5e" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="110" x2="286" y2="110" stroke="#ffe4e6" stroke-width="8"/><circle cx="256" cy="50" r="13" fill="#ffe4e6" stroke="#0f172a" stroke-width="5"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

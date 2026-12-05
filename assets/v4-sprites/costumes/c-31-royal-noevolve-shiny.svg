@@ -1,27 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Nidoqueen - Corona real Shiny">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#031 Nidoqueen - Corona real Shiny">
   <defs>
-    <radialGradient id="g31_c_31_royal_noevolve_s_bg" cx="50%" cy="42%" r="55%">
+    <radialGradient id="c_c_31_royal_noevolve_s_bg" cx="50%" cy="42%" r="55%">
       <stop offset="0%" stop-color="#1c3825" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#1c3825" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g31_c_31_royal_noevolve_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#4ade80"/>
-      <stop offset="100%" stop-color="#f472b6" stop-opacity="0.92"/>
-    </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g31_c_31_royal_noevolve_s_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_31_royal_noevolve_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
-  <g transform="translate(256 264) scale(1.04) translate(-256 -264)">
-    <polygon points="256,102 226,176 286,176" fill="#f472b6" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="184,192 146,120 220,164" fill="#4ade80" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="328,192 366,120 292,164" fill="#4ade80" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <circle cx="256" cy="276" r="108" fill="url(#g31_c_31_royal_noevolve_s_body)" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="316" rx="64" ry="44" fill="#f472b6" opacity="0.72"/>
-    <circle cx="218" cy="256" r="16" fill="#dc2626" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="294" cy="256" r="16" fill="#dc2626" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="213" cy="250" r="5" fill="#fff"/><circle cx="289" cy="250" r="5" fill="#fff"/>
-    <path d="M236,304 Q256,322 276,304" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
-    <g><polygon points="204,148 214,96 238,124 256,84 274,124 298,96 308,148" fill="#f43f5e" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><circle cx="256" cy="126" r="8" fill="#ffe4e6"/><circle cx="226" cy="134" r="5" fill="#fff"/><circle cx="286" cy="134" r="5" fill="#fff"/></g>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="256,96 230,164 282,164" fill="#15803d" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="192,182 134,116 226,158" fill="#4ade80" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="320,182 378,116 286,158" fill="#4ade80" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="160,256 256,226 352,256 336,404 176,404" fill="#4ade80" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="196,268 256,256 316,268 304,386 208,386" fill="#f472b6" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <line x1="202" y1="316" x2="310" y2="316" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="196,174 256,136 316,174 304,244 208,244" fill="#4ade80" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="212,186 244,196 234,210 212,204" fill="#dc2626"/><polygon points="300,186 268,196 278,210 300,204" fill="#dc2626"/>
+    <g><polygon points="196,144 210,88 238,122 256,78 274,122 302,88 316,144" fill="#ffe4e6" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><circle cx="256" cy="122" r="9" fill="#f43f5e" stroke="#0f172a" stroke-width="4"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

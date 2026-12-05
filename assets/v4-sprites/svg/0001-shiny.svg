@@ -1,29 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Bulbasaur Shiny (TradeSync PG Original v4)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#001 Bulbasaur Shiny">
   <defs>
-    <radialGradient id="g1_base_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#293b1f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#293b1f" stop-opacity="0.0"/>
+    <radialGradient id="p0001_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#263b1e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#263b1e" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g1_base_s_body" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#8cd977"/>
-      <stop offset="100%" stop-color="#59a845" stop-opacity="0.92"/>
-    </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g1_base_s_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#p0001_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
-  <g transform="translate(256 264) scale(0.86) translate(-256 -264)">
-    <path d="M200,210 C190,120 256,88 256,88 C256,88 322,120 312,210 Z" fill="#94c93d" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <path d="M256,94 C244,142 246,182 256,208" fill="none" stroke="#59a845" stroke-width="6" stroke-linecap="round"/>
-    <ellipse cx="256" cy="296" rx="118" ry="86" fill="url(#g1_base_s_body)" stroke="#0f172a" stroke-width="9"/>
-    <polygon points="168,236 146,192 204,214" fill="#8cd977" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="344,236 366,192 308,214" fill="#8cd977" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <rect x="166" y="346" width="44" height="58" rx="18" fill="#59a845" stroke="#0f172a" stroke-width="8"/>
-    <rect x="302" y="346" width="44" height="58" rx="18" fill="#59a845" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="206" cy="276" r="16" fill="#59a845" opacity="0.65"/>
-    <circle cx="310" cy="284" r="12" fill="#59a845" opacity="0.65"/>
-    <circle cx="218" cy="296" r="14" fill="#f43f5e"/><circle cx="294" cy="296" r="14" fill="#f43f5e"/>
-    <circle cx="214" cy="291" r="4.5" fill="#fff"/><circle cx="290" cy="291" r="4.5" fill="#fff"/>
-    <path d="M236,330 Q256,346 276,330" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <polygon points="256,88 186,196 326,196" fill="#a3cf38" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="256,88 228,196 284,196" fill="#4d943c" opacity="0.45"/>
+    <rect x="148" y="218" width="216" height="148" rx="64" fill="#8cd977" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="164,224 140,174 202,202" fill="#8cd977" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="348,224 372,174 310,202" fill="#8cd977" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="186,254 214,236 226,266" fill="#4d943c"/>
+    <polygon points="316,246 340,264 312,282" fill="#4d943c"/>
+    <rect x="166" y="346" width="44" height="58" rx="16" fill="#4d943c" stroke="#0f172a" stroke-width="8"/>
+    <rect x="302" y="346" width="44" height="58" rx="16" fill="#4d943c" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="200,286 234,278 228,312 204,310" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="312,286 278,278 284,312 308,310" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="214" cy="291" r="4.5" fill="#fff"/><circle cx="298" cy="291" r="4.5" fill="#fff"/>
+    <path d="M234,332 Q256,346 278,332" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

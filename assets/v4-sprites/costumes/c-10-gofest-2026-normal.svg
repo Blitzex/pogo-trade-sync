@@ -1,29 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Caterpie - Disfraz GO Fest 2026 Normal">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#010 Caterpie - Disfraz GO Fest 2026">
   <defs>
-    <radialGradient id="g10_c_10_gofest_2026_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#1f3820" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#1f3820" stop-opacity="0.0"/>
+    <radialGradient id="c_c_10_gofest_2026_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#1d3820" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1d3820" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="g10_c_10_gofest_2026_n_body" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#4ade80"/>
-      <stop offset="100%" stop-color="#fef08a" stop-opacity="0.92"/>
-    </linearGradient>
   </defs>
-  <circle cx="256" cy="264" r="220" fill="url(#g10_c_10_gofest_2026_n_bg)"/>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_10_gofest_2026_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
-  <g transform="translate(256 264) scale(0.84) translate(-256 -264)">
-    <circle cx="340" cy="344" r="38" fill="url(#g10_c_10_gofest_2026_n_body)" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="340" cy="354" r="15" fill="#fef08a" opacity="0.85"/>
-    <circle cx="296" cy="336" r="44" fill="url(#g10_c_10_gofest_2026_n_body)" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="296" cy="346" r="18" fill="#fef08a" opacity="0.85"/>
-    <circle cx="244" cy="318" r="48" fill="url(#g10_c_10_gofest_2026_n_body)" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="244" cy="328" r="20" fill="#fef08a" opacity="0.85"/>
-    <circle cx="194" cy="272" r="54" fill="url(#g10_c_10_gofest_2026_n_body)" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="194" cy="282" r="22" fill="#fef08a" opacity="0.85"/>
-    <path d="M194,218 L194,180 M194,182 L166,148 M194,182 L222,148" fill="none" stroke="#ef4444" stroke-width="11" stroke-linecap="round"/>
-    <circle cx="174" cy="254" r="11" fill="#1e293b"/><circle cx="214" cy="254" r="11" fill="#1e293b"/>
-    <circle cx="171" cy="250" r="3.5" fill="#fff"/><circle cx="211" cy="250" r="3.5" fill="#fff"/>
-    <g><path d="M202,146 C206,96 306,96 310,146 Z" fill="#eab308" stroke="#0f172a" stroke-width="7"/><path d="M190,146 Q256,162 328,144" fill="none" stroke="#1e293b" stroke-width="11" stroke-linecap="round"/><circle cx="256" cy="122" r="11" fill="#1e293b" stroke="#0f172a" stroke-width="4"/><path d="M214,254 Q256,274 298,254" fill="none" stroke="#eab308" stroke-width="12" stroke-linecap="round"/></g>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <path d="M188,210 L188,166 M188,168 L154,128 M188,168 L222,128" fill="none" stroke="#ef4444" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="358" cy="348" r="34" fill="#4ade80" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="314" cy="342" r="40" fill="#4ade80" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="264" cy="322" r="46" fill="#4ade80" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="212" cy="276" r="56" fill="#4ade80" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="314" cy="356" r="14" fill="#fef08a"/><circle cx="264" cy="340" r="18" fill="#fef08a"/>
+    <circle cx="212" cy="306" r="24" fill="#fef08a"/>
+    <circle cx="190" cy="260" r="14" fill="#fef08a" stroke="#0f172a" stroke-width="5"/><circle cx="190" cy="260" r="6" fill="#1e293b"/>
+    <circle cx="236" cy="260" r="14" fill="#fef08a" stroke="#0f172a" stroke-width="5"/><circle cx="236" cy="260" r="6" fill="#1e293b"/>
+    <g><path d="M190,140 C190,82 322,82 322,140 Z" fill="#eab308" stroke="#0f172a" stroke-width="7"/><path d="M180,140 L338,140 C338,156 180,156 180,140 Z" fill="#1e293b" stroke="#0f172a" stroke-width="6"/><circle cx="256" cy="112" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="4"/></g>
   </g>
   
 </svg>
