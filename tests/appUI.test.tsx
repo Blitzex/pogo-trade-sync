@@ -167,5 +167,26 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Unown/i }));
     const unownFaltanBtn = await screen.findByRole('button', { name: /Faltan \(28\)/i });
     expect(unownFaltanBtn.className).toContain('team-pill-active');
+
+    // Vivillon uses real official sprites instead of emoji
+    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Vivillon/i }));
+    const floralImg = (await screen.findByAltText('Vivillon Floral')) as HTMLImageElement;
+    expect(floralImg.src).toContain('pm666.fMEADOW.icon.png');
+
+    // Return to Home -> Intercambios: 5 friendship levels + automatic Busco tab separating Cienes 100% vs Shinies
+    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Inicio/i })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: /Intercambios/i }));
+
+    const friendshipSelect = (await screen.findByLabelText(/Nivel de amistad/i)) as HTMLSelectElement;
+    expect(friendshipSelect.options.length).toBe(5);
+    fireEvent.change(friendshipSelect, { target: { value: 'forever' } });
+    expect(screen.getByText(/Intercambio remoto desbloqueado/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Busco \(3\)/i }));
+    expect(screen.getByRole('button', { name: /Cienes 100% \(3\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /★ Shinies \(0\)/i })).toBeInTheDocument();
+    expect(screen.getByAltText('Raichu')).toBeInTheDocument();
   });
 });

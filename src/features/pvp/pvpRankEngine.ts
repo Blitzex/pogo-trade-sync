@@ -35,7 +35,7 @@ export const PVP_IV_FLOORS: readonly PvpIvFloorOption[] = [
   { floor: 2, label: '2 (Gran amistad)' },
   { floor: 3, label: '3 (Ultraamistad)' },
   { floor: 4, label: '4 (Clima)' },
-  { floor: 5, label: '5 (Amistad sin igual)' },
+  { floor: 5, label: '5 (Amistad sin igual / eterna)' },
   { floor: 6, label: '6 (Oscuro Raid)' },
   { floor: 10, label: '10 (Incursión / Huevo / Misión)' },
   { floor: 12, label: '12 (Suerte)' },

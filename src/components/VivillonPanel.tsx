@@ -1,15 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Circle, Edit3, Search, X } from 'lucide-react';
-import { VIVILLON_PATTERNS, normalizeToken, type VivillonPattern } from '../data/vivillon';
-import type { FilterConfig } from '../engine/pogoFilterEngine';
+import {
+  VIVILLON_PATTERNS,
+  getVivillonSpriteUrl,
+  normalizeToken,
+  type VivillonPattern,
+} from '../data/vivillon';
+import { getPokemonSpriteUrl } from '../data/pokedex';
+import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
 
 interface VivillonPanelProps {
+  category?: FilterCategory;
   config: FilterConfig;
   readOnly: boolean;
   onChange: (next: FilterConfig, changeSummary: string) => void;
 }
 
 export const VivillonPanel: React.FC<VivillonPanelProps> = ({
+  category = 'hundo',
   config,
   readOnly,
   onChange,
@@ -193,17 +201,21 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
                 type="button"
                 disabled={readOnly}
                 onClick={() => togglePattern(p)}
-                className="px-1.5 pt-2.5 pb-1.5 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
+                className="px-1.5 pt-2 pb-1.5 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
               >
-                <div
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-xs border border-black/10"
-                  style={{
-                    background: `linear-gradient(135deg, ${p.colors[0]}, ${p.colors[1]})`,
+                <img
+                  src={getVivillonSpriteUrl(p, category === 'shiny')}
+                  alt={`Vivillon ${p.name}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-20 h-20 object-contain"
+                  onError={(e) => {
+                    const el = e.currentTarget;
+                    const fallback = getPokemonSpriteUrl(666, category === 'shiny');
+                    if (el.src !== fallback) el.src = fallback;
                   }}
-                >
-                  <span className="text-xl drop-shadow">🦋</span>
-                </div>
-                <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-1.5">
+                />
+                <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-1">
                   {p.name}
                 </div>
                 <div className="text-[9px] text-zinc-500 line-clamp-1 w-full">

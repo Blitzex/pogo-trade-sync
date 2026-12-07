@@ -4,6 +4,7 @@ import type { TrainerProfile, TradeOfferEntry } from '../../types/appTypes';
 export interface TradeCardExportOptions {
   profile: TrainerProfile;
   wantedDexIds: number[];
+  wantedShinyDexIds?: number[];
   wantedCategoryLabel: string;
   offers: TradeOfferEntry[];
   teamAccentHex: string;
@@ -49,36 +50,94 @@ export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanv
     .join('  ·  ');
   ctx.fillText(sub, 84, 178);
 
-  // Section 1: BUSCO
-  drawSection(
-    ctx,
-    48,
-    256,
-    984,
-    480,
-    `BUSCO (${options.wantedCategoryLabel} · ${options.wantedDexIds.length})`,
-    options.teamAccentHex,
-    options.wantedDexIds.slice(0, 36).map((id) => {
-      const sp = POKEDEX_BY_ID.get(id);
-      return `#${formatDexNumber(id)} ${sp?.name ?? id}`;
-    })
-  );
+  const shinyWanted = options.wantedShinyDexIds ?? [];
+  const hasBothWanted = options.wantedDexIds.length > 0 && shinyWanted.length > 0;
 
-  // Section 2: OFREZCO
-  drawSection(
-    ctx,
-    48,
-    770,
-    984,
-    480,
-    `OFREZCO PARA CAMBIAR (${options.offers.length})`,
-    '#23a55a',
-    options.offers.slice(0, 36).map((o) => {
-      const sp = POKEDEX_BY_ID.get(o.dexId);
-      const star = o.shiny ? '★ ' : '';
-      return `${star}#${formatDexNumber(o.dexId)} ${sp?.name ?? o.dexId}`;
-    })
-  );
+  if (hasBothWanted) {
+    // Section 1A: BUSCO CIENES (100%)
+    drawSection(
+      ctx,
+      48,
+      252,
+      984,
+      305,
+      `BUSCO · CIENES 100% (${options.wantedDexIds.length})`,
+      '#6366f1',
+      options.wantedDexIds.slice(0, 18).map((id) => {
+        const sp = POKEDEX_BY_ID.get(id);
+        return `#${formatDexNumber(id)} ${sp?.name ?? id}`;
+      })
+    );
+
+    // Section 1B: BUSCO SHINIES
+    drawSection(
+      ctx,
+      48,
+      582,
+      984,
+      305,
+      `BUSCO · ★ SHINIES (${shinyWanted.length})`,
+      '#f59e0b',
+      shinyWanted.slice(0, 18).map((id) => {
+        const sp = POKEDEX_BY_ID.get(id);
+        return `★ #${formatDexNumber(id)} ${sp?.name ?? id}`;
+      })
+    );
+
+    // Section 2: OFREZCO
+    drawSection(
+      ctx,
+      48,
+      912,
+      984,
+      350,
+      `OFREZCO PARA CAMBIAR (${options.offers.length})`,
+      '#23a55a',
+      options.offers.slice(0, 21).map((o) => {
+        const sp = POKEDEX_BY_ID.get(o.dexId);
+        const star = o.shiny ? '★ ' : '';
+        return `${star}#${formatDexNumber(o.dexId)} ${sp?.name ?? o.dexId}`;
+      })
+    );
+  } else {
+    const showingShinyOnly = options.wantedDexIds.length === 0 && shinyWanted.length > 0;
+    const activeIds = showingShinyOnly ? shinyWanted : options.wantedDexIds;
+    const activeTitle = showingShinyOnly
+      ? `BUSCO · ★ SHINIES (${shinyWanted.length})`
+      : `BUSCO (${options.wantedCategoryLabel} · ${options.wantedDexIds.length})`;
+    const activeAccent = showingShinyOnly ? '#f59e0b' : options.teamAccentHex;
+
+    // Section 1: BUSCO
+    drawSection(
+      ctx,
+      48,
+      256,
+      984,
+      480,
+      activeTitle,
+      activeAccent,
+      activeIds.slice(0, 36).map((id) => {
+        const sp = POKEDEX_BY_ID.get(id);
+        return `${showingShinyOnly ? '★ ' : ''}#${formatDexNumber(id)} ${sp?.name ?? id}`;
+      })
+    );
+
+    // Section 2: OFREZCO
+    drawSection(
+      ctx,
+      48,
+      770,
+      984,
+      480,
+      `OFREZCO PARA CAMBIAR (${options.offers.length})`,
+      '#23a55a',
+      options.offers.slice(0, 36).map((o) => {
+        const sp = POKEDEX_BY_ID.get(o.dexId);
+        const star = o.shiny ? '★ ' : '';
+        return `${star}#${formatDexNumber(o.dexId)} ${sp?.name ?? o.dexId}`;
+      })
+    );
+  }
 
   // Footer
   ctx.fillStyle = '#80848e';

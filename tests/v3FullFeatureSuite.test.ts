@@ -14,9 +14,11 @@ import {
 } from '../src/services/storageService';
 import { getBackendProvider } from '../src/services/backend/BackendRegistry';
 import {
+  FRIENDSHIP_LABELS,
   calculateTradeStardust,
   computeRoomTradeMatches,
 } from '../src/features/tradeMatch/TradeMatchEngine';
+import { VIVILLON_PATTERNS, getVivillonSpriteUrl } from '../src/data/vivillon';
 import {
   evaluateEvolutionFamilyPvp,
   evaluatePvpSpread,
@@ -163,6 +165,24 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
         isRegistered: true,
       })
     ).toBe(800);
+    // 5th friendship level: Forever Friends (Amistad eterna 5★)
+    expect(Object.keys(FRIENDSHIP_LABELS)).toEqual(['good', 'great', 'ultra', 'best', 'forever']);
+    expect(
+      calculateTradeStardust({
+        friendship: 'forever',
+        isShiny: true,
+        isLegendaryOrSpecial: false,
+        isRegistered: false,
+      })
+    ).toBe(40_000);
+    expect(
+      calculateTradeStardust({
+        friendship: 'forever',
+        isShiny: false,
+        isLegendaryOrSpecial: false,
+        isRegistered: true,
+      })
+    ).toBe(100);
 
     const myHundo = createEmptyHundoState();
     myHundo.filter = parsePogoFilter('150,384').config;
@@ -458,5 +478,12 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
       missingBaseForm: true,
       missingAlternateRegions: [],
     });
+
+    // All 20 Vivillon patterns resolve to official normal & shiny sprite URLs
+    expect(VIVILLON_PATTERNS.length).toBe(20);
+    for (const pat of VIVILLON_PATTERNS) {
+      expect(getVivillonSpriteUrl(pat, false)).toMatch(/pm666\.f[A-Z_]+\.icon\.png$/);
+      expect(getVivillonSpriteUrl(pat, true)).toMatch(/pm666\.f[A-Z_]+\.s\.icon\.png$/);
+    }
   });
 });

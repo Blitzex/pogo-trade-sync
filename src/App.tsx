@@ -1869,6 +1869,7 @@ export default function App() {
 
         {subTab === 'vivillon' && (
           <VivillonPanel
+            category={category}
             config={activeCategoryState.filter}
             readOnly={isReadOnly}
             onChange={updateActiveFilter}

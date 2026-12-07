@@ -8,13 +8,17 @@ import {
   Search,
   CheckCircle2,
   Coins,
+  X,
+  Globe,
 } from 'lucide-react';
-import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
+import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
+import { getSpeciesSpriteForNotes } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import {
   FRIENDSHIP_LABELS,
   computeRoomTradeMatches,
+  type TradeMatchItem,
 } from './TradeMatchEngine';
 import { downloadTradeCardPng } from './TradeCardExporter';
 import type {
@@ -50,7 +54,14 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   onChangeLuckyTrades,
   onToast,
 }) => {
-  const [tab, setTab] = useState<'matches' | 'offers' | 'lucky'>('matches');
+  const [tab, setTab] = useState<'matches' | 'wanted' | 'offers' | 'lucky'>('matches');
+  const [matchCategoryFilter, setMatchCategoryFilter] = useState<'all' | 'hundo' | 'shiny'>('all');
+  const [wantedCategoryTab, setWantedCategoryTab] = useState<'hundo' | 'shiny'>(() =>
+    myHundo.filter.dexEntries.length === 0 && myShiny.filter.dexEntries.length > 0
+      ? 'shiny'
+      : 'hundo'
+  );
+  const [wantedSearch, setWantedSearch] = useState('');
   const [friendship, setFriendship] = useState<FriendshipLevel>('best');
   const [offerSearch, setOfferSearch] = useState('');
   const [offerShiny, setOfferShiny] = useState(false);
@@ -71,6 +82,26 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       }),
     [myHundo, myShiny, myOffers, remoteMembers, friendship]
   );
+
+  const myWantedHundoEntries = myHundo.filter.dexEntries;
+  const myWantedShinyEntries = myShiny.filter.dexEntries;
+  const totalWantedCount = myWantedHundoEntries.length + myWantedShinyEntries.length;
+
+  const filteredWantedEntries = useMemo(() => {
+    const source = wantedCategoryTab === 'hundo' ? myWantedHundoEntries : myWantedShinyEntries;
+    const q = normalizeToken(wantedSearch);
+    if (!q) return source;
+    return source.filter((e) => {
+      const sp = POKEDEX_BY_ID.get(e.dexId);
+      if (String(e.dexId) === q || formatDexNumber(e.dexId).includes(q)) return true;
+      if (sp && normalizeToken(sp.name).includes(q)) return true;
+      if (e.notes.some((n) => normalizeToken(n).includes(q))) return true;
+      return false;
+    });
+  }, [wantedCategoryTab, myWantedHundoEntries, myWantedShinyEntries, wantedSearch]);
+
+  const normalOffers = useMemo(() => myOffers.filter((o) => !o.shiny), [myOffers]);
+  const shinyOffers = useMemo(() => myOffers.filter((o) => Boolean(o.shiny)), [myOffers]);
 
   const searchResults = useMemo(() => {
     const q = normalizeToken(offerSearch);
@@ -121,15 +152,114 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
     const theme = getTeamTheme(profile.team);
     downloadTradeCardPng({
       profile,
-      wantedDexIds: myHundo.filter.dexEntries.map((e) => e.dexId),
+      wantedDexIds: myWantedHundoEntries.map((e) => e.dexId),
+      wantedShinyDexIds: myWantedShinyEntries.map((e) => e.dexId),
       wantedCategoryLabel: 'Cienes 100%',
       offers: myOffers,
       teamAccentHex: theme.accentHex,
     });
-    onToast('Infografía PNG de Busco / Ofrezco exportada');
+    onToast('Infografía PNG de Busco (100% / Shinies) y Ofrezco exportada');
   };
 
   const totalMatchesCount = matches.reduce((acc, m) => acc + m.totalMatches, 0);
+
+  const filterMatchItems = (items: TradeMatchItem[]) => {
+    if (matchCategoryFilter === 'hundo') return items.filter((i) => !i.shiny);
+    if (matchCategoryFilter === 'shiny') return items.filter((i) => i.shiny);
+    return items;
+  };
+
+  const renderMatchRow = (keyPrefix: string, m: TradeMatchItem) => {
+    const spriteUrl =
+      m.wantedNotes && m.wantedNotes.length > 0
+        ? getSpeciesSpriteForNotes(m.dexId, m.wantedNotes, m.shiny)
+        : null;
+    const fallbackUrl = getPokemonSpriteUrl(m.dexId, m.shiny);
+    return (
+      <div
+        key={`${keyPrefix}-${m.dexId}-${m.shiny}`}
+        className="p-2.5 rounded-2xl bg-zinc-100 flex items-center justify-between gap-2 text-xs"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          {spriteUrl ? (
+            <img
+              src={spriteUrl}
+              alt={m.pokemonName}
+              loading="lazy"
+              className="w-8 h-8 object-contain shrink-0"
+              onError={(e) => {
+                const el = e.currentTarget;
+                if (el.src !== fallbackUrl) el.src = fallbackUrl;
+              }}
+            />
+          ) : (
+            <CreatureAvatar dexId={m.dexId} name={m.pokemonName} shiny={m.shiny} className="w-8 h-8" />
+          )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${
+                  m.shiny
+                    ? 'bg-amber-500/20 text-amber-500'
+                    : 'bg-indigo-500/20 text-indigo-400'
+                }`}
+              >
+                {m.shiny ? '★ Shiny' : '100%'}
+              </span>
+              <span className="font-bold text-zinc-900 truncate">{m.pokemonName}</span>
+            </div>
+            {m.wantedNotes && m.wantedNotes.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-0.5">
+                {m.wantedNotes.slice(0, 2).map((n) => (
+                  <span key={n} className="text-[9px] font-mono text-zinc-500">
+                    //{n}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <span className="text-[10px] font-mono font-bold text-amber-400 shrink-0">
+          {m.stardustRegistered.toLocaleString('es-ES')} / {m.stardustUnregistered.toLocaleString('es-ES')} polvo
+        </span>
+      </div>
+    );
+  };
+
+  const renderSeparatedMatchGroup = (
+    keyPrefix: string,
+    headerLabel: string,
+    headerClass: string,
+    items: TradeMatchItem[]
+  ) => {
+    const filtered = filterMatchItems(items);
+    if (filtered.length === 0) return null;
+    const hundoItems = filtered.filter((i) => !i.shiny);
+    const shinyItems = filtered.filter((i) => i.shiny);
+    return (
+      <div className="space-y-2">
+        <div className={`text-[10px] font-extrabold uppercase tracking-wider ${headerClass}`}>
+          {headerLabel} ({filtered.length})
+        </div>
+        {hundoItems.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-bold text-indigo-400 px-1">
+              Cienes (100%) · {hundoItems.length}
+            </div>
+            {hundoItems.map((m) => renderMatchRow(`${keyPrefix}-h`, m))}
+          </div>
+        )}
+        {shinyItems.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-bold text-amber-400 px-1">
+              ★ Shinies · {shinyItems.length}
+            </div>
+            {shinyItems.map((m) => renderMatchRow(`${keyPrefix}-s`, m))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-3.5">
@@ -155,10 +285,11 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-zinc-100">
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-full bg-zinc-100">
           {(
             [
               ['matches', `Matches (${totalMatchesCount})`],
+              ['wanted', `Busco (${totalWantedCount})`],
               ['offers', `Ofrezco (${myOffers.length})`],
               ['lucky', `Suerte (${luckyTrades.filter((l) => !l.completed).length})`],
             ] as const
@@ -167,7 +298,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`py-1.5 rounded-full text-[11px] font-extrabold transition ${
+              className={`py-1.5 px-1 rounded-full text-[10px] font-extrabold transition truncate ${
                 tab === id ? 'segmented-active' : 'text-zinc-500'
               }`}
             >
@@ -180,106 +311,233 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       {/* TAB 1: AUTOMATIC MATCHES */}
       {tab === 'matches' && (
         <div className="space-y-3">
-          <div className="soft-card rounded-3xl p-3.5 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
-              <Coins className="w-4 h-4 text-amber-400" />
-              Nivel de amistad:
-            </span>
-            <select
-              aria-label="Nivel de amistad"
-              value={friendship}
-              onChange={(e) => setFriendship(e.target.value as FriendshipLevel)}
-              className="px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-bold text-zinc-900"
-            >
-              {(Object.keys(FRIENDSHIP_LABELS) as FriendshipLevel[]).map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  {FRIENDSHIP_LABELS[lvl]}
-                </option>
+          <div className="soft-card rounded-3xl p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
+                <Coins className="w-4 h-4 text-amber-400" />
+                Amistad (5 niveles):
+              </span>
+              <select
+                aria-label="Nivel de amistad"
+                value={friendship}
+                onChange={(e) => setFriendship(e.target.value as FriendshipLevel)}
+                className="px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-bold text-zinc-900"
+              >
+                {(Object.keys(FRIENDSHIP_LABELS) as FriendshipLevel[]).map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    {FRIENDSHIP_LABELS[lvl]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {friendship === 'forever' && (
+              <div className="px-3 py-1.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-[11px] font-semibold text-emerald-500 flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 shrink-0" />
+                Intercambio remoto desbloqueado · Mismo polvo que 4★ y suelo IV 5/5/5
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5">
+              {(
+                [
+                  ['all', 'Todos'],
+                  ['hundo', 'Cienes (100%)'],
+                  ['shiny', '★ Shinies'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setMatchCategoryFilter(key)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                    matchCategoryFilter === key
+                      ? 'team-pill-active'
+                      : 'bg-zinc-100 border-transparent text-zinc-500'
+                  }`}
+                >
+                  {label}
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
           {matches.length === 0 ? (
             <div className="soft-card rounded-3xl p-6 text-center space-y-1.5">
               <div className="text-sm font-extrabold text-zinc-900">Sin amigos en sala aún</div>
               <p className="text-xs text-zinc-500">
-                Invita a tus amigos a la sala y añade tus repetidos en la pestaña «Ofrezco» para cruzar coincidencias automáticamente.
+                Tu lista de «Busco» ya se sincroniza automáticamente con tus códigos (Cienes 100% y Shinies). Añade tus repetidos en «Ofrezco» para cruzar coincidencias al instante.
               </p>
             </div>
           ) : (
-            matches.map((friend) => (
-              <div key={friend.friendId} className="soft-card rounded-3xl p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm font-black text-zinc-900">{friend.friendName}</div>
-                    <div className="text-[11px] text-zinc-500">
-                      {friend.totalMatches} coincidencias directas
+            matches.map((friend) => {
+              const giveCount = filterMatchItems(friend.iCanGiveThem).length;
+              const getCount = filterMatchItems(friend.theyCanGiveMe).length;
+              return (
+                <div key={friend.friendId} className="soft-card rounded-3xl p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-black text-zinc-900">{friend.friendName}</div>
+                      <div className="text-[11px] text-zinc-500">
+                        {giveCount + getCount} coincidencias directas
+                      </div>
                     </div>
                   </div>
+
+                  {renderSeparatedMatchGroup(
+                    `give-${friend.friendId}`,
+                    `Tú ofreces y ${friend.friendName} busca`,
+                    'text-emerald-500',
+                    friend.iCanGiveThem
+                  )}
+
+                  {renderSeparatedMatchGroup(
+                    `get-${friend.friendId}`,
+                    `${friend.friendName} ofrece y tú buscas`,
+                    'team-text',
+                    friend.theyCanGiveMe
+                  )}
+
+                  {giveCount + getCount === 0 && (
+                    <div className="text-xs text-zinc-500">
+                      Sin coincidencias en esta categoría entre «Ofrezco» y «Busco».
+                    </div>
+                  )}
                 </div>
-
-                {friend.iCanGiveThem.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-500">
-                      Tú ofreces y {friend.friendName} busca ({friend.iCanGiveThem.length})
-                    </div>
-                    {friend.iCanGiveThem.map((m) => (
-                      <div
-                        key={`give-${m.dexId}-${m.shiny}`}
-                        className="p-2.5 rounded-2xl bg-zinc-100 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <CreatureAvatar dexId={m.dexId} name={m.pokemonName} shiny={m.shiny} className="w-8 h-8" />
-                          <span className="font-bold text-zinc-900 truncate">
-                            {m.shiny ? '★ ' : ''}
-                            {m.pokemonName}
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-mono font-bold text-amber-400 shrink-0">
-                          {m.stardustRegistered.toLocaleString('es-ES')} / {m.stardustUnregistered.toLocaleString('es-ES')} polvo
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {friend.theyCanGiveMe.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider team-text">
-                      {friend.friendName} ofrece y tú buscas ({friend.theyCanGiveMe.length})
-                    </div>
-                    {friend.theyCanGiveMe.map((m) => (
-                      <div
-                        key={`get-${m.dexId}-${m.shiny}`}
-                        className="p-2.5 rounded-2xl bg-zinc-100 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <CreatureAvatar dexId={m.dexId} name={m.pokemonName} shiny={m.shiny} className="w-8 h-8" />
-                          <span className="font-bold text-zinc-900 truncate">
-                            {m.shiny ? '★ ' : ''}
-                            {m.pokemonName}
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-mono font-bold text-amber-400 shrink-0">
-                          {m.stardustRegistered.toLocaleString('es-ES')} / {m.stardustUnregistered.toLocaleString('es-ES')} polvo
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {friend.totalMatches === 0 && (
-                  <div className="text-xs text-zinc-500">
-                    Sin coincidencias todavía entre vuestras listas de «Ofrezco» y «Busco».
-                  </div>
-                )}
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}
 
-      {/* TAB 2: MY OFFERS */}
+      {/* TAB 2: AUTOMATIC WANTED LIST (FROM CODES — CLEARLY SEPARATING CIENES 100% VS SHINIES) */}
+      {tab === 'wanted' && (
+        <div className="soft-card rounded-3xl p-4 space-y-3">
+          <div className="space-y-1">
+            <div className="text-xs font-extrabold text-zinc-900">
+              Lo que buscas (automático desde tus códigos)
+            </div>
+            <p className="text-[11px] text-zinc-500 leading-snug">
+              Se actualiza solo con lo que te falta en tu código de <strong>Cienes (100%)</strong> y de <strong>Shinies</strong>. No hace falta gestionarlo aquí; edita tus faltantes en Pokédex y se reflejarán al instante.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-zinc-100">
+            <button
+              type="button"
+              onClick={() => setWantedCategoryTab('hundo')}
+              className={`py-2 rounded-full text-xs font-extrabold transition ${
+                wantedCategoryTab === 'hundo'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-zinc-500'
+              }`}
+            >
+              Cienes 100% ({myWantedHundoEntries.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setWantedCategoryTab('shiny')}
+              className={`py-2 rounded-full text-xs font-extrabold transition ${
+                wantedCategoryTab === 'shiny'
+                  ? 'bg-amber-500 text-zinc-950 shadow-xs'
+                  : 'text-zinc-500'
+              }`}
+            >
+              ★ Shinies ({myWantedShinyEntries.length})
+            </button>
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={wantedSearch}
+              onChange={(e) => setWantedSearch(e.target.value)}
+              placeholder={`Filtrar en ${wantedCategoryTab === 'hundo' ? 'Cienes 100%' : 'Shinies'}...`}
+              className="w-full pl-9 pr-8 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
+            />
+            {wantedSearch && (
+              <button
+                type="button"
+                onClick={() => setWantedSearch('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {filteredWantedEntries.length === 0 ? (
+            <div className="text-xs text-zinc-500 text-center py-5">
+              {wantedSearch
+                ? 'Sin resultados con esa búsqueda.'
+                : `No tienes Pokémon pendientes en tu código de ${
+                    wantedCategoryTab === 'hundo' ? 'Cienes (100%)' : 'Shinies'
+                  }.`}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {filteredWantedEntries.slice(0, 90).map((entry) => {
+                const sp = POKEDEX_BY_ID.get(entry.dexId);
+                const isShiny = wantedCategoryTab === 'shiny';
+                const spriteUrl = getSpeciesSpriteForNotes(entry.dexId, entry.notes, isShiny);
+                const fallbackUrl = getPokemonSpriteUrl(entry.dexId, isShiny);
+                return (
+                  <div
+                    key={`${wantedCategoryTab}-${entry.dexId}`}
+                    className={`p-2 rounded-2xl border flex flex-col items-center text-center ${
+                      isShiny
+                        ? 'bg-amber-500/8 border-amber-500/30'
+                        : 'bg-indigo-500/8 border-indigo-500/30'
+                    }`}
+                  >
+                    <div className="w-full flex items-center justify-between text-[9px] font-mono font-bold text-zinc-500">
+                      <span>#{formatDexNumber(entry.dexId)}</span>
+                      <span className={isShiny ? 'text-amber-500' : 'text-indigo-400'}>
+                        {isShiny ? '★' : '100%'}
+                      </span>
+                    </div>
+                    <img
+                      src={spriteUrl}
+                      alt={sp?.name ?? `#${entry.dexId}`}
+                      loading="lazy"
+                      className="w-14 h-14 object-contain"
+                      onError={(e) => {
+                        const el = e.currentTarget;
+                        if (el.src !== fallbackUrl) el.src = fallbackUrl;
+                      }}
+                    />
+                    <div className="text-[11px] font-bold text-zinc-900 truncate w-full">
+                      {sp?.name ?? `#${entry.dexId}`}
+                    </div>
+                    {entry.notes.length > 0 && (
+                      <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
+                        {entry.notes.slice(0, 2).map((n) => (
+                          <span
+                            key={n}
+                            className="px-1.5 rounded-full team-pill-active text-[9px] font-mono font-semibold"
+                          >
+                            //{n}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {filteredWantedEntries.length > 90 && (
+            <div className="text-[11px] text-zinc-500 text-center">
+              Mostrando 90 de {filteredWantedEntries.length} (usa el buscador para filtrar)
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: MY OFFERS (USER-MANAGED, CLEARLY SEPARATED INTO NORMAL/100% VS SHINIES) */}
       {tab === 'offers' && (
         <div className="soft-card rounded-3xl p-4 space-y-3">
           <div className="flex items-center gap-2">
@@ -297,7 +555,9 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               type="button"
               onClick={() => setOfferShiny((v) => !v)}
               className={`px-3 py-2 rounded-full text-xs font-extrabold border flex items-center gap-1 ${
-                offerShiny ? 'bg-amber-100 text-amber-700 border-amber-400/50' : 'bg-zinc-100 border-transparent text-zinc-500'
+                offerShiny
+                  ? 'bg-amber-100 text-amber-700 border-amber-400/50'
+                  : 'bg-zinc-100 border-transparent text-zinc-500'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -315,7 +575,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                   className="px-3 py-1.5 rounded-full team-pill-active border text-xs font-bold flex items-center gap-1"
                 >
                   <Plus className="w-3 h-3" />
-                  #{formatDexNumber(p.id)} {p.name}
+                  {offerShiny ? '★ ' : ''}#{formatDexNumber(p.id)} {p.name}
                 </button>
               ))}
             </div>
@@ -326,36 +586,76 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               Aún no has añadido Pokémon en tu lista de «Ofrezco para cambiar».
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2">
-              {myOffers.map((o) => {
-                const sp = POKEDEX_BY_ID.get(o.dexId);
-                return (
-                  <div
-                    key={`${o.dexId}-${o.shiny ? 's' : 'n'}`}
-                    className="p-2 rounded-2xl bg-zinc-100 border border-zinc-200/70 flex flex-col items-center relative"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => removeOffer(o.dexId, Boolean(o.shiny))}
-                      aria-label={`Quitar ${sp?.name ?? o.dexId}`}
-                      className="absolute top-1 right-1 p-1 text-zinc-400 hover:text-rose-500"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                    <CreatureAvatar dexId={o.dexId} name={sp?.name ?? ''} shiny={Boolean(o.shiny)} className="w-14 h-14" />
-                    <div className="text-[11px] font-bold text-zinc-900 truncate w-full text-center mt-1">
-                      {o.shiny ? '★ ' : ''}
-                      {sp?.name ?? `#${o.dexId}`}
-                    </div>
+            <div className="space-y-3">
+              {normalOffers.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400">
+                    Para Cienes / Normales ({normalOffers.length})
                   </div>
-                );
-              })}
+                  <div className="grid grid-cols-3 gap-2">
+                    {normalOffers.map((o) => {
+                      const sp = POKEDEX_BY_ID.get(o.dexId);
+                      return (
+                        <div
+                          key={`${o.dexId}-n`}
+                          className="p-2 rounded-2xl bg-zinc-100 border border-indigo-500/25 flex flex-col items-center relative"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => removeOffer(o.dexId, false)}
+                            aria-label={`Quitar ${sp?.name ?? o.dexId}`}
+                            className="absolute top-1 right-1 p-1 text-zinc-400 hover:text-rose-500"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                          <CreatureAvatar dexId={o.dexId} name={sp?.name ?? ''} shiny={false} className="w-14 h-14" />
+                          <div className="text-[11px] font-bold text-zinc-900 truncate w-full text-center mt-1">
+                            {sp?.name ?? `#${o.dexId}`}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {shinyOffers.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
+                    ★ Shinies que ofreces ({shinyOffers.length})
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {shinyOffers.map((o) => {
+                      const sp = POKEDEX_BY_ID.get(o.dexId);
+                      return (
+                        <div
+                          key={`${o.dexId}-s`}
+                          className="p-2 rounded-2xl bg-zinc-100 border border-amber-500/30 flex flex-col items-center relative"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => removeOffer(o.dexId, true)}
+                            aria-label={`Quitar ${sp?.name ?? o.dexId}`}
+                            className="absolute top-1 right-1 p-1 text-zinc-400 hover:text-rose-500"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                          <CreatureAvatar dexId={o.dexId} name={sp?.name ?? ''} shiny={true} className="w-14 h-14" />
+                          <div className="text-[11px] font-bold text-zinc-900 truncate w-full text-center mt-1">
+                            ★ {sp?.name ?? `#${o.dexId}`}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
       )}
 
-      {/* TAB 3: LUCKY TRADES */}
+      {/* TAB 4: LUCKY TRADES */}
       {tab === 'lucky' && (
         <div className="space-y-3">
           <form onSubmit={addLuckyTrade} className="soft-card rounded-3xl p-4 space-y-2.5">

@@ -18,6 +18,7 @@ export const FRIENDSHIP_LABELS: Record<FriendshipLevel, string> = {
   great: 'Gran amistad (2★)',
   ultra: 'Ultraamistad (3★)',
   best: 'Amistad sin igual (4★)',
+  forever: 'Amistad eterna (5★ · Remoto)',
 };
 
 /**
@@ -50,6 +51,12 @@ export const STARDUST_COSTS: Record<FriendshipLevel, StardustCostResult> = {
     unregisteredNormal: 800,
     unregisteredSpecial: 40_000,
   },
+  forever: {
+    registeredNormal: 100,
+    registeredSpecial: 800,
+    unregisteredNormal: 800,
+    unregisteredSpecial: 40_000,
+  },
 };
 
 export function calculateTradeStardust(options: {
@@ -70,7 +77,9 @@ export interface TradeMatchItem {
   dexId: number;
   pokemonName: string;
   shiny: boolean;
+  category: 'hundo' | 'shiny';
   costumeNote?: string;
+  wantedNotes?: string[];
   stardustRegistered: number;
   stardustUnregistered: number;
 }
@@ -84,15 +93,19 @@ export interface FriendTradeMatchSummary {
   totalMatches: number;
 }
 
-function buildWantedSet(state: CategoryState | undefined): Set<number> {
-  if (!state?.filter?.dexEntries) return new Set();
-  return new Set(state.filter.dexEntries.map((e) => e.dexId));
+function buildWantedMap(state: CategoryState | undefined): Map<number, string[]> {
+  const map = new Map<number, string[]>();
+  if (!state?.filter?.dexEntries) return map;
+  for (const e of state.filter.dexEntries) {
+    map.set(e.dexId, e.notes ?? []);
+  }
+  return map;
 }
 
 function matchOffersAgainstWanted(
   offers: TradeOfferEntry[] | undefined,
-  wantedHundo: Set<number>,
-  wantedShiny: Set<number>,
+  wantedHundo: Map<number, string[]>,
+  wantedShiny: Map<number, string[]>,
   friendship: FriendshipLevel
 ): TradeMatchItem[] {
   if (!offers || offers.length === 0) return [];
@@ -101,8 +114,8 @@ function matchOffersAgainstWanted(
 
   for (const offer of offers) {
     const isShiny = Boolean(offer.shiny);
-    const wantsIt = isShiny ? wantedShiny.has(offer.dexId) : wantedHundo.has(offer.dexId);
-    if (!wantsIt) continue;
+    const wantedNotes = isShiny ? wantedShiny.get(offer.dexId) : wantedHundo.get(offer.dexId);
+    if (wantedNotes === undefined) continue;
 
     const key = `${offer.dexId}-${isShiny ? 's' : 'n'}-${offer.costumeNote ?? ''}`;
     if (seen.has(key)) continue;
@@ -114,7 +127,9 @@ function matchOffersAgainstWanted(
       dexId: offer.dexId,
       pokemonName: sp?.name ?? `#${offer.dexId}`,
       shiny: isShiny,
+      category: isShiny ? 'shiny' : 'hundo',
       costumeNote: offer.costumeNote,
+      wantedNotes: wantedNotes.length > 0 ? wantedNotes : undefined,
       stardustRegistered: calculateTradeStardust({
         friendship,
         isShiny,
@@ -144,13 +159,13 @@ export function computeRoomTradeMatches(params: {
   remoteMembers: Record<string, MemberSnapshot>;
   friendship: FriendshipLevel;
 }): FriendTradeMatchSummary[] {
-  const myWantedHundo = buildWantedSet(params.myHundo);
-  const myWantedShiny = buildWantedSet(params.myShiny);
+  const myWantedHundo = buildWantedMap(params.myHundo);
+  const myWantedShiny = buildWantedMap(params.myShiny);
 
   const summaries: FriendTradeMatchSummary[] = [];
   for (const [id, member] of Object.entries(params.remoteMembers)) {
-    const theirWantedHundo = buildWantedSet(member.hundo);
-    const theirWantedShiny = buildWantedSet(member.shiny);
+    const theirWantedHundo = buildWantedMap(member.hundo);
+    const theirWantedShiny = buildWantedMap(member.shiny);
 
     const iCanGiveThem = matchOffersAgainstWanted(
       params.myOffers,

@@ -4,7 +4,7 @@ import type { IvRenameRules } from '../engine/ivRenameEngine';
 
 export type TrainerTeam = 'valor' | 'mystic' | 'instinct';
 export type BackendMode = 'relay' | 'custom_server';
-export type FriendshipLevel = 'good' | 'great' | 'ultra' | 'best';
+export type FriendshipLevel = 'good' | 'great' | 'ultra' | 'best' | 'forever';
 
 export interface FriendCodeEntry {
   id: string;
