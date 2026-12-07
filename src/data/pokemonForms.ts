@@ -1,4 +1,7 @@
-// Auto-generated catalog of all 28 Unown letters + Regional & Multi-Form Pokémon with official PoGO icons
+// Auto-generated catalog of all 28 Unown letters + Regional & Multi-Form Pokémon with official PoGO & PokéAPI sprites
+import { getPokemonSpriteUrl } from './pokedex';
+import { normalizeToken } from './vivillon';
+
 export interface UnownLetterDef {
   id: string;
   label: string;
@@ -27,9 +30,140 @@ export interface PokemonFormGroup {
 const POGO_ASSETS_BASE =
   'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets/';
 
+const POKEAPI_SPRITE_BASE =
+  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+
+/**
+ * Verified PokéAPI sprite paths for all 57 regional forms (Alola, Galar, Hisui, Paldea)
+ * plus gender/alternate forms that lack standalone PokeMiners icons (Darmanitan, Minior, etc.).
+ * Every path below has been verified to return HTTP 200 for both normal and shiny variants.
+ */
+export const POKEAPI_FORM_SPRITE_PATH: Readonly<Record<string, string>> = {
+  // Regional forms — Alola (18)
+  'f-19-alola': '10091',
+  'f-20-alola': '10092',
+  'f-26-alola': '10100',
+  'f-27-alola': '10101',
+  'f-28-alola': '10102',
+  'f-37-alola': '10103',
+  'f-38-alola': '10104',
+  'f-50-alola': '10105',
+  'f-51-alola': '10106',
+  'f-52-alola': '10107',
+  'f-53-alola': '10108',
+  'f-74-alola': '10109',
+  'f-75-alola': '10110',
+  'f-76-alola': '10111',
+  'f-88-alola': '10112',
+  'f-89-alola': '10113',
+  'f-103-alola': '10114',
+  'f-105-alola': '10115',
+  // Regional forms — Galar (19)
+  'f-52-galar': '10161',
+  'f-77-galar': '10162',
+  'f-78-galar': '10163',
+  'f-79-galar': '10164',
+  'f-80-galar': '10165',
+  'f-83-galar': '10166',
+  'f-110-galar': '10167',
+  'f-122-galar': '10168',
+  'f-144-galar': '10169',
+  'f-145-galar': '10170',
+  'f-146-galar': '10171',
+  'f-199-galar': '10172',
+  'f-222-galar': '10173',
+  'f-263-galar': '10174',
+  'f-264-galar': '10175',
+  'f-554-galar': '10176',
+  'f-555-teselia': '555',
+  'f-555-galar': '10177',
+  'f-562-galar': '10179',
+  'f-618-galar': '10180',
+  // Regional forms — Hisui (16)
+  'f-58-hisui': '10229',
+  'f-59-hisui': '10230',
+  'f-100-hisui': '10231',
+  'f-101-hisui': '10232',
+  'f-157-hisui': '10233',
+  'f-211-hisui': '10234',
+  'f-215-hisui': '10235',
+  'f-503-hisui': '10236',
+  'f-549-hisui': '10237',
+  'f-570-hisui': '10238',
+  'f-571-hisui': '10239',
+  'f-628-hisui': '10240',
+  'f-705-hisui': '10241',
+  'f-706-hisui': '10242',
+  'f-713-hisui': '10243',
+  'f-724-hisui': '10244',
+  // Regional forms — Paldea (4)
+  'f-128-paldea-combat': '10250',
+  'f-128-paldea-blaze': '10251',
+  'f-128-paldea-aqua': '10252',
+  'f-194-paldea': '10253',
+  // Gender & alternate forms missing PokeMiners standalone icons
+  'f-449-macho': '449',
+  'f-449-hembra': 'female/449',
+  'f-450-macho': '450',
+  'f-450-hembra': 'female/450',
+  'f-521-macho': '521',
+  'f-521-hembra': 'female/521',
+  'f-592-hembra': 'female/592',
+  'f-593-hembra': 'female/593',
+  'f-646-normal': '646',
+  'f-649-normal': '649',
+  'f-668-hembra': 'female/668',
+  'f-678-hembra': '10025',
+  'f-774-rojo': '10136',
+  'f-774-naranja': '10137',
+  'f-774-amarillo': '10138',
+  'f-774-verde': '10139',
+  'f-774-azul': '10140',
+  'f-774-anil': '10141',
+  'f-774-violeta': '10142',
+  'f-876-macho': '876',
+  'f-876-hembra': '10186',
+  'f-902-macho': '902',
+  'f-902-hembra': '10248',
+  'f-916-hembra': '10254',
+  'f-982-dos': '982',
+  'f-982-tres': '10255',
+  'f-999-cofre': '999',
+};
+
 export function getFormAssetUrl(iconFile: string | null, shinyIconFile: string | null, shiny = false): string | null {
   const file = shiny ? (shinyIconFile ?? iconFile) : iconFile;
   return file ? `${POGO_ASSETS_BASE}${encodeURIComponent(file)}` : null;
+}
+
+export function getPokeApiFormSpriteUrl(variantId: string, shiny = false): string | null {
+  const path = POKEAPI_FORM_SPRITE_PATH[variantId];
+  if (!path) return null;
+  return shiny ? `${POKEAPI_SPRITE_BASE}shiny/${path}.png` : `${POKEAPI_SPRITE_BASE}${path}.png`;
+}
+
+/**
+ * Resolves the best sprite URL for a specific form variant.
+ * Uses official PoGO icon when present, falling back to verified PokéAPI regional/form sprites
+ * and finally the base species sprite.
+ */
+export function getFormVariantSpriteUrl(
+  variant: PokemonFormVariant,
+  dexId: number,
+  shiny = false
+): string {
+  const pogoUrl = getFormAssetUrl(variant.iconFile, variant.shinyIconFile, shiny);
+  if (pogoUrl) return pogoUrl;
+  return getPokeApiFormSpriteUrl(variant.id, shiny) ?? getPokemonSpriteUrl(dexId, shiny);
+}
+
+/** Secondary fallback URL for onError handlers (prefers PokéAPI form sprite over base dex sprite). */
+export function getFormVariantFallbackUrl(
+  variant: PokemonFormVariant,
+  dexId: number,
+  shiny = false
+): string {
+  return getPokeApiFormSpriteUrl(variant.id, shiny) ?? getPokemonSpriteUrl(dexId, shiny);
 }
 
 const RAW_UNOWN = [{"id":"A","label":"A","icon":"pm201.fUNOWN_A.icon.png","shiny":"pm201.fUNOWN_A.s.icon.png"},{"id":"B","label":"B","icon":"pm201.fUNOWN_B.icon.png","shiny":"pm201.fUNOWN_B.s.icon.png"},{"id":"C","label":"C","icon":"pm201.fUNOWN_C.icon.png","shiny":"pm201.fUNOWN_C.s.icon.png"},{"id":"D","label":"D","icon":"pm201.fUNOWN_D.icon.png","shiny":"pm201.fUNOWN_D.s.icon.png"},{"id":"E","label":"E","icon":"pm201.fUNOWN_E.icon.png","shiny":"pm201.fUNOWN_E.s.icon.png"},{"id":"F","label":"F","icon":"pm201.fUNOWN_F.icon.png","shiny":"pm201.fUNOWN_F.s.icon.png"},{"id":"G","label":"G","icon":"pm201.fUNOWN_G.icon.png","shiny":"pm201.fUNOWN_G.s.icon.png"},{"id":"H","label":"H","icon":"pm201.fUNOWN_H.icon.png","shiny":"pm201.fUNOWN_H.s.icon.png"},{"id":"I","label":"I","icon":"pm201.fUNOWN_I.icon.png","shiny":"pm201.fUNOWN_I.s.icon.png"},{"id":"J","label":"J","icon":"pm201.fUNOWN_J.icon.png","shiny":"pm201.fUNOWN_J.s.icon.png"},{"id":"K","label":"K","icon":"pm201.fUNOWN_K.icon.png","shiny":"pm201.fUNOWN_K.s.icon.png"},{"id":"L","label":"L","icon":"pm201.fUNOWN_L.icon.png","shiny":"pm201.fUNOWN_L.s.icon.png"},{"id":"M","label":"M","icon":"pm201.fUNOWN_M.icon.png","shiny":"pm201.fUNOWN_M.s.icon.png"},{"id":"N","label":"N","icon":"pm201.fUNOWN_N.icon.png","shiny":"pm201.fUNOWN_N.s.icon.png"},{"id":"O","label":"O","icon":"pm201.fUNOWN_O.icon.png","shiny":"pm201.fUNOWN_O.s.icon.png"},{"id":"P","label":"P","icon":"pm201.fUNOWN_P.icon.png","shiny":"pm201.fUNOWN_P.s.icon.png"},{"id":"Q","label":"Q","icon":"pm201.fUNOWN_Q.icon.png","shiny":"pm201.fUNOWN_Q.s.icon.png"},{"id":"R","label":"R","icon":"pm201.fUNOWN_R.icon.png","shiny":"pm201.fUNOWN_R.s.icon.png"},{"id":"S","label":"S","icon":"pm201.fUNOWN_S.icon.png","shiny":"pm201.fUNOWN_S.s.icon.png"},{"id":"T","label":"T","icon":"pm201.fUNOWN_T.icon.png","shiny":"pm201.fUNOWN_T.s.icon.png"},{"id":"U","label":"U","icon":"pm201.fUNOWN_U.icon.png","shiny":"pm201.fUNOWN_U.s.icon.png"},{"id":"V","label":"V","icon":"pm201.fUNOWN_V.icon.png","shiny":"pm201.fUNOWN_V.s.icon.png"},{"id":"W","label":"W","icon":"pm201.fUNOWN_W.icon.png","shiny":"pm201.fUNOWN_W.s.icon.png"},{"id":"X","label":"X","icon":"pm201.fUNOWN_X.icon.png","shiny":"pm201.fUNOWN_X.s.icon.png"},{"id":"Y","label":"Y","icon":"pm201.fUNOWN_Y.icon.png","shiny":"pm201.fUNOWN_Y.s.icon.png"},{"id":"Z","label":"Z","icon":"pm201.fUNOWN_Z.icon.png","shiny":"pm201.fUNOWN_Z.s.icon.png"},{"id":"EXCLAMATION","label":"!","icon":"pm201.fUNOWN_EXCLAMATION_POINT.icon.png","shiny":"pm201.fUNOWN_EXCLAMATION_POINT.s.icon.png"},{"id":"QUESTION","label":"?","icon":"pm201.fUNOWN_QUESTION_MARK.icon.png","shiny":"pm201.fUNOWN_QUESTION_MARK.s.icon.png"}];
@@ -119,3 +253,89 @@ if (alcremieInsertIdx >= 0) {
 }
 
 export const POKEMON_FORM_GROUPS: PokemonFormGroup[] = BASE_FORM_GROUPS;
+
+export const FORM_GROUPS_BY_DEX: ReadonlyMap<number, PokemonFormGroup> = new Map(
+  POKEMON_FORM_GROUPS.map((g) => [g.dexId, g])
+);
+
+const FORM_TAG_ALIASES: Readonly<Record<string, string[]>> = {
+  combate: ['paldea-combat', 'combat'],
+  ardiente: ['paldea-blaze', 'blaze'],
+  acuatica: ['paldea-aqua', 'aqua'],
+  alolan: ['alola'],
+  galarian: ['galar'],
+  hisuian: ['hisui'],
+  paldean: ['paldea'],
+};
+
+function matchVariantForTag(group: PokemonFormGroup, rawTag: string): PokemonFormVariant | null {
+  const norm = normalizeToken(rawTag.replace(/^\/+/, ''));
+  if (!norm) return null;
+  const candidates = [norm, ...(FORM_TAG_ALIASES[norm] ?? [])];
+
+  for (const cand of candidates) {
+    // 1. Exact suffix match on variant.id (e.g. f-128-paldea-blaze -> paldea-blaze, f-741-animado -> animado)
+    const bySuffix = group.variants.find((v) => {
+      const suffix = normalizeToken(v.id.replace(/^f-\d+-/, ''));
+      return suffix === cand;
+    });
+    if (bySuffix) return bySuffix;
+
+    // 2. Exact match on regionTag (e.g. alola, galar, hisui, paldea)
+    const byRegion = group.variants.find(
+      (v) => v.regionTag && normalizeToken(v.regionTag) === cand
+    );
+    if (byRegion) return byRegion;
+
+    // 3. Match on normalized variant label (e.g. "Núcleo Rojo" contains "rojo", "Estilo Animado" contains "animado")
+    const byLabel = group.variants.find((v) => {
+      const lbl = normalizeToken(v.label);
+      return lbl === cand || lbl.split(/[\s()-]+/).includes(cand);
+    });
+    if (byLabel) return byLabel;
+  }
+  return null;
+}
+
+/**
+ * Resolves a Pokédex-styled sprite URL for a specific species + single form tag (e.g. //alola, //galar, //hisui, //paldea).
+ * Prefers verified PokéAPI form sprites so regional forms blend seamlessly with the Pokédex sprite art style,
+ * falling back to official PoGO icons and finally the base species sprite.
+ */
+export function getSpeciesFormTagSpriteUrl(dexId: number, tag: string, shiny = false): string {
+  const group = FORM_GROUPS_BY_DEX.get(dexId);
+  if (!group) return getPokemonSpriteUrl(dexId, shiny);
+  const variant = matchVariantForTag(group, tag);
+  if (!variant) return getPokemonSpriteUrl(dexId, shiny);
+  const pokeApiUrl = getPokeApiFormSpriteUrl(variant.id, shiny);
+  if (pokeApiUrl) return pokeApiUrl;
+  const pogoUrl = getFormAssetUrl(variant.iconFile, variant.shinyIconFile, shiny);
+  if (pogoUrl) return pogoUrl;
+  return getPokemonSpriteUrl(dexId, shiny);
+}
+
+/**
+ * Resolves the best sprite URL for a Pokédex entry given its active //notes.
+ * Prioritizes non-base regional/alternate form notes (e.g. //alola, //galar, //hisui, //paldea)
+ * so tagged regional Pokémon automatically display their regional form sprite in Pokédex.
+ */
+export function getSpeciesSpriteForNotes(
+  dexId: number,
+  notes: readonly string[],
+  shiny = false
+): string {
+  if (!notes || notes.length === 0) return getPokemonSpriteUrl(dexId, shiny);
+  const group = FORM_GROUPS_BY_DEX.get(dexId);
+  if (!group) return getPokemonSpriteUrl(dexId, shiny);
+
+  // Prefer the first note that resolves to a distinct (non-base) variant sprite
+  for (const note of notes) {
+    const variant = matchVariantForTag(group, note);
+    if (!variant) continue;
+    const pokeApiUrl = getPokeApiFormSpriteUrl(variant.id, shiny);
+    if (pokeApiUrl) return pokeApiUrl;
+    const pogoUrl = getFormAssetUrl(variant.iconFile, variant.shinyIconFile, shiny);
+    if (pogoUrl && variant.id !== group.variants[0]?.id) return pogoUrl;
+  }
+  return getPokemonSpriteUrl(dexId, shiny);
+}

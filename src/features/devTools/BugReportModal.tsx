@@ -26,7 +26,7 @@ const SCREEN_OPTIONS = [
   'Competición 8h',
   'Calculadora de Cajas',
   'Planificador de Eventos',
-  'Limpiador de Bolsa / Raids',
+  'Limpiar Inventario / Raids',
   'Perfil / Respaldo / Otro',
 ];
 

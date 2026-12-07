@@ -13,6 +13,7 @@ import {
   ChevronUp,
   Crown,
   ArrowUpDown,
+  Layers,
 } from 'lucide-react';
 import {
   EVOLUTION_CHAINS,
@@ -32,7 +33,30 @@ import type {
 } from '../engine/pogoFilterEngine';
 import { normalizeToken } from '../data/vivillon';
 import { getSpeciesLocationHint } from '../data/regionalLocations';
-import { POKEMON_FORM_GROUPS } from '../data/pokemonForms';
+import {
+  POKEMON_FORM_GROUPS,
+  getSpeciesFormTagSpriteUrl,
+  getSpeciesSpriteForNotes,
+} from '../data/pokemonForms';
+
+export interface GenerationDef {
+  gen: number;
+  title: string;
+  regions: readonly RegionName[];
+  rangeLabel: string;
+}
+
+export const GENERATIONS: readonly GenerationDef[] = [
+  { gen: 1, title: 'Gen 1 · Kanto', regions: ['Kanto'], rangeLabel: '#001–#151' },
+  { gen: 2, title: 'Gen 2 · Johto', regions: ['Johto'], rangeLabel: '#152–#251' },
+  { gen: 3, title: 'Gen 3 · Hoenn', regions: ['Hoenn'], rangeLabel: '#252–#386' },
+  { gen: 4, title: 'Gen 4 · Sinnoh', regions: ['Sinnoh'], rangeLabel: '#387–#493' },
+  { gen: 5, title: 'Gen 5 · Teselia', regions: ['Teselia'], rangeLabel: '#494–#649' },
+  { gen: 6, title: 'Gen 6 · Kalos', regions: ['Kalos'], rangeLabel: '#650–#721' },
+  { gen: 7, title: 'Gen 7 · Alola', regions: ['Alola'], rangeLabel: '#722–#809' },
+  { gen: 8, title: 'Gen 8 · Galar y Hisui', regions: ['Galar', 'Hisui'], rangeLabel: '#810–#905' },
+  { gen: 9, title: 'Gen 9 · Paldea', regions: ['Paldea'], rangeLabel: '#906–#1025' },
+];
 
 const FORM_SUGGESTIONS_BY_DEX: ReadonlyMap<number, string[]> = (() => {
   const map = new Map<number, string[]>();
@@ -130,7 +154,7 @@ interface PokedexGridProps {
   onRequestImportCode?: () => void;
 }
 
-type HomeDexTab = 'regiones' | 'nacional' | 'otros';
+type HomeDexTab = 'generaciones' | 'nacional' | 'otros';
 type StatusFilter = 'all' | 'wanted' | 'noted' | 'obtained';
 type SortMode = 'dex' | 'name';
 
@@ -153,6 +177,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   );
   const [sortMode, setSortMode] = useState<SortMode>('dex');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [expandedGens, setExpandedGens] = useState<Record<number, boolean>>({ 1: true });
   const [visibleLimit, setVisibleLimit] = useState(60);
   const [editingDex, setEditingDex] = useState<number | null>(null);
   const [customNoteInput, setCustomNoteInput] = useState('');
@@ -189,26 +214,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     return map;
   }, [config.dexEntries]);
 
-  const regionStats = useMemo(() => {
-    return REGIONS.map((r) => {
-      const mons = POKEDEX.filter((p) => p.region === r);
-      const missing = mons.filter((p) => wantedMap.has(p.id)).length;
-      const obtained = mons.length - missing;
-      return {
-        region: r,
-        total: mons.length,
-        obtained,
-        missing,
-        pct: mons.length > 0 ? Math.round((obtained / mons.length) * 100) : 0,
-        complete: missing === 0,
-      };
-    });
-  }, [wantedMap]);
-
   const filteredList = useMemo(() => {
     const q = normalizeToken(search);
     const list = POKEDEX.filter((p) => {
-      if (region !== 'Todas' && p.region !== region) return false;
+      if (homeTab === 'nacional' && region !== 'Todas' && p.region !== region) return false;
       const entry = wantedMap.get(p.id);
       if (statusFilter === 'wanted' && !entry) return false;
       if (statusFilter === 'obtained' && entry) return false;
@@ -224,11 +233,56 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       return false;
     });
 
-    if (sortMode === 'name') {
-      return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    return [...list].sort((a, b) => {
+      // Unify structure: in "Todos" view, missing Pokémon ALWAYS appear first
+      if (statusFilter === 'all') {
+        const aMissing = wantedMap.has(a.id) ? 0 : 1;
+        const bMissing = wantedMap.has(b.id) ? 0 : 1;
+        if (aMissing !== bMissing) return aMissing - bMissing;
+      }
+      if (sortMode === 'name') {
+        return a.name.localeCompare(b.name, 'es');
+      }
+      return a.id - b.id;
+    });
+  }, [homeTab, search, region, statusFilter, sortMode, wantedMap]);
+
+  const generationSections = useMemo(() => {
+    return GENERATIONS.map((g) => {
+      const regionSet = new Set<RegionName>(g.regions);
+      const allInGen = POKEDEX.filter((p) => regionSet.has(p.region));
+      const missingTotal = allInGen.filter((p) => wantedMap.has(p.id)).length;
+      const obtainedTotal = allInGen.length - missingTotal;
+      const visibleItems = filteredList.filter((p) => regionSet.has(p.region));
+      return {
+        ...g,
+        total: allInGen.length,
+        obtained: obtainedTotal,
+        missing: missingTotal,
+        pct: allInGen.length > 0 ? Math.round((obtainedTotal / allInGen.length) * 100) : 0,
+        complete: missingTotal === 0,
+        items: visibleItems,
+      };
+    });
+  }, [filteredList, wantedMap]);
+
+  const allGensExpanded = useMemo(
+    () => GENERATIONS.every((g) => Boolean(expandedGens[g.gen])),
+    [expandedGens]
+  );
+
+  const toggleGeneration = (gen: number) => {
+    setExpandedGens((prev) => ({ ...prev, [gen]: !prev[gen] }));
+  };
+
+  const toggleAllGenerations = () => {
+    const nextState = !allGensExpanded;
+    const next: Record<number, boolean> = {};
+    for (const g of GENERATIONS) {
+      next[g.gen] = nextState;
     }
-    return list;
-  }, [search, region, statusFilter, sortMode, wantedMap]);
+    setExpandedGens(next);
+  };
 
   const notedEntries = useMemo(
     () => config.dexEntries.filter((e) => e.notes.length > 0),
@@ -326,14 +380,102 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   const editingSpecies = editingDex ? POKEDEX_BY_ID.get(editingDex) ?? null : null;
   const editingEntry = editingDex ? wantedMap.get(editingDex) : undefined;
   const editingLocation = editingDex ? getSpeciesLocationHint(editingDex) : undefined;
+  const isShiny = category === 'shiny';
+
+  const renderSpeciesCard = (p: PokemonSpecies) => {
+    const entry = wantedMap.get(p.id);
+    const isWanted = Boolean(entry);
+    const spriteUrl = getSpeciesSpriteForNotes(p.id, entry?.notes ?? [], isShiny);
+    const fallbackUrl = getPokemonSpriteUrl(p.id, isShiny);
+
+    return (
+      <div
+        key={p.id}
+        className={`rounded-xl overflow-hidden border transition flex flex-col ${
+          isWanted
+            ? 'bg-white border-zinc-200/90 shadow-xs'
+            : 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
+        }`}
+      >
+        {/* Pokémon HOME colored top strip: ● N.° 0001 + note icon */}
+        <div
+          className={`px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
+            isWanted ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
+          }`}
+        >
+          <span className="font-mono flex items-center gap-1 truncate">
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                isWanted ? 'team-btn' : 'bg-emerald-500'
+              }`}
+            />
+            N.° {formatHomeNumber(p.id)}
+          </span>
+          {!readOnly ? (
+            <button
+              type="button"
+              aria-label={`Notas de ${p.name}`}
+              onClick={() => {
+                setEditingDex(p.id);
+                setCustomNoteInput('');
+              }}
+              className="p-0.5 rounded hover:bg-black/15 shrink-0"
+              title="Notas y familia"
+            >
+              <Tag className="w-2.5 h-2.5" />
+            </button>
+          ) : isWanted ? (
+            <Circle className="w-3 h-3 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
+          )}
+        </div>
+
+        {/* Tall Clean Pokémon HOME Sprite Body (supports regional & alternate form sprites!) */}
+        <button
+          type="button"
+          disabled={readOnly}
+          onClick={() => togglePokemon(p)}
+          className="px-1.5 pt-2 pb-1.5 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
+        >
+          <img
+            src={spriteUrl}
+            alt={p.name}
+            loading="lazy"
+            decoding="async"
+            className="w-20 h-20 object-contain"
+            onError={(e) => {
+              const el = e.currentTarget;
+              if (el.src !== fallbackUrl) el.src = fallbackUrl;
+            }}
+          />
+          <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-1">
+            {p.name}
+          </div>
+          {entry && entry.notes.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
+              {entry.notes.slice(0, 2).map((n) => (
+                <span
+                  key={n}
+                  className="px-1.5 rounded-full team-pill-active text-[9px] font-mono font-semibold"
+                >
+                  //{n}
+                </span>
+              ))}
+            </div>
+          )}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-3">
-      {/* Pokémon HOME exact 3-tab underline bar: Regiones | Nacional | Otros */}
+      {/* Pokémon HOME 3-tab underline bar: Generaciones | Nacional | Otros */}
       <div className="grid grid-cols-3 border-b border-zinc-200/80">
         {(
           [
-            ['regiones', 'Regiones'],
+            ['generaciones', 'Generaciones'],
             ['nacional', 'Nacional'],
             ['otros', 'Otros'],
           ] as [HomeDexTab, string][]
@@ -353,49 +495,9 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         ))}
       </div>
 
-      {/* TAB 1: REGIONES (Exact Pokémon HOME pill rows + progress bars + crowns!) */}
-      {homeTab === 'regiones' && (
-        <div className="space-y-2">
-          {regionStats.map((st) => (
-            <button
-              key={st.region}
-              type="button"
-              onClick={() => {
-                setRegion(st.region);
-                setHomeTab('nacional');
-                setVisibleLimit(60);
-              }}
-              className="w-full soft-card rounded-full px-4 py-3 text-left transition active:scale-[0.99] overflow-hidden relative"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full team-btn shrink-0" />
-                  <span className="text-sm font-bold text-zinc-900 truncate">
-                    Pokédex de {st.region}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0 font-mono text-xs font-bold">
-                  {st.complete && <Crown className="w-4 h-4 text-amber-400" />}
-                  <span className="text-zinc-900">{st.obtained}</span>
-                  <span className="text-zinc-500">/{st.total}</span>
-                </div>
-              </div>
-              {/* Slim Pokémon HOME progress bar along bottom of pill */}
-              <div className="mt-2 h-1 w-full rounded-full bg-zinc-200/80 overflow-hidden">
-                <div
-                  className="h-full rounded-full team-btn transition-all"
-                  style={{ width: `${st.pct}%` }}
-                />
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* TAB 2: NACIONAL (Exact Pokémon HOME full-width Buscar bar + 3-col N.° 0001 cards!) */}
-      {homeTab === 'nacional' && (
+      {/* Shared Search + Missing-First Filter Bar for Generaciones & Nacional */}
+      {(homeTab === 'generaciones' || homeTab === 'nacional') && (
         <div className="space-y-2.5">
-          {/* Pokémon HOME Full-Width Team-Colored Search & Filter Bar */}
           <div className="rounded-2xl overflow-hidden border border-zinc-200/80 shadow-sm">
             <div className="team-btn px-3 py-2 flex items-center gap-2">
               <Search className="w-4 h-4 shrink-0 opacity-90" />
@@ -428,21 +530,43 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 <ArrowUpDown className="w-3 h-3" />
                 {sortMode === 'dex' ? 'N.°' : 'A-Z'}
               </button>
-              <button
-                type="button"
-                aria-label="Desplegar filtros"
-                onClick={() => setFiltersOpen((v) => !v)}
-                className="w-6 h-6 rounded-full border border-current/40 flex items-center justify-center shrink-0"
-              >
-                {filtersOpen ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
+              {homeTab === 'nacional' ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Clasificar por generaciones"
+                    onClick={() => setHomeTab('generaciones')}
+                    className="px-2 py-0.5 rounded-full bg-black/15 text-[10px] font-bold flex items-center gap-1 shrink-0"
+                    title="Agrupar por generaciones plegables"
+                  >
+                    <Layers className="w-3 h-3" />
+                    Gen
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Desplegar filtros"
+                    onClick={() => setFiltersOpen((v) => !v)}
+                    className="w-6 h-6 rounded-full border border-current/40 flex items-center justify-center shrink-0"
+                  >
+                    {filtersOpen ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={toggleAllGenerations}
+                  className="px-2 py-0.5 rounded-full bg-black/15 text-[10px] font-bold shrink-0"
+                >
+                  {allGensExpanded ? 'Plegar' : 'Desplegar'}
+                </button>
+              )}
             </div>
 
-            {/* Active quick strip */}
+            {/* Active quick strip: Faltan FIRST (unified across Pokédex, Unown, Vivillon, Forms) */}
             <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {(
                 [
@@ -469,7 +593,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 </button>
               ))}
 
-              {region !== 'Todas' && (
+              {homeTab === 'nacional' && region !== 'Todas' && (
                 <button
                   type="button"
                   onClick={() => setRegion('Todas')}
@@ -481,7 +605,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
               )}
             </div>
 
-            {filtersOpen && (
+            {homeTab === 'nacional' && filtersOpen && (
               <div className="bg-zinc-50 px-2.5 py-2 border-t border-zinc-200/80 flex gap-1.5 overflow-x-auto no-scrollbar">
                 {(['Todas', ...REGIONS] as const).map((r) => (
                   <button
@@ -521,100 +645,98 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             </div>
           )}
 
-          {/* EXACT Pokémon HOME National Pokédex 3-Column Grid */}
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-            {filteredList.slice(0, visibleLimit).map((p) => {
-              const entry = wantedMap.get(p.id);
-              const isWanted = Boolean(entry);
+          {/* TAB 1: GENERACIONES (Collapsible / Expandable Accordions per Generation!) */}
+          {homeTab === 'generaciones' && (
+            <div className="space-y-2.5">
+              {generationSections.map((sec) => {
+                const isSearching = search.trim().length > 0;
+                if (isSearching && sec.items.length === 0) return null;
+                const isOpen = isSearching ? sec.items.length > 0 : Boolean(expandedGens[sec.gen]);
 
-              return (
-                <div
-                  key={p.id}
-                  className={`rounded-xl overflow-hidden border transition flex flex-col ${
-                    isWanted
-                      ? 'bg-white border-zinc-200/90 shadow-xs'
-                      : 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
-                  }`}
-                >
-                  {/* Pokémon HOME colored top strip: ● N.° 0001 + note icon */}
+                return (
                   <div
-                    className={`px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
-                      isWanted ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
-                    }`}
+                    key={sec.gen}
+                    className="soft-card rounded-2xl overflow-hidden border border-zinc-200/80"
                   >
-                    <span className="font-mono flex items-center gap-1 truncate">
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          isWanted ? 'team-btn' : 'bg-emerald-500'
-                        }`}
-                      />
-                      N.° {formatHomeNumber(p.id)}
-                    </span>
-                    {!readOnly ? (
-                      <button
-                        type="button"
-                        aria-label={`Notas de ${p.name}`}
-                        onClick={() => {
-                          setEditingDex(p.id);
-                          setCustomNoteInput('');
-                        }}
-                        className="p-0.5 rounded hover:bg-black/15 shrink-0"
-                        title="Notas y familia"
-                      >
-                        <Tag className="w-2.5 h-2.5" />
-                      </button>
-                    ) : isWanted ? (
-                      <Circle className="w-3 h-3 shrink-0" />
-                    ) : (
-                      <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
-                    )}
-                  </div>
-
-                  {/* Tall Clean Pokémon HOME Sprite Body */}
-                  <button
-                    type="button"
-                    disabled={readOnly}
-                    onClick={() => togglePokemon(p)}
-                    className="px-1.5 pt-2 pb-1.5 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
-                  >
-                    <img
-                      src={getPokemonSpriteUrl(p.id, category === 'shiny')}
-                      alt={p.name}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-20 h-20 object-contain"
-                    />
-                    <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-1">
-                      {p.name}
-                    </div>
-                    {entry && entry.notes.length > 0 && (
-                      <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
-                        {entry.notes.slice(0, 2).map((n) => (
-                          <span
-                            key={n}
-                            className="px-1.5 rounded-full team-pill-active text-[9px] font-mono font-semibold"
-                          >
-                            //{n}
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleGeneration(sec.gen)}
+                      className="w-full px-3.5 py-3 text-left transition active:scale-[0.99]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-2.5 h-2.5 rounded-full team-btn shrink-0" />
+                          <span className="text-xs font-extrabold text-zinc-900 truncate">
+                            {sec.title}
                           </span>
-                        ))}
+                          <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                            {sec.rangeLabel}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-bold">
+                          {sec.complete ? (
+                            <Crown className="w-3.5 h-3.5 text-amber-400" />
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded-full team-pill-active text-[10px]">
+                              {sec.missing} faltan
+                            </span>
+                          )}
+                          <span className="text-zinc-900">{sec.obtained}</span>
+                          <span className="text-zinc-500">/{sec.total}</span>
+                          {isOpen ? (
+                            <ChevronUp className="w-4 h-4 text-zinc-500" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-zinc-500" />
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-2 h-1 w-full rounded-full bg-zinc-200/80 overflow-hidden">
+                        <div
+                          className="h-full rounded-full team-btn transition-all"
+                          style={{ width: `${sec.pct}%` }}
+                        />
+                      </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className="px-2.5 pb-3 pt-1 border-t border-zinc-200/60">
+                        {sec.items.length > 0 ? (
+                          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                            {sec.items.map((p) => renderSpeciesCard(p))}
+                          </div>
+                        ) : (
+                          <div className="py-4 text-center text-[11px] text-zinc-500">
+                            Sin Pokémon en esta generación con el filtro actual.
+                          </div>
+                        )}
                       </div>
                     )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* TAB 2: NACIONAL (Flat 3-Column Grid with Infinite Scroll) */}
+          {homeTab === 'nacional' && (
+            <>
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                {filteredList.slice(0, visibleLimit).map((p) => renderSpeciesCard(p))}
+              </div>
+
+              {filteredList.length > visibleLimit && (
+                <div ref={loadMoreRef} className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((n) => n + 90)}
+                    className="w-full py-2.5 rounded-full bg-white border border-zinc-200 text-xs font-bold text-zinc-700"
+                  >
+                    Mostrar más ({filteredList.length - visibleLimit} restantes)
                   </button>
                 </div>
-              );
-            })}
-          </div>
-
-          {filteredList.length > visibleLimit && (
-            <div ref={loadMoreRef} className="pt-1">
-              <button
-                type="button"
-                onClick={() => setVisibleLimit((n) => n + 90)}
-                className="w-full py-2.5 rounded-full bg-white border border-zinc-200 text-xs font-bold text-zinc-700"
-              >
-                Mostrar más ({filteredList.length - visibleLimit} restantes)
-              </button>
-            </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -699,7 +821,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <img
-                      src={getPokemonSpriteUrl(e.dexId, category === 'shiny')}
+                      src={getSpeciesSpriteForNotes(e.dexId, e.notes, isShiny)}
                       alt={sp?.name ?? ''}
                       loading="lazy"
                       decoding="async"
@@ -745,7 +867,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <img
-                  src={getPokemonSpriteUrl(editingSpecies.id, category === 'shiny')}
+                  src={getSpeciesSpriteForNotes(
+                    editingSpecies.id,
+                    editingEntry?.notes ?? [],
+                    isShiny
+                  )}
                   alt={editingSpecies.name}
                   className="w-12 h-12 object-contain"
                 />
@@ -806,17 +932,28 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           const active = existingNotes.some(
                             (n) => normalizeToken(n) === normalizeToken(sug)
                           );
+                          const formSprite = getSpeciesFormTagSpriteUrl(
+                            editingSpecies.id,
+                            sug,
+                            isShiny
+                          );
                           return (
                             <button
                               key={sug}
                               type="button"
                               onClick={() => toggleNoteForDex(editingSpecies.id, sug)}
-                              className={`px-3 py-1 rounded-full text-xs font-mono font-semibold border ${
+                              className={`pl-1.5 pr-3 py-1 rounded-full text-xs font-mono font-semibold border inline-flex items-center gap-1 ${
                                 active
                                   ? 'team-pill-active'
                                   : 'bg-zinc-50 border-zinc-200 text-zinc-600'
                               }`}
                             >
+                              <img
+                                src={formSprite}
+                                alt={`${editingSpecies.name} ${sug}`}
+                                loading="lazy"
+                                className="w-6 h-6 object-contain shrink-0"
+                              />
                               //{sug}
                             </button>
                           );

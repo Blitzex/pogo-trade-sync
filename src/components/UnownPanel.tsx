@@ -17,34 +17,42 @@ export const UnownPanel: React.FC<UnownPanelProps> = ({
   readOnly,
   onToggleLetter,
 }) => {
-  const [filterMode, setFilterMode] = useState<'all' | 'missing' | 'obtained'>('all');
+  const [filterMode, setFilterMode] = useState<'missing' | 'all' | 'obtained'>(() =>
+    UNOWN_ALPHABET.some((l) => !obtained[l.id]) ? 'missing' : 'all'
+  );
 
   const obtainedCount = useMemo(
     () => UNOWN_ALPHABET.filter((l) => obtained[l.id]).length,
     [obtained]
   );
 
-  const visible = useMemo(
-    () =>
-      UNOWN_ALPHABET.filter((l) => {
-        const has = Boolean(obtained[l.id]);
-        if (filterMode === 'missing') return !has;
-        if (filterMode === 'obtained') return has;
-        return true;
-      }),
-    [obtained, filterMode]
-  );
+  const visible = useMemo(() => {
+    const filtered = UNOWN_ALPHABET.filter((l) => {
+      const has = Boolean(obtained[l.id]);
+      if (filterMode === 'missing') return !has;
+      if (filterMode === 'obtained') return has;
+      return true;
+    });
+    if (filterMode === 'all') {
+      return [...filtered].sort((a, b) => {
+        const aHas = obtained[a.id] ? 1 : 0;
+        const bHas = obtained[b.id] ? 1 : 0;
+        return aHas - bHas;
+      });
+    }
+    return filtered;
+  }, [obtained, filterMode]);
 
   const fallbackSprite = getPokemonSpriteUrl(201, category === 'shiny');
 
   return (
     <div className="space-y-2.5">
-      {/* Exact Pokémon HOME Filter Strip */}
+      {/* Exact Pokémon HOME Filter Strip: Faltan FIRST (unified with Pokédex) */}
       <div className="rounded-2xl overflow-hidden border border-zinc-200/80 shadow-sm bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {(
           [
-            ['all', `Todas (${UNOWN_ALPHABET.length})`],
             ['missing', `Faltan (${UNOWN_ALPHABET.length - obtainedCount})`],
+            ['all', `Todas (${UNOWN_ALPHABET.length})`],
             ['obtained', `Tengo (${obtainedCount})`],
           ] as const
         ).map(([key, label]) => (

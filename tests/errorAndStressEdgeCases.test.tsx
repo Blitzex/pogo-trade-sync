@@ -105,7 +105,7 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     // Navigate Home -> Pokédex y Código hub -> Pokédex -> Quick Menu
     fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
     fireEvent.click(await screen.findByRole('button', { name: /^Pokédex/i }));
-    await waitFor(() => expect(screen.getByText('Regiones')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Generaciones')).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /Abrir menú rápido/i }));
     expect(await screen.findByText(/Menú rápido/i)).toBeInTheDocument();

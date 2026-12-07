@@ -162,7 +162,6 @@ type SubTab =
   | 'dexHub'
   | 'evalHub'
   | 'eventsHub'
-  | 'utilsHub'
   | 'pokedex'
   | 'vivillon'
   | 'unown'
@@ -184,7 +183,6 @@ const SECTION_TITLES: Record<SubTab, string> = {
   dexHub: 'Pokédex y Código',
   evalHub: 'Valoración y Combate',
   eventsHub: 'Eventos y Competición',
-  utilsHub: 'Bolsa y Tienda',
   pokedex: 'Pokédex',
   vivillon: 'Vivillon',
   unown: 'Unown',
@@ -195,7 +193,7 @@ const SECTION_TITLES: Record<SubTab, string> = {
   pvp: 'Evaluador PvP',
   boxValue: 'Calculadora de Cajas',
   events: 'Planificador de Eventos',
-  bagCleaner: 'Limpiador de Bolsa',
+  bagCleaner: 'Limpiar Inventario',
   raids: 'Chuleta de Raids',
   tags: 'Filtros',
   iv: 'Evaluador IV',
@@ -209,13 +207,12 @@ const PARENT_HUB: Partial<Record<SubTab, SubTab>> = {
   forms: 'dexHub',
   costumes: 'dexHub',
   tags: 'dexHub',
+  bagCleaner: 'dexHub',
   iv: 'evalHub',
   pvp: 'evalHub',
   raids: 'evalHub',
   events: 'eventsHub',
   competition: 'eventsHub',
-  bagCleaner: 'utilsHub',
-  boxValue: 'utilsHub',
 };
 
 export default function App() {
@@ -1053,7 +1050,6 @@ export default function App() {
   const isToolTab =
     subTab === 'evalHub' ||
     subTab === 'eventsHub' ||
-    subTab === 'utilsHub' ||
     subTab === 'iv' ||
     subTab === 'xxl' ||
     subTab === 'competition' ||
@@ -1080,7 +1076,7 @@ export default function App() {
     {
       key: 'dexHub' as const,
       title: 'Pokédex y Código',
-      subtitle: `${activeCategoryState.filter.dexEntries.length} Pokémon · 6 secciones`,
+      subtitle: `${activeCategoryState.filter.dexEntries.length} Pokémon · 7 secciones`,
       icon: Grid,
       pastel: 'bg-sky-100 text-sky-700',
     },
@@ -1113,15 +1109,15 @@ export default function App() {
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
-      key: 'utilsHub' as const,
-      title: 'Bolsa y Tienda',
-      subtitle: 'Limpiar bolsa y Cajas',
+      key: 'boxValue' as const,
+      title: 'Cajas Tienda',
+      subtitle: 'Valor real vs oficial',
       icon: Package,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
   ];
 
-  // Sub-menu cards inside "Pokédex y Código" (everything affecting the Pokémon GO code / collection)
+  // Sub-menu cards inside "Pokédex y Código" (everything affecting the Pokémon GO code / Pokémon inventory)
   const dexHubCards = [
     {
       key: 'pokedex' as const,
@@ -1165,6 +1161,13 @@ export default function App() {
       icon: SlidersHorizontal,
       pastel: 'bg-teal-100 text-teal-700',
     },
+    {
+      key: 'bagCleaner' as const,
+      title: 'Limpiar Inventario',
+      subtitle: 'Transferir Pokémon seguros',
+      icon: Sparkles,
+      pastel: 'bg-emerald-100 text-emerald-700',
+    },
   ];
 
   const evalHubCards = [
@@ -1204,23 +1207,6 @@ export default function App() {
       title: 'Competición 8h',
       subtitle: `${myCompTotals.total} pts · ${activeCompetition.eventName}`,
       icon: Flame,
-      pastel: 'bg-amber-100 text-amber-700',
-    },
-  ];
-
-  const utilsHubCards = [
-    {
-      key: 'bagCleaner' as const,
-      title: 'Limpiar Bolsa',
-      subtitle: 'Cadenas seguras de borrado',
-      icon: Sparkles,
-      pastel: 'bg-emerald-100 text-emerald-700',
-    },
-    {
-      key: 'boxValue' as const,
-      title: 'Cajas Tienda',
-      subtitle: 'Valor real vs oficial',
-      icon: Package,
       pastel: 'bg-amber-100 text-amber-700',
     },
   ];
@@ -1871,33 +1857,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Sub-menu: Bolsa y Tienda */}
-        {subTab === 'utilsHub' && (
-          <div className="grid grid-cols-2 gap-3">
-            {utilsHubCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <button
-                  key={card.key}
-                  type="button"
-                  onClick={() => setSubTab(card.key)}
-                  className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
-                >
-                  <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
-                    <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
         {subTab === 'pokedex' && (
           <PokedexGrid
             config={activeCategoryState.filter}
@@ -2164,7 +2123,7 @@ export default function App() {
                 { label: 'PvP', icon: Swords, bg: 'bg-indigo-100 text-indigo-700', onClick: () => setSubTab('pvp') },
                 { label: 'Cajas', icon: Package, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('boxValue') },
                 { label: 'Eventos', icon: Calendar, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('events') },
-                { label: 'Bolsa', icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
+                { label: 'Inventario', icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
                 { label: 'Raids', icon: ShieldAlert, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('raids') },
                 { label: 'Competición', icon: Flame, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('competition') },
                 { label: 'Filtros', icon: SlidersHorizontal, bg: 'bg-teal-100 text-teal-700', onClick: () => setSubTab('tags') },

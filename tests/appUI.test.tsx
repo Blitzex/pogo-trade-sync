@@ -100,4 +100,61 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.getByText(/No quiero \(0\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Código Pokémon GO \(0 Pokémon\)/i)).toBeInTheDocument();
   });
+
+  it('supports collapsible Pokédex generations, missing-first order in Unown/Vivillon, and Limpiar Inventario inside Pokédex y Código', async () => {
+    render(<App />);
+    expect(await screen.findByText('TradeSync PG')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Nombre de entrenador/i), {
+      target: { value: 'TrainerGen' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Pegar mi código/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Pega aquí tu código actual/i), {
+      target: { value: '026,//alola,152&!4*&!Taiga' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como TrainerGen/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Mi lista \(TrainerGen\)/i)).toBeInTheDocument();
+    });
+
+    // Home promotes Cajas Tienda directly (no Bolsa y Tienda hub)
+    expect(screen.getByRole('button', { name: /Cajas Tienda/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Bolsa y Tienda/i })).not.toBeInTheDocument();
+
+    // Limpiar Inventario lives inside Pokédex y Código
+    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Limpiar Inventario/i }));
+    expect(await screen.findByText(/Limpiar Inventario Pokémon/i)).toBeInTheDocument();
+
+    // Back returns to Pokédex y Código hub
+    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+
+    // Open Pokédex -> Generaciones collapsible accordions + regional Alola Raichu sprite
+    fireEvent.click(await screen.findByRole('button', { name: /^Pokédex/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Generaciones' }));
+
+    const gen1Btn = await screen.findByRole('button', { name: /Gen 1 · Kanto/i });
+    const gen2Btn = screen.getByRole('button', { name: /Gen 2 · Johto/i });
+    expect(gen1Btn).toHaveAttribute('aria-expanded', 'true');
+    expect(gen2Btn).toHaveAttribute('aria-expanded', 'false');
+
+    // Gen 1 expanded shows Raichu with its Alolan sprite (10100.png)
+    const raichuImg = screen.getByAltText('Raichu') as HTMLImageElement;
+    expect(raichuImg.src).toContain('/pokemon/10100.png');
+
+    // Collapse Gen 1 & expand Gen 2 -> Chikorita appears, Raichu collapses
+    fireEvent.click(gen1Btn);
+    expect(gen1Btn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByAltText('Raichu')).not.toBeInTheDocument();
+
+    fireEvent.click(gen2Btn);
+    expect(gen2Btn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByAltText('Chikorita')).toBeInTheDocument();
+
+    // Back -> Unown: "Faltan" pill comes FIRST and defaults to missing items
+    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Unown/i }));
+    const unownFaltanBtn = await screen.findByRole('button', { name: /Faltan \(28\)/i });
+    expect(unownFaltanBtn.className).toContain('team-pill-active');
+  });
 });

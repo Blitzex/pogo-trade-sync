@@ -15,7 +15,9 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
   onChange,
 }) => {
   const [search, setSearch] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'missing' | 'obtained'>('all');
+  const [filterMode, setFilterMode] = useState<'missing' | 'all' | 'obtained'>(() =>
+    Object.keys(config.excludedVivillon).length < VIVILLON_PATTERNS.length ? 'missing' : 'all'
+  );
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
   const [customTagText, setCustomTagText] = useState('');
 
@@ -26,7 +28,7 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
 
   const visiblePatterns = useMemo(() => {
     const q = normalizeToken(search);
-    return VIVILLON_PATTERNS.filter((p) => {
+    const filtered = VIVILLON_PATTERNS.filter((p) => {
       const has = Boolean(config.excludedVivillon[p.id]);
       if (filterMode === 'missing' && has) return false;
       if (filterMode === 'obtained' && !has) return false;
@@ -37,6 +39,14 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
         normalizeToken(p.defaultTag).includes(q)
       );
     });
+    if (filterMode === 'all') {
+      return [...filtered].sort((a, b) => {
+        const aHas = config.excludedVivillon[a.id] ? 1 : 0;
+        const bHas = config.excludedVivillon[b.id] ? 1 : 0;
+        return aHas - bHas;
+      });
+    }
+    return filtered;
   }, [search, filterMode, config.excludedVivillon]);
 
   const togglePattern = (pattern: VivillonPattern) => {
@@ -114,8 +124,8 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
         <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
-              ['all', `Todos (${VIVILLON_PATTERNS.length})`],
               ['missing', `Faltan (${VIVILLON_PATTERNS.length - excludedCount})`],
+              ['all', `Todos (${VIVILLON_PATTERNS.length})`],
               ['obtained', `Tengo (${excludedCount})`],
             ] as const
           ).map(([key, label]) => (

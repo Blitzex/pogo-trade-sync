@@ -49,7 +49,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   onDeleteCustomCostume,
 }) => {
   const [search, setSearch] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | CostumeStatus>('all');
+  const [filterMode, setFilterMode] = useState<'wanted' | 'all' | 'obtained' | 'ignored'>('wanted');
   const [showAdd, setShowAdd] = useState(false);
   const [newDex, setNewDex] = useState('25');
   const [newCostumeName, setNewCostumeName] = useState('');
@@ -73,6 +73,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
     }
     return { wanted, obtained, ignored };
   }, [allCostumes, statuses]);
+
+  const totalSpeciesCount = useMemo(
+    () => new Set(allCostumes.map((c) => c.dexId)).size,
+    [allCostumes]
+  );
 
   const speciesGroups = useMemo<SpeciesCostumeGroup[]>(() => {
     const q = normalizeToken(search);
@@ -111,7 +116,22 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
       else group.ignoredCount++;
     }
 
-    return Array.from(map.values()).sort((a, b) => a.dexId - b.dexId);
+    const statusRank = (id: string) => {
+      const st = statuses[id] ?? 'wanted';
+      return st === 'wanted' ? 0 : st === 'obtained' ? 1 : 2;
+    };
+
+    return Array.from(map.values())
+      .map((g) => ({
+        ...g,
+        items: [...g.items].sort((a, b) => statusRank(a.id) - statusRank(b.id)),
+      }))
+      .sort((a, b) => {
+        const aMissing = a.wantedCount > 0 ? 0 : 1;
+        const bMissing = b.wantedCount > 0 ? 0 : 1;
+        if (aMissing !== bMissing) return aMissing - bMissing;
+        return a.dexId - b.dexId;
+      });
   }, [allCostumes, statuses, filterMode, search]);
 
   const activeGroup = useMemo(
@@ -188,11 +208,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
+              ['wanted', `Faltan (${counts.wanted})`],
               [
                 'all',
-                `Disfraces (${category === 'hundo' ? '100%' : 'Shinies'}) · ${speciesGroups.length} especies`,
+                `Disfraces (${category === 'hundo' ? '100%' : 'Shinies'}) · ${totalSpeciesCount} especies`,
               ],
-              ['wanted', `Faltan (${counts.wanted})`],
               ['obtained', `Tengo (${counts.obtained})`],
               ['ignored', `No quiero (${counts.ignored})`],
             ] as const

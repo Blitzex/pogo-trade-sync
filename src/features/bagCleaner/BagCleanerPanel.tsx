@@ -38,7 +38,7 @@ export const BagCleanerPanel: React.FC<BagCleanerPanelProps> = ({
     if (!str) return;
     await copyTextToClipboard(str);
     setCopied(true);
-    onToast('Cadena de limpieza copiada para Pokémon GO');
+    onToast('Cadena de limpieza de inventario copiada para Pokémon GO');
     setTimeout(() => setCopied(false), 1600);
   };
 
@@ -82,9 +82,9 @@ export const BagCleanerPanel: React.FC<BagCleanerPanelProps> = ({
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-sm font-black text-zinc-900">Limpiador de Bolsa</div>
+            <div className="text-sm font-black text-zinc-900">Limpiar Inventario Pokémon</div>
             <div className="text-[11px] text-zinc-500">
-              Genera cadenas seguras para transferir rápido sin borrar nada valioso
+              Genera cadenas seguras para transferir Pokémon sin borrar nada valioso
             </div>
           </div>
         </div>

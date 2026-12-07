@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Search, X, CheckCircle2, Circle, Globe } from 'lucide-react';
 import {
   POKEMON_FORM_GROUPS,
-  getFormAssetUrl,
+  getFormVariantFallbackUrl,
+  getFormVariantSpriteUrl,
   type FormGroupKind,
   type PokemonFormGroup,
 } from '../data/pokemonForms';
@@ -36,8 +37,25 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | FormGroupKind>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'missing' | 'obtained'>('all');
+  const [statusFilter, setStatusFilter] = useState<'missing' | 'all' | 'obtained'>(() => {
+    const hasMissing = POKEMON_FORM_GROUPS.some((g) =>
+      g.variants.some((v) => !formsObtained[v.id])
+    );
+    return hasMissing ? 'missing' : 'all';
+  });
   const [selectedDex, setSelectedDex] = useState<number | null>(null);
+
+  const formTotals = useMemo(() => {
+    let total = 0;
+    let obtained = 0;
+    for (const g of POKEMON_FORM_GROUPS) {
+      for (const v of g.variants) {
+        total++;
+        if (formsObtained[v.id]) obtained++;
+      }
+    }
+    return { total, obtained, missing: total - obtained };
+  }, [formsObtained]);
 
   const activeBuiltIns = useMemo(
     () => new Set(config.builtInFilters.map(normalizeToken)),
@@ -54,25 +72,40 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
 
   const filteredGroups = useMemo<PokemonFormGroup[]>(() => {
     const q = normalizeToken(search);
-    return POKEMON_FORM_GROUPS.map((g) => {
+    const groups = POKEMON_FORM_GROUPS.map((g) => {
       if (kindFilter !== 'all' && g.kind !== kindFilter) return null;
-      const variants = g.variants.filter((v) => {
-        const has = Boolean(formsObtained[v.id]);
-        if (statusFilter === 'missing' && has) return false;
-        if (statusFilter === 'obtained' && !has) return false;
-        if (!q) return true;
-        return (
-          normalizeToken(g.pokemonName).includes(q) ||
-          normalizeToken(v.label).includes(q) ||
-          (v.regionTag && normalizeToken(v.regionTag).includes(q)) ||
-          (getFormLocationHint(v.id) && normalizeToken(getFormLocationHint(v.id)!).includes(q)) ||
-          String(g.dexId) === q ||
-          formatDexNumber(g.dexId).includes(q)
-        );
-      });
+      const variants = g.variants
+        .filter((v) => {
+          const has = Boolean(formsObtained[v.id]);
+          if (statusFilter === 'missing' && has) return false;
+          if (statusFilter === 'obtained' && !has) return false;
+          if (!q) return true;
+          return (
+            normalizeToken(g.pokemonName).includes(q) ||
+            normalizeToken(v.label).includes(q) ||
+            (v.regionTag && normalizeToken(v.regionTag).includes(q)) ||
+            (getFormLocationHint(v.id) && normalizeToken(getFormLocationHint(v.id)!).includes(q)) ||
+            String(g.dexId) === q ||
+            formatDexNumber(g.dexId).includes(q)
+          );
+        })
+        .sort((a, b) => {
+          // Missing forms always appear first (unified with Pokédex)
+          const aHas = formsObtained[a.id] ? 1 : 0;
+          const bHas = formsObtained[b.id] ? 1 : 0;
+          return aHas - bHas;
+        });
       if (variants.length === 0) return null;
       return { ...g, variants };
     }).filter((g): g is PokemonFormGroup => g !== null);
+
+    // Groups with missing variants appear first, completed groups after
+    return groups.sort((a, b) => {
+      const aDone = a.variants.every((v) => formsObtained[v.id]) ? 1 : 0;
+      const bDone = b.variants.every((v) => formsObtained[v.id]) ? 1 : 0;
+      if (aDone !== bDone) return aDone - bDone;
+      return a.dexId - b.dexId;
+    });
   }, [search, kindFilter, statusFilter, formsObtained]);
 
   const activeGroup = useMemo(
@@ -148,7 +181,26 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
         <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
-              ['all', `Todas (${POKEMON_FORM_GROUPS.length})`],
+              ['missing', `Faltan (${formTotals.missing})`],
+              ['all', `Todas (${formTotals.total})`],
+              ['obtained', `Tengo (${formTotals.obtained})`],
+            ] as const
+          ).map(([st, label]) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                statusFilter === st
+                  ? 'team-pill-active'
+                  : 'bg-zinc-100 border-transparent text-zinc-500'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          {(
+            [
               ['regional', 'Regionales'],
               ['form', 'Multiforma'],
             ] as const
@@ -156,7 +208,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
             <button
               key={k}
               type="button"
-              onClick={() => setKindFilter(k)}
+              onClick={() => setKindFilter((cur) => (cur === k ? 'all' : k))}
               className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
                 kindFilter === k
                   ? 'team-pill-active'
@@ -166,28 +218,6 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
               {label}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => setStatusFilter((s) => (s === 'missing' ? 'all' : 'missing'))}
-            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
-              statusFilter === 'missing'
-                ? 'team-pill-active'
-                : 'bg-zinc-100 border-transparent text-zinc-500'
-            }`}
-          >
-            Faltan
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter((s) => (s === 'obtained' ? 'all' : 'obtained'))}
-            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
-              statusFilter === 'obtained'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                : 'bg-zinc-100 border-transparent text-zinc-500'
-            }`}
-          >
-            Tengo
-          </button>
           {GLOBAL_REGIONAL_EXCEPTIONS.map((token) => {
             const active = activeBuiltIns.has(normalizeToken(token));
             return (
@@ -210,9 +240,33 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
       {/* Exact Pokémon HOME 3-Column Square Cards */}
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
         {filteredGroups.map((group) => {
-          const obtainedInGroup = group.variants.filter((v) => formsObtained[v.id]).length;
-          const allDone = obtainedInGroup === group.variants.length;
+          const fullGroup =
+            POKEMON_FORM_GROUPS.find((g) => g.dexId === group.dexId) ?? group;
+          const obtainedInGroup = fullGroup.variants.filter((v) => formsObtained[v.id]).length;
+          const allDone = obtainedInGroup === fullGroup.variants.length;
           const locHint = getSpeciesLocationHint(group.dexId);
+          const isShiny = category === 'shiny';
+          // For regional groups, display the regional form sprite (Alola/Galar/Hisui/Paldea) on the card!
+          const regionalVariants =
+            fullGroup.kind === 'regional' ? fullGroup.variants.slice(1) : [];
+          const previewVariant =
+            regionalVariants.find((v) => !formsObtained[v.id]) ??
+            regionalVariants[0] ??
+            group.variants[0];
+          const cardSprite = previewVariant
+            ? getFormVariantSpriteUrl(previewVariant, group.dexId, isShiny)
+            : getPokemonSpriteUrl(group.dexId, isShiny);
+          const cardFallback = previewVariant
+            ? getFormVariantFallbackUrl(previewVariant, group.dexId, isShiny)
+            : getPokemonSpriteUrl(group.dexId, isShiny);
+          const regionLabels = Array.from(
+            new Set(
+              regionalVariants
+                .map((v) => v.regionTag)
+                .filter((r): r is string => Boolean(r))
+                .map((r) => r.charAt(0).toUpperCase() + r.slice(1))
+            )
+          );
           return (
             <button
               key={group.dexId}
@@ -235,24 +289,32 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                   <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                 ) : (
                   <span className="font-mono">
-                    {obtainedInGroup}/{group.variants.length}
+                    {obtainedInGroup}/{fullGroup.variants.length}
                   </span>
                 )}
               </div>
 
               <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
                 <img
-                  src={getPokemonSpriteUrl(group.dexId, category === 'shiny')}
+                  src={cardSprite}
                   alt={group.pokemonName}
                   loading="lazy"
                   className="w-20 h-20 object-contain"
+                  onError={(e) => {
+                    const el = e.currentTarget;
+                    if (el.src !== cardFallback) el.src = cardFallback;
+                  }}
                 />
                 <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
                   {group.pokemonName}
                 </div>
-                {locHint && (
+                {regionLabels.length > 0 ? (
+                  <div className="text-[9px] font-semibold team-text truncate w-full">
+                    {regionLabels.join(' · ')}
+                  </div>
+                ) : locHint ? (
                   <div className="text-[9px] text-zinc-500 truncate w-full">{locHint}</div>
-                )}
+                ) : null}
               </div>
             </button>
           );
@@ -334,21 +396,30 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                         )}
                       </div>
                       <img
-                        src={
-                          getFormAssetUrl(
-                            variant.iconFile,
-                            variant.shinyIconFile,
-                            category === 'shiny'
-                          ) ?? getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')
-                        }
+                        src={getFormVariantSpriteUrl(
+                          variant,
+                          activeGroup.dexId,
+                          category === 'shiny'
+                        )}
                         alt={`${activeGroup.pokemonName} ${variant.label}`}
                         loading="lazy"
                         className="w-16 h-16 object-contain my-0.5"
                         onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = getPokemonSpriteUrl(
+                          const el = e.currentTarget;
+                          const fallback = getFormVariantFallbackUrl(
+                            variant,
                             activeGroup.dexId,
                             category === 'shiny'
                           );
+                          const base = getPokemonSpriteUrl(
+                            activeGroup.dexId,
+                            category === 'shiny'
+                          );
+                          if (el.src !== fallback) {
+                            el.src = fallback;
+                          } else if (el.src !== base) {
+                            el.src = base;
+                          }
                         }}
                       />
                       <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2">

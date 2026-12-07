@@ -42,9 +42,15 @@ import { isDeveloperAccount } from '../src/features/devTools/DeveloperModePanel'
 import { computeCompetitionRulesHash } from '../src/components/CompetitionPanel';
 import { DEFAULT_COMPETITION_RULES } from '../src/data/competitionTemplates';
 import { getCombatStats } from '../src/data/pokemonCombatStats';
-import { POKEMON_FORM_GROUPS } from '../src/data/pokemonForms';
+import {
+  POKEMON_FORM_GROUPS,
+  POKEAPI_FORM_SPRITE_PATH,
+  getFormVariantSpriteUrl,
+  getSpeciesFormTagSpriteUrl,
+  getSpeciesSpriteForNotes,
+} from '../src/data/pokemonForms';
 import { POKEDEX_BY_ID } from '../src/data/pokedex';
-import { getFormTagSuggestionsForSpecies } from '../src/components/PokedexGrid';
+import { GENERATIONS, getFormTagSuggestionsForSpecies } from '../src/components/PokedexGrid';
 import {
   isSnapshotStrictlyNewer,
   summarizeMemberDiff,
@@ -392,5 +398,34 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     expect(getFormTagSuggestionsForSpecies(POKEDEX_BY_ID.get(902)!)).toEqual(
       expect.arrayContaining(['macho', 'hembra'])
     );
+  });
+
+  it('resolves verified regional & alternate form sprites and defines all 9 Pokédex generations', () => {
+    expect(GENERATIONS.map((g) => g.gen)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+    // Regional form sprites via Pokédex //notes (Alola, Galar, Hisui, Paldea)
+    expect(getSpeciesSpriteForNotes(26, ['alola'], false)).toContain('/pokemon/10100.png');
+    expect(getSpeciesSpriteForNotes(26, ['alola'], true)).toContain('/pokemon/shiny/10100.png');
+    expect(getSpeciesSpriteForNotes(52, ['galar'], false)).toContain('/pokemon/10161.png');
+    expect(getSpeciesSpriteForNotes(58, ['hisui'], false)).toContain('/pokemon/10229.png');
+    expect(getSpeciesSpriteForNotes(194, ['paldea'], false)).toContain('/pokemon/10253.png');
+    expect(getSpeciesSpriteForNotes(128, ['ardiente'], false)).toContain('/pokemon/10251.png');
+    expect(getSpeciesSpriteForNotes(555, ['galar'], false)).toContain('/pokemon/10177.png');
+    expect(getSpeciesFormTagSpriteUrl(774, 'azul', false)).toContain('/pokemon/10140.png');
+    expect(getSpeciesFormTagSpriteUrl(592, 'hembra', false)).toContain('/pokemon/female/592.png');
+
+    // Every single regional variant (all 57 Alola/Galar/Hisui/Paldea) has a verified PokéAPI fallback path
+    const regionalGroups = POKEMON_FORM_GROUPS.filter((g) => g.kind === 'regional');
+    const nonBaseRegional = regionalGroups.flatMap((g) => g.variants.slice(1));
+    expect(nonBaseRegional.length).toBeGreaterThanOrEqual(57);
+    for (const v of nonBaseRegional) {
+      expect(POKEAPI_FORM_SPRITE_PATH[v.id]).toBeTruthy();
+      expect(getFormVariantSpriteUrl(v, 19, false)).toMatch(/^https:\/\//);
+    }
+
+    // Darmanitan Galar (previously null icon) now resolves directly to PokéAPI 10177
+    const darmanitan = POKEMON_FORM_GROUPS.find((g) => g.dexId === 555)!;
+    const galarDarm = darmanitan.variants.find((v) => v.id === 'f-555-galar')!;
+    expect(getFormVariantSpriteUrl(galarDarm, 555, false)).toContain('/pokemon/10177.png');
   });
 });

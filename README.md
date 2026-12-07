@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### En preparación (próxima versión — aún sin compilar)
+- **Nuevo: Pokédex plegable por generaciones:** pestaña `Generaciones` (y acceso rápido `Gen` desde `Nacional`) con acordeones plegables/desplegables para `Gen 1 · Kanto` hasta `Gen 9 · Paldea`, contador de faltantes, barra de progreso y botones `Desplegar` / `Plegar` todas.
+- **Nuevo: Sprites de formas regionales y alternas:** integrados los 57 sprites regionales oficiales (Alola, Galar, Hisui y Paldea) y formas faltantes (Darmanitan Galar, Minior 7 colores y formas hembra) en las tarjetas de `Formas`, en `Pokédex` (cuando llevan `//alola`, `//galar`, `//hisui`, `//paldea`, etc.) y en los selectores de etiquetas del detalle.
+- **Mejora: Estructura unificada (Faltan primero):** `Unown`, `Vivillon`, `Formas` y `Disfraces` siguen la misma estructura que `Pokédex` — pestaña `Faltan` primero y activa por defecto, y ordenación de pendientes primero en la vista `Todos`.
+- **Mejora: Limpiar Inventario Pokémon dentro de Pokédex y Código:** renombrado desde *Limpiar Bolsa* a **Limpiar Inventario Pokémon** y reubicado dentro de `Pokédex y Código` (7 secciones); **Cajas Tienda** sube directamente al Inicio.
+
 ### v3.0.4 (Inicio por categorías troncales, cierre del botón flotante y endurecimiento de seguridad)
 - **Diseño: Inicio reorganizado en 6 categorías troncales:** todas las funciones ligadas al código (`Pokédex`, `Vivillon`, `Unown`, `Formas`, `Disfraces` y `Filtros`) pasan a un sub-menú previo bajo **Pokédex y Código**, junto a **Valoración IV y PvP** (IV, PvP, Raids), **Exhibiciones XXL**, **Intercambios**, **Eventos y Competición** y **Bolsa y Tienda** (con navegación atrás paso a paso).
 - **Arreglo: Cierre automático del botón flotante:** al cerrar por completo la app desde aplicaciones recientes de Android, la burbuja flotante se quita y libera la captura automáticamente (sigue activa al minimizar para jugar a Pokémon GO).
