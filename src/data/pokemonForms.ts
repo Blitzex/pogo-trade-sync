@@ -1,5 +1,5 @@
 // Auto-generated catalog of all 28 Unown letters + Regional & Multi-Form Pokémon with official PoGO & PokéAPI sprites
-import { getPokemonSpriteUrl } from './pokedex';
+import { getPokemonSpriteUrl, type RegionName } from './pokedex';
 import { normalizeToken } from './vivillon';
 
 export interface UnownLetterDef {
@@ -338,4 +338,91 @@ export function getSpeciesSpriteForNotes(
     if (pogoUrl && variant.id !== group.variants[0]?.id) return pogoUrl;
   }
   return getPokemonSpriteUrl(dexId, shiny);
+}
+
+const NOTE_TO_REGION_NAME: Readonly<Record<string, RegionName>> = {
+  kanto: 'Kanto',
+  johto: 'Johto',
+  hoenn: 'Hoenn',
+  sinnoh: 'Sinnoh',
+  teselia: 'Teselia',
+  unova: 'Teselia',
+  kalos: 'Kalos',
+  alola: 'Alola',
+  alolan: 'Alola',
+  galar: 'Galar',
+  galarian: 'Galar',
+  hisui: 'Hisui',
+  hisuian: 'Hisui',
+  paldea: 'Paldea',
+  paldean: 'Paldea',
+  combate: 'Paldea',
+  ardiente: 'Paldea',
+  acuatica: 'Paldea',
+  'paldea-combat': 'Paldea',
+  'paldea-blaze': 'Paldea',
+  'paldea-aqua': 'Paldea',
+};
+
+export interface DexRegionalClassification {
+  /** True when the species' native/base region form (e.g. Kanto Mr. Mime) is missing */
+  missingBaseForm: boolean;
+  /** Distinct alternate regions explicitly requested via //notes (e.g. ['Galar'] for 122,//galar) */
+  missingAlternateRegions: RegionName[];
+}
+
+/**
+ * Classifies whether a Pokédex entry is missing its native region form, only alternate regional form(s),
+ * or both. Prevents e.g. `122,//galar` (only missing Galarian Mr. Mime) from penalizing Gen 1 · Kanto completion.
+ */
+export function classifyDexEntryRegionalStatus(
+  dexId: number,
+  baseRegion: RegionName,
+  notes: readonly string[] | undefined
+): DexRegionalClassification {
+  const group = FORM_GROUPS_BY_DEX.get(dexId);
+  if (!group || group.kind !== 'regional' || !notes || notes.length === 0) {
+    return { missingBaseForm: true, missingAlternateRegions: [] };
+  }
+
+  const validAltRegions = new Set<RegionName>();
+  for (const v of group.variants.slice(1)) {
+    if (v.regionTag) {
+      const mapped = NOTE_TO_REGION_NAME[normalizeToken(v.regionTag)];
+      if (mapped && mapped !== baseRegion) validAltRegions.add(mapped);
+    }
+  }
+  if (validAltRegions.size === 0) {
+    return { missingBaseForm: true, missingAlternateRegions: [] };
+  }
+
+  const baseNorm = normalizeToken(baseRegion);
+  let explicitBase = false;
+  const altFound: RegionName[] = [];
+
+  for (const raw of notes) {
+    const norm = normalizeToken(raw.replace(/^\/+/, ''));
+    if (!norm) continue;
+    if (norm === baseNorm || norm === 'normal' || norm === 'base' || norm === 'original') {
+      explicitBase = true;
+      continue;
+    }
+    const mapped = NOTE_TO_REGION_NAME[norm];
+    if (mapped && mapped === baseRegion) {
+      explicitBase = true;
+    } else if (mapped && validAltRegions.has(mapped) && !altFound.includes(mapped)) {
+      altFound.push(mapped);
+    }
+  }
+
+  if (altFound.length > 0 && !explicitBase) {
+    return { missingBaseForm: false, missingAlternateRegions: altFound };
+  }
+  return { missingBaseForm: true, missingAlternateRegions: altFound };
+}
+
+/** Returns all //note tokens on an entry that belong to a given alternate region (for safe single-region toggling). */
+export function isNoteForRegion(note: string, targetRegion: RegionName): boolean {
+  const norm = normalizeToken(note.replace(/^\/+/, ''));
+  return NOTE_TO_REGION_NAME[norm] === targetRegion;
 }

@@ -45,6 +45,7 @@ import { getCombatStats } from '../src/data/pokemonCombatStats';
 import {
   POKEMON_FORM_GROUPS,
   POKEAPI_FORM_SPRITE_PATH,
+  classifyDexEntryRegionalStatus,
   getFormVariantSpriteUrl,
   getSpeciesFormTagSpriteUrl,
   getSpeciesSpriteForNotes,
@@ -427,5 +428,35 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     const darmanitan = POKEMON_FORM_GROUPS.find((g) => g.dexId === 555)!;
     const galarDarm = darmanitan.variants.find((v) => v.id === 'f-555-galar')!;
     expect(getFormVariantSpriteUrl(galarDarm, 555, false)).toContain('/pokemon/10177.png');
+
+    // Regional-only notes (e.g. 122,//galar or 026,//alola) do NOT penalize Kanto completion
+    expect(classifyDexEntryRegionalStatus(122, 'Kanto', ['galar'])).toEqual({
+      missingBaseForm: false,
+      missingAlternateRegions: ['Galar'],
+    });
+    expect(classifyDexEntryRegionalStatus(26, 'Kanto', ['alola'])).toEqual({
+      missingBaseForm: false,
+      missingAlternateRegions: ['Alola'],
+    });
+    expect(classifyDexEntryRegionalStatus(122, 'Kanto', ['kanto', 'galar'])).toEqual({
+      missingBaseForm: true,
+      missingAlternateRegions: ['Galar'],
+    });
+    expect(classifyDexEntryRegionalStatus(122, 'Kanto', [])).toEqual({
+      missingBaseForm: true,
+      missingAlternateRegions: [],
+    });
+    expect(classifyDexEntryRegionalStatus(52, 'Kanto', ['alola', 'galar'])).toEqual({
+      missingBaseForm: false,
+      missingAlternateRegions: ['Alola', 'Galar'],
+    });
+    expect(classifyDexEntryRegionalStatus(128, 'Kanto', ['ardiente'])).toEqual({
+      missingBaseForm: false,
+      missingAlternateRegions: ['Paldea'],
+    });
+    expect(classifyDexEntryRegionalStatus(25, 'Kanto', ['gorra'])).toEqual({
+      missingBaseForm: true,
+      missingAlternateRegions: [],
+    });
   });
 });

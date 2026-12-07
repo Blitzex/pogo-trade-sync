@@ -110,7 +110,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Pegar mi código/i }));
     fireEvent.change(screen.getByPlaceholderText(/Pega aquí tu código actual/i), {
-      target: { value: '026,//alola,152&!4*&!Taiga' },
+      target: { value: '026,//alola,122,//galar,152&!4*&!Taiga' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como TrainerGen/i }));
     await waitFor(() => {
@@ -129,24 +129,35 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     // Back returns to Pokédex y Código hub
     fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
 
-    // Open Pokédex -> Generaciones collapsible accordions + regional Alola Raichu sprite
+    // Open Pokédex -> Nacional shows regional Alola Raichu sprite (10100.png) & Tengo counts 1024 (only Chikorita base is missing!)
     fireEvent.click(await screen.findByRole('button', { name: /^Pokédex/i }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Generaciones' }));
+    const raichuNacionalImg = (await screen.findByAltText('Raichu')) as HTMLImageElement;
+    expect(raichuNacionalImg.src).toContain('/pokemon/10100.png');
+    expect(screen.getByRole('button', { name: /Tengo \(1024\)/i })).toBeInTheDocument();
+
+    // Switch to Generaciones: Gen 1 · Kanto stays 151/151 COMPLETE (026,//alola & 122,//galar do NOT subtract from Kanto!)
+    fireEvent.click(screen.getByRole('button', { name: 'Generaciones' }));
 
     const gen1Btn = await screen.findByRole('button', { name: /Gen 1 · Kanto/i });
     const gen2Btn = screen.getByRole('button', { name: /Gen 2 · Johto/i });
+    const gen7Btn = screen.getByRole('button', { name: /Gen 7 · Alola/i });
+    const gen8Btn = screen.getByRole('button', { name: /Gen 8 · Galar y Hisui/i });
     expect(gen1Btn).toHaveAttribute('aria-expanded', 'true');
+    expect(gen1Btn.textContent).toContain('151/151');
     expect(gen2Btn).toHaveAttribute('aria-expanded', 'false');
+    expect(gen2Btn.textContent).toContain('99/100');
+    expect(gen7Btn.textContent).toContain('+1 reg.');
+    expect(gen8Btn.textContent).toContain('+1 reg.');
 
-    // Gen 1 expanded shows Raichu with its Alolan sprite (10100.png)
-    const raichuImg = screen.getByAltText('Raichu') as HTMLImageElement;
-    expect(raichuImg.src).toContain('/pokemon/10100.png');
+    // Expand Gen 8 · Galar y Hisui -> Mr. Mime (Galar) appears with its Galarian sprite (10168.png)
+    fireEvent.click(gen8Btn);
+    expect(gen8Btn).toHaveAttribute('aria-expanded', 'true');
+    const mrMimeGalarImg = screen.getByAltText('Mr. Mime (Galar)') as HTMLImageElement;
+    expect(mrMimeGalarImg.src).toContain('/pokemon/10168.png');
 
-    // Collapse Gen 1 & expand Gen 2 -> Chikorita appears, Raichu collapses
+    // Collapse Gen 1 & expand Gen 2 -> Chikorita appears
     fireEvent.click(gen1Btn);
     expect(gen1Btn).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByAltText('Raichu')).not.toBeInTheDocument();
-
     fireEvent.click(gen2Btn);
     expect(gen2Btn).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByAltText('Chikorita')).toBeInTheDocument();

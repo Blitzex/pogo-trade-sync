@@ -35,8 +35,11 @@ import { normalizeToken } from '../data/vivillon';
 import { getSpeciesLocationHint } from '../data/regionalLocations';
 import {
   POKEMON_FORM_GROUPS,
+  classifyDexEntryRegionalStatus,
   getSpeciesFormTagSpriteUrl,
   getSpeciesSpriteForNotes,
+  isNoteForRegion,
+  type DexRegionalClassification,
 } from '../data/pokemonForms';
 
 export interface GenerationDef {
@@ -214,23 +217,48 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     return map;
   }, [config.dexEntries]);
 
+  // Regional-aware completion: e.g. `122,//galar` means Galarian Mr. Mime is missing,
+  // NOT Kanto Mr. Mime — so Kanto completion still counts #122 as obtained!
+  const regionalStatusByDex = useMemo(() => {
+    const map = new Map<number, DexRegionalClassification>();
+    for (const e of config.dexEntries) {
+      const sp = POKEDEX_BY_ID.get(e.dexId);
+      if (!sp) continue;
+      map.set(e.dexId, classifyDexEntryRegionalStatus(e.dexId, sp.region, e.notes));
+    }
+    return map;
+  }, [config.dexEntries]);
+
+  const isBaseSpeciesMissing = (dexId: number): boolean =>
+    Boolean(regionalStatusByDex.get(dexId)?.missingBaseForm);
+
+  const baseMissingCount = useMemo(
+    () => POKEDEX.filter((p) => regionalStatusByDex.get(p.id)?.missingBaseForm).length,
+    [regionalStatusByDex]
+  );
+
+  const matchesSearch = (p: PokemonSpecies, entry: DexFilterEntry | undefined, q: string) => {
+    if (!q) return true;
+    const dexStr = formatDexNumber(p.id);
+    if (dexStr.includes(q) || formatHomeNumber(p.id).includes(q) || String(p.id) === q)
+      return true;
+    if (normalizeToken(p.name).includes(q)) return true;
+    if (normalizeToken(p.region).includes(q)) return true;
+    if (entry?.notes.some((n) => normalizeToken(n).includes(q))) return true;
+    return false;
+  };
+
   const filteredList = useMemo(() => {
     const q = normalizeToken(search);
     const list = POKEDEX.filter((p) => {
       if (homeTab === 'nacional' && region !== 'Todas' && p.region !== region) return false;
       const entry = wantedMap.get(p.id);
+      const baseMissing = Boolean(regionalStatusByDex.get(p.id)?.missingBaseForm);
       if (statusFilter === 'wanted' && !entry) return false;
-      if (statusFilter === 'obtained' && entry) return false;
+      if (statusFilter === 'obtained' && baseMissing) return false;
       if (statusFilter === 'noted' && (!entry || entry.notes.length === 0)) return false;
 
-      if (!q) return true;
-      const dexStr = formatDexNumber(p.id);
-      if (dexStr.includes(q) || formatHomeNumber(p.id).includes(q) || String(p.id) === q)
-        return true;
-      if (normalizeToken(p.name).includes(q)) return true;
-      if (normalizeToken(p.region).includes(q)) return true;
-      if (entry?.notes.some((n) => normalizeToken(n).includes(q))) return true;
-      return false;
+      return matchesSearch(p, entry, q);
     });
 
     return [...list].sort((a, b) => {
@@ -245,26 +273,80 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       }
       return a.id - b.id;
     });
-  }, [homeTab, search, region, statusFilter, sortMode, wantedMap]);
+  }, [homeTab, search, region, statusFilter, sortMode, wantedMap, regionalStatusByDex]);
 
   const generationSections = useMemo(() => {
+    const q = normalizeToken(search);
     return GENERATIONS.map((g) => {
       const regionSet = new Set<RegionName>(g.regions);
       const allInGen = POKEDEX.filter((p) => regionSet.has(p.region));
-      const missingTotal = allInGen.filter((p) => wantedMap.has(p.id)).length;
-      const obtainedTotal = allInGen.length - missingTotal;
-      const visibleItems = filteredList.filter((p) => regionSet.has(p.region));
+      const missingBaseTotal = allInGen.filter((p) =>
+        Boolean(regionalStatusByDex.get(p.id)?.missingBaseForm)
+      ).length;
+      const obtainedTotal = allInGen.length - missingBaseTotal;
+
+      // Native species cards for this generation (regional-only entries like 122,//galar count as obtained in Kanto!)
+      const nativeItems: { species: PokemonSpecies; regionalContext?: RegionName }[] = allInGen
+        .filter((p) => {
+          const entry = wantedMap.get(p.id);
+          const baseMissing = Boolean(regionalStatusByDex.get(p.id)?.missingBaseForm);
+          if (statusFilter === 'wanted' && !baseMissing) return false;
+          if (statusFilter === 'obtained' && baseMissing) return false;
+          if (statusFilter === 'noted' && (!entry || entry.notes.length === 0 || !baseMissing))
+            return false;
+          return matchesSearch(p, entry, q);
+        })
+        .map((species) => ({ species }));
+
+      // Alternate regional forms from earlier generations that belong to this generation (e.g. 122,//galar -> Gen 8)
+      const regionalAltItems: { species: PokemonSpecies; regionalContext: RegionName }[] = [];
+      let regionalMissingTotal = 0;
+      for (const entry of config.dexEntries) {
+        const sp = POKEDEX_BY_ID.get(entry.dexId);
+        if (!sp || regionSet.has(sp.region)) continue;
+        const cls = regionalStatusByDex.get(entry.dexId);
+        if (!cls) continue;
+        for (const altReg of cls.missingAlternateRegions) {
+          if (!regionSet.has(altReg)) continue;
+          regionalMissingTotal++;
+          if (statusFilter === 'obtained') continue;
+          if (!matchesSearch(sp, entry, q) && !normalizeToken(altReg).includes(q)) continue;
+          regionalAltItems.push({ species: sp, regionalContext: altReg });
+        }
+      }
+
+      const combined = [...nativeItems, ...regionalAltItems].sort((a, b) => {
+        if (statusFilter === 'all') {
+          const aMissing = a.regionalContext
+            ? 0
+            : regionalStatusByDex.get(a.species.id)?.missingBaseForm
+              ? 0
+              : 1;
+          const bMissing = b.regionalContext
+            ? 0
+            : regionalStatusByDex.get(b.species.id)?.missingBaseForm
+              ? 0
+              : 1;
+          if (aMissing !== bMissing) return aMissing - bMissing;
+        }
+        if (sortMode === 'name') {
+          return a.species.name.localeCompare(b.species.name, 'es');
+        }
+        return a.species.id - b.species.id;
+      });
+
       return {
         ...g,
         total: allInGen.length,
         obtained: obtainedTotal,
-        missing: missingTotal,
+        missing: missingBaseTotal,
+        regionalMissing: regionalMissingTotal,
         pct: allInGen.length > 0 ? Math.round((obtainedTotal / allInGen.length) * 100) : 0,
-        complete: missingTotal === 0,
-        items: visibleItems,
+        complete: missingBaseTotal === 0,
+        items: combined,
       };
     });
-  }, [filteredList, wantedMap]);
+  }, [config.dexEntries, search, statusFilter, sortMode, wantedMap, regionalStatusByDex]);
 
   const allGensExpanded = useMemo(
     () => GENERATIONS.every((g) => Boolean(expandedGens[g.gen])),
@@ -289,9 +371,62 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     [config.dexEntries]
   );
 
-  const togglePokemon = (species: PokemonSpecies) => {
+  const togglePokemon = (
+    species: PokemonSpecies,
+    options?: { inNativeGen?: boolean; regionalContext?: RegionName }
+  ) => {
     if (readOnly) return;
-    const exists = wantedMap.has(species.id);
+    const entry = wantedMap.get(species.id);
+    const cls = regionalStatusByDex.get(species.id);
+
+    // Clicking an alternate regional form card inside its target generation (e.g. 122,//galar in Gen 8)
+    if (options?.regionalContext && entry) {
+      const targetReg = options.regionalContext;
+      const remainingNotes = entry.notes.filter((n) => !isNoteForRegion(n, targetReg));
+      let nextEntries: DexFilterEntry[];
+      if (remainingNotes.length === 0 && !cls?.missingBaseForm) {
+        nextEntries = config.dexEntries.filter((e) => e.dexId !== species.id);
+      } else {
+        nextEntries = config.dexEntries.map((e) =>
+          e.dexId === species.id ? { ...e, notes: remainingNotes } : e
+        );
+      }
+      onChange(
+        { ...config, dexEntries: nextEntries },
+        `Obtenido #${formatDexNumber(species.id)} ${species.name} (${targetReg})`
+      );
+      return;
+    }
+
+    // Clicking a native species card inside its native generation when alternate regional notes exist
+    if (options?.inNativeGen && entry && cls && cls.missingAlternateRegions.length > 0) {
+      const baseTag = normalizeToken(species.region);
+      if (!cls.missingBaseForm) {
+        // Was obtained in native region (only missing e.g. //galar) -> also mark native region missing
+        const nextNotes = [...entry.notes, baseTag];
+        const nextEntries = config.dexEntries.map((e) =>
+          e.dexId === species.id ? { ...e, notes: nextNotes } : e
+        );
+        onChange(
+          { ...config, dexEntries: nextEntries },
+          `Añadido #${formatDexNumber(species.id)} ${species.name} (${species.region})`
+        );
+        return;
+      } else {
+        // Both base & alternate regions were missing -> remove base region tag while keeping e.g. //galar
+        const nextNotes = entry.notes.filter((n) => !isNoteForRegion(n, species.region));
+        const nextEntries = config.dexEntries.map((e) =>
+          e.dexId === species.id ? { ...e, notes: nextNotes } : e
+        );
+        onChange(
+          { ...config, dexEntries: nextEntries },
+          `Obtenido #${formatDexNumber(species.id)} ${species.name} (${species.region})`
+        );
+        return;
+      }
+    }
+
+    const exists = Boolean(entry);
     let nextEntries: DexFilterEntry[];
     if (exists) {
       nextEntries = config.dexEntries.filter((e) => e.dexId !== species.id);
@@ -382,15 +517,44 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   const editingLocation = editingDex ? getSpeciesLocationHint(editingDex) : undefined;
   const isShiny = category === 'shiny';
 
-  const renderSpeciesCard = (p: PokemonSpecies) => {
+  const renderSpeciesCard = (
+    p: PokemonSpecies,
+    options?: { inNativeGen?: boolean; regionalContext?: RegionName }
+  ) => {
     const entry = wantedMap.get(p.id);
-    const isWanted = Boolean(entry);
-    const spriteUrl = getSpeciesSpriteForNotes(p.id, entry?.notes ?? [], isShiny);
+    const cls = regionalStatusByDex.get(p.id);
+    const regionalContext = options?.regionalContext;
+    const isBaseObtainedOnlyAltMissing = Boolean(entry && cls && !cls.missingBaseForm);
+    const isWanted = regionalContext
+      ? true
+      : options?.inNativeGen
+        ? isBaseSpeciesMissing(p.id)
+        : statusFilter === 'obtained'
+          ? false
+          : Boolean(entry);
+
     const fallbackUrl = getPokemonSpriteUrl(p.id, isShiny);
+    const spriteUrl = regionalContext
+      ? (() => {
+          const regionNotes = (entry?.notes ?? []).filter((n) =>
+            isNoteForRegion(n, regionalContext)
+          );
+          return regionNotes.length > 0
+            ? getSpeciesSpriteForNotes(p.id, regionNotes, isShiny)
+            : getSpeciesFormTagSpriteUrl(p.id, regionalContext.toLowerCase(), isShiny);
+        })()
+      : options?.inNativeGen || statusFilter === 'obtained'
+        ? fallbackUrl
+        : getSpeciesSpriteForNotes(p.id, entry?.notes ?? [], isShiny);
+
+    const visibleNotes = regionalContext
+      ? (entry?.notes ?? []).filter((n) => isNoteForRegion(n, regionalContext))
+      : entry?.notes ?? [];
+    const cardKey = regionalContext ? `${p.id}-${regionalContext}` : String(p.id);
 
     return (
       <div
-        key={p.id}
+        key={cardKey}
         className={`rounded-xl overflow-hidden border transition flex flex-col ${
           isWanted
             ? 'bg-white border-zinc-200/90 shadow-xs'
@@ -435,12 +599,12 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         <button
           type="button"
           disabled={readOnly}
-          onClick={() => togglePokemon(p)}
+          onClick={() => togglePokemon(p, options)}
           className="px-1.5 pt-2 pb-1.5 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
         >
           <img
             src={spriteUrl}
-            alt={p.name}
+            alt={regionalContext ? `${p.name} (${regionalContext})` : p.name}
             loading="lazy"
             decoding="async"
             className="w-20 h-20 object-contain"
@@ -452,17 +616,25 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-1">
             {p.name}
           </div>
-          {entry && entry.notes.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
-              {entry.notes.slice(0, 2).map((n) => (
-                <span
-                  key={n}
-                  className="px-1.5 rounded-full team-pill-active text-[9px] font-mono font-semibold"
-                >
-                  //{n}
-                </span>
-              ))}
+          {!regionalContext &&
+          (options?.inNativeGen || statusFilter === 'obtained') &&
+          isBaseObtainedOnlyAltMissing ? (
+            <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[9px] font-mono font-semibold truncate max-w-full">
+              solo //{cls?.missingAlternateRegions[0]?.toLowerCase()}
             </div>
+          ) : (
+            visibleNotes.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
+                {visibleNotes.slice(0, 2).map((n) => (
+                  <span
+                    key={n}
+                    className="px-1.5 rounded-full team-pill-active text-[9px] font-mono font-semibold"
+                  >
+                    //{n}
+                  </span>
+                ))}
+              </div>
+            )
           )}
         </button>
       </div>
@@ -572,7 +744,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 [
                   ['wanted', `Faltan (${config.dexEntries.length})`],
                   ['all', `Todos (${POKEDEX.length})`],
-                  ['obtained', `Tengo (${POKEDEX.length - config.dexEntries.length})`],
+                  ['obtained', `Tengo (${POKEDEX.length - baseMissingCount})`],
                   ['noted', `Notas (${notedEntries.length})`],
                 ] as [StatusFilter, string][]
               ).map(([key, label]) => (
@@ -675,12 +847,22 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-bold">
-                          {sec.complete ? (
+                          {sec.complete && sec.regionalMissing === 0 ? (
                             <Crown className="w-3.5 h-3.5 text-amber-400" />
                           ) : (
-                            <span className="px-1.5 py-0.5 rounded-full team-pill-active text-[10px]">
-                              {sec.missing} faltan
-                            </span>
+                            <>
+                              {sec.complete && <Crown className="w-3.5 h-3.5 text-amber-400" />}
+                              {sec.missing > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full team-pill-active text-[10px]">
+                                  {sec.missing} faltan
+                                </span>
+                              )}
+                              {sec.regionalMissing > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 text-[10px]">
+                                  +{sec.regionalMissing} reg.
+                                </span>
+                              )}
+                            </>
                           )}
                           <span className="text-zinc-900">{sec.obtained}</span>
                           <span className="text-zinc-500">/{sec.total}</span>
@@ -703,7 +885,12 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                       <div className="px-2.5 pb-3 pt-1 border-t border-zinc-200/60">
                         {sec.items.length > 0 ? (
                           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                            {sec.items.map((p) => renderSpeciesCard(p))}
+                            {sec.items.map((item) =>
+                              renderSpeciesCard(item.species, {
+                                inNativeGen: !item.regionalContext,
+                                regionalContext: item.regionalContext,
+                              })
+                            )}
                           </div>
                         ) : (
                           <div className="py-4 text-center text-[11px] text-zinc-500">
