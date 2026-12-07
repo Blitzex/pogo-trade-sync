@@ -1,11 +1,13 @@
 {
-  "versionName": "3.0.6",
-  "versionCode": 24,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.6/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Nuevo icono oficial original (intercambio + filtro de búsqueda) y avisos fiables de actualización sin abrir la app manteniendo la APK limpia ante revisiones de seguridad.",
+  "versionName": "3.0.7",
+  "versionCode": 25,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.7/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Colores degradados por generación (con terceras versiones), cabeceras sin recortes, Hisui y Meltan en secciones propias, Limpiar Inventario con !#, edad0 y etiquetas propias, y Cajas Tienda sin valores por defecto.",
   "highlights": [
-    "Diseño: Nuevo icono oficial original basado en flechas de intercambio con lupa de filtro de búsqueda central (launcher adaptativo, redondo y burbuja flotante)",
-    "Arreglo: Avisos reales de actualización sin abrir la app — doble comprobación cada 30 min (JobScheduler + AlarmManager ELAPSED_REALTIME) sin caché y con canal de alta prioridad, sin añadir permisos extra"
+    "Diseño: Degradados sutiles por generación y en cada tarjeta de Pokédex con los colores de cada juego (incluyendo terceras versiones como Amarillo, Cristal, Esmeralda, Platino y Z-A)",
+    "Arreglo: Cabeceras de Generaciones en 2 líneas sin recortar nombres ni la barra superior, Hisui como región propia y Meltan/Melmetal en su propia Dex GO",
+    "Mejora: Limpiar Inventario con filtro de antigüedad (edad0 y rangos), estrellas opcionales, protección !# (sin etiquetar), gestor de !etiqueta con espacios y protecciones extra",
+    "Arreglo: Calculadora de Cajas empieza vacía sin preset precargado"
   ],
-  "publishedAt": "2026-12-07T17:45:00Z"
+  "publishedAt": "2026-12-07T17:55:00Z"
 }

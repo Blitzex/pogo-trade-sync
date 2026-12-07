@@ -1061,7 +1061,13 @@ export default function App() {
     subTab === 'raids';
   const isHome = subTab === 'home';
   const backTarget: SubTab = PARENT_HUB[subTab] ?? 'home';
-  const backLabel = backTarget === 'home' ? 'Inicio' : SECTION_TITLES[backTarget];
+  const SHORT_BACK_LABELS: Partial<Record<SubTab, string>> = {
+    home: 'Inicio',
+    dexHub: 'Código',
+    evalHub: 'Valorar',
+    eventsHub: 'Eventos',
+  };
+  const backLabel = SHORT_BACK_LABELS[backTarget] ?? SECTION_TITLES[backTarget];
   const myInitials = (state.activeProfile.username || 'YO').slice(0, 2).toUpperCase();
   const hundoCount = (viewingRemote ? viewingRemote.hundo : state.myHundo).filter.dexEntries.length;
   const shinyCount = (viewingRemote ? viewingRemote.shiny : state.myShiny).filter.dexEntries.length;
@@ -1245,13 +1251,14 @@ export default function App() {
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <button
                 type="button"
+                aria-label={`Volver a ${SECTION_TITLES[backTarget]}`}
                 onClick={() => setSubTab(backTarget)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0 max-w-[130px]"
+                className="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0"
               >
                 <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{backLabel}</span>
+                <span>{backLabel}</span>
               </button>
-              <h1 className="text-xs font-extrabold tracking-tight text-zinc-900 truncate">
+              <h1 className="text-xs font-extrabold tracking-tight text-zinc-900 truncate min-w-0">
                 {SECTION_TITLES[subTab]}
               </h1>
             </div>
@@ -2021,6 +2028,12 @@ export default function App() {
           <BagCleanerPanel
             protectedTags={state.settings.protectedStorageTags}
             presets={state.bagCleanerPresets ?? []}
+            onChangeProtectedTags={(nextTags) =>
+              setState((prev) => ({
+                ...prev,
+                settings: { ...prev.settings, protectedStorageTags: nextTags },
+              }))
+            }
             onChangePresets={(next) =>
               setState((prev) => ({ ...prev, bagCleanerPresets: next }))
             }

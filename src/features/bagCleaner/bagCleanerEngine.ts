@@ -1,6 +1,6 @@
 /**
- * TradeSync PG — Bag Cleaner Search String Builder Engine.
- * Generates safe Pokémon GO storage cleanup search strings in Spanish.
+ * TradeSync PG — Pokémon Inventory Cleaner Search String Builder Engine.
+ * Generates safe Pokémon GO storage transfer search strings in Spanish.
  */
 
 export interface BagCleanerOptions {
@@ -9,6 +9,7 @@ export interface BagCleanerOptions {
   include2Star: boolean;
   include3Star: boolean;
   exclude4Star: boolean;
+  excludeTagged: boolean; // !# (hides ANY Pokémon that already has any user tag)
   excludeShiny: boolean;
   excludeCostume: boolean;
   excludeLegendary: boolean;
@@ -22,7 +23,13 @@ export interface BagCleanerOptions {
   excludeFavorite: boolean;
   excludeBackground: boolean;
   excludeDynamax: boolean;
-  excludeRecentDays: number; // 0 = disabled, e.g. 1 -> !antigüedad0
+  excludeTraded: boolean;
+  excludeBuddy: boolean;
+  excludeMega: boolean;
+  excludeFarDistance: boolean;
+  excludeRecentDays: number; // Legacy: 0 = disabled, e.g. 1 -> !edad0
+  /** Optional positive age filter, e.g. "edad0" (today), "edad0-1", "edad0-7", "edad0-30" */
+  ageFilter: string;
   customProtectedTags: string[];
 }
 
@@ -32,6 +39,7 @@ export const DEFAULT_BAG_CLEANER_OPTIONS: BagCleanerOptions = {
   include2Star: true,
   include3Star: false,
   exclude4Star: true,
+  excludeTagged: false,
   excludeShiny: true,
   excludeCostume: true,
   excludeLegendary: true,
@@ -45,9 +53,22 @@ export const DEFAULT_BAG_CLEANER_OPTIONS: BagCleanerOptions = {
   excludeFavorite: true,
   excludeBackground: true,
   excludeDynamax: true,
+  excludeTraded: false,
+  excludeBuddy: false,
+  excludeMega: false,
+  excludeFarDistance: false,
   excludeRecentDays: 0,
+  ageFilter: '',
   customProtectedTags: [],
 };
+
+function normalizeAgeClause(raw: string): string {
+  const clean = raw.trim().toLowerCase().replace(/^&+/, '');
+  if (!clean) return '';
+  if (clean.startsWith('edad') || clean.startsWith('!edad')) return clean;
+  if (/^\d+(-\d*)?$/.test(clean)) return `edad${clean}`;
+  return clean;
+}
 
 export function buildBagCleanerQuery(opts: BagCleanerOptions): string {
   const starParts: string[] = [];
@@ -61,6 +82,7 @@ export function buildBagCleanerQuery(opts: BagCleanerOptions): string {
     clauses.push(starParts.join(','));
   }
 
+  if (opts.excludeTagged) clauses.push('!#');
   if (opts.exclude4Star) clauses.push('!4*');
   if (opts.excludeShiny) clauses.push('!variocolor');
   if (opts.excludeCostume) clauses.push('!disfraz');
@@ -75,13 +97,28 @@ export function buildBagCleanerQuery(opts: BagCleanerOptions): string {
   if (opts.excludeFavorite) clauses.push('!favorito');
   if (opts.excludeBackground) clauses.push('!fondo');
   if (opts.excludeDynamax) clauses.push('!dinamax&!gigamax');
+  if (opts.excludeTraded) clauses.push('!intercambiado');
+  if (opts.excludeBuddy) clauses.push('!compañero1-5');
+  if (opts.excludeMega) clauses.push('!megaevolucion1-3');
+  if (opts.excludeFarDistance) clauses.push('!distancia100-');
+
   if (opts.excludeRecentDays > 0) {
-    clauses.push(`!antigüedad0-${Math.max(0, opts.excludeRecentDays - 1)}`);
+    clauses.push(`!edad0-${Math.max(0, opts.excludeRecentDays - 1)}`);
   }
 
+  const seenTags = new Set<string>();
   for (const tag of opts.customProtectedTags) {
     const clean = tag.trim().replace(/^!+/, '');
-    if (clean) clauses.push(`!${clean}`);
+    const norm = clean.toLowerCase();
+    if (clean && !seenTags.has(norm)) {
+      seenTags.add(norm);
+      clauses.push(`!${clean}`);
+    }
+  }
+
+  const ageClause = normalizeAgeClause(opts.ageFilter ?? '');
+  if (ageClause) {
+    clauses.push(ageClause);
   }
 
   return clauses.join('&');

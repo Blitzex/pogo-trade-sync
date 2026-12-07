@@ -42,23 +42,143 @@ import {
   type DexRegionalClassification,
 } from '../data/pokemonForms';
 
+export interface RegionVisualTheme {
+  /** Vivid gradient for progress bar, indicator dot, and 2px card top accent */
+  barGradient: string;
+  /** Subtle low-opacity tinted surface wash for headers and entry top strips */
+  stripGradient: string;
+  /** Subtle card wash for accordion background */
+  accordionWash: string;
+  /** Tinted border for active/wanted cards */
+  borderColor: string;
+  /** Clean tinted pill surface + text for missing/note chips */
+  pillBg: string;
+  pillText: string;
+}
+
+export const REGION_VISUAL_THEMES: Readonly<Record<RegionName, RegionVisualTheme>> = {
+  // Gen 1: Rojo / Amarillo / Azul
+  Kanto: {
+    barGradient: 'linear-gradient(90deg, #ef4444 0%, #facc15 50%, #3b82f6 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(239,68,68,0.22) 0%, rgba(250,204,21,0.18) 50%, rgba(59,130,246,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(239,68,68,0.09) 0%, rgba(250,204,21,0.05) 50%, rgba(59,130,246,0.09) 100%)',
+    borderColor: 'rgba(239, 68, 68, 0.32)',
+    pillBg: 'rgba(239, 68, 68, 0.16)',
+    pillText: '#fca5a5',
+  },
+  // Gen 2: Oro / Plata / Cristal
+  Johto: {
+    barGradient: 'linear-gradient(90deg, #eab308 0%, #cbd5e1 50%, #38bdf8 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(234,179,8,0.22) 0%, rgba(203,213,225,0.18) 50%, rgba(56,189,248,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(234,179,8,0.09) 0%, rgba(203,213,225,0.06) 50%, rgba(56,189,248,0.09) 100%)',
+    borderColor: 'rgba(234, 179, 8, 0.34)',
+    pillBg: 'rgba(234, 179, 8, 0.16)',
+    pillText: '#fde047',
+  },
+  // Gen 3: Rubí / Esmeralda / Zafiro
+  Hoenn: {
+    barGradient: 'linear-gradient(90deg, #f43f5e 0%, #10b981 50%, #0ea5e9 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(244,63,94,0.22) 0%, rgba(16,185,129,0.20) 50%, rgba(14,165,233,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(244,63,94,0.09) 0%, rgba(16,185,129,0.06) 50%, rgba(14,165,233,0.09) 100%)',
+    borderColor: 'rgba(16, 185, 129, 0.34)',
+    pillBg: 'rgba(16, 185, 129, 0.16)',
+    pillText: '#6ee7b7',
+  },
+  // Gen 4: Diamante / Platino / Perla
+  Sinnoh: {
+    barGradient: 'linear-gradient(90deg, #38bdf8 0%, #cbd5e1 50%, #f472b6 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(56,189,248,0.22) 0%, rgba(203,213,225,0.18) 50%, rgba(244,114,182,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(56,189,248,0.09) 0%, rgba(203,213,225,0.06) 50%, rgba(244,114,182,0.09) 100%)',
+    borderColor: 'rgba(56, 189, 248, 0.34)',
+    pillBg: 'rgba(56, 189, 248, 0.16)',
+    pillText: '#7dd3fc',
+  },
+  // Gen 5: Blanco / Gris / Negro
+  Teselia: {
+    barGradient: 'linear-gradient(90deg, #f8fafc 0%, #94a3b8 55%, #3f3f46 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(248,250,252,0.22) 0%, rgba(148,163,184,0.16) 55%, rgba(24,24,27,0.36) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(248,250,252,0.10) 0%, rgba(148,163,184,0.05) 55%, rgba(9,9,11,0.20) 100%)',
+    borderColor: 'rgba(226, 232, 240, 0.32)',
+    pillBg: 'rgba(226, 232, 240, 0.14)',
+    pillText: '#e2e8f0',
+  },
+  // Gen 6: X / Z-A / Y
+  Kalos: {
+    barGradient: 'linear-gradient(90deg, #3b82f6 0%, #10b981 50%, #ef4444 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(59,130,246,0.22) 0%, rgba(16,185,129,0.18) 50%, rgba(239,68,68,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(59,130,246,0.09) 0%, rgba(16,185,129,0.05) 50%, rgba(239,68,68,0.09) 100%)',
+    borderColor: 'rgba(96, 165, 250, 0.34)',
+    pillBg: 'rgba(59, 130, 246, 0.16)',
+    pillText: '#93c5fd',
+  },
+  // Gen 7: Sol / Ultrasol-Ultraluna (Prisma) / Luna
+  Alola: {
+    barGradient: 'linear-gradient(90deg, #f97316 0%, #facc15 50%, #6366f1 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(249,115,22,0.22) 0%, rgba(250,204,21,0.18) 50%, rgba(99,102,241,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(249,115,22,0.09) 0%, rgba(250,204,21,0.05) 50%, rgba(99,102,241,0.09) 100%)',
+    borderColor: 'rgba(249, 115, 22, 0.34)',
+    pillBg: 'rgba(249, 115, 22, 0.16)',
+    pillText: '#fdba74',
+  },
+  // Dex GO / Desconocida (Meltan y Melmetal)
+  Desconocida: {
+    barGradient: 'linear-gradient(90deg, #38bdf8 0%, #facc15 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(56,189,248,0.22) 0%, rgba(250,204,21,0.20) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(56,189,248,0.09) 0%, rgba(250,204,21,0.08) 100%)',
+    borderColor: 'rgba(56, 189, 248, 0.36)',
+    pillBg: 'rgba(56, 189, 248, 0.16)',
+    pillText: '#7dd3fc',
+  },
+  // Gen 8: Espada / Escudo
+  Galar: {
+    barGradient: 'linear-gradient(90deg, #06b6d4 0%, #ec4899 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(6,182,212,0.22) 0%, rgba(236,72,153,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(6,182,212,0.09) 0%, rgba(236,72,153,0.09) 100%)',
+    borderColor: 'rgba(6, 182, 212, 0.34)',
+    pillBg: 'rgba(6, 182, 212, 0.16)',
+    pillText: '#67e8f9',
+  },
+  // Hisui: Leyendas Arceus (Jade / Dorado antiguo / Índigo astral)
+  Hisui: {
+    barGradient: 'linear-gradient(90deg, #2dd4bf 0%, #fbbf24 50%, #818cf8 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(45,212,191,0.22) 0%, rgba(251,191,36,0.18) 50%, rgba(129,140,248,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(45,212,191,0.09) 0%, rgba(251,191,36,0.06) 50%, rgba(129,140,248,0.09) 100%)',
+    borderColor: 'rgba(45, 212, 191, 0.34)',
+    pillBg: 'rgba(45, 212, 191, 0.16)',
+    pillText: '#5eead4',
+  },
+  // Gen 9: Escarlata / Púrpura
+  Paldea: {
+    barGradient: 'linear-gradient(90deg, #ef4444 0%, #a855f7 100%)',
+    stripGradient: 'linear-gradient(90deg, rgba(239,68,68,0.22) 0%, rgba(168,85,247,0.22) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(239,68,68,0.09) 0%, rgba(168,85,247,0.09) 100%)',
+    borderColor: 'rgba(168, 85, 247, 0.34)',
+    pillBg: 'rgba(168, 85, 247, 0.16)',
+    pillText: '#d8b4fe',
+  },
+};
+
 export interface GenerationDef {
+  id: string;
   gen: number;
   title: string;
+  primaryRegion: RegionName;
   regions: readonly RegionName[];
   rangeLabel: string;
 }
 
 export const GENERATIONS: readonly GenerationDef[] = [
-  { gen: 1, title: 'Gen 1 · Kanto', regions: ['Kanto'], rangeLabel: '#001–#151' },
-  { gen: 2, title: 'Gen 2 · Johto', regions: ['Johto'], rangeLabel: '#152–#251' },
-  { gen: 3, title: 'Gen 3 · Hoenn', regions: ['Hoenn'], rangeLabel: '#252–#386' },
-  { gen: 4, title: 'Gen 4 · Sinnoh', regions: ['Sinnoh'], rangeLabel: '#387–#493' },
-  { gen: 5, title: 'Gen 5 · Teselia', regions: ['Teselia'], rangeLabel: '#494–#649' },
-  { gen: 6, title: 'Gen 6 · Kalos', regions: ['Kalos'], rangeLabel: '#650–#721' },
-  { gen: 7, title: 'Gen 7 · Alola', regions: ['Alola'], rangeLabel: '#722–#809' },
-  { gen: 8, title: 'Gen 8 · Galar y Hisui', regions: ['Galar', 'Hisui'], rangeLabel: '#810–#905' },
-  { gen: 9, title: 'Gen 9 · Paldea', regions: ['Paldea'], rangeLabel: '#906–#1025' },
+  { id: 'kanto', gen: 1, title: 'Gen 1 · Kanto', primaryRegion: 'Kanto', regions: ['Kanto'], rangeLabel: '#001–#151' },
+  { id: 'johto', gen: 2, title: 'Gen 2 · Johto', primaryRegion: 'Johto', regions: ['Johto'], rangeLabel: '#152–#251' },
+  { id: 'hoenn', gen: 3, title: 'Gen 3 · Hoenn', primaryRegion: 'Hoenn', regions: ['Hoenn'], rangeLabel: '#252–#386' },
+  { id: 'sinnoh', gen: 4, title: 'Gen 4 · Sinnoh', primaryRegion: 'Sinnoh', regions: ['Sinnoh'], rangeLabel: '#387–#493' },
+  { id: 'teselia', gen: 5, title: 'Gen 5 · Teselia', primaryRegion: 'Teselia', regions: ['Teselia'], rangeLabel: '#494–#649' },
+  { id: 'kalos', gen: 6, title: 'Gen 6 · Kalos', primaryRegion: 'Kalos', regions: ['Kalos'], rangeLabel: '#650–#721' },
+  { id: 'alola', gen: 7, title: 'Gen 7 · Alola', primaryRegion: 'Alola', regions: ['Alola'], rangeLabel: '#722–#807' },
+  { id: 'desconocida', gen: 7.5, title: 'Dex GO · Meltan', primaryRegion: 'Desconocida', regions: ['Desconocida'], rangeLabel: '#808–#809' },
+  { id: 'galar', gen: 8, title: 'Gen 8 · Galar', primaryRegion: 'Galar', regions: ['Galar'], rangeLabel: '#810–#898' },
+  { id: 'hisui', gen: 8.5, title: 'Hisui', primaryRegion: 'Hisui', regions: ['Hisui'], rangeLabel: '#899–#905' },
+  { id: 'paldea', gen: 9, title: 'Gen 9 · Paldea', primaryRegion: 'Paldea', regions: ['Paldea'], rangeLabel: '#906–#1025' },
 ];
 
 const FORM_SUGGESTIONS_BY_DEX: ReadonlyMap<number, string[]> = (() => {
@@ -180,7 +300,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   );
   const [sortMode, setSortMode] = useState<SortMode>('dex');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [expandedGens, setExpandedGens] = useState<Record<number, boolean>>({ 1: true });
+  const [expandedGens, setExpandedGens] = useState<Record<string, boolean>>({ kanto: true });
   const [visibleLimit, setVisibleLimit] = useState(60);
   const [editingDex, setEditingDex] = useState<number | null>(null);
   const [customNoteInput, setCustomNoteInput] = useState('');
@@ -349,19 +469,19 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   }, [config.dexEntries, search, statusFilter, sortMode, wantedMap, regionalStatusByDex]);
 
   const allGensExpanded = useMemo(
-    () => GENERATIONS.every((g) => Boolean(expandedGens[g.gen])),
+    () => GENERATIONS.every((g) => Boolean(expandedGens[g.id])),
     [expandedGens]
   );
 
-  const toggleGeneration = (gen: number) => {
-    setExpandedGens((prev) => ({ ...prev, [gen]: !prev[gen] }));
+  const toggleGeneration = (genId: string) => {
+    setExpandedGens((prev) => ({ ...prev, [genId]: !prev[genId] }));
   };
 
   const toggleAllGenerations = () => {
     const nextState = !allGensExpanded;
-    const next: Record<number, boolean> = {};
+    const next: Record<string, boolean> = {};
     for (const g of GENERATIONS) {
-      next[g.gen] = nextState;
+      next[g.id] = nextState;
     }
     setExpandedGens(next);
   };
@@ -551,26 +671,44 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       ? (entry?.notes ?? []).filter((n) => isNoteForRegion(n, regionalContext))
       : entry?.notes ?? [];
     const cardKey = regionalContext ? `${p.id}-${regionalContext}` : String(p.id);
+    const visualRegion: RegionName = regionalContext ?? p.region;
+    const genTheme = REGION_VISUAL_THEMES[visualRegion] ?? REGION_VISUAL_THEMES.Kanto;
 
     return (
       <div
         key={cardKey}
+        style={
+          isWanted
+            ? { borderColor: genTheme.borderColor }
+            : undefined
+        }
         className={`rounded-xl overflow-hidden border transition flex flex-col ${
           isWanted
-            ? 'bg-white border-zinc-200/90 shadow-xs'
+            ? 'bg-white shadow-xs'
             : 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
         }`}
       >
-        {/* Pokémon HOME colored top strip: ● N.° 0001 + note icon */}
+        {/* Subtle 2px generation game-color gradient accent line */}
+        {isWanted && (
+          <div className="h-[2px] w-full shrink-0" style={{ background: genTheme.barGradient }} />
+        )}
+
+        {/* Pokémon HOME colored top strip: ● N.° 0001 + note icon (themed by generation games) */}
         <div
+          style={
+            isWanted
+              ? { background: genTheme.stripGradient, borderBottomColor: genTheme.borderColor }
+              : undefined
+          }
           className={`px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
-            isWanted ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
+            isWanted ? 'text-zinc-900 border-b' : 'bg-zinc-200/70 text-zinc-500'
           }`}
         >
           <span className="font-mono flex items-center gap-1 truncate">
             <span
+              style={isWanted ? { background: genTheme.barGradient } : undefined}
               className={`w-2 h-2 rounded-full shrink-0 ${
-                isWanted ? 'team-btn' : 'bg-emerald-500'
+                isWanted ? '' : 'bg-emerald-500'
               }`}
             />
             N.° {formatHomeNumber(p.id)}
@@ -628,7 +766,8 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 {visibleNotes.slice(0, 2).map((n) => (
                   <span
                     key={n}
-                    className="px-1.5 rounded-full team-pill-active text-[9px] font-mono font-semibold"
+                    style={{ background: genTheme.pillBg, color: genTheme.pillText }}
+                    className="px-1.5 rounded-full text-[9px] font-mono font-semibold"
                   >
                     //{n}
                   </span>
@@ -817,53 +956,42 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             </div>
           )}
 
-          {/* TAB 1: GENERACIONES (Collapsible / Expandable Accordions per Generation!) */}
+          {/* TAB 1: GENERACIONES (2-Line Never-Truncated Accordions with Subtle Game-Version Gradients!) */}
           {homeTab === 'generaciones' && (
             <div className="space-y-2.5">
               {generationSections.map((sec) => {
                 const isSearching = search.trim().length > 0;
                 if (isSearching && sec.items.length === 0) return null;
-                const isOpen = isSearching ? sec.items.length > 0 : Boolean(expandedGens[sec.gen]);
+                const isOpen = isSearching ? sec.items.length > 0 : Boolean(expandedGens[sec.id]);
+                const genTheme = REGION_VISUAL_THEMES[sec.primaryRegion];
 
                 return (
                   <div
-                    key={sec.gen}
-                    className="soft-card rounded-2xl overflow-hidden border border-zinc-200/80"
+                    key={sec.id}
+                    style={{
+                      borderColor: genTheme.borderColor,
+                      backgroundImage: genTheme.accordionWash,
+                    }}
+                    className="soft-card rounded-2xl overflow-hidden border"
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
-                      onClick={() => toggleGeneration(sec.gen)}
-                      className="w-full px-3.5 py-3 text-left transition active:scale-[0.99]"
+                      onClick={() => toggleGeneration(sec.id)}
+                      className="w-full px-3.5 py-3 text-left transition active:scale-[0.99] space-y-1.5"
                     >
+                      {/* Row 1: Full Generation Title (never squashed) + obtained/total + chevron */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-2.5 h-2.5 rounded-full team-btn shrink-0" />
-                          <span className="text-xs font-extrabold text-zinc-900 truncate">
+                          <span
+                            className="w-3 h-3 rounded-full shrink-0 shadow-xs"
+                            style={{ background: genTheme.barGradient }}
+                          />
+                          <span className="text-[13px] font-extrabold text-zinc-900 leading-tight">
                             {sec.title}
                           </span>
-                          <span className="text-[10px] font-mono text-zinc-500 shrink-0">
-                            {sec.rangeLabel}
-                          </span>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-bold">
-                          {sec.complete && sec.regionalMissing === 0 ? (
-                            <Crown className="w-3.5 h-3.5 text-amber-400" />
-                          ) : (
-                            <>
-                              {sec.complete && <Crown className="w-3.5 h-3.5 text-amber-400" />}
-                              {sec.missing > 0 && (
-                                <span className="px-1.5 py-0.5 rounded-full team-pill-active text-[10px]">
-                                  {sec.missing} faltan
-                                </span>
-                              )}
-                              {sec.regionalMissing > 0 && (
-                                <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 text-[10px]">
-                                  +{sec.regionalMissing} reg.
-                                </span>
-                              )}
-                            </>
-                          )}
+                        <div className="flex items-center gap-1.5 shrink-0 font-mono text-xs font-bold">
                           <span className="text-zinc-900">{sec.obtained}</span>
                           <span className="text-zinc-500">/{sec.total}</span>
                           {isOpen ? (
@@ -873,10 +1001,40 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           )}
                         </div>
                       </div>
-                      <div className="mt-2 h-1 w-full rounded-full bg-zinc-200/80 overflow-hidden">
+
+                      {/* Row 2: Dex range on left + Missing / Regional / Crown badges on right */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono text-zinc-500 pl-5">
+                          {sec.rangeLabel}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] font-bold">
+                          {sec.complete && (
+                            <span className="inline-flex items-center gap-1 text-amber-400">
+                              <Crown className="w-3.5 h-3.5" />
+                              {sec.regionalMissing === 0 && 'Completa'}
+                            </span>
+                          )}
+                          {sec.missing > 0 && (
+                            <span
+                              style={{ background: genTheme.pillBg, color: genTheme.pillText }}
+                              className="px-2 py-0.5 rounded-full"
+                            >
+                              {sec.missing} faltan
+                            </span>
+                          )}
+                          {sec.regionalMissing > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+                              +{sec.regionalMissing} reg.
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Row 3: Subtle Game-Version Gradient Progress Bar */}
+                      <div className="h-1.5 w-full rounded-full bg-zinc-200/70 overflow-hidden">
                         <div
-                          className="h-full rounded-full team-btn transition-all"
-                          style={{ width: `${sec.pct}%` }}
+                          className="h-full rounded-full transition-all"
+                          style={{ width: `${sec.pct}%`, background: genTheme.barGradient }}
                         />
                       </div>
                     </button>

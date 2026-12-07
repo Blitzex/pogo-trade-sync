@@ -141,15 +141,21 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     const gen1Btn = await screen.findByRole('button', { name: /Gen 1 · Kanto/i });
     const gen2Btn = screen.getByRole('button', { name: /Gen 2 · Johto/i });
     const gen7Btn = screen.getByRole('button', { name: /Gen 7 · Alola/i });
-    const gen8Btn = screen.getByRole('button', { name: /Gen 8 · Galar y Hisui/i });
+    const dexGoBtn = screen.getByRole('button', { name: /Dex GO · Meltan/i });
+    const gen8Btn = screen.getByRole('button', { name: /Gen 8 · Galar/i });
+    const hisuiBtn = screen.getByRole('button', { name: /^Hisui/i });
     expect(gen1Btn).toHaveAttribute('aria-expanded', 'true');
     expect(gen1Btn.textContent).toContain('151/151');
     expect(gen2Btn).toHaveAttribute('aria-expanded', 'false');
     expect(gen2Btn.textContent).toContain('99/100');
+    expect(gen7Btn.textContent).toContain('86/86');
     expect(gen7Btn.textContent).toContain('+1 reg.');
+    expect(dexGoBtn.textContent).toContain('2/2');
+    expect(gen8Btn.textContent).toContain('89/89');
     expect(gen8Btn.textContent).toContain('+1 reg.');
+    expect(hisuiBtn.textContent).toContain('7/7');
 
-    // Expand Gen 8 · Galar y Hisui -> Mr. Mime (Galar) appears with its Galarian sprite (10168.png)
+    // Expand Gen 8 · Galar -> Mr. Mime (Galar) appears with its Galarian sprite (10168.png)
     fireEvent.click(gen8Btn);
     expect(gen8Btn).toHaveAttribute('aria-expanded', 'true');
     const mrMimeGalarImg = screen.getByAltText('Mr. Mime (Galar)') as HTMLImageElement;
@@ -163,19 +169,24 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.getByAltText('Chikorita')).toBeInTheDocument();
 
     // Back -> Unown: "Faltan" pill comes FIRST and defaults to missing items
-    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Volver a Pokédex y Código/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Unown/i }));
     const unownFaltanBtn = await screen.findByRole('button', { name: /Faltan \(28\)/i });
     expect(unownFaltanBtn.className).toContain('team-pill-active');
 
     // Vivillon uses real official sprites instead of emoji
-    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Volver a Pokédex y Código/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Vivillon/i }));
     const floralImg = (await screen.findByAltText('Vivillon Floral')) as HTMLImageElement;
     expect(floralImg.src).toContain('pm666.fMEADOW.icon.png');
 
+    // Return to Home -> Cajas Tienda starts completely empty (zero default box counts!)
+    fireEvent.click(screen.getByRole('button', { name: /Volver a Pokédex y Código/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Inicio/i })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: /Cajas Tienda/i }));
+    expect(await screen.findByText(/Añade objetos y precio/i)).toBeInTheDocument();
+
     // Return to Home -> Intercambios: 5 friendship levels + automatic Busco tab separating Cienes 100% vs Shinies
-    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
     fireEvent.click(screen.getAllByRole('button', { name: /Inicio/i })[0]);
     fireEvent.click(await screen.findByRole('button', { name: /Intercambios/i }));
 

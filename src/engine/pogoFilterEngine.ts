@@ -59,6 +59,8 @@ export const BUILT_IN_FILTERS: BuiltInFilterDef[] = [
   { id: 'not-suerte', token: '!suerte', label: 'Sin Suerte', description: 'Excluye Pokémon con suerte' },
   { id: 'not-xxs', token: '!xxs', label: 'Sin XXS', description: 'Excluye tamaño XXS' },
   { id: 'not-xxl', token: '!xxl', label: 'Sin XXL', description: 'Excluye tamaño XXL' },
+  { id: 'not-tagged', token: '!#', label: 'Sin Etiquetas (!#)', description: 'Muestra solo Pokémon sin ninguna etiqueta tuya puesta' },
+  { id: 'only-tagged', token: '#', label: 'Solo Etiquetados (#)', description: 'Muestra solo Pokémon con alguna etiqueta tuya' },
   { id: 'not-alola', token: '!alola', label: 'Sin Alola', description: 'Excluye formas regionales de Alola' },
   { id: 'not-galar', token: '!galar', label: 'Sin Galar', description: 'Excluye formas regionales de Galar' },
   { id: 'not-hisui', token: '!hisui', label: 'Sin Hisui', description: 'Excluye formas regionales de Hisui' },

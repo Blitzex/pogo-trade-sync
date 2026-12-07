@@ -79,9 +79,15 @@ export function evaluateShopBox(input: BoxEvaluationInput): BoxEvaluationResult 
   }
 
   const officialSavingsPct =
-    officialValue > 0 ? Number((((officialValue - price) / officialValue) * 100).toFixed(1)) : 0;
+    price > 0 && officialValue > 0
+      ? Number((((officialValue - price) / officialValue) * 100).toFixed(1))
+      : 0;
   const realSavingsPct =
-    realValue > 0 ? Number((((realValue - price) / realValue) * 100).toFixed(1)) : -100;
+    price === 0 || totalItems === 0
+      ? 0
+      : realValue > 0
+        ? Number((((realValue - price) / realValue) * 100).toFixed(1))
+        : -100;
 
   let verdict: BoxVerdict = 'justa';
   let verdictLabel = 'Oferta justa';

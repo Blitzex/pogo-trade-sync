@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.0.7 (Colores por generación, Hisui y Dex GO independientes, Limpiar Inventario completo y Cajas limpias)
+- **Diseño: Degradados sutiles por generación (con terceras versiones):** cada generación/región y cada tarjeta de la Pokédex reemplazan el color del equipo por un degradado sutil con los colores oficiales de sus juegos (Rojo/Amarillo/Azul, Oro/Plata/Cristal, Rubí/Esmeralda/Zafiro, Diamante/Platino/Perla, Blanco/Negro, X/Z-A/Y, Sol/Prisma/Luna, Espada/Escudo, Arceus, Escarlata/Púrpura y GO).
+- **Arreglo: Desplegables de Generaciones en 2 líneas + Hisui y Meltan aparte:** cabeceras legibles sin cortar nombres ni la barra superior; **Hisui** (`#899–#905`) y **Dex GO · Meltan** (`#808–#809`) pasan a sus propias secciones independientes.
+- **Mejora: Limpiar Inventario Pokémon avanzado:** añadidos filtro de antigüedad (`edad0`, `edad0-1`, `edad0-7`, rango libre), valoración opcional (poder usar solo `!4*`), protección **`!#`** (excluir cualquier Pokémon etiquetado, también reconocido como filtro oficial), gestor propio de `!etiqueta` con espacios y protecciones extra (`!intercambiado`, `!compañero1-5`, `!megaevolucion1-3`, `!distancia100-`).
+- **Arreglo: Calculadora de Cajas sin valores precargados:** inicia completamente vacía (`0 PC`) sin presets por defecto.
+
 ### v3.0.6 (Icono original de intercambio + filtro y avisos reales de actualización en segundo plano)
 - **Diseño: Nuevo icono oficial original:** icono propio basado en flechas circulares de intercambio con lupa y filtro de búsqueda central (+ estrella dorada), aplicado a todos los iconos Android (adaptativo, redondo, burbuja flotante) y favicon web.
 - **Arreglo: Avisos reales de actualización sin abrir la app (manteniendo limpieza de seguridad):** doble motor ligero cada 30 min (`JobScheduler` + `AlarmManager` no intrusivo `ELAPSED_REALTIME` y reactivación tras instalar con `MY_PACKAGE_REPLACED`), consulta directa sin caché a GitHub Releases y canal de alta importancia — todo **sin añadir ningún permiso nuevo** (cero `RECEIVE_BOOT_COMPLETED`, cero `WAKE_LOCK`, cero `SCHEDULE_EXACT_ALARM`).

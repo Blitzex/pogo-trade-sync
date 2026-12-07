@@ -16,12 +16,8 @@ import {
 } from './boxValueEngine';
 
 export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ onToast }) => {
-  const [priceInput, setPriceInput] = useState('5425');
-  const [counts, setCounts] = useState<Record<string, number>>({
-    premium_pass: 99,
-    super_incubator: 2,
-    lucky_egg: 2,
-  });
+  const [priceInput, setPriceInput] = useState('');
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [preset, setPreset] = useState<BoxValuePreset>('all');
   const [ignoreFiller, setIgnoreFiller] = useState(true);
   const [customPrices, setCustomPrices] = useState<Record<string, number>>({});

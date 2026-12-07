@@ -53,7 +53,12 @@ import {
   getSpeciesSpriteForNotes,
 } from '../src/data/pokemonForms';
 import { POKEDEX_BY_ID } from '../src/data/pokedex';
-import { GENERATIONS, getFormTagSuggestionsForSpecies } from '../src/components/PokedexGrid';
+import {
+  GENERATIONS,
+  REGION_VISUAL_THEMES,
+  getFormTagSuggestionsForSpecies,
+} from '../src/components/PokedexGrid';
+import { detectUnknownTokensFromParsed } from '../src/engine/unknownTokenEngine';
 import {
   isSnapshotStrictlyNewer,
   summarizeMemberDiff,
@@ -306,7 +311,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     expect(buildEventSearchString(summary.priorityDexIds)).toBe('25,800,888');
   });
 
-  it('builds safe Bag Cleaner queries and inverts search strings', () => {
+  it('builds safe Inventory Cleaner queries (!#, edad, optional stars, multi-word tags) and inverts search strings', () => {
     const query = buildBagCleanerQuery({
       ...DEFAULT_BAG_CLEANER_OPTIONS,
       customProtectedTags: ['PvP', 'Intercambio'],
@@ -316,6 +321,33 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     expect(query).toContain('!variocolor');
     expect(query).toContain('!PvP');
     expect(query).toContain('!Intercambio');
+
+    const advancedQuery = buildBagCleanerQuery({
+      ...DEFAULT_BAG_CLEANER_OPTIONS,
+      include0Star: false,
+      include1Star: false,
+      include2Star: false,
+      include3Star: false,
+      excludeTagged: true,
+      excludeTraded: true,
+      excludeBuddy: true,
+      excludeMega: true,
+      excludeFarDistance: true,
+      ageFilter: 'edad0',
+      customProtectedTags: ['purificar 1k'],
+    });
+    expect(advancedQuery).not.toContain('0*');
+    expect(advancedQuery).toContain('!#');
+    expect(advancedQuery).toContain('!purificar 1k');
+    expect(advancedQuery).toContain('&edad0');
+    expect(advancedQuery).toContain('!compañero1-5');
+    expect(advancedQuery).toContain('!megaevolucion1-3');
+    expect(advancedQuery).toContain('!distancia100-');
+
+    // `!#` is recognized as an official built-in filter (never flagged as unknown)
+    const parsedUntagged = parsePogoFilter('025&!#&!4*');
+    expect(parsedUntagged.config.builtInFilters).toContain('!#');
+    expect(detectUnknownTokensFromParsed(parsedUntagged)).toHaveLength(0);
 
     const inverted = invertPogoSearch('025,133,150');
     expect(inverted).toBe('!025&!133&!150');
@@ -357,7 +389,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
 
   it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
     expect(APP_INFO.appName).toBe('TradeSync PG');
-    expect(APP_INFO.versionName).toBe('3.0.6');
+    expect(APP_INFO.versionName).toBe('3.0.7');
     expect(APP_INFO.showDeveloperCredits).toBe(false);
     expect(isDeveloperAccount('Blitzex')).toBe(true);
     expect(isDeveloperAccount('  blitz ex ')).toBe(true);
@@ -421,8 +453,26 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     );
   });
 
-  it('resolves verified regional & alternate form sprites and defines all 9 Pokédex generations', () => {
-    expect(GENERATIONS.map((g) => g.gen)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  it('resolves verified regional & alternate form sprites, 11 Pokédex sections (Hisui + Meltan Dex), and game-version color gradients', () => {
+    expect(GENERATIONS.map((g) => g.id)).toEqual([
+      'kanto',
+      'johto',
+      'hoenn',
+      'sinnoh',
+      'teselia',
+      'kalos',
+      'alola',
+      'desconocida',
+      'galar',
+      'hisui',
+      'paldea',
+    ]);
+    expect(POKEDEX_BY_ID.get(808)?.region).toBe('Desconocida');
+    expect(POKEDEX_BY_ID.get(809)?.region).toBe('Desconocida');
+    expect(POKEDEX_BY_ID.get(899)?.region).toBe('Hisui');
+    for (const g of GENERATIONS) {
+      expect(REGION_VISUAL_THEMES[g.primaryRegion].barGradient).toContain('linear-gradient');
+    }
 
     // Regional form sprites via Pokédex //notes (Alola, Galar, Hisui, Paldea)
     expect(getSpeciesSpriteForNotes(26, ['alola'], false)).toContain('/pokemon/10100.png');
