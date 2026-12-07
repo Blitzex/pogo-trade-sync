@@ -4,13 +4,13 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
-### En preparación (próxima versión — aún sin compilar)
-- **Nuevo: Pokédex plegable por generaciones:** pestaña `Generaciones` (y acceso rápido `Gen` desde `Nacional`) con acordeones plegables/desplegables para `Gen 1 · Kanto` hasta `Gen 9 · Paldea`, contador de faltantes, barra de progreso y botones `Desplegar` / `Plegar` todas.
-- **Arreglo: Compleción regional exacta con etiquetas (`//galar`, `//alola`, `//hisui`, `//paldea`):** si un Pokémon solo lleva etiqueta de otra región (ej. `122,//galar`), sigue contando como **obtenido** en su región original (`Gen 1 · Kanto` y `Tengo`) y su pendiente regional aparece bajo su generación correspondiente (`Gen 8 · Galar y Hisui`) sin restar de Kanto.
-- **Nuevo: Sprites de formas regionales, alternas y Vivillon:** integrados los 57 sprites regionales (Alola, Galar, Hisui y Paldea), 29 formas alternas/hembra/Minior y los **20 patrones oficiales de Vivillon** (normal y shiny) en lugar de emojis.
-- **Mejora: Intercambios automáticos con 5 niveles de amistad:** nueva pestaña `Busco` sincronizada automáticamente con tus códigos separando **Cienes (100%)** y **★ Shinies** (también en `Matches`, `Ofrezco` y `Tarjeta PNG`), más el 5.º nivel oficial **Amistad eterna (5★ · Remoto)**.
-- **Mejora: Estructura unificada (Faltan primero):** `Unown`, `Vivillon`, `Formas` y `Disfraces` siguen la misma estructura que `Pokédex` — pestaña `Faltan` primero y activa por defecto, y ordenación de pendientes primero en la vista `Todos`.
-- **Mejora: Limpiar Inventario Pokémon dentro de Pokédex y Código:** renombrado desde *Limpiar Bolsa* a **Limpiar Inventario Pokémon** y reubicado dentro de `Pokédex y Código` (7 secciones); **Cajas Tienda** sube directamente al Inicio.
+### v3.0.5 (Pokédex por generaciones, sprites regionales y de Vivillon, Intercambios automáticos y 5.º nivel de amistad)
+- **Nuevo: Pokédex plegable por generaciones:** pestaña `Generaciones` (y acceso rápido `Gen` desde `Nacional`) con acordeones desplegables de `Gen 1 · Kanto` a `Gen 9 · Paldea`, progreso y botón `Desplegar / Plegar` todas.
+- **Arreglo: Compleción regional exacta con etiquetas:** un Pokémon con etiqueta de otra región (ej. `122,//galar`) sigue contando como obtenido en su región original (`Kanto`) y su pendiente regional aparece bajo su generación destino (`Galar`).
+- **Nuevo: Sprites regionales, alternos y de los 20 Vivillon:** integrados los 57 sprites regionales (Alola, Galar, Hisui y Paldea), 29 formas alternas/hembra/Minior y los 20 patrones oficiales de Vivillon (normal y shiny).
+- **Mejora: Estructura unificada (Faltan primero):** `Unown`, `Vivillon`, `Formas` y `Disfraces` muestran `Faltan` primero y ordenan pendientes antes que obtenidos, igual que `Pokédex`.
+- **Mejora: Intercambios automáticos y 5 niveles de amistad:** nueva pestaña `Busco` sincronizada desde tus códigos separando **Cienes (100%)** y **★ Shinies** (también en `Matches`, `Ofrezco` y `Tarjeta PNG`), más el 5.º nivel oficial **Amistad eterna (5★ · Remoto)**.
+- **Mejora: Limpiar Inventario Pokémon en Pokédex y Código:** renombrado desde *Limpiar Bolsa* y movido a `Pokédex y Código` (7 secciones); **Cajas Tienda** pasa directo al Inicio.
 
 ### v3.0.4 (Inicio por categorías troncales, cierre del botón flotante y endurecimiento de seguridad)
 - **Diseño: Inicio reorganizado en 6 categorías troncales:** todas las funciones ligadas al código (`Pokédex`, `Vivillon`, `Unown`, `Formas`, `Disfraces` y `Filtros`) pasan a un sub-menú previo bajo **Pokédex y Código**, junto a **Valoración IV y PvP** (IV, PvP, Raids), **Exhibiciones XXL**, **Intercambios**, **Eventos y Competición** y **Bolsa y Tienda** (con navegación atrás paso a paso).

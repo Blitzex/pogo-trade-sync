@@ -1,12 +1,15 @@
 {
-  "versionName": "3.0.4",
-  "versionCode": 22,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.4/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Inicio por categorías troncales, cierre automático del botón flotante al cerrar la app y APK Release endurecida para superar revisiones de seguridad.",
+  "versionName": "3.0.5",
+  "versionCode": 23,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.5/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Pokédex plegable por generaciones, sprites oficiales de formas regionales y Vivillon, estructura Faltan primero, Intercambios sincronizados con 5 niveles de amistad y Limpiar Inventario dentro de Pokédex y Código.",
   "highlights": [
-    "Diseño: Inicio reorganizado en 6 bloques troncales (Pokédex y Código agrupa Pokédex, Vivillon, Unown, Formas, Disfraces y Filtros; Valoración agrupa IV, PvP y Raids; acceso directo a XXL e Intercambios)",
-    "Arreglo: El botón flotante se quita automáticamente al cerrar la app del todo desde recientes de Android (sigue activo al minimizar para jugar)",
-    "Seguridad: Compilación Release real (sin modo depuración), solo HTTPS, sin respaldo abierto y eliminación de permisos innecesarios (RECEIVE_BOOT_COMPLETED y WAKE_LOCK) al usar JobScheduler nativo"
+    "Nuevo: Pokédex plegable por generaciones (Gen 1 Kanto a Gen 9 Paldea) con progreso y botón Desplegar / Plegar todas",
+    "Arreglo: Compleción regional exacta — etiquetas de otra región (ej. 122,//galar) no restan de Kanto y aparecen en su generación destino",
+    "Nuevo: Sprites oficiales de los 57 regionales (Alola, Galar, Hisui, Paldea), formas alternas/Minior y los 20 patrones de Vivillon (normal y shiny)",
+    "Mejora: Estructura unificada (Faltan primero) en Unown, Vivillon, Formas y Disfraces",
+    "Mejora: Intercambios con pestaña Busco automática separando Cienes (100%) y Shinies + 5.º nivel oficial Amistad eterna (5★ · Remoto)",
+    "Mejora: Limpiar Inventario Pokémon movido dentro de Pokédex y Código y acceso directo a Cajas Tienda desde Inicio"
   ],
-  "publishedAt": "2026-12-07T14:25:00Z"
+  "publishedAt": "2026-12-07T17:15:00Z"
 }
