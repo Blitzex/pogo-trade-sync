@@ -4,6 +4,10 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.0.6 (Icono original de intercambio + filtro y avisos reales de actualización en segundo plano)
+- **Diseño: Nuevo icono oficial original:** icono propio basado en flechas circulares de intercambio con lupa y filtro de búsqueda central (+ estrella dorada), aplicado a todos los iconos Android (adaptativo, redondo, burbuja flotante) y favicon web.
+- **Arreglo: Avisos reales de actualización sin abrir la app (manteniendo limpieza de seguridad):** doble motor ligero cada 30 min (`JobScheduler` + `AlarmManager` no intrusivo `ELAPSED_REALTIME` y reactivación tras instalar con `MY_PACKAGE_REPLACED`), consulta directa sin caché a GitHub Releases y canal de alta importancia — todo **sin añadir ningún permiso nuevo** (cero `RECEIVE_BOOT_COMPLETED`, cero `WAKE_LOCK`, cero `SCHEDULE_EXACT_ALARM`).
+
 ### v3.0.5 (Pokédex por generaciones, sprites regionales y de Vivillon, Intercambios automáticos y 5.º nivel de amistad)
 - **Nuevo: Pokédex plegable por generaciones:** pestaña `Generaciones` (y acceso rápido `Gen` desde `Nacional`) con acordeones desplegables de `Gen 1 · Kanto` a `Gen 9 · Paldea`, progreso y botón `Desplegar / Plegar` todas.
 - **Arreglo: Compleción regional exacta con etiquetas:** un Pokémon con etiqueta de otra región (ej. `122,//galar`) sigue contando como obtenido en su región original (`Kanto`) y su pendiente regional aparece bajo su generación destino (`Galar`).

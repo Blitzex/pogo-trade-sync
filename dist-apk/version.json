@@ -1,15 +1,11 @@
 {
-  "versionName": "3.0.5",
-  "versionCode": 23,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.5/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Pokédex plegable por generaciones, sprites oficiales de formas regionales y Vivillon, estructura Faltan primero, Intercambios sincronizados con 5 niveles de amistad y Limpiar Inventario dentro de Pokédex y Código.",
+  "versionName": "3.0.6",
+  "versionCode": 24,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.6/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Nuevo icono oficial original (intercambio + filtro de búsqueda) y avisos fiables de actualización sin abrir la app manteniendo la APK limpia ante revisiones de seguridad.",
   "highlights": [
-    "Nuevo: Pokédex plegable por generaciones (Gen 1 Kanto a Gen 9 Paldea) con progreso y botón Desplegar / Plegar todas",
-    "Arreglo: Compleción regional exacta — etiquetas de otra región (ej. 122,//galar) no restan de Kanto y aparecen en su generación destino",
-    "Nuevo: Sprites oficiales de los 57 regionales (Alola, Galar, Hisui, Paldea), formas alternas/Minior y los 20 patrones de Vivillon (normal y shiny)",
-    "Mejora: Estructura unificada (Faltan primero) en Unown, Vivillon, Formas y Disfraces",
-    "Mejora: Intercambios con pestaña Busco automática separando Cienes (100%) y Shinies + 5.º nivel oficial Amistad eterna (5★ · Remoto)",
-    "Mejora: Limpiar Inventario Pokémon movido dentro de Pokédex y Código y acceso directo a Cajas Tienda desde Inicio"
+    "Diseño: Nuevo icono oficial original basado en flechas de intercambio con lupa de filtro de búsqueda central (launcher adaptativo, redondo y burbuja flotante)",
+    "Arreglo: Avisos reales de actualización sin abrir la app — doble comprobación cada 30 min (JobScheduler + AlarmManager ELAPSED_REALTIME) sin caché y con canal de alta prioridad, sin añadir permisos extra"
   ],
-  "publishedAt": "2026-12-07T17:15:00Z"
+  "publishedAt": "2026-12-07T17:45:00Z"
 }

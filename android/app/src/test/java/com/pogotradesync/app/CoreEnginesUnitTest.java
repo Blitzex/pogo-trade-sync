@@ -83,6 +83,16 @@ public class CoreEnginesUnitTest {
         assertEquals("3.0.2", parsed.versionName);
         assertEquals("Mejoras", parsed.releaseNotes);
         assertNull(UpdateCheckWorker.parseRemoteVersionJson("{}"));
+
+        UpdateCheckWorker.ParsedRelease gh = UpdateCheckWorker.parseGithubReleaseJson(
+            "{\"tag_name\":\"v3.0.6\",\"body\":\"- Nuevo: icono original\\n- Arreglo: avisos\"}"
+        );
+        assertNotNull(gh);
+        assertEquals("3.0.6", gh.versionName);
+        assertTrue(gh.releaseNotes.contains("icono original"));
+        assertTrue(UpdateCheckWorker.isRemoteNewer(gh, 23, "3.0.5"));
+        assertFalse(UpdateCheckWorker.isRemoteNewer(gh, 24, "3.0.6"));
+        assertTrue(UpdateCheckWorker.compareSemver("3.0.10", "3.0.9") > 0);
     }
 
     @Test
