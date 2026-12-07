@@ -211,12 +211,12 @@ public class FloatingOverlayService extends Service {
                     Toast.LENGTH_SHORT
                 ).show();
             }
-            return START_STICKY;
+            return START_NOT_STICKY;
         }
 
         if (ACTION_UPDATE_CONFIG.equals(action)) {
             refreshBubbleAppearance();
-            return START_STICKY;
+            return START_NOT_STICKY;
         }
 
         // ACTION_START
@@ -227,7 +227,7 @@ public class FloatingOverlayService extends Service {
             refreshBubbleAppearance();
         }
         isRunning = true;
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     private void readConfigExtras(Intent intent) {
@@ -2108,6 +2108,30 @@ public class FloatingOverlayService extends Service {
             } catch (Exception ignored) {}
             panelView = null;
         }
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // When the user swipes/closes TradeSync PG from Android Recents, tear down the floating bubble cleanly
+        closePanel();
+        if (windowManager != null && bubbleView != null) {
+            try {
+                windowManager.removeView(bubbleView);
+            } catch (Exception ignored) {}
+            bubbleView = null;
+        }
+        releaseProjectionResources();
+        PokemonScreenOcr.closeRecognizer();
+        isRunning = false;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE);
+            } else {
+                stopForeground(true);
+            }
+        } catch (Exception ignored) {}
+        stopSelf();
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override

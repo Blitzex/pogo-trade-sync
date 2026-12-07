@@ -1,14 +1,12 @@
 {
-  "versionName": "3.0.3",
-  "versionCode": 21,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.3/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Precisión exacta en Exhibiciones XXL (multiplicadores Game Master y detección OCR de formas regionales), asistente para elementos desconocidos en códigos, Oricorio/Minior y notas de actualización concisas.",
+  "versionName": "3.0.4",
+  "versionCode": 22,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.4/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Inicio por categorías troncales, cierre automático del botón flotante al cerrar la app y APK Release endurecida para superar revisiones de seguridad.",
   "highlights": [
-    "Arreglo: Puntuación XXL exacta con multiplicadores oficiales del Game Master (1.55 / 1.75 / 2.0) en las 1.025 especies y redondeo de peso a ±0,005 kg",
-    "Nuevo: Detección automática de formas regionales al escanear leyendo los tipos en pantalla (ej. Raticate de Alola, Ninetales de Alola, Exeggutor de Alola)",
-    "Nuevo: Aviso y asistente interactivo para elegir qué hacer con cualquier elemento desconocido en códigos nuevos o ya guardados",
-    "Arreglo: Corregida la forma duplicada //plácido en Oricorio y añadidos los 7 colores de Minior",
-    "Mejora: Novedades de actualización resumidas de forma clara y sin repeticiones"
+    "Diseño: Inicio reorganizado en 6 bloques troncales (Pokédex y Código agrupa Pokédex, Vivillon, Unown, Formas, Disfraces y Filtros; Valoración agrupa IV, PvP y Raids; acceso directo a XXL e Intercambios)",
+    "Arreglo: El botón flotante se quita automáticamente al cerrar la app del todo desde recientes de Android (sigue activo al minimizar para jugar)",
+    "Seguridad: Compilación Release real (sin modo depuración), solo HTTPS, sin respaldo abierto y eliminación de permisos innecesarios (RECEIVE_BOOT_COMPLETED y WAKE_LOCK) al usar JobScheduler nativo"
   ],
-  "publishedAt": "2026-12-05T13:15:00Z"
+  "publishedAt": "2026-12-07T14:25:00Z"
 }

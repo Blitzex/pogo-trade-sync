@@ -159,6 +159,10 @@ import { normalizeRoomCode } from './sync/roomCrypto';
 
 type SubTab =
   | 'home'
+  | 'dexHub'
+  | 'evalHub'
+  | 'eventsHub'
+  | 'utilsHub'
   | 'pokedex'
   | 'vivillon'
   | 'unown'
@@ -177,6 +181,10 @@ type SubTab =
 
 const SECTION_TITLES: Record<SubTab, string> = {
   home: APP_INFO.appName,
+  dexHub: 'Pokédex y Código',
+  evalHub: 'Valoración y Combate',
+  eventsHub: 'Eventos y Competición',
+  utilsHub: 'Bolsa y Tienda',
   pokedex: 'Pokédex',
   vivillon: 'Vivillon',
   unown: 'Unown',
@@ -192,6 +200,22 @@ const SECTION_TITLES: Record<SubTab, string> = {
   tags: 'Filtros',
   iv: 'Evaluador IV',
   xxl: 'Exhibiciones XXL',
+};
+
+const PARENT_HUB: Partial<Record<SubTab, SubTab>> = {
+  pokedex: 'dexHub',
+  vivillon: 'dexHub',
+  unown: 'dexHub',
+  forms: 'dexHub',
+  costumes: 'dexHub',
+  tags: 'dexHub',
+  iv: 'evalHub',
+  pvp: 'evalHub',
+  raids: 'evalHub',
+  events: 'eventsHub',
+  competition: 'eventsHub',
+  bagCleaner: 'utilsHub',
+  boxValue: 'utilsHub',
 };
 
 export default function App() {
@@ -1027,6 +1051,9 @@ export default function App() {
   };
 
   const isToolTab =
+    subTab === 'evalHub' ||
+    subTab === 'eventsHub' ||
+    subTab === 'utilsHub' ||
     subTab === 'iv' ||
     subTab === 'xxl' ||
     subTab === 'competition' ||
@@ -1037,6 +1064,8 @@ export default function App() {
     subTab === 'bagCleaner' ||
     subTab === 'raids';
   const isHome = subTab === 'home';
+  const backTarget: SubTab = PARENT_HUB[subTab] ?? 'home';
+  const backLabel = backTarget === 'home' ? 'Inicio' : SECTION_TITLES[backTarget];
   const myInitials = (state.activeProfile.username || 'YO').slice(0, 2).toUpperCase();
   const hundoCount = (viewingRemote ? viewingRemote.hundo : state.myHundo).filter.dexEntries.length;
   const shinyCount = (viewingRemote ? viewingRemote.shiny : state.myShiny).filter.dexEntries.length;
@@ -1046,7 +1075,54 @@ export default function App() {
     activeCompetition.rules
   );
 
-  const menuCards = [
+  // Core trunk cards shown on the clean Home screen
+  const homeCoreCards = [
+    {
+      key: 'dexHub' as const,
+      title: 'Pokédex y Código',
+      subtitle: `${activeCategoryState.filter.dexEntries.length} Pokémon · 6 secciones`,
+      icon: Grid,
+      pastel: 'bg-sky-100 text-sky-700',
+    },
+    {
+      key: 'evalHub' as const,
+      title: 'Valoración IV y PvP',
+      subtitle: 'Escáner IV, PvP y Raids',
+      icon: Gauge,
+      pastel: 'bg-indigo-100 text-indigo-700',
+    },
+    {
+      key: 'xxl' as const,
+      title: 'Exhibiciones XXL',
+      subtitle: 'Escáner y puntos exactos',
+      icon: Trophy,
+      pastel: 'bg-amber-100 text-amber-700',
+    },
+    {
+      key: 'tradeMatch' as const,
+      title: 'Intercambios',
+      subtitle: `${(state.myOffers ?? []).length} ofrezco · ${(state.luckyTrades ?? []).length} suerte`,
+      icon: ArrowLeftRight,
+      pastel: 'bg-cyan-100 text-cyan-700',
+    },
+    {
+      key: 'eventsHub' as const,
+      title: 'Eventos y Competición',
+      subtitle: `${myCompTotals.total} pts · Planificador`,
+      icon: Flame,
+      pastel: 'bg-violet-100 text-violet-700',
+    },
+    {
+      key: 'utilsHub' as const,
+      title: 'Bolsa y Tienda',
+      subtitle: 'Limpiar bolsa y Cajas',
+      icon: Package,
+      pastel: 'bg-emerald-100 text-emerald-700',
+    },
+  ];
+
+  // Sub-menu cards inside "Pokédex y Código" (everything affecting the Pokémon GO code / collection)
+  const dexHubCards = [
     {
       key: 'pokedex' as const,
       title: 'Pokédex',
@@ -1089,12 +1165,39 @@ export default function App() {
       icon: SlidersHorizontal,
       pastel: 'bg-teal-100 text-teal-700',
     },
+  ];
+
+  const evalHubCards = [
     {
-      key: 'tradeMatch' as const,
-      title: 'Intercambios',
-      subtitle: `${(state.myOffers ?? []).length} ofrezco · ${(state.luckyTrades ?? []).length} suerte`,
-      icon: ArrowLeftRight,
-      pastel: 'bg-cyan-100 text-cyan-700',
+      key: 'iv' as const,
+      title: 'Evaluador IV',
+      subtitle: 'Botón flotante y mote',
+      icon: Gauge,
+      pastel: 'bg-blue-100 text-blue-700',
+    },
+    {
+      key: 'pvp' as const,
+      title: 'Rangos PvP',
+      subtitle: 'Chica, Super, Ultra y Máster',
+      icon: Swords,
+      pastel: 'bg-indigo-100 text-indigo-700',
+    },
+    {
+      key: 'raids' as const,
+      title: 'Chuleta Raids',
+      subtitle: 'PC 100% y debilidades',
+      icon: ShieldAlert,
+      pastel: 'bg-rose-100 text-rose-700',
+    },
+  ];
+
+  const eventsHubCards = [
+    {
+      key: 'events' as const,
+      title: 'Planificador de Eventos',
+      subtitle: 'Cruce con tus faltantes y PNG',
+      icon: Calendar,
+      pastel: 'bg-violet-100 text-violet-700',
     },
     {
       key: 'competition' as const,
@@ -1105,13 +1208,13 @@ export default function App() {
     },
   ];
 
-  const utilityToolCards = [
+  const utilsHubCards = [
     {
-      key: 'pvp' as const,
-      title: 'Rangos PvP',
-      subtitle: 'Super, Ultra y Máster',
-      icon: Swords,
-      pastel: 'bg-indigo-100 text-indigo-700',
+      key: 'bagCleaner' as const,
+      title: 'Limpiar Bolsa',
+      subtitle: 'Cadenas seguras de borrado',
+      icon: Sparkles,
+      pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
       key: 'boxValue' as const,
@@ -1119,27 +1222,6 @@ export default function App() {
       subtitle: 'Valor real vs oficial',
       icon: Package,
       pastel: 'bg-amber-100 text-amber-700',
-    },
-    {
-      key: 'events' as const,
-      title: 'Eventos',
-      subtitle: 'Planificador y PNG',
-      icon: Calendar,
-      pastel: 'bg-violet-100 text-violet-700',
-    },
-    {
-      key: 'bagCleaner' as const,
-      title: 'Limpiar Bolsa',
-      subtitle: 'Cadenas seguras',
-      icon: Sparkles,
-      pastel: 'bg-emerald-100 text-emerald-700',
-    },
-    {
-      key: 'raids' as const,
-      title: 'Chuleta Raids',
-      subtitle: 'PC 100% y debilidades',
-      icon: ShieldAlert,
-      pastel: 'bg-rose-100 text-rose-700',
     },
   ];
 
@@ -1177,11 +1259,11 @@ export default function App() {
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <button
                 type="button"
-                onClick={() => setSubTab('home')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0"
+                onClick={() => setSubTab(backTarget)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0 max-w-[130px]"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Inicio
+                <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{backLabel}</span>
               </button>
               <h1 className="text-xs font-extrabold tracking-tight text-zinc-900 truncate">
                 {SECTION_TITLES[subTab]}
@@ -1643,9 +1725,74 @@ export default function App() {
               </div>
             )}
 
-            {/* 2-Column Playus Visual Menu Grid */}
+            {/* 2-Column Core Trunk Hub Grid */}
             <div className="grid grid-cols-2 gap-3">
-              {menuCards.map((card) => {
+              {homeCoreCards.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <button
+                    key={card.key}
+                    type="button"
+                    onClick={() => setSubTab(card.key)}
+                    className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                  >
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
+                      <div className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+                        {card.subtitle}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {!isHome && !isToolTab && viewingRemote && (
+          <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2 text-emerald-900">
+            <span className="truncate">
+              Viendo lista de <strong>{viewingRemote.profile.username}</strong>
+            </span>
+            <span className="shrink-0 text-[10px] font-semibold text-emerald-700">
+              Solo lectura
+            </span>
+          </div>
+        )}
+
+        {/* Sub-menu: Pokédex y Código (all 6 features that affect the Pokémon GO code / collection) */}
+        {subTab === 'dexHub' && (
+          <div className="space-y-4">
+            <div className="flex justify-center">
+              <div className="inline-flex p-1 rounded-full bg-zinc-200/80 border border-zinc-300/40">
+                <button
+                  type="button"
+                  onClick={() => setCategory('hundo')}
+                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
+                    category === 'hundo' ? 'segmented-active shadow-xs' : 'text-zinc-600'
+                  }`}
+                >
+                  Cienes (100%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCategory('shiny')}
+                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
+                    category === 'shiny' ? 'segmented-active shadow-xs' : 'text-zinc-600'
+                  }`}
+                >
+                  Shinies
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {dexHubCards.map((card) => {
                 const Icon = card.icon;
                 return (
                   <button
@@ -1667,49 +1814,87 @@ export default function App() {
                 );
               })}
             </div>
-
-            {/* Tools Hub Strip (PvP, Cajas, Eventos, Bolsa, Raids) */}
-            <div className="space-y-2 pt-1">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
-                Herramientas de Entrenador
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {utilityToolCards.map((tool) => {
-                  const Icon = tool.icon;
-                  return (
-                    <button
-                      key={tool.key}
-                      type="button"
-                      onClick={() => setSubTab(tool.key)}
-                      className="soft-card rounded-3xl p-3.5 text-left flex items-center gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${tool.pastel}`}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-extrabold text-zinc-900 truncate">
-                          {tool.title}
-                        </div>
-                        <div className="text-[10px] text-zinc-500 truncate">{tool.subtitle}</div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
         )}
 
-        {!isHome && !isToolTab && viewingRemote && (
-          <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2 text-emerald-900">
-            <span className="truncate">
-              Viendo lista de <strong>{viewingRemote.profile.username}</strong>
-            </span>
-            <span className="shrink-0 text-[10px] font-semibold text-emerald-700">
-              Solo lectura
-            </span>
+        {/* Sub-menu: Valoración IV y Combate */}
+        {subTab === 'evalHub' && (
+          <div className="grid grid-cols-2 gap-3">
+            {evalHubCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.key}
+                  type="button"
+                  onClick={() => setSubTab(card.key)}
+                  className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                >
+                  <div
+                    className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
+                    <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Sub-menu: Eventos y Competición */}
+        {subTab === 'eventsHub' && (
+          <div className="grid grid-cols-2 gap-3">
+            {eventsHubCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.key}
+                  type="button"
+                  onClick={() => setSubTab(card.key)}
+                  className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                >
+                  <div
+                    className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
+                    <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Sub-menu: Bolsa y Tienda */}
+        {subTab === 'utilsHub' && (
+          <div className="grid grid-cols-2 gap-3">
+            {utilsHubCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.key}
+                  type="button"
+                  onClick={() => setSubTab(card.key)}
+                  className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                >
+                  <div
+                    className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
+                    <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
 

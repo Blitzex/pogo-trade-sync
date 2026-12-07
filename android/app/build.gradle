@@ -8,12 +8,21 @@ android {
         buildConfig true
     }
 
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    androidResources {
+        noCompress 'tsv'
+    }
+
     defaultConfig {
         applicationId "com.pogotradesync.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 21
-        versionName "3.0.3"
+        versionCode 22
+        versionName "3.0.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -28,7 +37,7 @@ android {
             applicationId "com.pogotradesync.app"
             buildConfigField "boolean", "ENABLE_SIDELOAD_UPDATER", "true"
             buildConfigField "String", "DISTRIBUTION_CHANNEL", "\"sideload\""
-            manifestPlaceholders = [usesCleartextTraffic: "true"]
+            manifestPlaceholders = [usesCleartextTraffic: "false"]
         }
         // Prepared for future Google Play .aab submission (inactive until explicitly requested)
         playStore {
@@ -45,8 +54,10 @@ android {
             minifyEnabled false
         }
         release {
+            debuggable false
             minifyEnabled true
             shrinkResources true
+            signingConfig signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -67,7 +78,6 @@ dependencies {
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
-    implementation "androidx.work:work-runtime:2.9.1"
     implementation "com.google.mlkit:text-recognition:16.0.1"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"

@@ -1,5 +1,6 @@
 package com.pogotradesync.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.webkit.WebView;
@@ -46,6 +47,20 @@ public class MainActivity extends BridgeActivity {
                 );
             }
         });
+    }
+
+    @Override
+    public void onDestroy() {
+        if (isFinishing() && FloatingOverlayService.isRunning) {
+            try {
+                Intent stopIntent = new Intent(this, FloatingOverlayService.class);
+                stopIntent.setAction(FloatingOverlayService.ACTION_STOP);
+                startService(stopIntent);
+            } catch (Exception ignored) {
+                stopService(new Intent(this, FloatingOverlayService.class));
+            }
+        }
+        super.onDestroy();
     }
 
     private void handleExitGuard() {

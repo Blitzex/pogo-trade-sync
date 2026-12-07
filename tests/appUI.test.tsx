@@ -61,8 +61,9 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     });
     expect(screen.getByText(/Código Pokémon GO \(5 Pokémon\)/i)).toBeInTheDocument();
 
-    // Go to Vivillon via Home Menu Hub and mark Floral as obtained -> `&!Taiga&!Floral` appears in generated code
-    fireEvent.click(screen.getByRole('button', { name: /Vivillon/i }));
+    // Go to Vivillon via "Pokédex y Código" core hub -> Vivillon and mark Floral as obtained
+    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Vivillon/i }));
     const floralBtn = await screen.findByRole('button', { name: /Floral/i });
     fireEvent.click(floralBtn);
 

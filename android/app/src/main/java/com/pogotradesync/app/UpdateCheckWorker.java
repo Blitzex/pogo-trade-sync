@@ -4,6 +4,11 @@ import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
+import android.app.job.JobService;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -13,36 +18,34 @@ import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
-import androidx.work.Constraints;
-import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.NetworkType;
-import androidx.work.PeriodicWorkRequest;
-import androidx.work.WorkManager;
-import androidx.work.Worker;
-import androidx.work.WorkerParameters;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Battery-friendly background update checker using Android WorkManager.
- * Runs periodically (~every 4h when connected, Doze-friendly, survives reboot)
- * even when the app is completely closed, and notifies once per new release.
+ * Privacy- and battery-friendly background update checker using native Android JobScheduler.
+ * Runs periodically (~every 4h when connected, Doze-friendly) WITHOUT requiring
+ * RECEIVE_BOOT_COMPLETED or WAKE_LOCK permissions, and notifies once per new release.
  */
-public final class UpdateCheckWorker extends Worker {
+public final class UpdateCheckWorker extends JobService {
 
-    public static final String WORK_NAME = "tradesync_periodic_update_check";
+    public static final int JOB_ID = 44019;
+    private static final long CHECK_INTERVAL_MS = 4L * 60L * 60L * 1000L;
     private static final String CHANNEL_ID = "tradesync_app_updates";
     private static final int NOTIFICATION_ID = 44019;
     private static final String PREFS_NAME = "tradesync_bg_updater";
     private static final String KEY_LAST_NOTIFIED_CODE = "last_notified_version_code";
     private static final String VERSION_MANIFEST_URL =
         "https://raw.githubusercontent.com/Blitzex/pogo-trade-sync/main/dist-apk/version.json";
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean cancelled = false;
 
     public static final class ParsedRelease {
         public final int versionCode;
@@ -56,25 +59,29 @@ public final class UpdateCheckWorker extends Worker {
         }
     }
 
-    public UpdateCheckWorker(@NonNull Context context, @NonNull WorkerParameters params) {
-        super(context, params);
-    }
-
     public static void schedulePeriodicCheck(@NonNull Context context) {
         if (!BuildConfig.ENABLE_SIDELOAD_UPDATER) return;
         try {
-            Constraints constraints = new Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build();
-            PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(
-                UpdateCheckWorker.class,
-                4,
-                TimeUnit.HOURS
-            )
-                .setConstraints(constraints)
-                .build();
-            WorkManager.getInstance(context.getApplicationContext())
-                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, req);
+            Context appCtx = context.getApplicationContext();
+            JobScheduler scheduler = (JobScheduler) appCtx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (scheduler == null) return;
+
+            // Avoid rescheduling if already queued
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                if (scheduler.getPendingJob(JOB_ID) != null) return;
+            }
+
+            ComponentName component = new ComponentName(appCtx, UpdateCheckWorker.class);
+            JobInfo.Builder builder = new JobInfo.Builder(JOB_ID, component)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPeriodic(CHECK_INTERVAL_MS)
+                .setPersisted(false);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                builder.setRequiresBatteryNotLow(true);
+            }
+
+            scheduler.schedule(builder.build());
         } catch (Exception ignored) {
             // Never crash app startup
         }
@@ -107,30 +114,48 @@ public final class UpdateCheckWorker extends Worker {
         }
     }
 
-    @NonNull
     @Override
-    public Result doWork() {
+    public boolean onStartJob(JobParameters params) {
         if (!BuildConfig.ENABLE_SIDELOAD_UPDATER) {
-            return Result.success();
+            return false;
         }
-        Context ctx = getApplicationContext();
-        try {
-            String raw = fetchManifest(VERSION_MANIFEST_URL);
-            ParsedRelease remote = parseRemoteVersionJson(raw);
-            if (remote == null) return Result.success();
-
-            long installedCode = getInstalledVersionCode(ctx);
-            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            int lastNotified = prefs.getInt(KEY_LAST_NOTIFIED_CODE, 0);
-
-            if (remote.versionCode > installedCode && remote.versionCode > lastNotified) {
-                postUpdateNotification(ctx, remote);
-                prefs.edit().putInt(KEY_LAST_NOTIFIED_CODE, remote.versionCode).apply();
+        cancelled = false;
+        final Context ctx = getApplicationContext();
+        executor.execute(() -> {
+            boolean needsReschedule = false;
+            try {
+                if (cancelled) return;
+                String raw = fetchManifest(VERSION_MANIFEST_URL);
+                ParsedRelease remote = parseRemoteVersionJson(raw);
+                if (remote != null && !cancelled) {
+                    long installedCode = getInstalledVersionCode(ctx);
+                    SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                    int lastNotified = prefs.getInt(KEY_LAST_NOTIFIED_CODE, 0);
+                    if (remote.versionCode > installedCode && remote.versionCode > lastNotified) {
+                        postUpdateNotification(ctx, remote);
+                        prefs.edit().putInt(KEY_LAST_NOTIFIED_CODE, remote.versionCode).apply();
+                    }
+                }
+            } catch (Exception ignored) {
+                needsReschedule = true;
+            } finally {
+                jobFinished(params, needsReschedule);
             }
-            return Result.success();
-        } catch (Exception ignored) {
-            return Result.retry();
-        }
+        });
+        return true;
+    }
+
+    @Override
+    public boolean onStopJob(JobParameters params) {
+        cancelled = true;
+        return true;
+    }
+
+    @Override
+    public void onDestroy() {
+        cancelled = true;
+        executor.shutdownNow();
+        super.onDestroy();
     }
 
     private static long getInstalledVersionCode(Context ctx) {

@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.0.4 (Inicio por categorías troncales, cierre del botón flotante y endurecimiento de seguridad)
+- **Diseño: Inicio reorganizado en 6 categorías troncales:** todas las funciones ligadas al código (`Pokédex`, `Vivillon`, `Unown`, `Formas`, `Disfraces` y `Filtros`) pasan a un sub-menú previo bajo **Pokédex y Código**, junto a **Valoración IV y PvP** (IV, PvP, Raids), **Exhibiciones XXL**, **Intercambios**, **Eventos y Competición** y **Bolsa y Tienda** (con navegación atrás paso a paso).
+- **Arreglo: Cierre automático del botón flotante:** al cerrar por completo la app desde aplicaciones recientes de Android, la burbuja flotante se quita y libera la captura automáticamente (sigue activa al minimizar para jugar a Pokémon GO).
+- **Seguridad: APK de producción endurecida:** compilación `Release` real (`debuggable=false`, optimizada con R8), tráfico estrictamente HTTPS (`usesCleartextTraffic=false`, `network_security_config`), `allowBackup=false`, y comprobador de actualizaciones migrado a `JobScheduler` nativo eliminando los permisos `RECEIVE_BOOT_COMPLETED` y `WAKE_LOCK`.
+
 ### v3.0.3 (Precisión XXL real, formas regionales OCR, revisión de códigos y catálogo)
 - **Arreglo: Precisión exacta en Exhibiciones XXL:** sincronizados los multiplicadores oficiales de Game Master (`1.55` / `1.75` / `2.0`) en las 1.025 especies (ej. Ninetales `×2.0`), ajustado el redondeo de peso (`±0,005 kg`) y rango IV automático si aún no está valorado.
 - **Nuevo: Detección automática de formas regionales en el escáner:** el OCR lee los tipos visibles (ej. `SINIESTRO / NORMAL` → Raticate de Alola `25,5 kg`) usando 86 formas regionales/alternas con sus medias exactas.

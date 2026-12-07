@@ -102,8 +102,9 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     // At Home with no modals -> returns false (so native Android handles double-back-to-exit)
     expect(win.__pogoHandleBack!()).toBe(false);
 
-    // Navigate Home -> Pokédex -> Quick Menu -> Competición
-    fireEvent.click(screen.getByRole('button', { name: /Pokédex/i }));
+    // Navigate Home -> Pokédex y Código hub -> Pokédex -> Quick Menu
+    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Pokédex/i }));
     await waitFor(() => expect(screen.getByText('Regiones')).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /Abrir menú rápido/i }));
@@ -117,14 +118,21 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     expect(handled).toBe(true);
     await waitFor(() => expect(screen.queryByText(/Menú rápido/i)).not.toBeInTheDocument());
 
-    // Back #2 returns from Pokédex -> Inicio
+    // Back #2 returns from Pokédex -> Pokédex y Código hub
+    act(() => {
+      handled = win.__pogoHandleBack!();
+    });
+    expect(handled).toBe(true);
+    await waitFor(() => expect(screen.getByRole('button', { name: /Vivillon/i })).toBeInTheDocument());
+
+    // Back #3 returns from Pokédex y Código hub -> Inicio
     act(() => {
       handled = win.__pogoHandleBack!();
     });
     expect(handled).toBe(true);
     await waitFor(() => expect(screen.getByText(/Mi lista \(EntrenadorTest\)/i)).toBeInTheDocument());
 
-    // Back #3 at Inicio -> returns false
+    // Back #4 at Inicio -> returns false
     act(() => {
       handled = win.__pogoHandleBack!();
     });
