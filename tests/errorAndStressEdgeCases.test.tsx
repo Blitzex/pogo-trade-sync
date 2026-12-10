@@ -96,6 +96,22 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como EntrenadorTest/i }));
     await waitFor(() => expect(screen.getByText(/Mi lista \(EntrenadorTest\)/i)).toBeInTheDocument());
 
+    // Dismiss 1st-visit Home tutorial cleanly once lazy chunk resolves
+    const dismissTutorialIfOpen = async () => {
+      const closeBtn = await screen
+        .findByRole('button', { name: /Cerrar tutorial/i }, { timeout: 1500 })
+        .catch(() => null);
+      if (closeBtn) {
+        fireEvent.click(closeBtn);
+        const confirmYes = await screen.findByRole('button', { name: /Sí, cerrar/i });
+        fireEvent.click(confirmYes);
+        await waitFor(() =>
+          expect(screen.queryByRole('button', { name: /Cerrar tutorial/i })).not.toBeInTheDocument()
+        );
+      }
+    };
+    await dismissTutorialIfOpen();
+
     const win = window as unknown as { __pogoHandleBack?: () => boolean };
     expect(typeof win.__pogoHandleBack).toBe('function');
 
@@ -106,6 +122,7 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
     fireEvent.click(await screen.findByRole('button', { name: /^Pokédex/i }));
     await waitFor(() => expect(screen.getByText('Generaciones')).toBeInTheDocument());
+    await dismissTutorialIfOpen();
 
     fireEvent.click(screen.getByRole('button', { name: /Abrir menú rápido/i }));
     expect(await screen.findByText(/Menú rápido/i)).toBeInTheDocument();

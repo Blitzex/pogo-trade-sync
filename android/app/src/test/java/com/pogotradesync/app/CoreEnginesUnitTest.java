@@ -125,4 +125,120 @@ public class CoreEnginesUnitTest {
             ShowcaseCalculator.calculate(refined, 1.13, 42.78, 2, 0, 5, true, true, false);
         assertTrue("Alolan Raticate score must be ~1036 pts, got " + ratRes.exactPoints, ratRes.exactPoints >= 1032 && ratRes.exactPoints <= 1039);
     }
+
+    @Test
+    public void testPumpkabooGourgeistAndLycanrocFormInference() {
+        java.util.List<ShowcaseCalculator.SpeciesSize> pumpkabooForms = java.util.Arrays.asList(
+            new ShowcaseCalculator.SpeciesSize(710, "small", "Pumpkaboo Pequeño", 0.3, 3.5, 1.3333, "ghost", "grass"),
+            new ShowcaseCalculator.SpeciesSize(710, "average", "Pumpkaboo Normal", 0.4, 5.0, 1.25, "ghost", "grass"),
+            new ShowcaseCalculator.SpeciesSize(710, "large", "Pumpkaboo Grande", 0.5, 7.5, 1.2, "ghost", "grass"),
+            new ShowcaseCalculator.SpeciesSize(710, "super", "Pumpkaboo Extragrande", 0.8, 15.0, 1.0, "ghost", "grass")
+        );
+        ShowcaseCalculator.SpeciesSize pSuper = ShowcaseCalculator.inferFormByMeasurementsFromList(
+            pumpkabooForms.get(0), pumpkabooForms, 0.82, 15.6, true
+        );
+        assertEquals("super", pSuper.formId);
+
+        ShowcaseCalculator.SpeciesSize pAvg = ShowcaseCalculator.inferFormByMeasurementsFromList(
+            pumpkabooForms.get(0), pumpkabooForms, 0.41, 5.1, false
+        );
+        assertEquals("average", pAvg.formId);
+
+        // Lycanroc Midday (0.8m) vs Midnight (1.1m), both pure Rock
+        ShowcaseCalculator.SpeciesSize midday =
+            new ShowcaseCalculator.SpeciesSize(745, "midday", "Lycanroc Diurno", 0.8, 25.0, 1.75, "rock", "");
+        ShowcaseCalculator.SpeciesSize midnight =
+            new ShowcaseCalculator.SpeciesSize(745, "midnight", "Lycanroc Nocturno", 1.1, 25.0, 1.75, "rock", "");
+        ShowcaseCalculator.SpeciesSize inferredLycan = ShowcaseCalculator.inferFormByMeasurementsFromList(
+            midday, java.util.Arrays.asList(midday, midnight), 1.78, 39.0, true
+        );
+        assertEquals("midnight", inferredLycan.formId);
+    }
+
+    @Test
+    public void testBewearFuzzyOcrSpeechBubbleAndSubOneKgMiniorWeight() {
+        ShowcaseCalculator.SpeciesSize bewear =
+            new ShowcaseCalculator.SpeciesSize(760, "Bewear", 2.1, 135.0, 1.75);
+        java.util.List<ShowcaseCalculator.SpeciesSize> catalog = java.util.Collections.singletonList(bewear);
+        java.util.Map<String, ShowcaseCalculator.SpeciesSize> byNorm = new java.util.HashMap<>();
+        byNorm.put(bewear.normalized, bewear);
+
+        assertEquals(760, PokemonScreenOcr.matchFromSpeechBubbleInCatalog(
+            "Este Bewear fue capturado el 12/11/2026", catalog, catalog, byNorm
+        ).dexId);
+        assertEquals(760, PokemonScreenOcr.matchFromSpeechBubbleInCatalog(
+            "Tu Bewear es muy grande", catalog, catalog, byNorm
+        ).dexId);
+        // ML Kit confusion vv -> w and e -> c
+        assertEquals(760, PokemonScreenOcr.matchFromSpeechBubbleInCatalog(
+            "Este Bevvear fue atrapado en Madrid", catalog, catalog, byNorm
+        ).dexId);
+        assertEquals(760, ShowcaseCalculator.matchOcrNameFromCatalog(
+            "Bcwear", catalog, catalog, byNorm
+        ).dexId);
+
+        // Minior Core Form (< 1 kg weights)
+        assertEquals(0.30, PokemonScreenOcr.parseWeightKgToken("0,30kg"), 0.001);
+        assertEquals(0.05, PokemonScreenOcr.parseWeightKgToken("0.05 kg"), 0.001);
+        assertEquals(0.01, PokemonScreenOcr.parseWeightKgToken("0,01kg"), 0.001);
+        assertEquals(0.28, PokemonScreenOcr.parseWeightKgToken(",28kg"), 0.001);
+    }
+
+    @Test
+    public void testCatchBetaFixedLevels15_20_25AndMasterBallAlert() {
+        CatchIvEstimator.CombatStats rayquaza =
+            new CatchIvEstimator.CombatStats(384, "Rayquaza", 284, 170, 213, 0.02);
+
+        // Lv. 20 Raid 100% = 2191 CP -> guaranteedHundo!
+        CatchIvEstimator.EstimateResult lv20Hundo =
+            CatchIvEstimator.estimateFixedLevelStats(rayquaza, 2191, 20, 10);
+        assertTrue(lv20Hundo.valid);
+        assertTrue(lv20Hundo.guaranteedHundo);
+        assertEquals(100, lv20Hundo.minIvPct);
+        assertEquals(100, lv20Hundo.maxIvPct);
+
+        // Lv. 25 Weather-boosted Raid 100% = 2739 CP -> guaranteedHundo!
+        CatchIvEstimator.EstimateResult lv25Hundo =
+            CatchIvEstimator.estimateFixedLevelStats(rayquaza, 2739, 25, 10);
+        assertTrue(lv25Hundo.valid);
+        assertTrue(lv25Hundo.guaranteedHundo);
+
+        // Lv. 15 Research 100% = 1643 CP -> guaranteedHundo!
+        int cp15Hundo = CatchIvEstimator.computeCp(rayquaza, 15, 15, 15, 0.51739395);
+        CatchIvEstimator.EstimateResult lv15Hundo =
+            CatchIvEstimator.estimateFixedLevelStats(rayquaza, cp15Hundo, 15, 10);
+        assertTrue(lv15Hundo.valid);
+        assertTrue(lv15Hundo.guaranteedHundo);
+    }
+
+    @Test
+    public void testTelemetryNicknameFilterAndTop5StoreEvaluation() {
+        assertFalse(TelemetryLogger.shouldIncludePriorNickname("Chatot", "Chatot"));
+        assertTrue(TelemetryLogger.shouldIncludePriorNickname("XXL 1050", "Chatot"));
+
+        String lineSame = TelemetryLogger.buildJsonLine(
+            1000L, "xxl", 441, "Chatot", "", 0.85, 3.2, "12/13/14", "1050 pts", true, "Chatot", null
+        );
+        assertFalse(lineSame.contains("priorNick"));
+
+        String lineCustom = TelemetryLogger.buildJsonLine(
+            1000L, "xxl", 441, "Chatot", "", 0.85, 3.2, "12/13/14", "1050 pts", true, "XXL 1050", null
+        );
+        assertTrue(lineCustom.contains("\"priorNick\":\"XXL 1050\""));
+
+        // Circular buffer limit
+        java.util.List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 600; i++) many.add("{\"i\":" + i + "}");
+        java.util.List<String> trimmed = TelemetryLogger.trimLinesToLimits(many, 500, 1_048_576);
+        assertEquals(500, trimmed.size());
+
+        // Top 5 evaluation
+        java.util.List<Integer> top5 = java.util.Arrays.asList(1120, 1090, 1060, 1040, 1010);
+        OverlayTop5Store.EvalResult enters = OverlayTop5Store.evaluate(top5, 1075);
+        assertTrue(enters.entersTop5);
+        assertEquals(3, enters.rank);
+        OverlayTop5Store.EvalResult lower = OverlayTop5Store.evaluate(top5, 980);
+        assertFalse(lower.entersTop5);
+        assertEquals(1010, lower.fifthScore);
+    }
 }

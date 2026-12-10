@@ -4,6 +4,7 @@ import {
   POKEDEX_BY_ID,
   formatDexNumber,
   type PokemonSpecies,
+  type RegionName,
 } from '../data/pokedex';
 import { VIVILLON_PATTERNS, normalizeToken } from '../data/vivillon';
 import {
@@ -18,11 +19,21 @@ export type UnknownTokenSource =
   | 'named_entry'
   | 'positive_clause'
   | 'exclusion_typo'
+  | 'negated_pokemon'
+  | 'negated_pokemon_partial'
   | 'out_of_range_dex'
   | 'orphan_comment';
 
 export interface UnknownTokenSuggestion {
-  kind: 'pokemon' | 'pokemon_family' | 'dex_range' | 'built_in_filter' | 'vivillon';
+  kind:
+    | 'pokemon'
+    | 'pokemon_family'
+    | 'dex_range'
+    | 'expand_region'
+    | 'mark_pokemon_obtained'
+    | 'mark_family_obtained'
+    | 'built_in_filter'
+    | 'vivillon';
   label: string;
   dexIds?: number[];
   builtInToken?: string;
@@ -33,7 +44,7 @@ export interface UnknownTokenSuggestion {
 export interface UnknownCodeItem {
   /** Stable key used to store user decisions and "Mantener tal cual" acknowledgements */
   key: string;
-  /** Exact raw token from the Pokémon GO string (e.g. `raichu`, `=edad0-7`, `1-10`, `9999`, `!legendary`) */
+  /** Exact raw token from the Pokémon GO string (e.g. `raichu`, `alola`, `!rock`, `!tsareena`) */
   rawToken: string;
   /** Clean display text for the UI */
   displayToken: string;
@@ -50,9 +61,46 @@ export type UnknownTokenResolution =
   | { action: 'keep' }
   | { action: 'delete' }
   | { action: 'convert_to_dex'; dexIds: number[]; notes?: string[] }
+  | { action: 'mark_obtained'; dexIds: number[] }
   | { action: 'convert_to_built_in'; builtInToken: string }
   | { action: 'convert_to_vivillon'; vivillonId: string; vivillonTag: string }
   | { action: 'convert_to_excluded_tag'; tag: string };
+
+export interface DetectUnknownOptions {
+  /**
+   * When true, also flags positive region shorthands (alola, galar, hisui, paldea...)
+   * and negated Pokémon exclusions (!minior, !tsareena, !rock, !whis...) so the code
+   * can be cleanly adapted to canonical Pokédex format.
+   */
+  includeRegionAndNegatedPokemon?: boolean;
+}
+
+const REGION_SHORTHAND_MAP: Record<string, RegionName> = {
+  kanto: 'Kanto',
+  johto: 'Johto',
+  hoenn: 'Hoenn',
+  sinnoh: 'Sinnoh',
+  teselia: 'Teselia',
+  unova: 'Teselia',
+  kalos: 'Kalos',
+  alola: 'Alola',
+  galar: 'Galar',
+  hisui: 'Hisui',
+  paldea: 'Paldea',
+};
+
+/** Common custom user tag words that should NEVER be confused with partial Pokémon names */
+const COMMON_NON_POKEMON_TAGS = new Set([
+  'pvp', 'favoritos', 'favorito', 'fav', 'regionales', 'regional', 'secundaria', 'sec',
+  'intercambio', 'intercambios', 'intercambiado', 'trade', 'trades', 'lucky', 'suerte',
+  'disfraz', 'disfraces', 'evento', 'eventos', 'shiny', 'shinies', 'hundo', 'hundos',
+  'cienes', 'cien', 'lote', 'transfer', 'transferir', 'purificar', 'purificado', 'oscuro',
+  'sombra', 'mega', 'megas', 'dinamax', 'gigamax', 'fondo', 'fondos', 'raid', 'raids',
+  'incursion', 'gym', 'gimnasio', 'defensor', 'ataque', 'liga', 'super', 'ultra', 'master',
+  'gl', 'ul', 'ml', 'lc', 'chica', 'xxl', 'xxs', 'xl', 'xs', 'nuevo', 'viejo', 'antiguo',
+  'guardar', 'subir', 'evolucionar', 'evo', 'caramelo', 'distancia', 'lejos', 'amigo', 'amigos',
+  'miguel', 'escopeta', 'sirescopeta', 'blitzex',
+]);
 
 /** Common English / alias Pokémon GO filter keywords mapped to our Spanish built-in tokens */
 const ENGLISH_OR_ALIAS_FILTERS: Record<string, string> = {
@@ -113,7 +161,160 @@ const BUILT_IN_BY_NORM: Map<string, string> = new Map(
   BUILT_IN_FILTERS.map((f) => [normalizeToken(f.token), f.token])
 );
 
-/** Searches exact or fuzzy Pokémon species matches for a raw token like `raichu`, `+mr.mime`, `pikacu`. */
+/** Returns all Pokédex IDs belonging to a positive region keyword (e.g. `alola`, `galar`, `hisui`). */
+export function findRegionShorthandSuggestion(rawToken: string): UnknownTokenSuggestion | null {
+  const clean = normalizeToken(rawToken.replace(/^=+/, '').trim());
+  if (!clean || rawToken.trim().startsWith('!')) return null;
+  const regionName = REGION_SHORTHAND_MAP[clean];
+  if (!regionName) return null;
+  const dexIds = POKEDEX.filter((p) => p.region === regionName).map((p) => p.id);
+  if (dexIds.length === 0) return null;
+  return {
+    kind: 'expand_region',
+    label: `Expandir región ${regionName} (${dexIds.length} Pokémon) y quitar "${clean}"`,
+    dexIds,
+  };
+}
+
+/**
+ * Detects whether an excluded `!token` (e.g. `!minior`, `!tsareena`, `!rock`, `!whis`, `!+rowlet`, `!774`)
+ * represents a full or incomplete Pokémon name excluded because the trainer already owns it.
+ */
+export function findNegatedPokemonSuggestions(rawTagWithoutBang: string): {
+  exact: boolean;
+  suggestions: UnknownTokenSuggestion[];
+} {
+  const trimmed = rawTagWithoutBang.trim();
+  const isFamily = trimmed.startsWith('+');
+  const body = trimmed.replace(/^[+!]+/, '').trim();
+  const cleanKey = stripNonAlnum(body);
+
+  // Pure numeric exclusion like `!774`
+  if (/^\d{1,4}$/.test(body)) {
+    const id = parseInt(body, 10);
+    const sp = POKEDEX_BY_ID.get(id);
+    if (sp) {
+      const sugs: UnknownTokenSuggestion[] = [];
+      if (isFamily) {
+        const chain = EVOLUTION_CHAINS.get(sp.chainId) ?? [sp.id];
+        if (chain.length > 1) {
+          sugs.push({
+            kind: 'mark_family_obtained',
+            label: `Marcar familia de ${sp.name} obtenida (${chain.length})`,
+            dexIds: chain,
+          });
+        }
+      }
+      sugs.push({
+        kind: 'mark_pokemon_obtained',
+        label: `Marcar #${formatDexNumber(sp.id)} ${sp.name} como obtenido`,
+        dexIds: [sp.id],
+      });
+      return { exact: true, suggestions: sugs };
+    }
+    return { exact: false, suggestions: [] };
+  }
+
+  if (cleanKey.length < 4 || COMMON_NON_POKEMON_TAGS.has(cleanKey)) {
+    return { exact: false, suggestions: [] };
+  }
+  // Ignore multi-word custom tags like "purificar 1k"
+  if (/\s/.test(body) && !POKEMON_BY_CLEAN_NAME.has(cleanKey)) {
+    return { exact: false, suggestions: [] };
+  }
+
+  // 1. Exact species match (e.g. `!minior`, `!tsareena`, `!+rowlet`)
+  const exactSp = POKEMON_BY_CLEAN_NAME.get(cleanKey);
+  if (exactSp) {
+    const sugs: UnknownTokenSuggestion[] = [];
+    const chain = EVOLUTION_CHAINS.get(exactSp.chainId) ?? [exactSp.id];
+    if (isFamily && chain.length > 1) {
+      sugs.push({
+        kind: 'mark_family_obtained',
+        label: `Marcar familia de ${exactSp.name} como obtenida (${chain.length})`,
+        dexIds: chain,
+      });
+    }
+    sugs.push({
+      kind: 'mark_pokemon_obtained',
+      label: `Marcar #${formatDexNumber(exactSp.id)} ${exactSp.name} como obtenido`,
+      dexIds: [exactSp.id],
+    });
+    if (!isFamily && chain.length > 1) {
+      sugs.push({
+        kind: 'mark_family_obtained',
+        label: `Toda la familia de ${exactSp.name} obtenida (${chain.length})`,
+        dexIds: chain,
+      });
+    }
+    return { exact: true, suggestions: sugs };
+  }
+
+  // 2. Prefix match for intentionally abbreviated Pokémon names (e.g. `!rock` -> Rockruff, `!whis` -> Whismur / Whiscash)
+  const prefixMatches = POKEDEX.filter((sp) => stripNonAlnum(sp.name).startsWith(cleanKey));
+  if (prefixMatches.length >= 1 && prefixMatches.length <= 6) {
+    const sugs: UnknownTokenSuggestion[] = [];
+    for (const sp of prefixMatches) {
+      if (isFamily) {
+        const chain = EVOLUTION_CHAINS.get(sp.chainId) ?? [sp.id];
+        if (chain.length > 1) {
+          sugs.push({
+            kind: 'mark_family_obtained',
+            label: `Familia de ${sp.name} obtenida (${chain.length})`,
+            dexIds: chain,
+          });
+        }
+      }
+      sugs.push({
+        kind: 'mark_pokemon_obtained',
+        label: `Marcar #${formatDexNumber(sp.id)} ${sp.name} como obtenido`,
+        dexIds: [sp.id],
+      });
+    }
+    return { exact: false, suggestions: sugs.slice(0, 6) };
+  }
+
+  // 3. Unique/small substring match (e.g. `!ruff` -> Rufflet, Rockruff)
+  const subMatches = POKEDEX.filter((sp) => stripNonAlnum(sp.name).includes(cleanKey));
+  if (subMatches.length >= 1 && subMatches.length <= 4) {
+    return {
+      exact: false,
+      suggestions: subMatches.map((sp) => ({
+        kind: 'mark_pokemon_obtained' as const,
+        label: `Marcar #${formatDexNumber(sp.id)} ${sp.name} como obtenido`,
+        dexIds: [sp.id],
+      })),
+    };
+  }
+
+  // 4. Close 1-character typo on a long Pokémon name (e.g. `!tsarena` -> Tsareena)
+  if (cleanKey.length >= 5) {
+    let best: PokemonSpecies | null = null;
+    for (const sp of POKEDEX) {
+      const k = stripNonAlnum(sp.name);
+      if (Math.abs(k.length - cleanKey.length) <= 1 && levenshtein(cleanKey, k) === 1) {
+        if (best) return { exact: false, suggestions: [] }; // ambiguous typo -> skip
+        best = sp;
+      }
+    }
+    if (best) {
+      return {
+        exact: false,
+        suggestions: [
+          {
+            kind: 'mark_pokemon_obtained',
+            label: `Marcar #${formatDexNumber(best.id)} ${best.name} como obtenido`,
+            dexIds: [best.id],
+          },
+        ],
+      };
+    }
+  }
+
+  return { exact: false, suggestions: [] };
+}
+
+/** Searches exact, prefix, or fuzzy Pokémon species matches for a raw token like `raichu`, `+mr.mime`, `whis`, `pikacu`. */
 export function findPokemonSuggestions(rawToken: string): UnknownTokenSuggestion[] {
   const isFamily = rawToken.startsWith('+');
   const cleanRaw = rawToken.replace(/^[+!]+/, '').trim();
@@ -143,6 +344,21 @@ export function findPokemonSuggestions(rawToken: string): UnknownTokenSuggestion
       dexIds: [exact.id],
     });
     return suggestions;
+  }
+
+  // Prefix matches for incomplete names (e.g. `whis` -> Whismur, Whiscash; `rock` -> Rockruff)
+  if (cleanKey.length >= 4 && !COMMON_NON_POKEMON_TAGS.has(cleanKey)) {
+    const prefixMatches = POKEDEX.filter((sp) => stripNonAlnum(sp.name).startsWith(cleanKey));
+    if (prefixMatches.length >= 1 && prefixMatches.length <= 5) {
+      for (const sp of prefixMatches) {
+        suggestions.push({
+          kind: 'pokemon',
+          label: `#${formatDexNumber(sp.id)} ${sp.name}`,
+          dexIds: [sp.id],
+        });
+      }
+      return suggestions;
+    }
   }
 
   // Fuzzy match (strict threshold to avoid random noise)
@@ -262,8 +478,10 @@ export function buildUnknownItemKey(source: UnknownTokenSource, rawToken: string
  */
 export function detectUnknownTokensInConfig(
   config: FilterConfig,
-  extraRawUnrecognized: ParsedFilterResult['rawUnrecognized'] = []
+  extraRawUnrecognized: ParsedFilterResult['rawUnrecognized'] = [],
+  options: DetectUnknownOptions = {}
 ): UnknownCodeItem[] {
+  const includeRegionAndNegated = options.includeRegionAndNegatedPokemon !== false;
   const ackSet = new Set((config.acknowledgedRawTokens ?? []).map(normalizeToken));
   const items: UnknownCodeItem[] = [];
   const seenKeys = new Set<string>();
@@ -307,6 +525,11 @@ export function detectUnknownTokensInConfig(
     const key = buildUnknownItemKey('named_entry', token);
     const suggestions: UnknownTokenSuggestion[] = [];
 
+    const regionSug = includeRegionAndNegated ? findRegionShorthandSuggestion(token) : null;
+    if (regionSug) {
+      suggestions.push(regionSug);
+    }
+
     const rangeIds = parseDexRange(token);
     if (rangeIds && rangeIds.length > 0) {
       suggestions.push({
@@ -316,17 +539,20 @@ export function detectUnknownTokensInConfig(
       });
     }
 
-    const filterSug = findFilterOrVivillonSuggestion(token);
+    // Never suggest inverted `!alola`/`!galar` when the user wrote a positive region shorthand!
+    const filterSug = regionSug ? null : findFilterOrVivillonSuggestion(token);
     if (filterSug) suggestions.push(filterSug);
 
-    const pokeSugs = findPokemonSuggestions(token);
+    const pokeSugs = regionSug ? [] : findPokemonSuggestions(token);
     suggestions.push(...pokeSugs);
 
-    const reason = rangeIds
-      ? 'Rango numérico sin expandir: no marca los Pokémon individuales en la Pokédex.'
-      : pokeSugs.length > 0
-        ? 'Escrito por nombre en vez de número de Pokédex (no aparece marcado en la cuadrícula).'
-        : 'Elemento en la lista de búsqueda que no corresponde a ningún número de Pokédex.';
+    const reason = regionSug
+      ? 'Región entera en la lista: puedes expandirla a sus Pokémon individuales en la Pokédex y quitar esta palabra del código.'
+      : rangeIds
+        ? 'Rango numérico sin expandir: no marca los Pokémon individuales en la Pokédex.'
+        : pokeSugs.length > 0
+          ? 'Escrito por nombre (o nombre incompleto) en vez de número de Pokédex.'
+          : 'Elemento en la lista de búsqueda que no corresponde a ningún número de Pokédex.';
 
     pushItem({
       key,
@@ -339,7 +565,7 @@ export function detectUnknownTokensInConfig(
     });
   }
 
-  // 3. Unrecognized positive clauses (`=token` inside customTags) & likely-typo exclusions
+  // 3. Unrecognized positive clauses (`=token` inside customTags), negated Pokémon exclusions & likely-typo exclusions
   for (const tag of config.customTags) {
     const trimmed = tag.trim();
     if (!trimmed) continue;
@@ -350,10 +576,13 @@ export function detectUnknownTokensInConfig(
       const key = buildUnknownItemKey('positive_clause', cleanToken);
       const suggestions: UnknownTokenSuggestion[] = [];
 
-      const filterSug = findFilterOrVivillonSuggestion(cleanToken);
+      const regionSug = includeRegionAndNegated ? findRegionShorthandSuggestion(cleanToken) : null;
+      if (regionSug) suggestions.push(regionSug);
+
+      const filterSug = regionSug ? null : findFilterOrVivillonSuggestion(cleanToken);
       if (filterSug) suggestions.push(filterSug);
 
-      const pokeSugs = findPokemonSuggestions(cleanToken);
+      const pokeSugs = regionSug ? [] : findPokemonSuggestions(cleanToken);
       suggestions.push(...pokeSugs);
 
       pushItem({
@@ -362,12 +591,14 @@ export function detectUnknownTokensInConfig(
         displayToken: cleanToken,
         source: 'positive_clause',
         notes: [],
-        reason: 'Cláusula positiva tras "&" que la app no reconoce como filtro oficial.',
+        reason: regionSug
+          ? 'Región entera tras "&": puedes expandir sus Pokémon en tu Pokédex y quitar la etiqueta de región del código.'
+          : 'Cláusula positiva tras "&" que la app no reconoce como filtro oficial.',
         suggestions,
       });
     } else {
-      // Excluded `!tag` — ONLY flag if it clearly matches an English filter or 1-char typo of a built-in/Vivillon
       const cleanTag = trimmed.replace(/^!+/, '');
+      // 3a. Check English filter or 1-char typo of a built-in/Vivillon
       const filterSug = findFilterOrVivillonSuggestion(`!${cleanTag}`);
       if (filterSug) {
         pushItem({
@@ -382,6 +613,28 @@ export function detectUnknownTokensInConfig(
               : 'Parece un filtro oficial de Pokémon GO en inglés o con errata.',
           suggestions: [filterSug],
         });
+        continue;
+      }
+
+      // 3b. Check negated Pokémon exclusions (`!minior`, `!tsareena`, `!rock`, `!whis`, `!+rowlet`)
+      if (includeRegionAndNegated) {
+        const negMatch = findNegatedPokemonSuggestions(cleanTag);
+        if (negMatch.suggestions.length > 0) {
+          const source: UnknownTokenSource = negMatch.exact
+            ? 'negated_pokemon'
+            : 'negated_pokemon_partial';
+          pushItem({
+            key: buildUnknownItemKey(source, `!${cleanTag}`),
+            rawToken: cleanTag,
+            displayToken: `!${cleanTag}`,
+            source,
+            notes: [],
+            reason: negMatch.exact
+              ? 'Exclusión de Pokémon ya obtenido: puedes marcarlo como obtenido en tu Pokédex y quitar esta etiqueta del código.'
+              : `Parece el nombre incompleto de un Pokémon excluido (!${cleanTag}). ¿A cuál corresponde para marcarlo como obtenido y limpiar el código?`,
+            suggestions: negMatch.suggestions,
+          });
+        }
       }
     }
   }
@@ -390,8 +643,11 @@ export function detectUnknownTokensInConfig(
 }
 
 /** Convenience helper for freshly pasted raw Pokémon GO codes. */
-export function detectUnknownTokensFromParsed(parsed: ParsedFilterResult): UnknownCodeItem[] {
-  return detectUnknownTokensInConfig(parsed.config, parsed.rawUnrecognized);
+export function detectUnknownTokensFromParsed(
+  parsed: ParsedFilterResult,
+  options: DetectUnknownOptions = { includeRegionAndNegatedPokemon: true }
+): UnknownCodeItem[] {
+  return detectUnknownTokensInConfig(parsed.config, parsed.rawUnrecognized, options);
 }
 
 /**
@@ -416,6 +672,7 @@ export function applyUnknownTokenResolutions(
   const ackSet = new Set((config.acknowledgedRawTokens ?? []).map(normalizeToken));
 
   let converted = 0;
+  let markedObtained = 0;
   let kept = 0;
   let deleted = 0;
 
@@ -428,16 +685,30 @@ export function applyUnknownTokenResolutions(
       customTags = customTags.filter(
         (t) => normalizeToken(t) !== normalizeToken(item.rawToken)
       );
-    } else if (item.source === 'exclusion_typo') {
+    } else if (
+      item.source === 'exclusion_typo' ||
+      item.source === 'negated_pokemon' ||
+      item.source === 'negated_pokemon_partial'
+    ) {
       customTags = customTags.filter(
         (t) => normalizeToken(t.replace(/^!+/, '')) !== normalizeToken(item.rawToken.replace(/^!+/, ''))
       );
     }
   };
 
+  // PASS 1: Apply all non-removal resolutions (including region expansions & convert_to_dex) FIRST
+  // so that PASS 2 (`mark_obtained`) cleanly subtracts excluded Pokémon (e.g. `!rock`, `!tsareena`)
+  // from freshly expanded regions (`alola`, `galar`, `hisui`)!
+  const deferredMarkObtained: { item: UnknownCodeItem; dexIds: number[] }[] = [];
+
   for (const item of items) {
     const res = resolutions[item.key];
     if (!res) continue;
+
+    if (res.action === 'mark_obtained') {
+      deferredMarkObtained.push({ item, dexIds: res.dexIds });
+      continue;
+    }
 
     if (res.action === 'keep') {
       ackSet.add(normalizeToken(item.key));
@@ -501,14 +772,26 @@ export function applyUnknownTokenResolutions(
       if (clean && !customTags.some((t) => normalizeToken(t) === normalizeToken(clean))) {
         customTags.push(clean);
       }
-      // If it still looks like a typo, acknowledge so we don't nag again
+      // Acknowledge so we don't nag again about this user-confirmed custom tag
       ackSet.add(normalizeToken(buildUnknownItemKey('exclusion_typo', `!${clean}`)));
+      ackSet.add(normalizeToken(buildUnknownItemKey('negated_pokemon', `!${clean}`)));
+      ackSet.add(normalizeToken(buildUnknownItemKey('negated_pokemon_partial', `!${clean}`)));
       converted++;
     }
   }
 
+  // PASS 2: Subtract every confirmed obtained Pokémon from dexMap and strip its `!pokemon` tag
+  for (const { item, dexIds } of deferredMarkObtained) {
+    removeSourceFromConfig(item);
+    for (const dexId of dexIds) {
+      dexMap.delete(dexId);
+    }
+    markedObtained++;
+  }
+
   const parts: string[] = [];
-  if (converted > 0) parts.push(`${converted} convertido${converted === 1 ? '' : 's'}`);
+  if (converted > 0) parts.push(`${converted} adaptado${converted === 1 ? '' : 's'}`);
+  if (markedObtained > 0) parts.push(`${markedObtained} marcado${markedObtained === 1 ? '' : 's'} como obtenido`);
   if (kept > 0) parts.push(`${kept} mantenido${kept === 1 ? '' : 's'}`);
   if (deleted > 0) parts.push(`${deleted} eliminado${deleted === 1 ? '' : 's'}`);
 
@@ -522,7 +805,7 @@ export function applyUnknownTokenResolutions(
       excludedVivillon,
       acknowledgedRawTokens: Array.from(ackSet),
     },
-    summary: parts.length > 0 ? `Código revisado: ${parts.join(', ')}` : 'Código revisado',
-    changedCount: converted + deleted + kept,
+    summary: parts.length > 0 ? `Código adaptado: ${parts.join(', ')}` : 'Código revisado',
+    changedCount: converted + markedObtained + deleted + kept,
   };
 }

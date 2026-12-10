@@ -13,6 +13,10 @@ import type {
   ProfileClaimRecord,
   ProfileRegistryProvider,
   RoomSyncProvider,
+  TelemetryBatchPayload,
+  TelemetryProvider,
+  VivillonDirectoryEntry,
+  VivillonDirectoryProvider,
 } from './BackendTypes';
 
 const LOCAL_CLAIMS_KEY = 'tradesync_pg_profile_claims_v1';
@@ -426,10 +430,229 @@ const relayDataCatalog: DataCatalogProvider = {
   },
 };
 
+const VIVILLON_DIR_TAG = 'tradesync-pg-vivillon-dir-v1';
+const VIVILLON_DIR_CACHE_KEY = 'tradesync_vivillon_dir_cache_v1';
+const VIVILLON_LAST_PUB_KEY = 'tradesync_vivillon_last_pub_v1';
+const VIVILLON_PUB_THROTTLE_MS = 24 * 60 * 60 * 1000; // 1 publish / 24h on app open
+
+function readLocalVivillonCache(): VivillonDirectoryEntry[] {
+  try {
+    const raw = localStorage.getItem(VIVILLON_DIR_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as VivillonDirectoryEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalVivillonCache(entries: VivillonDirectoryEntry[]): void {
+  try {
+    localStorage.setItem(VIVILLON_DIR_CACHE_KEY, JSON.stringify(entries.slice(0, 200)));
+  } catch {
+    // ignore quota
+  }
+}
+
+const relayVivillonDirectory: VivillonDirectoryProvider = {
+  mode: 'relay',
+  async publishEntry(entry: VivillonDirectoryEntry, force = false): Promise<boolean> {
+    if (!entry.profileId || !entry.username || !entry.vivillonPatternId) return false;
+    try {
+      const lastPub = Number(localStorage.getItem(VIVILLON_LAST_PUB_KEY) || '0');
+      if (!force && lastPub > 0 && Date.now() - lastPub < VIVILLON_PUB_THROTTLE_MS) {
+        return true; // Throttled cleanly (1 event / 24h)
+      }
+    } catch {
+      // ignore
+    }
+
+    // Strictly sanitize payload — ZERO city, country, or location fields ever emitted
+    const sanitized: VivillonDirectoryEntry = {
+      profileId: entry.profileId,
+      username: entry.username.trim().slice(0, 32),
+      vivillonPatternId: entry.vivillonPatternId,
+      friendCode: entry.friendCode.trim().slice(0, 20),
+      wantedHundoDexIds: entry.wantedHundoDexIds.slice(0, 120),
+      wantedShinyDexIds: entry.wantedShinyDexIds.slice(0, 120),
+      offerDexIds: entry.offerDexIds.slice(0, 120),
+      directRoomCode: entry.directRoomCode,
+      lastActiveAt: entry.lastActiveAt || Date.now(),
+    };
+
+    // Update local cache immediately
+    const cached = readLocalVivillonCache().filter((e) => e.profileId !== sanitized.profileId);
+    writeLocalVivillonCache([sanitized, ...cached]);
+
+    try {
+      const secrets = await deriveRoomSecrets(`vivillon-dir-${sanitized.profileId}`, sanitized.profileId);
+      const event = finalizeEvent(
+        {
+          kind: 30078,
+          created_at: Math.floor(Date.now() / 1000),
+          tags: [
+            ['d', `tradesync-vivillon-${sanitized.profileId}`],
+            ['t', VIVILLON_DIR_TAG],
+          ],
+          content: JSON.stringify(sanitized),
+        },
+        secrets.memberSecretKey
+      );
+      const sent = await publishRelayEvent(event);
+      if (sent) {
+        try {
+          localStorage.setItem(VIVILLON_LAST_PUB_KEY, String(Date.now()));
+        } catch {
+          // ignore
+        }
+      }
+      return sent;
+    } catch {
+      return false;
+    }
+  },
+
+  async removeEntry(profileId: string): Promise<boolean> {
+    const cached = readLocalVivillonCache().filter((e) => e.profileId !== profileId);
+    writeLocalVivillonCache(cached);
+    try {
+      const secrets = await deriveRoomSecrets(`vivillon-dir-${profileId}`, profileId);
+      const event = finalizeEvent(
+        {
+          kind: 30078,
+          created_at: Math.floor(Date.now() / 1000),
+          tags: [
+            ['d', `tradesync-vivillon-${profileId}`],
+            ['t', VIVILLON_DIR_TAG],
+          ],
+          content: JSON.stringify({ profileId, removed: true, lastActiveAt: 0 }),
+        },
+        secrets.memberSecretKey
+      );
+      return await publishRelayEvent(event);
+    } catch {
+      return false;
+    }
+  },
+
+  async fetchDirectory(): Promise<VivillonDirectoryEntry[]> {
+    const local = readLocalVivillonCache();
+    if (typeof WebSocket === 'undefined') return local;
+
+    try {
+      const remoteEntries = await new Promise<VivillonDirectoryEntry[]>((resolve) => {
+        const found: VivillonDirectoryEntry[] = [];
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          try {
+            ws.close();
+          } catch {
+            // ignore
+          }
+          resolve(found);
+        };
+        const timer = setTimeout(done, 2400);
+        let ws: WebSocket;
+        try {
+          ws = new WebSocket(DEFAULT_INSTANT_RELAYS[0]);
+        } catch {
+          clearTimeout(timer);
+          resolve([]);
+          return;
+        }
+        ws.onopen = () => {
+          ws.send(
+            JSON.stringify([
+              'REQ',
+              `vivdir-${Date.now()}`,
+              { kinds: [30078], '#t': [VIVILLON_DIR_TAG], limit: 150 },
+            ])
+          );
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(String(ev.data ?? ''));
+            if (Array.isArray(msg) && msg[0] === 'EVENT' && msg[2]?.content) {
+              const parsed = JSON.parse(msg[2].content) as Partial<VivillonDirectoryEntry> & {
+                removed?: boolean;
+              };
+              if (parsed?.removed && parsed.profileId) {
+                found.push({
+                  profileId: parsed.profileId,
+                  username: '',
+                  vivillonPatternId: '',
+                  friendCode: '',
+                  wantedHundoDexIds: [],
+                  wantedShinyDexIds: [],
+                  offerDexIds: [],
+                  lastActiveAt: 0,
+                });
+              } else if (parsed?.profileId && parsed.username && parsed.vivillonPatternId) {
+                found.push({
+                  profileId: parsed.profileId,
+                  username: parsed.username,
+                  vivillonPatternId: parsed.vivillonPatternId,
+                  friendCode: parsed.friendCode ?? '',
+                  wantedHundoDexIds: Array.isArray(parsed.wantedHundoDexIds) ? parsed.wantedHundoDexIds : [],
+                  wantedShinyDexIds: Array.isArray(parsed.wantedShinyDexIds) ? parsed.wantedShinyDexIds : [],
+                  offerDexIds: Array.isArray(parsed.offerDexIds) ? parsed.offerDexIds : [],
+                  directRoomCode: parsed.directRoomCode,
+                  lastActiveAt: Number(parsed.lastActiveAt) || Date.now(),
+                });
+              }
+            } else if (Array.isArray(msg) && msg[0] === 'EOSE') {
+              clearTimeout(timer);
+              done();
+            }
+          } catch {
+            // ignore malformed relay event
+          }
+        };
+        ws.onerror = () => {
+          clearTimeout(timer);
+          done();
+        };
+      });
+
+      const byProfile = new Map<string, VivillonDirectoryEntry>();
+      for (const item of [...local, ...remoteEntries]) {
+        const prev = byProfile.get(item.profileId);
+        if (!prev || item.lastActiveAt >= prev.lastActiveAt || item.lastActiveAt === 0) {
+          byProfile.set(item.profileId, item);
+        }
+      }
+      const active = Array.from(byProfile.values()).filter((e) => e.lastActiveAt > 0 && e.username);
+      writeLocalVivillonCache(active);
+      return active;
+    } catch {
+      return local;
+    }
+  },
+};
+
+/**
+ * Safeguarded Relay Telemetry Provider (Section 10):
+ * Keeps diagnostic JSONL batches queued locally unless a dedicated encrypted collector endpoint is configured.
+ * NEVER publishes telemetry in plaintext to public relays.
+ */
+const relayTelemetry: TelemetryProvider = {
+  mode: 'relay',
+  async sendBatch(_batch: TelemetryBatchPayload): Promise<{ uploaded: boolean; reason?: string }> {
+    return {
+      uploaded: false,
+      reason: 'local_queue_only_until_encrypted_collector_configured',
+    };
+  },
+};
+
 export const RelayBackendProvider: BackendProviderBundle = {
   mode: 'relay',
   roomSync: relayRoomSync,
   profileRegistry: relayProfileRegistry,
   bugReports: relayBugReports,
   dataCatalog: relayDataCatalog,
+  vivillonDirectory: relayVivillonDirectory,
+  telemetry: relayTelemetry,
 };

@@ -12,7 +12,9 @@ import {
   Check,
   Wifi,
   Bug,
+  Pencil,
 } from 'lucide-react';
+import { ES_STRINGS } from '../../i18n/es';
 import { VIVILLON_PATTERNS } from '../../data/vivillon';
 import { copyTextToClipboard, shareTextNative } from '../../services/storageService';
 import { generateFriendlyRoomCode, normalizeRoomCode } from '../../sync/roomCrypto';
@@ -33,6 +35,7 @@ interface RoomManagementModalProps {
   connectionState: ConnectionState;
   connectionMessage: string;
   onSelectRoom: (cfg: SyncRoomConfig, label?: string) => void;
+  onRenameRoom?: (code: string, newLabel: string) => void;
   onDeleteRoom: (code: string) => void;
   onSelectMemberToView: (memberId: string | 'me') => void;
   onClose: () => void;
@@ -56,6 +59,7 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
   connectionState,
   connectionMessage,
   onSelectRoom,
+  onRenameRoom,
   onDeleteRoom,
   onSelectMemberToView,
   onClose,
@@ -70,6 +74,8 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
   const [password, setPassword] = useState('');
   const [joinInput, setJoinInput] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [renamingCode, setRenamingCode] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
 
   const memberList = useMemo(() => {
     const all: {
@@ -174,14 +180,60 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
       <div className="w-full max-w-md rounded-3xl soft-card overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-5 py-4 border-b border-zinc-200/80 flex items-center justify-between gap-2">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="text-[10px] font-extrabold uppercase tracking-wider team-text flex items-center gap-1">
               <Wifi className="w-3 h-3" />
               {connectionState === 'live' ? 'Conectado en vivo' : connectionMessage}
             </div>
-            <h2 className="text-base font-black text-zinc-900 truncate">
-              {roomConfig.roomName || roomConfig.roomCode}
-            </h2>
+            {renamingCode === roomConfig.roomCode ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clean = renameDraft.trim();
+                  if (clean && onRenameRoom) {
+                    onRenameRoom(roomConfig.roomCode, clean);
+                    onToast(`Sala renombrada a "${clean}"`);
+                  }
+                  setRenamingCode(null);
+                }}
+                className="flex items-center gap-1.5 mt-1"
+              >
+                <input
+                  type="text"
+                  value={renameDraft}
+                  onChange={(e) => setRenameDraft(e.target.value)}
+                  placeholder={ES_STRINGS.navigation.renameRoomPlaceholder}
+                  autoFocus
+                  className="flex-1 min-w-0 px-2.5 py-1 rounded-xl bg-zinc-100 text-xs font-bold text-zinc-900"
+                />
+                <button
+                  type="submit"
+                  className="px-2.5 py-1 rounded-xl team-btn text-[11px] font-bold shrink-0"
+                >
+                  {ES_STRINGS.navigation.saveRoomName}
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h2 className="text-base font-black text-zinc-900 truncate">
+                  {roomConfig.roomName || roomConfig.roomCode}
+                </h2>
+                {onRenameRoom && (
+                  <button
+                    type="button"
+                    aria-label={ES_STRINGS.navigation.renameRoom}
+                    onClick={() => {
+                      setRenamingCode(roomConfig.roomCode);
+                      setRenameDraft(roomConfig.roomName || roomConfig.roomCode);
+                    }}
+                    className="p-1 rounded-lg text-zinc-400 hover:text-zinc-900 shrink-0"
+                    title={ES_STRINGS.navigation.renameRoom}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -452,6 +504,7 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
               {savedRooms.map((r) => {
                 const isActive =
                   normalizeRoomCode(r.code) === normalizeRoomCode(roomConfig.roomCode);
+                const isRenamingThis = renamingCode === r.code;
                 return (
                   <div
                     key={r.code}
@@ -459,40 +512,88 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                       isActive ? 'team-pill-active' : 'bg-zinc-100 border-zinc-200/70'
                     }`}
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectRoom(
-                          {
-                            mode: 'instant',
-                            endpointUrl: '',
-                            roomCode: r.code,
-                            roomName: r.label,
-                            maxMembers: r.maxMembers ?? 0,
-                            authSecret: '',
-                            pollIntervalMs: 8000,
-                          },
-                          r.label
-                        );
-                        onClose();
-                      }}
-                      className="text-left flex-1 min-w-0"
-                    >
-                      <div className="text-xs font-extrabold text-zinc-900 truncate">{r.label}</div>
-                      <div className="text-[11px] font-mono text-zinc-500">
-                        {r.code}
-                        {r.maxMembers ? ` · máx. ${r.maxMembers}` : ''}
-                      </div>
-                    </button>
-                    {!isActive && (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteRoom(r.code)}
-                        aria-label={`Eliminar sala ${r.code}`}
-                        className="p-2 text-zinc-400 hover:text-rose-500"
+                    {isRenamingThis ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const clean = renameDraft.trim();
+                          if (clean && onRenameRoom) {
+                            onRenameRoom(r.code, clean);
+                            onToast(`Sala renombrada a "${clean}"`);
+                          }
+                          setRenamingCode(null);
+                        }}
+                        className="flex items-center gap-1.5 flex-1 min-w-0"
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        <input
+                          type="text"
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          placeholder={ES_STRINGS.navigation.renameRoomPlaceholder}
+                          autoFocus
+                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white text-xs font-bold text-zinc-900"
+                        />
+                        <button
+                          type="submit"
+                          className="px-2.5 py-1.5 rounded-xl team-btn text-[11px] font-bold shrink-0"
+                        >
+                          {ES_STRINGS.navigation.saveRoomName}
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectRoom(
+                              {
+                                mode: 'instant',
+                                endpointUrl: '',
+                                roomCode: r.code,
+                                roomName: r.label,
+                                maxMembers: r.maxMembers ?? 0,
+                                authSecret: '',
+                                pollIntervalMs: 8000,
+                              },
+                              r.label
+                            );
+                            onClose();
+                          }}
+                          className="text-left flex-1 min-w-0"
+                        >
+                          <div className="text-xs font-extrabold text-zinc-900 truncate">{r.label}</div>
+                          <div className="text-[11px] font-mono text-zinc-500">
+                            {r.code}
+                            {r.maxMembers ? ` · máx. ${r.maxMembers}` : ''}
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {onRenameRoom && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRenamingCode(r.code);
+                                setRenameDraft(r.label || r.code);
+                              }}
+                              aria-label={`Renombrar sala ${r.code}`}
+                              className="p-2 text-zinc-400 hover:text-zinc-900"
+                              title={ES_STRINGS.navigation.renameRoom}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {!isActive && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteRoom(r.code)}
+                              aria-label={`Eliminar sala ${r.code}`}
+                              className="p-2 text-zinc-400 hover:text-rose-500"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 );

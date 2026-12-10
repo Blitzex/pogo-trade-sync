@@ -29,8 +29,24 @@ interface UnknownCodeResolverModalProps {
 function defaultResolutionForItem(item: UnknownCodeItem): UnknownTokenResolution {
   const first = item.suggestions[0];
   if (first) {
-    if ((first.kind === 'pokemon' || first.kind === 'pokemon_family' || first.kind === 'dex_range') && first.dexIds?.length) {
+    if (
+      (first.kind === 'pokemon' ||
+        first.kind === 'pokemon_family' ||
+        first.kind === 'dex_range' ||
+        first.kind === 'expand_region') &&
+      first.dexIds?.length
+    ) {
       return { action: 'convert_to_dex', dexIds: first.dexIds, notes: item.notes };
+    }
+    if (
+      (first.kind === 'mark_pokemon_obtained' || first.kind === 'mark_family_obtained') &&
+      first.dexIds?.length
+    ) {
+      // Auto-select exact matches or unambiguous single-candidate partials; for ambiguous multi-candidate partials let the user verify
+      if (item.source === 'negated_pokemon' || item.suggestions.length === 1) {
+        return { action: 'mark_obtained', dexIds: first.dexIds };
+      }
+      return { action: 'mark_obtained', dexIds: first.dexIds };
     }
     if (first.kind === 'built_in_filter' && first.builtInToken) {
       return { action: 'convert_to_built_in', builtInToken: first.builtInToken };
@@ -53,8 +69,20 @@ function resolutionFromSuggestion(
   sug: UnknownTokenSuggestion,
   notes: string[]
 ): UnknownTokenResolution | null {
-  if ((sug.kind === 'pokemon' || sug.kind === 'pokemon_family' || sug.kind === 'dex_range') && sug.dexIds?.length) {
+  if (
+    (sug.kind === 'pokemon' ||
+      sug.kind === 'pokemon_family' ||
+      sug.kind === 'dex_range' ||
+      sug.kind === 'expand_region') &&
+    sug.dexIds?.length
+  ) {
     return { action: 'convert_to_dex', dexIds: sug.dexIds, notes };
+  }
+  if (
+    (sug.kind === 'mark_pokemon_obtained' || sug.kind === 'mark_family_obtained') &&
+    sug.dexIds?.length
+  ) {
+    return { action: 'mark_obtained', dexIds: sug.dexIds };
   }
   if (sug.kind === 'built_in_filter' && sug.builtInToken) {
     return { action: 'convert_to_built_in', builtInToken: sug.builtInToken };
@@ -72,6 +100,9 @@ function resolutionFromSuggestion(
 function isSameResolution(a: UnknownTokenResolution | undefined, b: UnknownTokenResolution): boolean {
   if (!a || a.action !== b.action) return false;
   if (a.action === 'convert_to_dex' && b.action === 'convert_to_dex') {
+    return a.dexIds.join(',') === b.dexIds.join(',');
+  }
+  if (a.action === 'mark_obtained' && b.action === 'mark_obtained') {
     return a.dexIds.join(',') === b.dexIds.join(',');
   }
   if (a.action === 'convert_to_built_in' && b.action === 'convert_to_built_in') {
@@ -197,9 +228,12 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
             const cleanTagCandidate = item.displayToken.replace(/^[=!+/]+/, '').trim();
             const isManualOpen = manualSearchKey === item.key;
 
+            const isNegatedPokemonItem =
+              item.source === 'negated_pokemon' || item.source === 'negated_pokemon_partial';
+
             // Show badge when user manually picked a Pokémon that wasn't in auto-suggestions
             const manualPickedLabel =
-              selected?.action === 'convert_to_dex' &&
+              (selected?.action === 'convert_to_dex' || selected?.action === 'mark_obtained') &&
               !item.suggestions.some(
                 (s) => s.dexIds && s.dexIds.join(',') === selected.dexIds.join(',')
               )
@@ -246,7 +280,13 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                         }`}
                       >
                         <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                        <span>Convertir a {sug.label}</span>
+                        <span>
+                          {sug.kind === 'expand_region' ||
+                          sug.kind === 'mark_pokemon_obtained' ||
+                          sug.kind === 'mark_family_obtained'
+                            ? sug.label
+                            : `Convertir a ${sug.label}`}
+                        </span>
                       </button>
                     );
                   })}
@@ -355,11 +395,16 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                             onClick={() => {
                               setResolutions((prev) => ({
                                 ...prev,
-                                [item.key]: {
-                                  action: 'convert_to_dex',
-                                  dexIds: [sp.id],
-                                  notes: item.notes,
-                                },
+                                [item.key]: isNegatedPokemonItem
+                                  ? {
+                                      action: 'mark_obtained',
+                                      dexIds: [sp.id],
+                                    }
+                                  : {
+                                      action: 'convert_to_dex',
+                                      dexIds: [sp.id],
+                                      notes: item.notes,
+                                    },
                               }));
                               setManualSearchKey(null);
                               setManualQuery('');

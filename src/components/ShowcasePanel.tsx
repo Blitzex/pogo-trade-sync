@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Plus, Trash2, Layers, Power, ScanEye } from 'lucide-react';
+import { Search, Plus, Trash2, Layers, Power, ScanEye, Copy, Trophy, AlertTriangle } from 'lucide-react';
 import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
 import { type PokemonTypeId } from '../data/showcaseSizes';
 import { getFormVariantsForDex } from '../data/pokemonCombatStats';
@@ -8,10 +8,20 @@ import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../engine/ivRenameE
 import {
   POKEMON_TYPES_ES,
   calculateShowcaseScore,
+  formatShowcaseCopyLabel,
   getEffectiveSpeciesSize,
   getTopShowcaseSpecies,
+  inferShowcaseFormByMeasurements,
+  isWideShowcaseRange,
   type ShowcaseMode,
 } from '../engine/showcaseEngine';
+import {
+  evaluateAgainstTop5,
+  getTop5ForSpecies,
+  upsertTop5Candidate,
+} from '../engine/showcaseTop5Engine';
+import { ES_STRINGS } from '../i18n/es';
+import { copyTextToClipboard } from '../services/storageService';
 import {
   enableOverlayScreenScan,
   getOverlayStatus,
@@ -76,6 +86,16 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
   const parsedHeight = parseFloat(heightInput.replace(',', '.')) || 0;
   const parsedWeight = parseFloat(weightInput.replace(',', '.')) || 0;
+  const [manualFormOverride, setManualFormOverride] = useState(false);
+
+  // Auto-detect size/form for Pumpkaboo, Gourgeist, Lycanroc Midnight, etc. from height/weight
+  useEffect(() => {
+    if (dexId == null || manualFormOverride || (parsedHeight <= 0 && parsedWeight <= 0)) return;
+    const inferred = inferShowcaseFormByMeasurements(dexId, parsedHeight, parsedWeight);
+    if (inferred && inferred !== formId) {
+      setFormId(inferred);
+    }
+  }, [dexId, parsedHeight, parsedWeight, manualFormOverride, formId]);
 
   useEffect(() => {
     void getOverlayStatus().then(setOverlayStatus);
@@ -163,11 +183,28 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   const selectSpecies = (newDex: number) => {
     setDexId(newDex);
     setFormId('');
+    setManualFormOverride(false);
     setSpeciesSearch('');
     setHeightInput('');
     setWeightInput('');
     setIsXxl(false);
   };
+
+  const speciesTop5 = useMemo(
+    () => (dexId != null ? getTop5ForSpecies(candidates, dexId) : []),
+    [candidates, dexId]
+  );
+
+  const top5Eval = useMemo(
+    () =>
+      dexId != null && score.exactPoints > 0
+        ? evaluateAgainstTop5(candidates, dexId, score.exactPoints)
+        : null,
+    [candidates, dexId, score.exactPoints]
+  );
+
+  const wideRange = isWideShowcaseRange(score);
+  const copyLabel = formatShowcaseCopyLabel(score);
 
   const addToComparator = () => {
     if (dexId == null || score.exactPoints <= 0) return;
@@ -184,10 +221,18 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       maxPoints: score.maxPoints,
       savedAt: Date.now(),
     };
-    setCandidates((prev) =>
-      [item, ...prev].sort((a, b) => b.maxPoints - a.maxPoints).slice(0, 12)
+    setCandidates((prev) => upsertTop5Candidate(prev, item));
+    onToast?.(`Guardado en tu Top 5: ${item.name} (${item.maxPoints} pts)`);
+  };
+
+  const handleCopyXxlLabel = async () => {
+    if (!copyLabel) return;
+    await copyTextToClipboard(copyLabel);
+    onToast?.(
+      wideRange
+        ? `Copiado "${copyLabel}" (rango aproximado — comprueba en la Poképarada)`
+        : `Copiado "${copyLabel}" al portapapeles`
     );
-    onToast?.(`Guardado en comparador: ${item.name} (${item.maxPoints} pts)`);
   };
 
   const scoreRangeText =
@@ -251,33 +296,75 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
       {/* Main White Card */}
       <div className="soft-card rounded-3xl p-4 space-y-3.5">
-        {/* Pastel Score Banner */}
-        <div className="p-4 rounded-2xl bg-amber-100/75 border border-amber-200/80 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[10px] uppercase tracking-wider text-amber-800/80 font-bold">
-              Puntuación Exhibición
+        {/* Pastel Score Banner + Top 5 Status */}
+        <div className="p-4 rounded-2xl bg-amber-100/75 border border-amber-200/80 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[10px] uppercase tracking-wider text-amber-800/80 font-bold">
+                Puntuación Exhibición
+              </div>
+              <div
+                data-testid="showcase-points-output"
+                className="text-2xl font-black text-zinc-900 font-mono whitespace-nowrap mt-0.5"
+              >
+                {scoreRangeText}{' '}
+                <span className="text-xs font-bold text-amber-800">pts</span>
+              </div>
+              <div className="text-[11px] text-amber-900/75 mt-0.5 font-mono">
+                Alt {score.heightPoints} · Peso {score.weightPoints} · IV {score.ivPoints} · +
+                {score.xxlBonus}
+              </div>
             </div>
-            <div
-              data-testid="showcase-points-output"
-              className="text-2xl font-black text-zinc-900 font-mono whitespace-nowrap mt-0.5"
-            >
-              {scoreRangeText}{' '}
-              <span className="text-xs font-bold text-amber-800">pts</span>
-            </div>
-            <div className="text-[11px] text-amber-900/75 mt-0.5 font-mono">
-              Alt {score.heightPoints} · Peso {score.weightPoints} · IV {score.ivPoints} · +
-              {score.xxlBonus}
+
+            <div className="flex flex-col gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={addToComparator}
+                disabled={score.exactPoints <= 0}
+                className="px-3.5 py-2 rounded-full bg-white text-zinc-900 shadow-xs font-bold text-xs flex items-center justify-center gap-1 disabled:opacity-50"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Top 5
+              </button>
+              {copyLabel && (
+                <button
+                  type="button"
+                  onClick={() => void handleCopyXxlLabel()}
+                  className="px-3 py-1.5 rounded-full bg-zinc-900 text-white font-bold text-[11px] flex items-center justify-center gap-1"
+                >
+                  <Copy className="w-3 h-3" />
+                  {copyLabel}
+                </button>
+              )}
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={addToComparator}
-            className="px-3.5 py-2 rounded-full bg-white text-zinc-900 shadow-xs font-bold text-xs flex items-center gap-1 shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Guardar
-          </button>
+          {top5Eval && (
+            <div
+              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 ${
+                top5Eval.entersTop5
+                  ? 'bg-emerald-500/20 text-emerald-900 border border-emerald-500/30'
+                  : 'bg-rose-500/15 text-rose-900 border border-rose-500/30'
+              }`}
+            >
+              <Trophy className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {top5Eval.isFirstRecord
+                  ? ES_STRINGS.showcase.firstRecord
+                  : top5Eval.entersTop5 && top5Eval.projectedRank != null
+                  ? ES_STRINGS.showcase.entersTop5(top5Eval.projectedRank)
+                  : ES_STRINGS.showcase.transferable}
+                {top5Eval.fifthScore != null && ` (5.º actual: ${top5Eval.fifthScore} pts)`}
+              </span>
+            </div>
+          )}
+
+          {wideRange && (
+            <div className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-950 text-[11px] font-semibold flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>{ES_STRINGS.showcase.approxRangeWarning}</span>
+            </div>
+          )}
         </div>
 
         {/* Mode Switch */}
@@ -369,7 +456,10 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setFormId('')}
+                  onClick={() => {
+                    setFormId('');
+                    setManualFormOverride(true);
+                  }}
                   className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
                     formId === ''
                       ? 'team-pill-active'
@@ -382,7 +472,10 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                   <button
                     key={fv.formId}
                     type="button"
-                    onClick={() => setFormId(fv.formId)}
+                    onClick={() => {
+                      setFormId(fv.formId);
+                      setManualFormOverride(true);
+                    }}
                     className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
                       formId === fv.formId
                         ? 'team-pill-active'
@@ -498,11 +591,51 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
         </label>
       </div>
 
+      {/* Per-species Top 5 & Global Comparator */}
+      {speciesTop5.length > 0 && selectedSpecies && (
+        <div className="soft-card rounded-3xl p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold text-zinc-800 flex items-center gap-1.5">
+              <Trophy className="w-3.5 h-3.5 text-amber-500" />
+              {ES_STRINGS.showcase.top5Title} · {selectedSpecies.name} ({speciesTop5.length}/5)
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {speciesTop5.map((c, idx) => (
+              <div
+                key={c.id}
+                className="px-3 py-2 rounded-2xl bg-zinc-50 border border-zinc-200/70 flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <span className="text-amber-600 font-black mr-1.5">#{idx + 1}</span>
+                  <span className="font-bold text-zinc-900">{c.name}</span>
+                  <span className="text-[10px] text-zinc-500 ml-1.5 font-mono">
+                    {c.heightM}m · {c.weightKg}kg
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-mono font-black text-zinc-900">
+                    {c.minPoints === c.maxPoints ? `${c.maxPoints}` : `${c.minPoints}–${c.maxPoints}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCandidates((prev) => prev.filter((x) => x.id !== c.id))}
+                    className="text-zinc-400 hover:text-rose-500"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Comparator */}
       {candidates.length > 0 && (
         <div className="soft-card rounded-3xl p-4 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-zinc-800">Comparador</span>
+            <span className="text-xs font-extrabold text-zinc-800">Todos mis Top 5 guardados ({candidates.length})</span>
             <button
               type="button"
               onClick={() => setCandidates(() => [])}

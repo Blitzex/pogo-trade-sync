@@ -279,6 +279,77 @@ public final class CatchIvEstimator {
         return allLevels;
     }
 
+    /**
+     * Raid / Research fixed-level IV estimation (v3.1.0):
+     * Fixed level (15 = Research, 20 = Raid default, 25 = Weather-boosted Raid)
+     * with fixed 10/10/10 IV floor (10..15).
+     */
+    public static EstimateResult estimateFixedLevel(
+        int dexId,
+        String formId,
+        int targetCp,
+        int fixedLevel,
+        int ivFloor
+    ) {
+        CombatStats st = getByDexAndForm(dexId, formId);
+        if (st == null) {
+            return EstimateResult.invalid("Especie no encontrada en la tabla de stats base");
+        }
+        return estimateFixedLevelStats(st, targetCp, fixedLevel, ivFloor);
+    }
+
+    public static EstimateResult estimateFixedLevelStats(
+        CombatStats st,
+        int targetCp,
+        int fixedLevel,
+        int ivFloor
+    ) {
+        if (st == null) {
+            return EstimateResult.invalid("Especie no encontrada");
+        }
+        if (targetCp < 10) {
+            return EstimateResult.invalid("Introduce un PC válido (>= 10)");
+        }
+        int clampedLv = Math.max(1, Math.min(35, fixedLevel));
+        int clampedFloor = Math.max(0, Math.min(15, ivFloor));
+        EstimateResult raw = solveForCp(st, targetCp, clampedLv, clampedLv, clampedFloor, null, 1.0);
+        if (!raw.valid) {
+            int cp100 = computeCp(st, 15, 15, 15, CPM[clampedLv]);
+            int cpMin = computeCp(st, clampedFloor, clampedFloor, clampedFloor, CPM[clampedLv]);
+            return EstimateResult.invalid(
+                "PC " + targetCp + " fuera de rango para Nv. " + clampedLv
+                    + " (" + cpMin + "–" + cp100 + " PC)"
+            );
+        }
+        String modeLabel = clampedLv == 15
+            ? "Misión Nv. 15"
+            : (clampedLv == 25 ? "Incursión clima Nv. 25" : "Incursión Nv. 20");
+        String note = raw.guaranteedHundo
+            ? "¡100% IV GARANTIZADO! (" + modeLabel + " · candidato a Master Ball)"
+            : (modeLabel + " · suelo " + clampedFloor + "/" + clampedFloor + "/" + clampedFloor
+                + " · " + raw.combinations + " comb.");
+        return new EstimateResult(
+            true,
+            raw.minIvPct,
+            raw.maxIvPct,
+            raw.avgIvPct,
+            clampedLv,
+            clampedLv,
+            raw.combinations,
+            raw.possibleHundo,
+            raw.guaranteedHundo,
+            false,
+            note
+        );
+    }
+
+    public static int getHundoCpForLevel(int dexId, String formId, int level) {
+        CombatStats st = getByDexAndForm(dexId, formId);
+        if (st == null) return 0;
+        int clampedLv = Math.max(1, Math.min(35, level));
+        return computeCp(st, 15, 15, 15, CPM[clampedLv]);
+    }
+
     private static EstimateResult solveForCp(
         CombatStats st,
         int targetCp,

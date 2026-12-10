@@ -40,6 +40,8 @@ interface CompetitionPanelProps {
   competition: CompetitionState;
   activeProfile: TrainerProfile;
   remoteMembers: Record<string, MemberSnapshot>;
+  roomCode?: string;
+  onQuickCreateRoom?: () => void;
   onChange: (next: CompetitionState) => void;
   onToast: (msg: string) => void;
 }
@@ -74,6 +76,8 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
   competition,
   activeProfile,
   remoteMembers,
+  roomCode,
+  onQuickCreateRoom,
   onChange,
   onToast,
 }) => {
@@ -508,6 +512,37 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             </div>
             <div className="text-[10px] text-zinc-500 font-bold mt-0.5">pts totales</div>
           </div>
+        </div>
+
+        {/* 1-Tap Quick Room + Local Guest Participants Bar */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-zinc-200/60">
+          {onQuickCreateRoom && (
+            <button
+              type="button"
+              onClick={onQuickCreateRoom}
+              className="px-2.5 py-1 rounded-full team-btn text-[10.5px] font-extrabold flex items-center gap-1"
+            >
+              <Plus className="w-3 h-3 shrink-0" />
+              Sala 8h rápida
+            </button>
+          )}
+          {roomCode && (
+            <button
+              type="button"
+              onClick={() => {
+                void copyTextToClipboard(roomCode);
+                onToast(`Código de sala ${roomCode} copiado`);
+              }}
+              className="px-2.5 py-1 rounded-full bg-zinc-100 text-[10.5px] font-mono font-bold text-zinc-700"
+            >
+              Sala: {roomCode}
+            </button>
+          )}
+          <span className="text-[10.5px] text-zinc-500 ml-auto">
+            {competition.guestPlayers.length > 0
+              ? `${competition.guestPlayers.length} invitado${competition.guestPlayers.length === 1 ? '' : 's'} local${competition.guestPlayers.length === 1 ? '' : 'es'}`
+              : 'Admite invitados sin la app'}
+          </span>
         </div>
 
         {/* Day 1 / Day 2 Switcher + Quick Actions */}

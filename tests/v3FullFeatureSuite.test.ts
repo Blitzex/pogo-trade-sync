@@ -295,20 +295,20 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
   });
 
   it('plans events by auto cross-matching missing 100% and Shiny lists', () => {
-    const evt = DEFAULT_EVENTS_CATALOG[0];
+    const evt = DEFAULT_EVENTS_CATALOG[0]; // Tour de Pokémon GO: Alola (Global)
     const hundo = createEmptyHundoState();
-    hundo.filter = parsePogoFilter('800,888').config;
+    hundo.filter = parsePogoFilter('785,791').config;
     const shiny = createEmptyShinyState();
-    shiny.filter = parsePogoFilter('25,800').config;
+    shiny.filter = parsePogoFilter('25,785').config;
 
     const marks = autoMatchEventWithLists(evt, hundo, shiny);
-    expect(marks[800]?.interest).toBe('priority');
-    expect(marks[800]?.tags).toEqual(expect.arrayContaining(['100%', 'Shiny']));
+    expect(marks[785]?.interest).toBe('priority');
+    expect(marks[785]?.tags).toEqual(expect.arrayContaining(['100%', 'Shiny']));
     expect(marks[25]?.interest).toBe('priority');
 
     const summary = summarizeEventMarks(evt, marks);
     expect(summary.priority).toBe(3);
-    expect(buildEventSearchString(summary.priorityDexIds)).toBe('25,800,888');
+    expect(buildEventSearchString(summary.priorityDexIds)).toBe('25,785,791');
   });
 
   it('builds safe Inventory Cleaner queries (!#, edad, optional stars, multi-word tags) and inverts search strings', () => {
@@ -389,7 +389,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
 
   it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
     expect(APP_INFO.appName).toBe('TradeSync PG');
-    expect(APP_INFO.versionName).toBe('3.0.7');
+    expect(APP_INFO.versionName).toBe('3.1.0');
     expect(APP_INFO.showDeveloperCredits).toBe(false);
     expect(isDeveloperAccount('Blitzex')).toBe(true);
     expect(isDeveloperAccount('  blitz ex ')).toBe(true);

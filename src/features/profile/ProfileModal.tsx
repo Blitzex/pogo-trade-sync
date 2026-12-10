@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { VIVILLON_PATTERNS } from '../../data/vivillon';
 import { copyTextToClipboard, formatFriendCode } from '../../services/storageService';
+import { ES_STRINGS } from '../../i18n/es';
 import type { FriendCodeEntry, TrainerProfile, TrainerTeam } from '../../types/appTypes';
 
 interface ProfileModalProps {
@@ -41,6 +42,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [level, setLevel] = useState(String(profile.trainerLevel ?? 40));
   const [team, setTeam] = useState<TrainerTeam>(profile.team);
   const [vivillonId, setVivillonId] = useState(profile.vivillonPatternId ?? '');
+  const [vivillonDirOptIn, setVivillonDirOptIn] = useState(Boolean(profile.vivillonDirectoryOptIn));
   const [friendCodes, setFriendCodes] = useState<FriendCodeEntry[]>(() =>
     profile.friendCodes && profile.friendCodes.length > 0
       ? profile.friendCodes
@@ -57,6 +59,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     setLevel(String(profile.trainerLevel ?? 40));
     setTeam(profile.team);
     setVivillonId(profile.vivillonPatternId ?? '');
+    setVivillonDirOptIn(Boolean(profile.vivillonDirectoryOptIn));
     setFriendCodes(
       profile.friendCodes && profile.friendCodes.length > 0
         ? profile.friendCodes
@@ -144,6 +147,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       trainerLevel: Math.max(1, Math.min(80, parseInt(level, 10) || 40)),
       team,
       vivillonPatternId: vivillonId || undefined,
+      vivillonDirectoryOptIn: vivillonDirOptIn,
       friendCodes: cleanedCodes,
     });
     onToast('Perfil de entrenador actualizado');
@@ -261,6 +265,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </option>
               ))}
             </select>
+            <label className="mt-2 flex items-start gap-2.5 p-3 rounded-2xl bg-zinc-100 border border-zinc-200/70 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={vivillonDirOptIn}
+                onChange={(e) => setVivillonDirOptIn(e.target.checked)}
+                className="mt-0.5 accent-emerald-500 w-4 h-4 shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-zinc-900">
+                  {ES_STRINGS.vivillonFinder.optInLabel}
+                </div>
+                <div className="text-[10.5px] text-zinc-500 leading-snug mt-0.5">
+                  {ES_STRINGS.vivillonFinder.optInHint}
+                </div>
+              </div>
+            </label>
           </div>
 
           {/* Friend Codes (1 by default + Add extra button + QR) */}

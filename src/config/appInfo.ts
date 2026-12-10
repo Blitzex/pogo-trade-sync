@@ -1,3 +1,5 @@
+import { ES_STRINGS } from '../i18n/es';
+
 export interface SocialLink {
   id: string;
   label: string;
@@ -27,9 +29,9 @@ export interface AppInfoConfig {
 export const APP_INFO: AppInfoConfig = {
   appName: 'TradeSync PG',
   shortName: 'TradeSync PG',
-  versionName: '3.0.7',
-  versionCode: 25,
-  releaseDate: '2026-12-07',
+  versionName: '3.1.0',
+  versionCode: 26,
+  releaseDate: '2026-12-10',
   repoSlug: 'Blitzex/pogo-trade-sync',
   releasesUrl: 'https://github.com/Blitzex/pogo-trade-sync/releases',
   showDeveloperCredits: false,
@@ -51,12 +53,12 @@ export const APP_INFO: AppInfoConfig = {
       },
     ],
   },
-  legalNotice:
-    'TradeSync PG es una herramienta comunitaria independiente creada por aficionados. No está afiliada, respaldada ni patrocinada por Niantic, Inc., Nintendo, Creatures Inc. ni GAME FREAK Inc. Pokémon y los nombres de las criaturas son marcas registradas de sus respectivos propietarios.',
+  legalNotice: ES_STRINGS.legal.notice,
   privacyPolicy: [
     'Procesamiento 100% local de captura y OCR: cuando activas el escáner flotante, las capturas de pantalla se analizan únicamente en la memoria de tu móvil (ML Kit offline) y se destruyen inmediatamente tras leer los valores. Nunca se suben ni almacenan imágenes en ningún servidor.',
-    'Sincronización cifrada de extremo a extremo: los datos que compartes en una sala (listas de intercambio, marcadores de competición y ficha de perfil) se cifran con AES-GCM usando la clave derivada del código de sala antes de enviarse por los relays.',
+    'Sincronización cifrada de extremo a extremo: los datos que compartes en una sala o con tus amigos directos se cifran con AES-GCM antes de enviarse por los relays.',
+    ES_STRINGS.legal.telemetryPrivacy,
+    'Buscador de Amigos por Vivillon sin ubicación: si activas aparecer en el buscador, solo se publica tu nick, motivo de Vivillon, código de amigo y resumen de intercambios. Nunca se solicita ni publica ubicación ni país.',
     'Sin rastreadores ni publicidad: la app no incluye SDKs de analítica comercial ni venta de datos. Puedes exportar o borrar todos tus datos locales en cualquier momento desde Ajustes.',
-    'Reportes de errores opcionales: solo cuando envías manualmente un reporte de fallo se transmite tu descripción junto a la versión de la app y registros técnicos cifrados hacia la bandeja de soporte.',
   ],
 };

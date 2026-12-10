@@ -1,0 +1,149 @@
+export interface DailyBonusItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  accent: 'emerald' | 'amber' | 'sky' | 'violet' | 'rose';
+  kind: 'daily' | 'season' | 'event';
+  specialTradesCap?: number;
+}
+
+export interface DailyBonusScheduleOverride {
+  seasonName?: string;
+  seasonBonuses?: string[];
+  activeEventName?: string;
+  activeEventBonuses?: string[];
+  extraSpecialTrades?: number;
+}
+
+const DAILY_BONUS_CACHE_KEY = 'tradesync_daily_bonuses_override_v1';
+
+/**
+ * Pokémon GO Daily Discoveries (valid Dec 2026) by JS weekday (0 = Sunday .. 6 = Saturday).
+ */
+const WEEKLY_DAILY_DISCOVERIES: Record<number, DailyBonusItem> = {
+  0: {
+    id: 'sunday-discovery',
+    title: 'Domingo de Exploración',
+    subtitle: 'Bonus de incursiones, intercambios y rutas de fin de semana',
+    accent: 'sky',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  1: {
+    id: 'monday-discovery',
+    title: 'Lunes de Sincroaventura',
+    subtitle: 'Recompensas semanales de pasos y Combates Max',
+    accent: 'violet',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  2: {
+    id: 'tuesday-showcases',
+    title: 'Martes de Exhibiciones (Top 5)',
+    subtitle: 'Hasta 5 Pokémon en Exhibiciones XXL · Hora Destacada 18:00',
+    accent: 'amber',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  3: {
+    id: 'wednesday-raids',
+    title: 'Miércoles de Incursiones',
+    subtitle: 'Hora de Incursiones 18:00 · Captura β Nv. 20 / 25 lista',
+    accent: 'rose',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  4: {
+    id: 'thursday-discovery',
+    title: 'Jueves de Caramelos y PX',
+    subtitle: 'Ideal para limpiar bolsa y preparar evoluciones/intercambios',
+    accent: 'sky',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  5: {
+    id: 'friday-friendship',
+    title: 'Viernes de Amistad',
+    subtitle: '+2 intercambios especiales · -20% Polvos Estelares · ↑ prob. Con Suerte',
+    accent: 'emerald',
+    kind: 'daily',
+    specialTradesCap: 3,
+  },
+  6: {
+    id: 'saturday-discovery',
+    title: 'Sábado de Comunidad y Eventos',
+    subtitle: 'Comprueba los bonus activos del evento de fin de semana',
+    accent: 'violet',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+};
+
+export function loadCachedBonusOverride(): DailyBonusScheduleOverride | null {
+  try {
+    const raw = localStorage.getItem(DAILY_BONUS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as DailyBonusScheduleOverride;
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedBonusOverride(override: DailyBonusScheduleOverride): void {
+  try {
+    localStorage.setItem(DAILY_BONUS_CACHE_KEY, JSON.stringify(override));
+  } catch {
+    // ignore
+  }
+}
+
+export function getSpecialTradesCapForDate(
+  date: Date = new Date(),
+  override?: DailyBonusScheduleOverride | null
+): number {
+  const base = WEEKLY_DAILY_DISCOVERIES[date.getDay()]?.specialTradesCap ?? 1;
+  const extra = override?.extraSpecialTrades ?? 0;
+  return Math.max(1, base + extra);
+}
+
+export function getActiveBonusesForDate(
+  date: Date = new Date(),
+  override?: DailyBonusScheduleOverride | null
+): DailyBonusItem[] {
+  const daily = WEEKLY_DAILY_DISCOVERIES[date.getDay()] ?? WEEKLY_DAILY_DISCOVERIES[0];
+  const items: DailyBonusItem[] = [daily];
+
+  const seasonName = override?.seasonName || 'Temporada activa · Pokémon GO';
+  const seasonSubtitle =
+    override?.seasonBonuses && override.seasonBonuses.length > 0
+      ? override.seasonBonuses.join(' · ')
+      : '1 intercambio especial diario (+2 los Viernes) · Top 5 Exhibiciones los Martes';
+
+  items.push({
+    id: 'season-active',
+    title: seasonName,
+    subtitle: seasonSubtitle,
+    accent: 'sky',
+    kind: 'season',
+  });
+
+  if (override?.activeEventName && override.activeEventBonuses?.length) {
+    items.push({
+      id: 'event-live',
+      title: override.activeEventName,
+      subtitle: override.activeEventBonuses.join(' · '),
+      accent: 'rose',
+      kind: 'event',
+    });
+  }
+
+  return items;
+}
+
+export function getLocalDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}

@@ -47,9 +47,17 @@ Before every APK build, verify:
 ## 8. Visual Design Flexibility & Consistency
 - Navigation and layout may evolve to accommodate new tools, while preserving **≥80% of the core visual identity**: Pokémon HOME-inspired 3-column grid structure, Discord-grade dark surfaces adapted to the trainer's Team color (`Sabiduría`, `Valor`, `Instinto`), and the unified bottom code/navigation bar.
 
-## 9. Post-v3.0 Feature Rollout Rule
+## 9. Mandatory Tutorial & Delta Synchronization Rule
+- Any UI change, relocated control, or new feature shipped in future releases **must** update the corresponding section tutorial in `src/features/tutorials/tutorialCatalog.ts`, bump that section's `version`, and register the new/modified step with `sinceVersion` so existing users receive a concise delta notice instead of repeating the full tutorial.
+
+## 10. Post-v3.0 Feature Rollout Rule
 - For every future version after `v3.0.0`, before compiling the APK, explicitly ask the developer (`Blitzex`) which new features should be enabled for all users and which should stay behind Developer Mode Feature Flags for staging tests.
 
-## 10. Pending Milestones (Do Not Execute Without Explicit Order)
-- **v4.0 — Custom Original Sprites**: Progressive generation of 100% original copyright-free creature avatars (normal, shiny, regional/alternate forms, and every costume at 720p/1080p SVG/WebP) wired through `CreatureAvatar.tsx`. **Blocked until explicit order.**
-- **Google Play Release**: When explicitly requested, compile `.aab` using the `playStore` Gradle product flavor and **purge all obsolete sideload-only code** (`ApkUpdaterPlugin`, `REQUEST_INSTALL_PACKAGES`, `dist-apk/`, temporary flags, and these migration notes).
+## 11. Pending Roadmap Milestones (Reserved — Do Not Implement Without Explicit Order)
+- **v3.5.0 — iPhone / iOS Compatibility (Reserved — Do Not Implement Now):**
+  - Installable Safari PWA support + `@capacitor/ios` target sharing the exact same relays, profiles, friends, and encrypted rooms.
+  - **Strict platform isolation (`isIOS`):** Android remains 100% intact with zero feature cuts. On iOS, adapt IV/XXL scanning via screenshot/Share Sheet import and serve **iOS-specific tutorials** matching the iOS UI.
+- **v4.0.0 — Full Internationalization & Custom Original Sprites (Reserved — Do Not Implement Now):**
+  - Complete multi-language i18n covering as many locales as possible, always verifying official Pokémon GO translations (species names, forms, Vivillon patterns, and native search-code keywords) building upon the central `src/i18n/es.ts` dictionary.
+  - Progressive generation and full application of 100% original copyright-free v4.0 creature avatars (continuing from `#051` onward across normal, shiny, regional/alternate forms, and costumes) wired through `CreatureAvatar.tsx`.
+- **Google Play Release:** When explicitly requested, compile `.aab` using the `playStore` Gradle product flavor and **purge all obsolete sideload-only code** (`ApkUpdaterPlugin`, `REQUEST_INSTALL_PACKAGES`, `dist-apk/`, temporary flags, and these migration notes).

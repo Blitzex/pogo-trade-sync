@@ -4,6 +4,13 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.1.0 (Estabilidad XXL en 1 toque, Escáner compacto, Buscador Vivillon, Eventos vivos y Tutoriales)
+- **OCR y Exhibiciones XXL:** medias oficiales para las 4 tallas de Pumpkaboo/Gourgeist y formas del mismo tipo (Lycanroc Nocturno con selector rápido), OCR difuso reforzado para Bewear con mote, Minior exclusivamente en Forma Núcleo (`0,3 m / 0,3 kg`) con soporte `<1 kg`, Top 5 local por especie (aviso de entrada o transferible) y corrección de desbordamiento en tarjetas de *Otros* con colapso `+N más`.
+- **Escáner flotante compacto en 1 toque:** burbuja más compacta con menú rápido nativo ligero (sin segundo WebView), resultados anclados abajo estilo PokeGenie, copiado automático (sin promediar rangos amplios), encadenado automático de 1 toque para XXL (misma `MediaProjection`), Captura β modo Incursión/Misión (`Nv. 15 / 20 / 25` con alerta **¡100% Master Ball!**) y telemetría diagnóstica local `JSONL` solo texto con exclusión en Ajustes.
+- **Navegación híbrida, Shundos y Pokédex:** acceso directo a Amigos conectados + selector/renombrado de Salas, vitrina opcional **Shundos (100% ★)**, pastillas táctiles `+ Forma` en tarjetas, sincronización bidireccional **Formas ↔ Pokédex/Código** (prevaleciendo Pokédex al migrar), adaptación inteligente de códigos con regiones enteras (`alola`, `galar`, `hisui`...) y exclusiones de Pokémon completos o incompletos (`!tsareena`, `!rock`, `!whis`), **Limpiar Inventario** neutro por defecto sobre *Filtros*, y banner automático de Bonus Diarios.
+- **Intercambios, Buscador Vivillon, Eventos y 8h:** panel de sesión diaria de intercambios y botón *«Copiar búsqueda en GO»* por amigo, **Buscador de Amigos por Vivillon** sin ubicación ni país (caducidad >15/>30 días y compatibilidad), **Tour de Pokémon GO: Alola (27–28 feb 2027)** con modalidad global *Gratis vs. Entrada* y objetivo Shundo, y sala rápida + invitados locales en Competición 8h.
+- **Tutoriales, icono y Ajustes:** tutoriales contextuales versionados con avisos delta y acordeones en Ajustes, nueva paleta de icono evocando una Pokéball (flecha roja, flecha blanca y lupa dorada), hasta 3 accesos fijables en Inicio, botón nativo *Compartir TradeSync PG* y Aviso Legal actualizado a **Scopely, Inc.**
+
 ### v3.0.7 (Colores por generación, Hisui y Dex GO independientes, Limpiar Inventario completo y Cajas limpias)
 - **Diseño: Degradados sutiles por generación (con terceras versiones):** cada generación/región y cada tarjeta de la Pokédex reemplazan el color del equipo por un degradado sutil con los colores oficiales de sus juegos (Rojo/Amarillo/Azul, Oro/Plata/Cristal, Rubí/Esmeralda/Zafiro, Diamante/Platino/Perla, Blanco/Negro, X/Z-A/Y, Sol/Prisma/Luna, Espada/Escudo, Arceus, Escarlata/Púrpura y GO).
 - **Arreglo: Desplegables de Generaciones en 2 líneas + Hisui y Meltan aparte:** cabeceras legibles sin cortar nombres ni la barra superior; **Hisui** (`#899–#905`) y **Dex GO · Meltan** (`#808–#809`) pasan a sus propias secciones independientes.
@@ -95,4 +102,4 @@ cd android
 
 ## Aviso Legal
 
-TradeSync PG es una herramienta comunitaria independiente creada por aficionados. No está afiliada, respaldada ni patrocinada por Niantic, Inc., Nintendo, Creatures Inc. ni GAME FREAK Inc.
+TradeSync PG es una herramienta comunitaria independiente creada por aficionados. No está afiliada, respaldada ni patrocinada por Scopely, Inc., Nintendo, Creatures Inc., GAME FREAK Inc. ni The Pokémon Company.

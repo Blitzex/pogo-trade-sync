@@ -10,6 +10,7 @@ import type {
   TrainerProfile,
 } from '../types/appTypes';
 import { migrateDexEntries, parsePogoFilter } from '../engine/pogoFilterEngine';
+import { migrateCategoryFormsFromPokedexV310 } from '../engine/formsPokedexSyncEngine';
 import { generateFriendlyRoomCode } from '../sync/roomCrypto';
 import { DEFAULT_UPDATE_SOURCE } from './updaterService';
 import { createDefaultCompetitionState } from '../data/competitionTemplates';
@@ -141,6 +142,7 @@ export function migrateProfile(raw: Partial<TrainerProfile> | null | undefined):
     team: raw.team === 'valor' || raw.team === 'instinct' || raw.team === 'mystic' ? raw.team : 'mystic',
     trainerLevel: typeof raw.trainerLevel === 'number' ? raw.trainerLevel : 40,
     vivillonPatternId: raw.vivillonPatternId,
+    vivillonDirectoryOptIn: Boolean(raw.vivillonDirectoryOptIn),
     friendCodes,
     ownerPublicKey: raw.ownerPublicKey,
     recoveryKey: raw.recoveryKey,
@@ -156,15 +158,21 @@ export function createInitialAppState(): PersistedAppState {
     activeProfile: null,
     savedProfiles: [],
     savedRooms: [{ code: initialRoomCode, label: 'Sala principal', maxMembers: 0, lastUsedAt: Date.now() }],
+    directFriends: [],
     myHundo: createEmptyHundoState(),
     myShiny: createEmptyShinyState(),
+    myShundos: [],
     myOffers: [],
     luckyTrades: [],
+    dailyTradeSession: undefined,
     showcaseCandidates: [],
     bagCleanerPresets: [],
     eventPlans: {},
     customEvents: [],
     competition: createDefaultCompetitionState(),
+    hiddenDirectoryUserIds: [],
+    tutorialProgress: {},
+    formsSyncMigratedV310: true,
     roomConfig: {
       mode: 'instant',
       endpointUrl: '',
@@ -177,12 +185,15 @@ export function createInitialAppState(): PersistedAppState {
     remoteMembers: {},
     settings: {
       notificationsEnabled: true,
-      protectedStorageTags: ['pvp', '+favoritos'],
+      // Neutral by default for new installs/profiles (existing users' saved tags are never touched)
+      protectedStorageTags: [],
       autoAppendProtectedTags: false,
       updateSourceUrl: DEFAULT_UPDATE_SOURCE,
       ivRenameRules: DEFAULT_IV_RENAME_RULES,
       backendMode: 'relay',
       customBackendUrl: '',
+      telemetryOptOut: false,
+      pinnedShortcuts: [],
       featureFlags: {
         showDeveloperCredits: APP_INFO.showDeveloperCredits,
       },
@@ -250,24 +261,55 @@ export function migratePersistedState(parsed: Partial<PersistedAppState>): Persi
         .filter((p): p is TrainerProfile => p !== null)
     : [];
 
+  const migratedHundoRaw = migrateCategoryState(parsed.myHundo, base.myHundo);
+  const migratedShinyRaw = migrateCategoryState(parsed.myShiny, base.myShiny);
+
+  // Strict v3.1.0 migration rule: Pokédex/Código ALWAYS prevails over legacy independent Formas state
+  const needsFormsSyncMigration = !parsed.formsSyncMigratedV310;
+  const migratedHundo = needsFormsSyncMigration
+    ? migrateCategoryFormsFromPokedexV310(migratedHundoRaw)
+    : migratedHundoRaw;
+  const migratedShiny = needsFormsSyncMigration
+    ? migrateCategoryFormsFromPokedexV310(migratedShinyRaw)
+    : migratedShinyRaw;
+
   return {
     ...base,
     ...parsed,
     schemaVersion: 3,
     activeProfile: migrateProfile(parsed.activeProfile),
     savedProfiles,
-    settings: mergedSettings,
+    settings: {
+      ...mergedSettings,
+      // Explicitly preserve existing users' saved protectedStorageTags untouched
+      protectedStorageTags: Array.isArray(parsed.settings?.protectedStorageTags)
+        ? parsed.settings.protectedStorageTags
+        : base.settings.protectedStorageTags,
+      telemetryOptOut: Boolean(parsed.settings?.telemetryOptOut),
+      pinnedShortcuts: Array.isArray(parsed.settings?.pinnedShortcuts)
+        ? parsed.settings.pinnedShortcuts.slice(0, 3)
+        : [],
+    },
     roomConfig: roomCfg,
     savedRooms,
-    myHundo: migrateCategoryState(parsed.myHundo, base.myHundo),
-    myShiny: migrateCategoryState(parsed.myShiny, base.myShiny),
+    directFriends: Array.isArray(parsed.directFriends) ? parsed.directFriends : [],
+    myHundo: migratedHundo,
+    myShiny: migratedShiny,
+    myShundos: Array.isArray(parsed.myShundos) ? parsed.myShundos : [],
     myOffers: Array.isArray(parsed.myOffers) ? parsed.myOffers : [],
     luckyTrades: Array.isArray(parsed.luckyTrades) ? parsed.luckyTrades : [],
+    dailyTradeSession: parsed.dailyTradeSession,
     showcaseCandidates: Array.isArray(parsed.showcaseCandidates) ? parsed.showcaseCandidates : [],
     bagCleanerPresets: Array.isArray(parsed.bagCleanerPresets) ? parsed.bagCleanerPresets : [],
     eventPlans: parsed.eventPlans && typeof parsed.eventPlans === 'object' ? parsed.eventPlans : {},
     customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
     competition: parsed.competition ?? base.competition,
+    hiddenDirectoryUserIds: Array.isArray(parsed.hiddenDirectoryUserIds) ? parsed.hiddenDirectoryUserIds : [],
+    tutorialProgress:
+      parsed.tutorialProgress && typeof parsed.tutorialProgress === 'object'
+        ? parsed.tutorialProgress
+        : {},
+    formsSyncMigratedV310: true,
     remoteMembers: migratedRemotes,
     activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
   };

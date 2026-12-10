@@ -34,10 +34,32 @@ import {
   ShieldAlert,
   Info,
   AlertTriangle,
+  Pin,
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
+import { ES_STRINGS } from './i18n/es';
 import { isDeveloperAccount } from './features/devTools/DeveloperModePanel';
 import { recordDiagnosticLog } from './services/loggerService';
+import { DailyBonusBanner } from './features/bonuses/DailyBonusBanner';
+import {
+  applyFormToggleToCategoryState,
+  syncFilterChangeToCategoryState,
+} from './engine/formsPokedexSyncEngine';
+import {
+  markTutorialCompleted,
+  resolveTutorialForSection,
+} from './features/tutorials/tutorialEngine';
+import { getBackendProvider } from './services/backend/BackendRegistry';
+import { maybeFlushDiagnosticTelemetry } from './services/telemetryService';
+import {
+  consumeOverlayDeepLink,
+  syncOverlayQuickData,
+} from './services/floatingOverlayService';
+import {
+  DEFAULT_BAG_CLEANER_OPTIONS,
+  buildBagCleanerQuery,
+} from './features/bagCleaner/bagCleanerEngine';
+import { generateFriendlyRoomCode } from './sync/roomCrypto';
 import {
   DEFAULT_UPDATE_SOURCE,
   FALLBACK_APP_VERSION,
@@ -149,6 +171,19 @@ const BugReportModal = lazy(() =>
 const DeveloperModePanel = lazy(() =>
   import('./features/devTools/DeveloperModePanel').then((m) => ({ default: m.DeveloperModePanel }))
 );
+const ShundosPanel = lazy(() =>
+  import('./features/shundos/ShundosPanel').then((m) => ({ default: m.ShundosPanel }))
+);
+const VivillonFinderPanel = lazy(() =>
+  import('./features/vivillonFinder/VivillonFinderPanel').then((m) => ({
+    default: m.VivillonFinderPanel,
+  }))
+);
+const TutorialOverlayModal = lazy(() =>
+  import('./features/tutorials/TutorialOverlayModal').then((m) => ({
+    default: m.TutorialOverlayModal,
+  }))
+);
 import {
   computePlayerTotals,
   createDefaultCompetitionState,
@@ -176,7 +211,9 @@ type SubTab =
   | 'raids'
   | 'iv'
   | 'xxl'
-  | 'tags';
+  | 'tags'
+  | 'shundos'
+  | 'vivillonFinder';
 
 const SECTION_TITLES: Record<SubTab, string> = {
   home: APP_INFO.appName,
@@ -198,6 +235,8 @@ const SECTION_TITLES: Record<SubTab, string> = {
   tags: 'Filtros',
   iv: 'Evaluador IV',
   xxl: 'Exhibiciones XXL',
+  shundos: 'Shundos (100% ★)',
+  vivillonFinder: 'Buscador Vivillon',
 };
 
 const PARENT_HUB: Partial<Record<SubTab, SubTab>> = {
@@ -208,11 +247,26 @@ const PARENT_HUB: Partial<Record<SubTab, SubTab>> = {
   costumes: 'dexHub',
   tags: 'dexHub',
   bagCleaner: 'dexHub',
+  shundos: 'dexHub',
   iv: 'evalHub',
   pvp: 'evalHub',
   raids: 'evalHub',
   events: 'eventsHub',
   competition: 'eventsHub',
+  vivillonFinder: 'home',
+};
+
+const SUBTAB_TO_TUTORIAL_ID: Partial<Record<SubTab, string>> = {
+  home: 'home',
+  pokedex: 'pokedex',
+  forms: 'forms',
+  shundos: 'shundos',
+  tradeMatch: 'trades',
+  vivillonFinder: 'vivillon_finder',
+  events: 'events',
+  xxl: 'showcase',
+  iv: 'scanner',
+  competition: 'competition',
 };
 
 export default function App() {
@@ -510,12 +564,68 @@ export default function App() {
     }
   }, [state.activeProfile?.team]);
 
-  // Initialize native notifications once logged in
+  // Initialize native notifications once logged in + background telemetry flush + Vivillon directory 24h heartbeat
   useEffect(() => {
-    if (hydrated && state.activeProfile && state.settings.notificationsEnabled) {
+    if (!hydrated || !state.activeProfile) return;
+    if (state.settings.notificationsEnabled) {
       void initNotifications();
     }
-  }, [hydrated, state.activeProfile, state.settings.notificationsEnabled]);
+    void maybeFlushDiagnosticTelemetry({
+      telemetryOptOut: state.settings.telemetryOptOut,
+      backendMode: state.settings.backendMode,
+      customBackendUrl: state.settings.customBackendUrl,
+    });
+    if (state.activeProfile.vivillonDirectoryOptIn && state.activeProfile.vivillonPatternId) {
+      const provider = getBackendProvider(
+        state.settings.backendMode,
+        state.settings.customBackendUrl
+      );
+      void provider.vivillonDirectory.publishEntry(
+        {
+          profileId: state.activeProfile.id,
+          username: state.activeProfile.username,
+          vivillonPatternId: state.activeProfile.vivillonPatternId,
+          friendCode: state.activeProfile.friendCodes?.[0]?.code ?? '',
+          wantedHundoDexIds: state.myHundo.filter.dexEntries.map((e) => e.dexId).slice(0, 120),
+          wantedShinyDexIds: state.myShiny.filter.dexEntries.map((e) => e.dexId).slice(0, 120),
+          offerDexIds: (state.myOffers ?? []).map((o) => o.dexId).slice(0, 120),
+          directRoomCode: state.roomConfig.roomCode,
+          lastActiveAt: Date.now(),
+        },
+        false
+      );
+    }
+  }, [
+    hydrated,
+    state.activeProfile?.id,
+    state.activeProfile?.vivillonDirectoryOptIn,
+    state.activeProfile?.vivillonPatternId,
+    state.settings.notificationsEnabled,
+    state.settings.telemetryOptOut,
+    state.settings.backendMode,
+    state.settings.customBackendUrl,
+  ]);
+
+  // Consume deep-link shortcuts tapped inside the native Android floating quick menu
+  useEffect(() => {
+    if (!hydrated || !state.activeProfile) return;
+    const checkDeepLink = () => {
+      void consumeOverlayDeepLink().then((sec) => {
+        if (!sec) return;
+        if (sec === 'pokedex') setSubTab('pokedex');
+        else if (sec === 'trades') setSubTab('tradeMatch');
+        else if (sec === 'vivillon') setSubTab('vivillonFinder');
+        else if (sec === 'cleaner') setSubTab('bagCleaner');
+        else if (sec === 'home') setSubTab('home');
+      });
+    };
+    checkDeepLink();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') checkDeepLink();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [hydrated, state.activeProfile]);
 
   const buildMySnapshot = useCallback((s: PersistedAppState): MemberSnapshot | null => {
     if (!s.activeProfile) return null;
@@ -523,6 +633,7 @@ export default function App() {
       profile: s.activeProfile,
       hundo: s.myHundo,
       shiny: s.myShiny,
+      shundos: s.myShundos ?? [],
       offers: s.myOffers ?? [],
       roomMeta: {
         roomName: s.roomConfig.roomName || s.roomConfig.roomCode,
@@ -848,17 +959,51 @@ export default function App() {
     ]
   );
 
+  // Sync quick data (search code, bag cleaner code, Top 5 XXL map, telemetry opt-out) to native Android overlay
+  useEffect(() => {
+    if (!hydrated || !state.activeProfile) return;
+    const cleanerCode = buildBagCleanerQuery({
+      ...DEFAULT_BAG_CLEANER_OPTIONS,
+      customProtectedTags: state.settings.protectedStorageTags,
+    });
+    const top5ByDex: Record<string, number[]> = {};
+    for (const c of state.showcaseCandidates ?? []) {
+      const k = String(c.dexId);
+      if (!top5ByDex[k]) top5ByDex[k] = [];
+      top5ByDex[k].push(c.maxPoints);
+    }
+    void syncOverlayQuickData({
+      searchCode: generatedCode,
+      cleanerCode,
+      top5Json: JSON.stringify(top5ByDex),
+      telemetryOptOut: Boolean(state.settings.telemetryOptOut),
+    });
+  }, [
+    hydrated,
+    state.activeProfile,
+    generatedCode,
+    state.settings.protectedStorageTags,
+    state.settings.telemetryOptOut,
+    state.showcaseCandidates,
+  ]);
+
   const backupJsonString = useMemo(
     () => JSON.stringify(buildBackupPayload(state), null, 2),
     [state]
   );
 
   const hundoUnknownItems = useMemo(
-    () => detectUnknownTokensInConfig(state.myHundo.filter),
+    () =>
+      detectUnknownTokensInConfig(state.myHundo.filter, [], {
+        includeRegionAndNegatedPokemon: true,
+      }),
     [state.myHundo.filter]
   );
   const shinyUnknownItems = useMemo(
-    () => detectUnknownTokensInConfig(state.myShiny.filter),
+    () =>
+      detectUnknownTokensInConfig(state.myShiny.filter, [], {
+        includeRegionAndNegatedPokemon: false,
+      }),
     [state.myShiny.filter]
   );
   const activeOwnUnknownItems = isReadOnly
@@ -892,12 +1037,7 @@ export default function App() {
         const key = category === 'hundo' ? 'myHundo' : 'myShiny';
         return {
           ...prev,
-          [key]: {
-            ...prev[key],
-            filter: nextFilter,
-            updatedAt: Date.now(),
-            lastChangeNote: changeSummary,
-          },
+          [key]: syncFilterChangeToCategoryState(prev[key], nextFilter, changeSummary),
         };
       },
       changeSummary,
@@ -1047,6 +1187,56 @@ export default function App() {
     }));
   };
 
+  const handleRenameRoom = (rawCode: string, newLabel: string) => {
+    const norm = normalizeRoomCode(rawCode);
+    const clean = newLabel.trim();
+    if (!clean) return;
+    setState((prev) => ({
+      ...prev,
+      savedRooms: (prev.savedRooms ?? []).map((r) =>
+        normalizeRoomCode(r.code) === norm ? { ...r, label: clean } : r
+      ),
+      roomConfig:
+        normalizeRoomCode(prev.roomConfig.roomCode) === norm
+          ? { ...prev.roomConfig, roomName: clean }
+          : prev.roomConfig,
+    }));
+  };
+
+  const pinnedShortcuts = state.settings.pinnedShortcuts ?? [];
+  const togglePinnedShortcut = (key: SubTab) => {
+    const exists = pinnedShortcuts.includes(key);
+    if (!exists && pinnedShortcuts.length >= 3) {
+      showToast(ES_STRINGS.navigation.maxPinnedReached);
+      return;
+    }
+    const next = exists
+      ? pinnedShortcuts.filter((k) => k !== key)
+      : [...pinnedShortcuts, key].slice(0, 3);
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, pinnedShortcuts: next },
+    }));
+    showToast(exists ? 'Acceso quitado de fijados' : 'Acceso fijado en Inicio');
+  };
+
+  const activeTutorialSectionId = SUBTAB_TO_TUTORIAL_ID[subTab];
+  const anyBlockingModalOpen =
+    roomMenuOpen ||
+    profileModalOpen ||
+    appInfoOpen ||
+    bugReportOpen ||
+    devModeOpen ||
+    modalOpen ||
+    radialMenuOpen ||
+    Boolean(pendingUnknownReview) ||
+    Boolean(availableUpdate && dismissedUpdateVersion !== availableUpdate.versionName);
+
+  const activeTutorial =
+    !anyBlockingModalOpen && activeTutorialSectionId
+      ? resolveTutorialForSection(activeTutorialSectionId, state.tutorialProgress)
+      : null;
+
   const isToolTab =
     subTab === 'evalHub' ||
     subTab === 'eventsHub' ||
@@ -1058,7 +1248,9 @@ export default function App() {
     subTab === 'boxValue' ||
     subTab === 'events' ||
     subTab === 'bagCleaner' ||
-    subTab === 'raids';
+    subTab === 'raids' ||
+    subTab === 'shundos' ||
+    subTab === 'vivillonFinder';
   const isHome = subTab === 'home';
   const backTarget: SubTab = PARENT_HUB[subTab] ?? 'home';
   const SHORT_BACK_LABELS: Partial<Record<SubTab, string>> = {
@@ -1108,6 +1300,13 @@ export default function App() {
       pastel: 'bg-cyan-100 text-cyan-700',
     },
     {
+      key: 'vivillonFinder' as const,
+      title: 'Buscador Vivillon',
+      subtitle: 'Amigos por motivo (sin ubicación)',
+      icon: Bug,
+      pastel: 'bg-emerald-100 text-emerald-700',
+    },
+    {
       key: 'eventsHub' as const,
       title: 'Eventos y Competición',
       subtitle: `${myCompTotals.total} pts · Planificador`,
@@ -1123,7 +1322,7 @@ export default function App() {
     },
   ];
 
-  // Sub-menu cards inside "Pokédex y Código" (everything affecting the Pokémon GO code / Pokémon inventory)
+  // Sub-menu cards inside "Pokédex y Código" (Limpiar Inventario placed ABOVE Filtros consistently)
   const dexHubCards = [
     {
       key: 'pokedex' as const,
@@ -1131,6 +1330,13 @@ export default function App() {
       subtitle: `${activeCategoryState.filter.dexEntries.length} en lista`,
       icon: Grid,
       pastel: 'bg-sky-100 text-sky-700',
+    },
+    {
+      key: 'forms' as const,
+      title: 'Formas',
+      subtitle: 'Sincronizado con Pokédex',
+      icon: Layers,
+      pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'vivillon' as const,
@@ -1147,13 +1353,6 @@ export default function App() {
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
-      key: 'forms' as const,
-      title: 'Formas',
-      subtitle: 'Regionales y formas',
-      icon: Layers,
-      pastel: 'bg-amber-100 text-amber-700',
-    },
-    {
       key: 'costumes' as const,
       title: 'Disfraces',
       subtitle: `${DEFAULT_COSTUMES.length} eventos`,
@@ -1161,11 +1360,11 @@ export default function App() {
       pastel: 'bg-rose-100 text-rose-700',
     },
     {
-      key: 'tags' as const,
-      title: 'Filtros',
-      subtitle: `${activeCategoryState.filter.customTags.length} etiquetas`,
-      icon: SlidersHorizontal,
-      pastel: 'bg-teal-100 text-teal-700',
+      key: 'shundos' as const,
+      title: 'Shundos (100% ★)',
+      subtitle: `${(viewingRemote ? viewingRemote.shundos ?? [] : state.myShundos ?? []).length} en vitrina`,
+      icon: Sparkles,
+      pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'bagCleaner' as const,
@@ -1173,6 +1372,13 @@ export default function App() {
       subtitle: 'Transferir Pokémon seguros',
       icon: Sparkles,
       pastel: 'bg-emerald-100 text-emerald-700',
+    },
+    {
+      key: 'tags' as const,
+      title: 'Filtros',
+      subtitle: `${activeCategoryState.filter.customTags.length} etiquetas`,
+      icon: SlidersHorizontal,
+      pastel: 'bg-teal-100 text-teal-700',
     },
   ];
 
@@ -1402,8 +1608,9 @@ export default function App() {
             onSelectRoom={(cfg, label) => {
               handleSelectRoomConfig(cfg, label);
               setRoomMenuOpen(false);
-              showToast(`Sala activa: ${cfg.roomCode}`);
+              showToast(`Sala activa: ${cfg.roomName || cfg.roomCode}`);
             }}
+            onRenameRoom={handleRenameRoom}
             onDeleteRoom={handleDeleteSavedRoom}
             onSelectMemberToView={(memberId) => {
               setSelectedOwnerId(memberId);
@@ -1548,7 +1755,7 @@ export default function App() {
                 )}
               </div>
 
-              {/* Owner Switcher Pills (Mi lista vs Amigo) */}
+              {/* Hybrid Direct Friends + Active Room Members Switcher */}
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
                 <button
                   type="button"
@@ -1576,11 +1783,79 @@ export default function App() {
                     }`}
                   >
                     <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                    {snap.profile.username} ({snap.profile.city})
+                    {snap.profile.username}
                   </button>
                 ))}
+                {(state.directFriends ?? [])
+                  .filter(
+                    (df) =>
+                      !remoteList.some(
+                        ([, s]) => s.profile.id === df.id || s.profile.username === df.username
+                      )
+                  )
+                  .map((df) => (
+                    <button
+                      key={`df-${df.id}`}
+                      type="button"
+                      onClick={() => {
+                        handleSelectOrCreateRoom(df.roomCode, `Amigo · ${df.username}`);
+                        showToast(`Conectando con ${df.username}...`);
+                      }}
+                      className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border bg-sky-500/12 text-sky-400 border-sky-500/30 flex items-center gap-1"
+                    >
+                      <Users className="w-3 h-3 shrink-0" />
+                      {df.username}
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  onClick={() => setRoomMenuOpen(true)}
+                  className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-700 border border-zinc-200/80 flex items-center gap-1"
+                >
+                  <span>Salas ({savedRooms.length})</span>
+                  <ChevronDown className="w-3 h-3" />
+                </button>
               </div>
             </div>
+
+            {/* Daily & Seasonal Pokémon GO Bonuses Banner */}
+            <DailyBonusBanner />
+
+            {/* Pinned Favorite Quick Shortcuts (up to 3) */}
+            {pinnedShortcuts.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-zinc-500 px-1 flex items-center gap-1">
+                  <Pin className="w-3 h-3 team-text" />
+                  {ES_STRINGS.navigation.pinnedTitle} ({pinnedShortcuts.length}/3)
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {pinnedShortcuts.map((pinKey) => {
+                    const card =
+                      homeCoreCards.find((c) => c.key === pinKey) ??
+                      dexHubCards.find((c) => c.key === pinKey);
+                    if (!card) return null;
+                    const Icon = card.icon;
+                    return (
+                      <button
+                        key={`pin-${pinKey}`}
+                        type="button"
+                        onClick={() => setSubTab(card.key)}
+                        className="soft-card rounded-2xl p-2.5 flex flex-col items-center gap-1.5 text-center active:scale-95 transition"
+                      >
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center ${card.pastel}`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <span className="text-[11px] font-extrabold text-zinc-900 truncate w-full">
+                          {card.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* 3 Playus-style Pastel Stat Tiles */}
             <div className="grid grid-cols-3 gap-2.5">
@@ -1626,13 +1901,13 @@ export default function App() {
               </button>
             </div>
 
-            {/* Playus-style Centered Segmented Switch (Cienes 100% | Shinies) */}
+            {/* Centered Segmented Switch (Cienes 100% | Shinies | Shundos ★ optional showcase) */}
             <div className="flex justify-center">
               <div className="inline-flex p-1 rounded-full bg-zinc-200/80 border border-zinc-300/40">
                 <button
                   type="button"
                   onClick={() => setCategory('hundo')}
-                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
                     category === 'hundo'
                       ? 'segmented-active shadow-xs'
                       : 'text-zinc-600'
@@ -1643,13 +1918,20 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setCategory('shiny')}
-                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
                     category === 'shiny'
                       ? 'segmented-active shadow-xs'
                       : 'text-zinc-600'
                   }`}
                 >
                   Shinies
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSubTab('shundos')}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-bold text-amber-500 hover:text-amber-400 transition"
+                >
+                  ★ Shundos ({(viewingRemote ? viewingRemote.shundos ?? [] : state.myShundos ?? []).length})
                 </button>
               </div>
             </div>
@@ -1718,29 +2000,49 @@ export default function App() {
               </div>
             )}
 
-            {/* 2-Column Core Trunk Hub Grid */}
+            {/* 2-Column Core Trunk Hub Grid with Pin Shortcut Toggle */}
             <div className="grid grid-cols-2 gap-3">
               {homeCoreCards.map((card) => {
                 const Icon = card.icon;
+                const isPinned = pinnedShortcuts.includes(card.key);
                 return (
-                  <button
+                  <div
                     key={card.key}
-                    type="button"
-                    onClick={() => setSubTab(card.key)}
-                    className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                    className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
                   >
-                    <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                    <button
+                      type="button"
+                      onClick={() => setSubTab(card.key)}
+                      className="w-full p-4 text-left flex flex-col gap-3 active:scale-[0.98] transition"
                     >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
-                      <div className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
-                        {card.subtitle}
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                      >
+                        <Icon className="w-5 h-5" />
                       </div>
-                    </div>
-                  </button>
+                      <div>
+                        <div className="text-sm font-extrabold text-zinc-900 pr-5">
+                          {card.title}
+                        </div>
+                        <div className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+                          {card.subtitle}
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                      onClick={() => togglePinnedShortcut(card.key)}
+                      title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                      className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
+                        isPinned
+                          ? 'team-pill-active'
+                          : 'text-zinc-400 hover:text-zinc-700'
+                      }`}
+                    >
+                      <Pin className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -1933,15 +2235,7 @@ export default function App() {
                   const key = category === 'hundo' ? 'myHundo' : 'myShiny';
                   return {
                     ...prev,
-                    [key]: {
-                      ...prev[key],
-                      formsObtained: {
-                        ...(prev[key].formsObtained ?? {}),
-                        [formId]: nextObtained,
-                      },
-                      updatedAt: Date.now(),
-                      lastChangeNote: `${label} ${nextObtained ? 'obtenido' : 'marcado como pendiente'}`,
-                    },
+                    [key]: applyFormToggleToCategoryState(prev[key], formId, label, nextObtained),
                   };
                 },
                 `Forma (${category === 'hundo' ? '100%' : 'Shiny'}): ${label} -> ${nextObtained ? 'Ya lo tengo' : 'Me falta'}`,
@@ -1949,6 +2243,58 @@ export default function App() {
               );
             }}
             onChangeFilter={updateActiveFilter}
+          />
+        )}
+
+        {subTab === 'shundos' && (
+          <ShundosPanel
+            shundos={viewingRemote ? viewingRemote.shundos ?? [] : state.myShundos ?? []}
+            readOnly={isReadOnly}
+            ownerName={viewingRemote?.profile.username}
+            onChange={(nextShundos, summary) => {
+              if (isReadOnly) return;
+              pushUpdate(
+                (prev) => ({ ...prev, myShundos: nextShundos }),
+                summary,
+                'shiny'
+              );
+            }}
+          />
+        )}
+
+        {subTab === 'vivillonFinder' && (
+          <VivillonFinderPanel
+            profile={state.activeProfile}
+            myHundo={state.myHundo}
+            myShiny={state.myShiny}
+            myOffers={state.myOffers ?? []}
+            directFriends={state.directFriends ?? []}
+            hiddenUserIds={state.hiddenDirectoryUserIds ?? []}
+            activeRoomCode={state.roomConfig.roomCode}
+            backendMode={state.settings.backendMode}
+            customBackendUrl={state.settings.customBackendUrl}
+            onAddDirectFriend={(friend) => {
+              setState((prev) => {
+                const existing = prev.directFriends ?? [];
+                if (existing.some((f) => f.id === friend.id)) return prev;
+                return { ...prev, directFriends: [friend, ...existing] };
+              });
+            }}
+            onHideUser={(profileId) => {
+              setState((prev) => ({
+                ...prev,
+                hiddenDirectoryUserIds: Array.from(
+                  new Set([...(prev.hiddenDirectoryUserIds ?? []), profileId])
+                ),
+              }));
+              showToast('Usuario ocultado localmente');
+            }}
+            onRestoreHidden={() => {
+              setState((prev) => ({ ...prev, hiddenDirectoryUserIds: [] }));
+              showToast('Usuarios ocultos restaurados');
+            }}
+            onOpenProfile={() => setProfileModalOpen(true)}
+            onToast={showToast}
           />
         )}
 
@@ -1985,6 +2331,7 @@ export default function App() {
             myShiny={state.myShiny}
             myOffers={state.myOffers ?? []}
             luckyTrades={state.luckyTrades ?? []}
+            dailySession={state.dailyTradeSession}
             remoteMembers={state.remoteMembers}
             onChangeOffers={(nextOffers) =>
               pushUpdate(
@@ -1996,6 +2343,11 @@ export default function App() {
             onChangeLuckyTrades={(nextLucky) =>
               setState((prev) => ({ ...prev, luckyTrades: nextLucky }))
             }
+            onChangeDailySession={(nextSession) =>
+              setState((prev) => ({ ...prev, dailyTradeSession: nextSession }))
+            }
+            onOpenVivillonFinder={() => setSubTab('vivillonFinder')}
+            onOpenPokedex={() => setSubTab('pokedex')}
             onToast={showToast}
           />
         )}
@@ -2048,6 +2400,13 @@ export default function App() {
             competition={activeCompetition}
             activeProfile={state.activeProfile}
             remoteMembers={state.remoteMembers}
+            roomCode={state.roomConfig.roomCode}
+            onQuickCreateRoom={() => {
+              const code = generateFriendlyRoomCode();
+              handleSelectOrCreateRoom(code, `Competición 8h · ${activeCompetition.eventName}`);
+              void copyTextToClipboard(code);
+              showToast(`Sala de Competición creada y copiada: ${code}`);
+            }}
             onChange={(nextComp) => {
               setState((prev) => {
                 const updated: PersistedAppState = {
@@ -2218,12 +2577,7 @@ export default function App() {
                   const key = targetCat === 'hundo' ? 'myHundo' : 'myShiny';
                   return {
                     ...prev,
-                    [key]: {
-                      ...prev[key],
-                      filter: resolvedConfig,
-                      updatedAt: Date.now(),
-                      lastChangeNote: changeLabel,
-                    },
+                    [key]: syncFilterChangeToCategoryState(prev[key], resolvedConfig, changeLabel),
                   };
                 },
                 changeLabel,
@@ -2359,6 +2713,25 @@ export default function App() {
           </nav>
         </div>
       </div>
+
+      {/* Contextual Versioned Tutorial & Delta Notice Modal */}
+      {activeTutorial && (
+        <Suspense fallback={null}>
+          <TutorialOverlayModal
+            active={activeTutorial}
+            onComplete={() =>
+              setState((prev) => ({
+                ...prev,
+                tutorialProgress: markTutorialCompleted(
+                  prev.tutorialProgress,
+                  activeTutorial.tutorial
+                ),
+              }))
+            }
+            onOpenProfile={() => setProfileModalOpen(true)}
+          />
+        </Suspense>
+      )}
 
       {/* App Info, Legal & Privacy Modal */}
       {appInfoOpen && (
@@ -2506,6 +2879,12 @@ export default function App() {
             `Código cargado en ${targetCategory === 'hundo' ? 'Cienes (100%)' : 'Shinies'} (${parsed.config.dexEntries.length} Pokémon)`
           );
         }}
+        onResetTutorials={() =>
+          setState((prev) => ({
+            ...prev,
+            tutorialProgress: {},
+          }))
+        }
         onResetCurrentLists={() => {
           pushUpdate(
             (prev) => ({

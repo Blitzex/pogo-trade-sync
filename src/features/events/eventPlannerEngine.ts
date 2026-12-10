@@ -1,11 +1,12 @@
 import type { CategoryState, EventInterestLevel, EventTargetMark } from '../../types/appTypes';
 import type { EventTemplate } from './eventsCatalog';
 
-export type EventMarkTag = '100%' | 'Shiny' | 'PvP' | 'XXL';
+export type EventMarkTag = '100%' | 'Shiny' | 'Shundo' | 'PvP' | 'XXL';
 
 /**
  * Automatically cross-matches all Pokémon in an event against the user's missing 100%
- * and missing Shiny lists, assigning `priority` when missing in either list (with tags).
+ * and missing Shiny lists, assigning `priority` when missing in either list (with tags),
+ * while preserving manual user targets such as optional `Shundo`.
  */
 export function autoMatchEventWithLists(
   event: EventTemplate,
@@ -26,8 +27,11 @@ export function autoMatchEventWithLists(
       if (wantsHundo) tags.add('100%');
       if (wantsShiny) tags.add('Shiny');
 
+      const hasManualShundo = tags.has('Shundo');
       const interest: EventInterestLevel =
-        wantsHundo || wantsShiny ? 'priority' : prev?.interest ?? 'skip';
+        wantsHundo || wantsShiny || hasManualShundo
+          ? 'priority'
+          : prev?.interest ?? 'skip';
 
       next[dexId] = {
         dexId,

@@ -10,11 +10,21 @@ import {
   Coins,
   X,
   Globe,
+  Copy,
+  Bug,
 } from 'lucide-react';
 import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
 import { getSpeciesSpriteForNotes } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
+import { DailyBonusBanner } from '../bonuses/DailyBonusBanner';
+import {
+  getLocalDateKey,
+  getSpecialTradesCapForDate,
+  loadCachedBonusOverride,
+} from '../bonuses/dailyBonusEngine';
+import { ES_STRINGS } from '../../i18n/es';
+import { copyTextToClipboard } from '../../services/storageService';
 import {
   FRIENDSHIP_LABELS,
   computeRoomTradeMatches,
@@ -23,6 +33,7 @@ import {
 import { downloadTradeCardPng } from './TradeCardExporter';
 import type {
   CategoryState,
+  DailyTradeSessionState,
   FriendshipLevel,
   LuckyTradeEntry,
   MemberSnapshot,
@@ -37,9 +48,13 @@ interface TradeMatchPanelProps {
   myShiny: CategoryState;
   myOffers: TradeOfferEntry[];
   luckyTrades: LuckyTradeEntry[];
+  dailySession?: DailyTradeSessionState;
   remoteMembers: Record<string, MemberSnapshot>;
   onChangeOffers: (next: TradeOfferEntry[]) => void;
   onChangeLuckyTrades: (next: LuckyTradeEntry[]) => void;
+  onChangeDailySession?: (next: DailyTradeSessionState) => void;
+  onOpenVivillonFinder?: () => void;
+  onOpenPokedex?: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -49,9 +64,13 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   myShiny,
   myOffers,
   luckyTrades,
+  dailySession,
   remoteMembers,
   onChangeOffers,
   onChangeLuckyTrades,
+  onChangeDailySession,
+  onOpenVivillonFinder,
+  onOpenPokedex,
   onToast,
 }) => {
   const [tab, setTab] = useState<'matches' | 'wanted' | 'offers' | 'lucky'>('matches');
@@ -163,6 +182,55 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
 
   const totalMatchesCount = matches.reduce((acc, m) => acc + m.totalMatches, 0);
 
+  // Daily Trade Session (automatically resets when date rolls over & adapts to Friendship Fridays cap)
+  const todayKey = getLocalDateKey();
+  const specialCap = useMemo(
+    () => getSpecialTradesCapForDate(new Date(), loadCachedBonusOverride()),
+    []
+  );
+  const [localSession, setLocalSession] = useState<DailyTradeSessionState>({
+    dateKey: todayKey,
+    specialTradesDone: 0,
+    dailyLimitCompleted: false,
+    luckyCount: 0,
+  });
+  const activeSession: DailyTradeSessionState =
+    dailySession && dailySession.dateKey === todayKey
+      ? dailySession
+      : localSession.dateKey === todayKey
+      ? localSession
+      : { dateKey: todayKey, specialTradesDone: 0, dailyLimitCompleted: false, luckyCount: 0 };
+
+  const updateSession = (patch: Partial<DailyTradeSessionState>) => {
+    const next: DailyTradeSessionState = { ...activeSession, ...patch, dateKey: todayKey };
+    setLocalSession(next);
+    onChangeDailySession?.(next);
+  };
+
+  const handleCopyFriendWantedSearch = async (friendId: string, friendName: string) => {
+    const snap = remoteMembers[friendId];
+    if (!snap) return;
+    const hundoIds = snap.hundo?.filter?.dexEntries?.map((e) => e.dexId) ?? [];
+    const shinyIds = snap.shiny?.filter?.dexEntries?.map((e) => e.dexId) ?? [];
+    const ids = Array.from(
+      new Set(
+        matchCategoryFilter === 'hundo'
+          ? hundoIds
+          : matchCategoryFilter === 'shiny'
+          ? shinyIds
+          : [...hundoIds, ...shinyIds]
+      )
+    ).sort((a, b) => a - b);
+    if (ids.length === 0) {
+      onToast(`${friendName} no tiene Pokémon pendientes en esta categoría.`);
+      return;
+    }
+    const prefix = matchCategoryFilter === 'shiny' ? 'variocolor&' : '';
+    const query = `${prefix}${ids.join(',')}&!4*&!favorito`;
+    await copyTextToClipboard(query);
+    onToast(ES_STRINGS.trades.copiedGoSearch(friendName));
+  };
+
   const filterMatchItems = (items: TradeMatchItem[]) => {
     if (matchCategoryFilter === 'hundo') return items.filter((i) => !i.shiny);
     if (matchCategoryFilter === 'shiny') return items.filter((i) => i.shiny);
@@ -262,13 +330,16 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   };
 
   return (
-    <div className="space-y-3.5">
-      {/* Header card */}
-      <div className="soft-card rounded-3xl p-4 space-y-3">
+    <div className="space-y-3">
+      {/* Daily Bonus Banner */}
+      <DailyBonusBanner compact />
+
+      {/* Header + Direct CTAs (Zero dead space) */}
+      <div className="soft-card rounded-3xl p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <div className="text-[10px] font-extrabold uppercase tracking-wider team-text flex items-center gap-1">
-              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
               Intercambios y Match Automático
             </div>
             <h2 className="text-base font-black text-zinc-900">
@@ -278,11 +349,108 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           <button
             type="button"
             onClick={handleExportPng}
-            className="px-3.5 py-2 rounded-full team-btn text-xs font-extrabold flex items-center gap-1.5 shrink-0"
+            className="px-3 py-1.5 rounded-full team-btn text-xs font-extrabold flex items-center gap-1 shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            Tarjeta PNG
+            PNG
           </button>
+        </div>
+
+        {/* Direct Action Row */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTab('offers')}
+            className="flex-1 py-1.5 px-2.5 rounded-xl bg-zinc-100 text-zinc-900 text-[11px] font-extrabold flex items-center justify-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            {ES_STRINGS.trades.newOfferCta}
+          </button>
+          <button
+            type="button"
+            onClick={() => (onOpenPokedex ? onOpenPokedex() : setTab('wanted'))}
+            className="flex-1 py-1.5 px-2.5 rounded-xl bg-zinc-100 text-zinc-900 text-[11px] font-extrabold flex items-center justify-center gap-1"
+          >
+            <Search className="w-3.5 h-3.5 shrink-0" />
+            {ES_STRINGS.trades.newWantedCta}
+          </button>
+          {onOpenVivillonFinder && (
+            <button
+              type="button"
+              onClick={onOpenVivillonFinder}
+              className="py-1.5 px-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 text-[11px] font-extrabold flex items-center justify-center gap-1 shrink-0"
+            >
+              <Bug className="w-3.5 h-3.5 shrink-0" />
+              Vivillon
+            </button>
+          )}
+        </div>
+
+        {/* Quick Daily Trade Session Bar */}
+        <div className="p-2.5 rounded-2xl bg-zinc-100/80 border border-zinc-200/70 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-zinc-500">
+              {ES_STRINGS.trades.sessionTitle}
+            </span>
+            <label className="flex items-center gap-1.5 text-[11px] font-bold text-zinc-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={activeSession.dailyLimitCompleted}
+                onChange={(e) => updateSession({ dailyLimitCompleted: e.target.checked })}
+                className="accent-emerald-500 w-3.5 h-3.5"
+              />
+              {ES_STRINGS.trades.dailyLimitDone}
+            </label>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-zinc-700">{ES_STRINGS.trades.specialTradesDone}:</span>
+              <div className="flex items-center gap-1">
+                {Array.from({ length: specialCap }, (_, idx) => {
+                  const checked = idx < activeSession.specialTradesDone;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      aria-label={`Especial ${idx + 1}`}
+                      onClick={() =>
+                        updateSession({
+                          specialTradesDone: checked ? idx : idx + 1,
+                        })
+                      }
+                      className={`w-6 h-6 rounded-lg font-mono text-[10px] font-black transition ${
+                        checked ? 'team-btn' : 'bg-white text-zinc-500 border border-zinc-200'
+                      }`}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-bold text-amber-500">★ Con Suerte:</span>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSession({ luckyCount: Math.max(0, activeSession.luckyCount - 1) })
+                }
+                className="w-6 h-6 rounded-lg bg-white text-zinc-700 font-black text-xs border border-zinc-200"
+              >
+                -
+              </button>
+              <span className="font-mono font-black text-zinc-900 min-w-[16px] text-center">
+                {activeSession.luckyCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateSession({ luckyCount: activeSession.luckyCount + 1 })}
+                className="w-6 h-6 rounded-lg bg-amber-400/25 text-amber-500 font-black text-xs"
+              >
+                +
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-4 gap-1 p-1 rounded-full bg-zinc-100">
@@ -375,13 +543,21 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               const getCount = filterMatchItems(friend.theyCanGiveMe).length;
               return (
                 <div key={friend.friendId} className="soft-card rounded-3xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="text-sm font-black text-zinc-900">{friend.friendName}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-black text-zinc-900 truncate">{friend.friendName}</div>
                       <div className="text-[11px] text-zinc-500">
                         {giveCount + getCount} coincidencias directas
                       </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyFriendWantedSearch(friend.friendId, friend.friendName)}
+                      className="px-2.5 py-1.5 rounded-full team-pill-active text-[10.5px] font-extrabold flex items-center gap-1 shrink-0"
+                    >
+                      <Copy className="w-3 h-3 shrink-0" />
+                      {ES_STRINGS.trades.copyGoSearch}
+                    </button>
                   </div>
 
                   {renderSeparatedMatchGroup(

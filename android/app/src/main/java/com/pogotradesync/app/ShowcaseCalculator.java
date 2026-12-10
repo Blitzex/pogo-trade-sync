@@ -21,6 +21,7 @@ public final class ShowcaseCalculator {
 
     public static final class SpeciesSize {
         public final int dexId;
+        public final String formId;
         public final String name;
         public final String normalized;
         public final double heightM;
@@ -30,7 +31,7 @@ public final class ShowcaseCalculator {
         public final String type2;
 
         public SpeciesSize(int dexId, String name, double heightM, double weightKg, double xxlMultiplier) {
-            this(dexId, name, heightM, weightKg, xxlMultiplier, "", "");
+            this(dexId, "", name, heightM, weightKg, xxlMultiplier, "", "");
         }
 
         public SpeciesSize(
@@ -42,7 +43,21 @@ public final class ShowcaseCalculator {
             String type1,
             String type2
         ) {
+            this(dexId, "", name, heightM, weightKg, xxlMultiplier, type1, type2);
+        }
+
+        public SpeciesSize(
+            int dexId,
+            String formId,
+            String name,
+            double heightM,
+            double weightKg,
+            double xxlMultiplier,
+            String type1,
+            String type2
+        ) {
             this.dexId = dexId;
+            this.formId = formId != null ? formId.trim().toLowerCase(Locale.ROOT) : "";
             this.name = name;
             this.normalized = normalize(name);
             this.heightM = heightM;
@@ -145,7 +160,7 @@ public final class ShowcaseCalculator {
                     double mult = Double.parseDouble(p[8].trim());
                     String t1 = p.length > 9 ? p[9].trim() : "";
                     String t2 = p.length > 10 ? p[10].trim() : "";
-                    SpeciesSize formSp = new SpeciesSize(dexId, label, h, w, mult, t1, t2);
+                    SpeciesSize formSp = new SpeciesSize(dexId, formId, label, h, w, mult, t1, t2);
                     BY_DEX_FORM.put(dexId + ":" + formId, formSp);
                     BY_NORM.put(formSp.normalized, formSp);
                     ALL_VARIANTS.add(formSp);
@@ -178,6 +193,132 @@ public final class ShowcaseCalculator {
             if (found != null) return found;
         }
         return getByDex(dexId);
+    }
+
+    public static List<SpeciesSize> getVariantsForDex(int dexId) {
+        List<SpeciesSize> list = BY_DEX_VARIANTS.get(dexId);
+        return list != null ? new ArrayList<>(list) : new ArrayList<>();
+    }
+
+    /**
+     * Returns true if this species has multiple forms that share the same elemental types
+     * but differ in official height/weight (e.g. Pumpkaboo, Gourgeist, Lycanroc, Giratina).
+     */
+    public static boolean hasSameTypeSizeVariants(int dexId) {
+        if (dexId == 710 || dexId == 711 || dexId == 745) return true;
+        List<SpeciesSize> variants = BY_DEX_VARIANTS.get(dexId);
+        SpeciesSize base = BY_DEX.get(dexId);
+        if (variants == null || variants.isEmpty() || base == null) return false;
+        for (SpeciesSize v : variants) {
+            if (Math.abs(v.heightM - base.heightM) > 0.05 || Math.abs(v.weightKg - base.weightKg) > 0.5) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Infers the exact size/form variant for same-type multi-form species using measured height/weight:
+     * - Pumpkaboo (#710) & Gourgeist (#711): 4 official Game Master sizes (Small/Average/Large/Super).
+     * - Lycanroc (#745) & other same-type multi-form species: auto-selects the larger form when
+     *   measured height exceeds the base form's maximum possible height (baseH * xxlMultiplier * 1.05).
+     */
+    public static SpeciesSize inferFormByMeasurements(
+        SpeciesSize species,
+        Double heightM,
+        Double weightKg,
+        boolean isXxl
+    ) {
+        if (species == null) return null;
+        List<SpeciesSize> variants = BY_DEX_VARIANTS.get(species.dexId);
+        return inferFormByMeasurementsFromList(species, variants, heightM, weightKg, isXxl);
+    }
+
+    public static SpeciesSize inferFormByMeasurementsFromList(
+        SpeciesSize species,
+        List<SpeciesSize> variants,
+        Double heightM,
+        Double weightKg,
+        boolean isXxl
+    ) {
+        if (species == null || variants == null || variants.isEmpty()) return species;
+        if (heightM == null && weightKg == null) return species;
+
+        double h = heightM != null ? heightM : 0.0;
+        double w = weightKg != null ? weightKg : 0.0;
+
+        // Pumpkaboo (#710) official 4-size bands (Small 0.3m/3.5kg, Avg 0.4m/5kg, Large 0.5m/7.5kg, Super 0.8m/15kg)
+        if (species.dexId == 710) {
+            String targetForm;
+            if (h >= 0.65 || w >= 11.0) {
+                targetForm = "super";
+            } else if (h >= 0.45 || w >= 6.3) {
+                targetForm = "large";
+            } else if (h >= 0.35 || w >= 4.2) {
+                targetForm = "average";
+            } else {
+                targetForm = "small";
+            }
+            SpeciesSize matched = findVariantByFormId(variants, targetForm);
+            return matched != null ? matched : species;
+        }
+
+        // Gourgeist (#711) official 4-size bands (Small 0.7m/9.5kg, Avg 0.9m/12.5kg, Large 1.1m/14kg, Super 1.7m/39kg)
+        if (species.dexId == 711) {
+            String targetForm;
+            if (h >= 1.40 || w >= 24.0) {
+                targetForm = "super";
+            } else if (h >= 1.00 || w >= 13.3) {
+                targetForm = "large";
+            } else if (h >= 0.80 || w >= 11.0) {
+                targetForm = "average";
+            } else {
+                targetForm = "small";
+            }
+            SpeciesSize matched = findVariantByFormId(variants, targetForm);
+            return matched != null ? matched : species;
+        }
+
+        // Generic same-type size-divergent species (e.g. Lycanroc Midday 0.8m -> Midnight 1.1m)
+        if (heightM != null && species.heightM > 0) {
+            double baseMaxPossible = species.heightM * species.xxlMultiplier * 1.05;
+            if (h > baseMaxPossible) {
+                SpeciesSize bestLarger = null;
+                for (SpeciesSize v : variants) {
+                    if (v.heightM <= species.heightM + 0.05) continue;
+                    // Same-type check when types are known on both
+                    if (!species.type1.isEmpty() && !v.type1.isEmpty()) {
+                        if (!species.type1.equals(v.type1) || !species.type2.equals(v.type2)) continue;
+                    }
+                    double vMax = v.heightM * v.xxlMultiplier * 1.15;
+                    if (h <= vMax && (bestLarger == null || Math.abs(h - v.heightM) < Math.abs(h - bestLarger.heightM))) {
+                        bestLarger = v;
+                    }
+                }
+                if (bestLarger != null) return bestLarger;
+            }
+        }
+
+        return species;
+    }
+
+    private static SpeciesSize findVariantByFormId(List<SpeciesSize> variants, String formId) {
+        for (SpeciesSize v : variants) {
+            if (formId.equalsIgnoreCase(v.formId)) return v;
+        }
+        return null;
+    }
+
+    public static boolean isWideUncertainRange(ScoreResult res) {
+        return res != null && res.maxPoints > 0 && (res.maxPoints - res.minPoints) > 25;
+    }
+
+    public static String formatAutoCopyLabel(ScoreResult res) {
+        if (res == null || res.exactPoints <= 0) return "";
+        if (isWideUncertainRange(res)) {
+            return "XXL " + res.minPoints + "-" + res.maxPoints;
+        }
+        return "XXL " + res.exactPoints;
     }
 
     /**
@@ -300,12 +441,56 @@ public final class ShowcaseCalculator {
     }
 
     /**
+     * Normalizes frequent ML Kit OCR glyph confusions (vv->w, rn->m, 0->o, 1->l).
+     */
+    public static String normalizeOcrConfusions(String norm) {
+        if (norm == null) return "";
+        return norm
+            .replace("vv", "w")
+            .replace("rn", "m")
+            .replace('0', 'o')
+            .replace('1', 'l');
+    }
+
+    public static int levenshteinDistance(String a, String b) {
+        if (a == null || b == null) return Integer.MAX_VALUE;
+        int n = a.length();
+        int m = b.length();
+        if (Math.abs(n - m) > 3) return Math.abs(n - m);
+        int[] prev = new int[m + 1];
+        int[] curr = new int[m + 1];
+        for (int j = 0; j <= m; j++) prev[j] = j;
+        for (int i = 1; i <= n; i++) {
+            curr[0] = i;
+            char ca = a.charAt(i - 1);
+            for (int j = 1; j <= m; j++) {
+                char cb = b.charAt(j - 1);
+                int cost = (ca == cb) ? 0 : 1;
+                curr[j] = Math.min(Math.min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+            }
+            int[] tmp = prev;
+            prev = curr;
+            curr = tmp;
+        }
+        return prev[m];
+    }
+
+    /**
      * Matches a Pokémon species inside a single OCR line from Pokémon GO's header/name area.
      * Supports exact names, nicknames starting with species name ("Kyurem¹⁰⁰✓✓"),
-     * and truncated nicknames ("Garchom¹⁰⁰✓✓" -> Garchomp when prefix >= 5 chars).
+     * truncated nicknames ("Garchom¹⁰⁰✓✓"), and ML Kit fuzzy matching (e.g. "Bevvear" / "Bcwear" -> Bewear).
      */
     public static SpeciesSize matchOcrNameLine(String rawLine) {
-        if (rawLine == null) return null;
+        return matchOcrNameFromCatalog(rawLine, ALL_SPECIES, BY_NAME_LEN_DESC, BY_NORM);
+    }
+
+    public static SpeciesSize matchOcrNameFromCatalog(
+        String rawLine,
+        List<SpeciesSize> allSpecies,
+        List<SpeciesSize> byLenDesc,
+        Map<String, SpeciesSize> byNorm
+    ) {
+        if (rawLine == null || allSpecies == null || allSpecies.isEmpty()) return null;
         String cleaned = rawLine.trim();
         if (cleaned.length() < 3) return null;
 
@@ -314,37 +499,77 @@ public final class ShowcaseCalculator {
         String normFull = normalize(strippedLetters);
         if (normFull.length() < 3) return null;
 
-        // 1. Exact match
-        SpeciesSize exact = BY_NORM.get(normFull);
-        if (exact != null) return exact;
+        String confFull = normalizeOcrConfusions(normFull);
 
-        // 2. Line contains a full species name (longest first, minimum 4 chars to avoid noise like "Mew" in random words)
-        for (SpeciesSize sp : BY_NAME_LEN_DESC) {
-            if (sp.normalized.length() >= 4 && normFull.equals(sp.normalized)) {
-                return sp;
-            }
+        // 1. Exact match (raw or confusion-normalized)
+        SpeciesSize exact = byNorm != null ? byNorm.get(normFull) : null;
+        if (exact != null) return exact;
+        if (!confFull.equals(normFull) && byNorm != null) {
+            SpeciesSize exactConf = byNorm.get(confFull);
+            if (exactConf != null) return exactConf;
         }
-        // Check token-by-token inside the line
+
+        // 2. Check token-by-token inside the line (exact + confusion-normalized)
         String[] tokens = strippedLetters.split("\\s+");
         for (String tok : tokens) {
             String nt = normalize(tok);
-            if (nt.length() >= 3 && BY_NORM.containsKey(nt)) {
-                return BY_NORM.get(nt);
+            if (nt.length() >= 3) {
+                if (byNorm != null && byNorm.containsKey(nt)) return byNorm.get(nt);
+                String ntc = normalizeOcrConfusions(nt);
+                if (!ntc.equals(nt) && byNorm != null && byNorm.containsKey(ntc)) return byNorm.get(ntc);
             }
         }
+
         // 3. Truncated nickname prefix match (e.g. "Garchom¹⁰⁰✓✓" -> "garchom" starts "Garchomp")
         if (normFull.length() >= 5) {
-            for (SpeciesSize sp : ALL_SPECIES) {
+            for (SpeciesSize sp : allSpecies) {
                 if (sp.normalized.startsWith(normFull) && sp.normalized.length() - normFull.length() <= 4) {
                     return sp;
                 }
             }
-            // Or line starts with full species name ("PikachuXXL")
-            for (SpeciesSize sp : BY_NAME_LEN_DESC) {
-                if (sp.normalized.length() >= 4 && normFull.startsWith(sp.normalized)) {
+            List<SpeciesSize> sorted = byLenDesc != null ? byLenDesc : allSpecies;
+            for (SpeciesSize sp : sorted) {
+                if (sp.normalized.length() >= 4 && (normFull.startsWith(sp.normalized) || confFull.startsWith(sp.normalized))) {
                     return sp;
                 }
             }
+        }
+
+        // 4. Bounded Levenshtein fuzzy matching for ML Kit OCR glitches (e.g. "Bcwear" / "Bewcar" -> "Bewear")
+        SpeciesSize fuzzyBest = null;
+        int bestDist = Integer.MAX_VALUE;
+        boolean ambiguous = false;
+        List<String> candidates = new ArrayList<>();
+        if (tokens.length <= 2) {
+            candidates.add(confFull);
+        }
+        for (String tok : tokens) {
+            String ntc = normalizeOcrConfusions(normalize(tok));
+            if (ntc.length() >= 4 && !candidates.contains(ntc)) {
+                candidates.add(ntc);
+            }
+        }
+        for (String cand : candidates) {
+            int maxAllowed = cand.length() >= 7 ? 2 : 1;
+            for (SpeciesSize sp : allSpecies) {
+                if (sp.normalized.length() < 4) continue;
+                if (Math.abs(sp.normalized.length() - cand.length()) > maxAllowed) continue;
+                int dist = levenshteinDistance(cand, sp.normalized);
+                if (dist <= maxAllowed) {
+                    // Require first character match or tight edit distance <= 1 for short names
+                    if (dist == 2 && cand.charAt(0) != sp.normalized.charAt(0)) continue;
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        fuzzyBest = sp;
+                        ambiguous = false;
+                    } else if (dist == bestDist && fuzzyBest != null && fuzzyBest.dexId != sp.dexId) {
+                        ambiguous = true;
+                    }
+                }
+            }
+        }
+        if (fuzzyBest != null && !ambiguous) {
+            return fuzzyBest;
         }
         return null;
     }

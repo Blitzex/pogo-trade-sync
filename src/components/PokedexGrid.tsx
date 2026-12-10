@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
-  Tag,
   Plus,
   X,
   CheckCircle2,
@@ -293,6 +292,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   onRequestImportCode,
 }) => {
   const [homeTab, setHomeTab] = useState<HomeDexTab>('nacional');
+  const [expandedOthersKeys, setExpandedOthersKeys] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
   const [region, setRegion] = useState<RegionName | 'Todas'>('Todas');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
@@ -693,7 +693,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           <div className="h-[2px] w-full shrink-0" style={{ background: genTheme.barGradient }} />
         )}
 
-        {/* Pokémon HOME colored top strip: ● N.° 0001 + note icon (themed by generation games) */}
+        {/* Pokémon HOME colored top strip: ● N.° 0001 + status */}
         <div
           style={
             isWanted
@@ -713,69 +713,81 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             />
             N.° {formatHomeNumber(p.id)}
           </span>
-          {!readOnly ? (
-            <button
-              type="button"
-              aria-label={`Notas de ${p.name}`}
-              onClick={() => {
-                setEditingDex(p.id);
-                setCustomNoteInput('');
-              }}
-              className="p-0.5 rounded hover:bg-black/15 shrink-0"
-              title="Notas y familia"
-            >
-              <Tag className="w-2.5 h-2.5" />
-            </button>
-          ) : isWanted ? (
-            <Circle className="w-3 h-3 shrink-0" />
+          {isWanted ? (
+            <Circle className="w-2.5 h-2.5 shrink-0 opacity-60" />
           ) : (
             <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
           )}
         </div>
 
-        {/* Tall Clean Pokémon HOME Sprite Body (supports regional & alternate form sprites!) */}
+        {/* Compact Pokémon HOME Sprite Body (tighter padding, zero sprite overlap) */}
         <button
           type="button"
           disabled={readOnly}
           onClick={() => togglePokemon(p, options)}
-          className="px-1.5 pt-2 pb-1.5 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
+          className="px-1 pt-1 pb-1 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
         >
           <img
             src={spriteUrl}
             alt={regionalContext ? `${p.name} (${regionalContext})` : p.name}
             loading="lazy"
             decoding="async"
-            className="w-20 h-20 object-contain"
+            className="w-[74px] h-[74px] object-contain"
             onError={(e) => {
               const el = e.currentTarget;
               if (el.src !== fallbackUrl) el.src = fallbackUrl;
             }}
           />
-          <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-1">
+          <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-0.5 px-0.5">
             {p.name}
           </div>
           {!regionalContext &&
-          (options?.inNativeGen || statusFilter === 'obtained') &&
-          isBaseObtainedOnlyAltMissing ? (
-            <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[9px] font-mono font-semibold truncate max-w-full">
-              solo //{cls?.missingAlternateRegions[0]?.toLowerCase()}
-            </div>
-          ) : (
-            visibleNotes.length > 0 && (
-              <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
-                {visibleNotes.slice(0, 2).map((n) => (
-                  <span
-                    key={n}
-                    style={{ background: genTheme.pillBg, color: genTheme.pillText }}
-                    className="px-1.5 rounded-full text-[9px] font-mono font-semibold"
-                  >
-                    //{n}
-                  </span>
-                ))}
+            (options?.inNativeGen || statusFilter === 'obtained') &&
+            isBaseObtainedOnlyAltMissing && (
+              <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[9px] font-mono font-semibold truncate max-w-full">
+                solo //{cls?.missingAlternateRegions[0]?.toLowerCase()}
               </div>
-            )
-          )}
+            )}
         </button>
+
+        {/* Clearly tappable Form / Note pill bar (replaces tiny corner icon without covering sprite) */}
+        {(!readOnly || visibleNotes.length > 0) && (
+          <div className="px-1.5 pb-1.5 pt-0.5 flex flex-wrap items-center justify-center gap-1">
+            {visibleNotes.length > 0 ? (
+              <button
+                type="button"
+                disabled={readOnly}
+                aria-label={`Notas de ${p.name}`}
+                onClick={() => {
+                  setEditingDex(p.id);
+                  setCustomNoteInput('');
+                }}
+                style={{ background: genTheme.pillBg, color: genTheme.pillText }}
+                className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate border border-current/20 hover:brightness-110 active:scale-95 transition text-center"
+                title="Editar formas y notas"
+              >
+                {visibleNotes.slice(0, 2).map((n) => `//${n}`).join(' ')}
+                {visibleNotes.length > 2 ? ` +${visibleNotes.length - 2}` : ''}
+              </button>
+            ) : (
+              !readOnly && (
+                <button
+                  type="button"
+                  aria-label={`Notas de ${p.name}`}
+                  onClick={() => {
+                    setEditingDex(p.id);
+                    setCustomNoteInput('');
+                  }}
+                  className="w-full px-2 py-0.5 rounded-full bg-zinc-200/75 hover:bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center gap-0.5 active:scale-95 transition"
+                  title="Añadir forma o nota"
+                >
+                  <Plus className="w-2.5 h-2.5 shrink-0" />
+                  <span>Forma</span>
+                </button>
+              )
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -1120,73 +1132,125 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             </form>
           )}
 
-          <div className="space-y-1.5">
-            {config.namedEntries.map((ne, idx) => (
-              <div
-                key={`${ne.token}-${idx}`}
-                className="soft-card rounded-full px-4 py-2.5 flex items-center justify-between gap-2"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full team-btn shrink-0" />
-                  <span className="text-xs font-mono font-bold text-zinc-900 truncate">
-                    {ne.token}
-                  </span>
-                  {ne.notes.map((n) => (
-                    <span
-                      key={n}
-                      className="px-2 py-0.5 rounded-full team-pill-active text-[10px] font-mono font-semibold"
-                    >
-                      //{n}
-                    </span>
-                  ))}
+          <div className="space-y-2">
+            {config.namedEntries.map((ne, idx) => {
+              const cardKey = `named-${ne.token}-${idx}`;
+              const isExpanded = Boolean(expandedOthersKeys[cardKey]);
+              const maxCollapsed = 4;
+              const shownNotes = isExpanded ? ne.notes : ne.notes.slice(0, maxCollapsed);
+              const hiddenCount = Math.max(0, ne.notes.length - maxCollapsed);
+              return (
+                <div
+                  key={cardKey}
+                  className="soft-card rounded-2xl px-3.5 py-2.5 space-y-2 overflow-hidden"
+                >
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="w-2.5 h-2.5 rounded-full team-btn shrink-0" />
+                      <span className="text-xs font-mono font-bold text-zinc-900 truncate">
+                        {ne.token}
+                      </span>
+                    </div>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => removeNamed(idx)}
+                        className="text-zinc-400 hover:text-rose-500 p-1 shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {ne.notes.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {shownNotes.map((n) => (
+                        <span
+                          key={n}
+                          className="px-2 py-0.5 rounded-full team-pill-active text-[10px] font-mono font-semibold"
+                        >
+                          //{n}
+                        </span>
+                      ))}
+                      {hiddenCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedOthersKeys((prev) => ({ ...prev, [cardKey]: !isExpanded }))
+                          }
+                          className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold"
+                        >
+                          {isExpanded ? 'Ver menos' : `+${hiddenCount} más`}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
-                {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() => removeNamed(idx)}
-                    className="text-zinc-400 hover:text-rose-500 p-1"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
 
             {notedEntries.map((e) => {
               const sp = POKEDEX_BY_ID.get(e.dexId);
+              const cardKey = `noted-${e.dexId}`;
+              const isExpanded = Boolean(expandedOthersKeys[cardKey]);
+              const maxCollapsed = 4;
+              const shownNotes = isExpanded ? e.notes : e.notes.slice(0, maxCollapsed);
+              const hiddenCount = Math.max(0, e.notes.length - maxCollapsed);
               return (
-                <button
-                  key={e.dexId}
-                  type="button"
-                  onClick={() => {
-                    setEditingDex(e.dexId);
-                    setCustomNoteInput('');
-                  }}
-                  className="w-full soft-card rounded-full px-4 py-2 flex items-center justify-between gap-2 text-left"
+                <div
+                  key={cardKey}
+                  className="w-full soft-card rounded-2xl px-3.5 py-2.5 space-y-2 overflow-hidden"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <img
-                      src={getSpeciesSpriteForNotes(e.dexId, e.notes, isShiny)}
-                      alt={sp?.name ?? ''}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-7 h-7 object-contain shrink-0"
-                    />
-                    <span className="text-xs font-bold text-zinc-900 truncate">
-                      N.° {formatHomeNumber(e.dexId)} {sp?.name}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingDex(e.dexId);
+                      setCustomNoteInput('');
+                    }}
+                    className="w-full flex items-center justify-between gap-2 text-left min-w-0"
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <img
+                        src={getSpeciesSpriteForNotes(e.dexId, e.notes, isShiny)}
+                        alt={sp?.name ?? ''}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-7 h-7 object-contain shrink-0"
+                      />
+                      <span className="text-xs font-bold text-zinc-900 truncate">
+                        N.° {formatHomeNumber(e.dexId)} {sp?.name}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-bold text-zinc-400 shrink-0">
+                      {e.notes.length} {e.notes.length === 1 ? 'forma' : 'formas'}
                     </span>
-                  </div>
-                  <div className="flex gap-1 shrink-0">
-                    {e.notes.map((n) => (
-                      <span
+                  </button>
+                  <div className="flex flex-wrap gap-1.5">
+                    {shownNotes.map((n) => (
+                      <button
                         key={n}
+                        type="button"
+                        onClick={() => {
+                          setEditingDex(e.dexId);
+                          setCustomNoteInput('');
+                        }}
                         className="px-2 py-0.5 rounded-full team-pill-active text-[10px] font-mono font-semibold"
                       >
                         //{n}
-                      </span>
+                      </button>
                     ))}
+                    {hiddenCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedOthersKeys((prev) => ({ ...prev, [cardKey]: !isExpanded }))
+                        }
+                        className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold"
+                      >
+                        {isExpanded ? 'Ver menos' : `+${hiddenCount} más`}
+                      </button>
+                    )}
                   </div>
-                </button>
+                </div>
               );
             })}
 

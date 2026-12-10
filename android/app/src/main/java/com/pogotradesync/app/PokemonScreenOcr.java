@@ -33,6 +33,9 @@ public final class PokemonScreenOcr {
         public final boolean weightOccluded;
         public final String occludedWeightRaw;
         public final List<String> detectedTypes;
+        public final String rawNicknameLine;
+        public final boolean weatherBoostDetected;
+        public final String rawOcrExcerpt;
 
         public OcrResult(
             ShowcaseCalculator.SpeciesSize species,
@@ -57,7 +60,10 @@ public final class PokemonScreenOcr {
                 occludedHeightRaw,
                 weightOccluded,
                 occludedWeightRaw,
-                new ArrayList<>()
+                new ArrayList<>(),
+                null,
+                false,
+                ""
             );
         }
 
@@ -74,6 +80,40 @@ public final class PokemonScreenOcr {
             String occludedWeightRaw,
             List<String> detectedTypes
         ) {
+            this(
+                species,
+                cp,
+                heightM,
+                weightKg,
+                xxlBadgeDetected,
+                otherSizeBadgeDetected,
+                heightOccluded,
+                occludedHeightRaw,
+                weightOccluded,
+                occludedWeightRaw,
+                detectedTypes,
+                null,
+                false,
+                ""
+            );
+        }
+
+        public OcrResult(
+            ShowcaseCalculator.SpeciesSize species,
+            Integer cp,
+            Double heightM,
+            Double weightKg,
+            boolean xxlBadgeDetected,
+            boolean otherSizeBadgeDetected,
+            boolean heightOccluded,
+            String occludedHeightRaw,
+            boolean weightOccluded,
+            String occludedWeightRaw,
+            List<String> detectedTypes,
+            String rawNicknameLine,
+            boolean weatherBoostDetected,
+            String rawOcrExcerpt
+        ) {
             this.species = species;
             this.cp = cp;
             this.heightM = heightM;
@@ -85,6 +125,9 @@ public final class PokemonScreenOcr {
             this.weightOccluded = weightOccluded;
             this.occludedWeightRaw = occludedWeightRaw;
             this.detectedTypes = detectedTypes != null ? detectedTypes : new ArrayList<>();
+            this.rawNicknameLine = rawNicknameLine;
+            this.weatherBoostDetected = weatherBoostDetected;
+            this.rawOcrExcerpt = rawOcrExcerpt != null ? rawOcrExcerpt : "";
         }
 
         public static OcrResult empty() {
@@ -104,6 +147,8 @@ public final class PokemonScreenOcr {
         Pattern.compile("\\b(?:PC|CP)\\s*([0-9OoIl|Ss]{2,4})\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern WEIGHT_PATTERN =
         Pattern.compile("([0-9OoIl|]{1,4}(?:[.,][0-9OoIl|]{1,3})?)\\s*(?:kg|kq|k9)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LEADING_DOT_WEIGHT =
+        Pattern.compile("(?<![0-9OoIl|])([.,][0-9OoIl|]{1,3})\\s*(?:kg|kq|k9)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern HEIGHT_PATTERN =
         Pattern.compile("(?<![a-zA-Z])([0-9OoIl|]{1,3}(?:[.,][0-9OoIl|]{1,3})?)\\s*m\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEADING_DOT_HEIGHT =
@@ -141,11 +186,13 @@ public final class PokemonScreenOcr {
     }
 
     // Spanish & English appraisal speech bubble patterns:
-    // "Este Litwick fue atrapado el...", "Tu Venusaur es...", "This Litwick was caught..."
+    // "Este Bewear fue capturado el...", "Tu Bewear es...", "Este Litwick fue atrapado el...", "This Litwick was caught..."
     private static final Pattern SPEECH_SPECIES_ES =
-        Pattern.compile("\\b(?:este|esta|tu|el|la)\\s+([\\p{L}0-9\\-.'’♂♀]+(?:\\s+[\\p{L}0-9\\-.'’]+)?)", Pattern.CASE_INSENSITIVE);
+        Pattern.compile("\\b(?:este|esta|tu|el|la|un|una|ese|esa)\\s+([\\p{L}0-9\\-.'’♂♀]+(?:\\s+[\\p{L}0-9\\-.'’]+)?)", Pattern.CASE_INSENSITIVE);
     private static final Pattern SPEECH_SPECIES_EN =
         Pattern.compile("\\b(?:this|your)\\s+([\\p{L}0-9\\-.'’♂♀]+(?:\\s+[\\p{L}0-9\\-.'’]+)?)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern APPRAISAL_HINT_PATTERN =
+        Pattern.compile("\\b(?:capturado|atrapado|eclosion|intercambi|caught|hatched|traded|alrededor|encuentro)\\b", Pattern.CASE_INSENSITIVE);
 
     private static TextRecognizer recognizer;
 
@@ -253,6 +300,9 @@ public final class PokemonScreenOcr {
         ShowcaseCalculator.SpeciesSize bestNameSpecies = null;
         ShowcaseCalculator.SpeciesSize fallbackSpecies = null;
         List<String> detectedTypes = new ArrayList<>();
+        String rawNicknameLine = null;
+        boolean weatherBoostDetected = false;
+        StringBuilder ocrExcerpt = new StringBuilder();
 
         List<Text.Line> allLines = new ArrayList<>();
         for (Text.TextBlock block : visionText.getTextBlocks()) {
@@ -317,17 +367,39 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Detect Weight (kg)
+            if (ocrExcerpt.length() < 320) {
+                if (ocrExcerpt.length() > 0) ocrExcerpt.append(" | ");
+                ocrExcerpt.append(trimmed);
+            }
+
+            // Detect Weather Boost text/badge near encounter CP or summary attacks
+            if (upper.contains("BONUS POR TIEMPO") || upper.contains("WEATHER BOOST")
+                || upper.contains("POTENCIADO POR EL CLIMA")) {
+                weatherBoostDetected = true;
+            }
+
+            // Detect Weight (kg), including sub-1 kg weights (0.01–0.99 kg: Minior Core, Gastly, Kartana)
             if (foundWeight == null && !weightOccluded && yFrac > 0.25f && yFrac < 0.82f) {
-                Matcher wm = WEIGHT_PATTERN.matcher(trimmed);
-                if (wm.find()) {
-                    String numToken = normalizeOcrDigits(wm.group(1));
+                Matcher ldw = LEADING_DOT_WEIGHT.matcher(trimmed);
+                if (ldw.find()) {
+                    String numToken = "0" + normalizeOcrDigits(ldw.group(1));
                     Double val = parseDecimal(numToken);
-                    boolean hasDec = numToken != null && (numToken.contains(".") || numToken.contains(","));
-                    if (val != null && val > 0.01 && val < 9999.0) {
+                    if (val != null && val >= 0.01 && val < 1.0) {
                         foundWeight = val;
-                        foundWeightRaw = wm.group(0).trim();
-                        weightHasDecimal = hasDec;
+                        foundWeightRaw = ldw.group(0).trim();
+                        weightHasDecimal = true;
+                    }
+                } else {
+                    Matcher wm = WEIGHT_PATTERN.matcher(trimmed);
+                    if (wm.find()) {
+                        String numToken = normalizeOcrDigits(wm.group(1));
+                        Double val = parseDecimal(numToken);
+                        boolean hasDec = numToken != null && (numToken.contains(".") || numToken.contains(","));
+                        if (val != null && val >= 0.01 && val < 9999.0) {
+                            foundWeight = val;
+                            foundWeightRaw = wm.group(0).trim();
+                            weightHasDecimal = hasDec;
+                        }
                     }
                 }
             }
@@ -356,8 +428,9 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Bottom appraisal speech bubble ("Este Litwick fue atrapado...", "This Litwick was caught...")
-            if (yFrac >= 0.80f && speechSpecies == null) {
+            // Bottom appraisal speech bubble ("Este Bewear fue capturado...", "Tu Bewear es...", "This Litwick was caught...")
+            // Widen yFrac to >= 0.66f (tall 20:9 displays) or any appraisal verb line in bottom half.
+            if (speechSpecies == null && (yFrac >= 0.66f || (yFrac >= 0.55f && APPRAISAL_HINT_PATTERN.matcher(trimmed).find()))) {
                 speechSpecies = matchFromSpeechBubble(trimmed);
                 if (speechSpecies != null) continue;
             }
@@ -380,6 +453,13 @@ public final class PokemonScreenOcr {
                 || upper.equals("PS") || upper.equals("HP")
                 || upper.equals("XXL") || upper.equals("XXS")) {
                 continue;
+            }
+
+            // Capture raw nickname line from the Pokémon summary title zone for internal telemetry comparison
+            if (rawNicknameLine == null && yFrac >= 0.33f && yFrac <= 0.50f
+                && trimmed.length() >= 2 && trimmed.length() <= 24
+                && !trimmed.matches("^\\d+\\s*/\\s*\\d+.*")) {
+                rawNicknameLine = trimmed;
             }
 
             // Pokémon name ONLY sits in encounter header (0.14..0.34) or summary card title (0.34..0.54).
@@ -409,13 +489,20 @@ public final class PokemonScreenOcr {
             finalSpecies = ShowcaseCalculator.refineByOcrTypes(finalSpecies, detectedTypes);
         }
 
+        // Auto-refine same-type multi-form species by measurements BEFORE sanity-checking occlusion
+        // (e.g. Pumpkaboo/Gourgeist 4 sizes, Lycanroc Midnight 1.1m vs Midday 0.8m)
+        if (finalSpecies != null && (foundHeight != null || foundWeight != null)) {
+            finalSpecies = ShowcaseCalculator.inferFormByMeasurements(
+                finalSpecies, foundHeight, foundWeight, foundXxlBadge
+            );
+        }
+
         // Sanity-check height & weight against the species' official base measurements
-        // Accepts valid exact integers like "2m" for Duraludon (1.8m), while catching occluded digits
-        // like Candela covering "0," in "0,49m" -> "49m" for Litwick (0.3m)
+        // Accepts valid exact integers like "2m" for Duraludon (1.8m) and sub-1kg weights like Minior Core (0.3kg)
         if (finalSpecies != null) {
             if (foundHeight != null && finalSpecies.heightM > 0) {
                 double hRatio = foundHeight / finalSpecies.heightM;
-                if (hRatio < 0.20 || hRatio > 2.90) {
+                if (hRatio < 0.20 || hRatio > 3.10) {
                     heightOccluded = true;
                     occludedHeightRaw = foundHeightRaw != null ? foundHeightRaw : String.format(Locale.US, "%.2fm", foundHeight);
                     foundHeight = null;
@@ -423,11 +510,13 @@ public final class PokemonScreenOcr {
             }
             if (foundWeight != null && finalSpecies.weightKg > 0) {
                 double wRatio = foundWeight / finalSpecies.weightKg;
+                double minRatio = finalSpecies.weightKg <= 1.0 ? 0.01 : 0.02;
+                double maxRatio = finalSpecies.weightKg <= 1.0 ? 12.0 : 7.0;
                 if (!weightHasDecimal && (wRatio < 0.05 || wRatio > 4.5)) {
                     weightOccluded = true;
                     occludedWeightRaw = foundWeightRaw;
                     foundWeight = null;
-                } else if (wRatio < 0.02 || wRatio > 7.0) {
+                } else if (wRatio < minRatio || wRatio > maxRatio) {
                     weightOccluded = true;
                     occludedWeightRaw = foundWeightRaw != null ? foundWeightRaw : String.format(Locale.US, "%.2fkg", foundWeight);
                     foundWeight = null;
@@ -451,33 +540,72 @@ public final class PokemonScreenOcr {
             occludedHeightRaw,
             weightOccluded,
             occludedWeightRaw,
-            detectedTypes
+            detectedTypes,
+            rawNicknameLine,
+            weatherBoostDetected,
+            ocrExcerpt.toString()
         );
     }
 
-    private static ShowcaseCalculator.SpeciesSize matchFromSpeechBubble(String line) {
+    public static ShowcaseCalculator.SpeciesSize matchFromSpeechBubble(String line) {
+        return matchFromSpeechBubbleInCatalog(line, null, null, null);
+    }
+
+    public static ShowcaseCalculator.SpeciesSize matchFromSpeechBubbleInCatalog(
+        String line,
+        List<ShowcaseCalculator.SpeciesSize> allSpecies,
+        List<ShowcaseCalculator.SpeciesSize> byLenDesc,
+        java.util.Map<String, ShowcaseCalculator.SpeciesSize> byNorm
+    ) {
+        if (line == null || line.trim().isEmpty()) return null;
         Matcher mEs = SPEECH_SPECIES_ES.matcher(line);
         while (mEs.find()) {
             String candidate = mEs.group(1);
-            ShowcaseCalculator.SpeciesSize found = matchFirstTokens(candidate);
+            ShowcaseCalculator.SpeciesSize found = matchFirstTokensInCatalog(candidate, allSpecies, byLenDesc, byNorm);
             if (found != null) return found;
         }
         Matcher mEn = SPEECH_SPECIES_EN.matcher(line);
         while (mEn.find()) {
             String candidate = mEn.group(1);
-            ShowcaseCalculator.SpeciesSize found = matchFirstTokens(candidate);
+            ShowcaseCalculator.SpeciesSize found = matchFirstTokensInCatalog(candidate, allSpecies, byLenDesc, byNorm);
             if (found != null) return found;
         }
-        return ShowcaseCalculator.matchOcrNameLine(line);
+        return allSpecies != null
+            ? ShowcaseCalculator.matchOcrNameFromCatalog(line, allSpecies, byLenDesc, byNorm)
+            : ShowcaseCalculator.matchOcrNameLine(line);
     }
 
-    private static ShowcaseCalculator.SpeciesSize matchFirstTokens(String candidate) {
+    private static ShowcaseCalculator.SpeciesSize matchFirstTokensInCatalog(
+        String candidate,
+        List<ShowcaseCalculator.SpeciesSize> allSpecies,
+        List<ShowcaseCalculator.SpeciesSize> byLenDesc,
+        java.util.Map<String, ShowcaseCalculator.SpeciesSize> byNorm
+    ) {
         if (candidate == null) return null;
-        ShowcaseCalculator.SpeciesSize full = ShowcaseCalculator.matchOcrNameLine(candidate);
+        ShowcaseCalculator.SpeciesSize full = allSpecies != null
+            ? ShowcaseCalculator.matchOcrNameFromCatalog(candidate, allSpecies, byLenDesc, byNorm)
+            : ShowcaseCalculator.matchOcrNameLine(candidate);
         if (full != null) return full;
         String[] parts = candidate.trim().split("\\s+");
         if (parts.length > 1) {
-            return ShowcaseCalculator.matchOcrNameLine(parts[0]);
+            return allSpecies != null
+                ? ShowcaseCalculator.matchOcrNameFromCatalog(parts[0], allSpecies, byLenDesc, byNorm)
+                : ShowcaseCalculator.matchOcrNameLine(parts[0]);
+        }
+        return null;
+    }
+
+    public static Double parseWeightKgToken(String rawLine) {
+        if (rawLine == null) return null;
+        Matcher ldw = LEADING_DOT_WEIGHT.matcher(rawLine);
+        if (ldw.find()) {
+            Double val = parseDecimal("0" + normalizeOcrDigits(ldw.group(1)));
+            if (val != null && val >= 0.01 && val < 1.0) return val;
+        }
+        Matcher wm = WEIGHT_PATTERN.matcher(rawLine);
+        if (wm.find()) {
+            Double val = parseDecimal(normalizeOcrDigits(wm.group(1)));
+            if (val != null && val >= 0.01 && val < 9999.0) return val;
         }
         return null;
     }

@@ -48,6 +48,15 @@ interface FloatingOverlayNativePlugin {
     defaultWeightKg?: number;
     defaultIsXxl?: boolean;
   }): Promise<void>;
+  syncOverlayQuickData(options: {
+    searchCode?: string;
+    cleanerCode?: string;
+    top5Json?: string;
+    telemetryOptOut?: boolean;
+  }): Promise<void>;
+  getTelemetryQueue(): Promise<{ entries: string[]; count: number }>;
+  clearTelemetryQueue(): Promise<void>;
+  consumePendingDeepLink(): Promise<{ section: string }>;
 }
 
 const FloatingOverlayNative = registerPlugin<FloatingOverlayNativePlugin>('FloatingOverlay');
@@ -184,5 +193,47 @@ export async function syncOverlayConfig(
     });
   } catch {
     // ignore if overlay not started
+  }
+}
+
+export async function syncOverlayQuickData(options: {
+  searchCode?: string;
+  cleanerCode?: string;
+  top5Json?: string;
+  telemetryOptOut?: boolean;
+}): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await FloatingOverlayNative.syncOverlayQuickData(options);
+  } catch {
+    // ignore
+  }
+}
+
+export async function getNativeTelemetryQueue(): Promise<{ entries: string[]; count: number }> {
+  if (!Capacitor.isNativePlatform()) return { entries: [], count: 0 };
+  try {
+    return await FloatingOverlayNative.getTelemetryQueue();
+  } catch {
+    return { entries: [], count: 0 };
+  }
+}
+
+export async function clearNativeTelemetryQueue(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await FloatingOverlayNative.clearTelemetryQueue();
+  } catch {
+    // ignore
+  }
+}
+
+export async function consumeOverlayDeepLink(): Promise<string> {
+  if (!Capacitor.isNativePlatform()) return '';
+  try {
+    const res = await FloatingOverlayNative.consumePendingDeepLink();
+    return res?.section ?? '';
+  } catch {
+    return '';
   }
 }

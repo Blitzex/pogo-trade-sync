@@ -19,6 +19,8 @@ export interface TrainerProfile {
   team: TrainerTeam;
   trainerLevel?: number;
   vivillonPatternId?: string;
+  /** Opt-in visibility in the privacy-strict Vivillon Friend Finder (zero location/country) */
+  vivillonDirectoryOptIn?: boolean;
   /** Primary + optional extra friend codes (by default 1 entry shown) */
   friendCodes?: FriendCodeEntry[];
   /** Cryptographic profile ownership key (public hex + local recovery key for nick protection) */
@@ -34,6 +36,28 @@ export interface SavedRoomEntry {
   maxMembers?: number; // 0 or undefined = unlimited
   hasPassword?: boolean;
   lastUsedAt: number;
+}
+
+export interface DirectFriendEntry {
+  id: string;
+  username: string;
+  roomCode: string;
+  vivillonPatternId?: string;
+  friendCode?: string;
+  addedAt: number;
+}
+
+export interface DailyTradeSessionState {
+  dateKey: string; // YYYY-MM-DD local date
+  specialTradesDone: number;
+  dailyLimitCompleted: boolean;
+  luckyCount: number;
+}
+
+export interface TutorialCompletionRecord {
+  completedVersion: string;
+  seenStepIds: string[];
+  updatedAt: number;
 }
 
 export interface CategoryState {
@@ -136,6 +160,8 @@ export interface MemberSnapshot {
   profile: TrainerProfile;
   hundo: CategoryState;
   shiny: CategoryState;
+  /** Optional visual showcase of Shundos (100% ★), independent of search codes */
+  shundos?: number[];
   /** Optional list of Pokémon offered for trade (used by TradeMatchEngine) */
   offers?: TradeOfferEntry[];
   /** Room-wide metadata broadcast by creator/members */
@@ -185,7 +211,7 @@ export type EventInterestLevel = 'priority' | 'interested' | 'skip';
 export interface EventTargetMark {
   dexId: number;
   interest: EventInterestLevel;
-  tags: ('100%' | 'Shiny' | 'PvP' | 'XXL')[];
+  tags: ('100%' | 'Shiny' | 'Shundo' | 'PvP' | 'XXL')[];
 }
 
 export interface CustomEventPlan {
@@ -223,6 +249,10 @@ export interface AppSettings {
   backendMode?: BackendMode;
   customBackendUrl?: string;
   featureFlags?: FeatureFlags;
+  /** Opt-out toggle for local/background JSONL scanner diagnostic telemetry (GDPR/Play Store) */
+  telemetryOptOut?: boolean;
+  /** Up to 3 pinned favorite shortcut IDs displayed at the top of Home */
+  pinnedShortcuts?: string[];
 }
 
 export interface PersistedAppState {
@@ -230,15 +260,21 @@ export interface PersistedAppState {
   activeProfile: TrainerProfile | null;
   savedProfiles: TrainerProfile[];
   savedRooms?: SavedRoomEntry[];
+  directFriends?: DirectFriendEntry[];
   myHundo: CategoryState;
   myShiny: CategoryState;
+  myShundos?: number[];
   myOffers?: TradeOfferEntry[];
   luckyTrades?: LuckyTradeEntry[];
+  dailyTradeSession?: DailyTradeSessionState;
   showcaseCandidates?: SavedShowcaseCandidate[];
   bagCleanerPresets?: BagCleanerPreset[];
   eventPlans?: Record<string, Record<number, EventTargetMark>>;
   customEvents?: CustomEventPlan[];
   competition?: CompetitionState;
+  hiddenDirectoryUserIds?: string[];
+  tutorialProgress?: Record<string, TutorialCompletionRecord>;
+  formsSyncMigratedV310?: boolean;
   roomConfig: SyncRoomConfig;
   remoteMembers: Record<string, MemberSnapshot>;
   settings: AppSettings;

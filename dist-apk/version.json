@@ -1,13 +1,14 @@
 {
-  "versionName": "3.0.7",
-  "versionCode": 25,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.0.7/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Colores degradados por generación (con terceras versiones), cabeceras sin recortes, Hisui y Meltan en secciones propias, Limpiar Inventario con !#, edad0 y etiquetas propias, y Cajas Tienda sin valores por defecto.",
+  "versionName": "3.1.0",
+  "versionCode": 26,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.0/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Escáner flotante compacto en 1 toque, arreglos XXL/OCR (Pumpkaboo, Lycanroc, Bewear, Minior <1 kg y Top 5), Buscador de Amigos por Vivillon, Tour de Alola 2027, Shundos, Tutoriales versionados y nuevo icono rojo/blanco.",
   "highlights": [
-    "Diseño: Degradados sutiles por generación y en cada tarjeta de Pokédex con los colores de cada juego (incluyendo terceras versiones como Amarillo, Cristal, Esmeralda, Platino y Z-A)",
-    "Arreglo: Cabeceras de Generaciones en 2 líneas sin recortar nombres ni la barra superior, Hisui como región propia y Meltan/Melmetal en su propia Dex GO",
-    "Mejora: Limpiar Inventario con filtro de antigüedad (edad0 y rangos), estrellas opcionales, protección !# (sin etiquetar), gestor de !etiqueta con espacios y protecciones extra",
-    "Arreglo: Calculadora de Cajas empieza vacía sin preset precargado"
+    "OCR y XXL: Pumpkaboo/Gourgeist 4 tallas, Lycanroc Nocturno con selector rápido, Bewear con mote, Minior Núcleo (<1 kg), Top 5 por especie y tarjetas de Otros sin desbordamiento",
+    "Escáner flotante: ventana ligera con menú rápido nativo, panel compacto abajo, auto-copiado, XXL en 1 toque, Captura β (Nv. 15/20/25 + alerta 100% Master Ball) y telemetría JSONL opcional",
+    "Pokédex y Códigos: Amigos directos + renombrar Salas, vitrina Shundos (100% ★), sincronización Formas ↔ Pokédex, adaptación de códigos con regiones (alola/galar/hisui) y Pokémon excluidos completos o incompletos (!rock, !whis, !tsareena), 3 accesos fijables y Bonus Diarios",
+    "Intercambios y Vivillon: sesión diaria, «Copiar búsqueda en GO» por amigo y Buscador de Amigos por Vivillon sin ubicación ni país (>15d inactivo / >30d auto-oculto)",
+    "Eventos y Tutoriales: Tour de Alola (27–28 feb 2027) con Gratis vs. Entrada y objetivo Shundo, tutoriales contextuales con avisos delta, icono paleta Pokéball y Aviso Legal Scopely"
   ],
-  "publishedAt": "2026-12-07T17:55:00Z"
+  "publishedAt": "2026-12-10T12:45:00Z"
 }

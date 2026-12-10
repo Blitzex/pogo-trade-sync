@@ -127,5 +127,60 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
         }
       },
     },
+    vivillonDirectory: {
+      mode: 'custom_server',
+      async publishEntry(entry) {
+        if (!cleanBase) return false;
+        try {
+          const res = await fetch(`${cleanBase}/api/v1/vivillon-directory`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry),
+          });
+          return res.ok;
+        } catch {
+          return false;
+        }
+      },
+      async removeEntry(profileId) {
+        if (!cleanBase) return false;
+        try {
+          const res = await fetch(
+            `${cleanBase}/api/v1/vivillon-directory/${encodeURIComponent(profileId)}`,
+            { method: 'DELETE' }
+          );
+          return res.ok;
+        } catch {
+          return false;
+        }
+      },
+      async fetchDirectory() {
+        if (!cleanBase) return [];
+        try {
+          const res = await fetch(`${cleanBase}/api/v1/vivillon-directory`);
+          if (!res.ok) return [];
+          const data = await res.json();
+          return Array.isArray(data) ? data : [];
+        } catch {
+          return [];
+        }
+      },
+    },
+    telemetry: {
+      mode: 'custom_server',
+      async sendBatch(batch) {
+        if (!cleanBase) return { uploaded: false, reason: 'no_custom_server_url' };
+        try {
+          const res = await fetch(`${cleanBase}/api/v1/telemetry/batch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(batch),
+          });
+          return { uploaded: res.ok, reason: res.ok ? undefined : `http_${res.status}` };
+        } catch {
+          return { uploaded: false, reason: 'network_error' };
+        }
+      },
+    },
   };
 }

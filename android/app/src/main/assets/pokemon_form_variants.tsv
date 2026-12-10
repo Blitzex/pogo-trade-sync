@@ -78,6 +78,9 @@ dexId	formId	labelEs	atk	def	sta	heightM	weightKg	xxlMultiplier	type1	type2
 713	hisui	Avalugg de Hisui	214	238	216	1.4	262.4	2.2143	ice	rock
 720	unbound	Hoopa Desatado	311	191	173	6.5	490	1.55	psychic	dark
 724	hisui	Decidueye de Hisui	213	174	204	1.6	37	1.55	grass	fighting
+745	midday	Lycanroc Diurno	231	140	181	0.8	25	1.75	rock	
+745	midnight	Lycanroc Nocturno	218	152	198	1.1	25	1.75	rock	
+745	dusk	Lycanroc Crepuscular	234	139	181	0.8	25	1.75	rock	
 800	dusk_mane	Necrozma Melena Crepuscular	277	220	200	3.8	460	1.55	psychic	steel
 800	dawn_wings	Necrozma Alas del Alba	277	220	200	4.2	350	1.55	psychic	ghost
 888	crowned	Zacian Espada Suprema	332	240	192	2.8	110	1.55	fairy	steel

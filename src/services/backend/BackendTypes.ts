@@ -62,6 +62,7 @@ export interface DataCatalogManifest {
   datasets: {
     eventsUrl?: string;
     boxCatalogUrl?: string;
+    dailyBonusesUrl?: string;
   };
 }
 
@@ -70,10 +71,54 @@ export interface DataCatalogProvider {
   fetchManifest(): Promise<DataCatalogManifest | null>;
 }
 
+/**
+ * Privacy-strict Vivillon Friend Finder directory entry (ZERO city/country/location).
+ */
+export interface VivillonDirectoryEntry {
+  profileId: string;
+  username: string;
+  vivillonPatternId: string;
+  friendCode: string;
+  /** Up to 120 wanted hundo dexIds for client-side compatibility summary */
+  wantedHundoDexIds: number[];
+  /** Up to 120 wanted shiny dexIds for client-side compatibility summary */
+  wantedShinyDexIds: number[];
+  /** Up to 120 offered dexIds for client-side compatibility summary */
+  offerDexIds: number[];
+  /** Optional direct 1-on-1 room code when both trainers connect */
+  directRoomCode?: string;
+  lastActiveAt: number;
+}
+
+export interface VivillonDirectoryProvider {
+  readonly mode: BackendMode;
+  publishEntry(entry: VivillonDirectoryEntry, force?: boolean): Promise<boolean>;
+  removeEntry(profileId: string): Promise<boolean>;
+  fetchDirectory(): Promise<VivillonDirectoryEntry[]>;
+}
+
+export interface TelemetryBatchPayload {
+  appVersion: string;
+  sentAt: number;
+  entries: string[];
+}
+
+export interface TelemetryProvider {
+  readonly mode: BackendMode;
+  /**
+   * Sends a diagnostic JSONL batch if an encrypted collector is configured.
+   * Returns uploaded=false (keeping entries queued locally) if no collector is configured —
+   * NEVER publishes plaintext diagnostics to public relays.
+   */
+  sendBatch(batch: TelemetryBatchPayload): Promise<{ uploaded: boolean; reason?: string }>;
+}
+
 export interface BackendProviderBundle {
   readonly mode: BackendMode;
   roomSync: RoomSyncProvider;
   profileRegistry: ProfileRegistryProvider;
   bugReports: BugReportProvider;
   dataCatalog: DataCatalogProvider;
+  vivillonDirectory: VivillonDirectoryProvider;
+  telemetry: TelemetryProvider;
 }

@@ -5,7 +5,7 @@ import {
   type PokemonSizeData,
   type PokemonTypeId,
 } from '../data/showcaseSizes';
-import { POKEMON_FORM_VARIANTS } from '../data/pokemonCombatStats';
+import { POKEMON_FORM_VARIANTS, getFormVariantsForDex } from '../data/pokemonCombatStats';
 import { clampIv } from './ivRenameEngine';
 
 export type ShowcaseMode = 'species' | 'type-legacy' | 'buddy';
@@ -201,6 +201,89 @@ export function calculateShowcaseScore(input: ShowcaseInput): ShowcaseScoreResul
     baselineName: POKEDEX_BY_ID.get(baseline.dex)?.name ?? `#${baseline.dex}`,
     speciesBase,
   };
+}
+
+/**
+ * Returns true if a species has same-type forms with different official sizes/weights
+ * (e.g. Pumpkaboo, Gourgeist, Lycanroc, Giratina).
+ */
+export function hasSameTypeSizeVariants(dexId: number): boolean {
+  if (dexId === 710 || dexId === 711 || dexId === 745) return true;
+  const variants = getFormVariantsForDex(dexId);
+  if (variants.length === 0) return false;
+  const base = getPokemonSizeData(dexId);
+  return variants.some(
+    (v) => Math.abs(v.heightM - base.heightM) > 0.05 || Math.abs(v.weightKg - base.weightKg) > 0.5
+  );
+}
+
+/**
+ * Automatically infers the exact size/form variant for Pumpkaboo (#710), Gourgeist (#711),
+ * Lycanroc (#745), and other same-type multi-form species based on measured height/weight.
+ */
+export function inferShowcaseFormByMeasurements(
+  dexId: number,
+  heightM: number,
+  weightKg: number
+): string | undefined {
+  const h = Number.isFinite(heightM) ? heightM : 0;
+  const w = Number.isFinite(weightKg) ? weightKg : 0;
+  if (h <= 0 && w <= 0) return undefined;
+
+  if (dexId === 710) {
+    if (h >= 0.65 || w >= 11.0) return 'super';
+    if (h >= 0.45 || w >= 6.3) return 'large';
+    if (h >= 0.35 || w >= 4.2) return 'average';
+    return 'small';
+  }
+
+  if (dexId === 711) {
+    if (h >= 1.4 || w >= 24.0) return 'super';
+    if (h >= 1.0 || w >= 13.3) return 'large';
+    if (h >= 0.8 || w >= 11.0) return 'average';
+    return 'small';
+  }
+
+  const base = getPokemonSizeData(dexId);
+  const variants = getFormVariantsForDex(dexId);
+  if (variants.length === 0 || h <= 0) return undefined;
+
+  const baseMaxPossible = base.heightM * (base.xxlMultiplier ?? 1.75) * 1.05;
+  if (h > baseMaxPossible) {
+    let bestForm: string | undefined;
+    let bestDiff = Infinity;
+    for (const v of variants) {
+      if (v.heightM <= base.heightM + 0.05) continue;
+      if (base.type1 && v.type1 && (base.type1 !== v.type1 || (base.type2 ?? '') !== (v.type2 ?? ''))) {
+        continue;
+      }
+      const vMax = v.heightM * (v.xxlMultiplier || 1.75) * 1.15;
+      if (h <= vMax) {
+        const diff = Math.abs(h - v.heightM);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestForm = v.formId;
+        }
+      }
+    }
+    return bestForm;
+  }
+
+  return undefined;
+}
+
+export function isWideShowcaseRange(score: Pick<ShowcaseScoreResult, 'minPoints' | 'maxPoints'>): boolean {
+  return score.maxPoints > 0 && score.maxPoints - score.minPoints > 25;
+}
+
+export function formatShowcaseCopyLabel(
+  score: Pick<ShowcaseScoreResult, 'exactPoints' | 'minPoints' | 'maxPoints'>
+): string {
+  if (score.exactPoints <= 0) return '';
+  if (isWideShowcaseRange(score)) {
+    return `XXL ${score.minPoints}-${score.maxPoints}`;
+  }
+  return `XXL ${score.exactPoints}`;
 }
 
 export interface TopShowcaseSpecies {

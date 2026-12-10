@@ -152,6 +152,9 @@ CURATED_FORM_VARIANTS: List[FormVariantRow] = [
     (713, "hisui", "Avalugg de Hisui", 214, 238, 216, 1.4, 262.4, 1.75, "ice", "rock"),
     (720, "unbound", "Hoopa Desatado", 311, 191, 173, 6.5, 490.0, 1.75, "psychic", "dark"),
     (724, "hisui", "Decidueye de Hisui", 213, 174, 204, 1.6, 37.0, 1.75, "grass", "fighting"),
+    (745, "midday", "Lycanroc Diurno", 231, 140, 181, 0.8, 25.0, 1.75, "rock", ""),
+    (745, "midnight", "Lycanroc Nocturno", 218, 152, 198, 1.1, 25.0, 1.75, "rock", ""),
+    (745, "dusk", "Lycanroc Crepuscular", 234, 140, 181, 0.8, 25.0, 1.75, "rock", ""),
     (800, "dusk_mane", "Necrozma Melena Crepuscular", 277, 220, 200, 3.8, 460.0, 1.75, "psychic", "steel"),
     (800, "dawn_wings", "Necrozma Alas del Alba", 277, 220, 200, 4.2, 350.0, 1.75, "psychic", "ghost"),
     (888, "crowned", "Zacian Espada Suprema", 332, 240, 192, 2.8, 355.0, 1.75, "fairy", "steel"),
@@ -184,6 +187,9 @@ FORM_GM_SUFFIX_MAP: Dict[str, List[str]] = {
     "large": ["LARGE"],
     "super": ["SUPER"],
     "unbound": ["UNBOUND"],
+    "midday": ["MIDDAY"],
+    "midnight": ["MIDNIGHT"],
+    "dusk": ["DUSK"],
     "dusk_mane": ["DUSK_MANE"],
     "dawn_wings": ["DAWN_WINGS"],
     "crowned": ["CROWNED_SWORD", "CROWNED_SHIELD"],
@@ -658,6 +664,13 @@ def main() -> int:
                     bcr_fixes += 1
         print(f"[sync_all_datasets] Audited & corrected {bcr_fixes} BCR anomalies.")
 
+        # Enforce Minior (#774) Core Form dimensions (0.3m / 0.3kg) for appraisal & XXL showcases.
+        # Meteor Form (40kg) is never appraised in Pokémon storage.
+        if 774 in showcase_records:
+            m_name, _mh, _mw, _mmult = showcase_records[774]
+            showcase_records[774] = (m_name, 0.3, 0.3, 1.75)
+            print("[sync_all_datasets] Enforced Minior (#774) Core Form base size (0.3m / 0.3kg).")
+
         # Validate complete coverage 1..1025
         missing_ids = [d for d in range(1, 1026) if d not in combat_records]
         if missing_ids:
@@ -680,18 +693,18 @@ def main() -> int:
             "updatedAt": now_iso,
             "datasets": {
                 "combatStats": {
-                    "version": "3.0.3",
+                    "version": "3.1.0",
                     "speciesCount": len(combat_records),
                     "formVariantsCount": len(form_variants),
                     "sha256": sha256_file(COMBAT_TSV),
                 },
                 "showcaseSizes": {
-                    "version": "3.0.3",
+                    "version": "3.1.0",
                     "speciesCount": len(showcase_records),
                     "sha256": sha256_file(SHOWCASE_TSV),
                 },
                 "formVariants": {
-                    "version": "3.0.3",
+                    "version": "3.1.0",
                     "count": len(form_variants),
                     "sha256": sha256_file(FORM_VARIANTS_TSV),
                 },

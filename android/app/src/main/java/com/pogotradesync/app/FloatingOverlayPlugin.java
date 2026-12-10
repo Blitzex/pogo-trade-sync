@@ -105,6 +105,62 @@ public class FloatingOverlayPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void syncOverlayQuickData(PluginCall call) {
+        Context ctx = getContext();
+        android.content.SharedPreferences.Editor ed = ctx
+            .getSharedPreferences(TelemetryLogger.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit();
+        if (call.hasOption("searchCode")) {
+            ed.putString("quick_search_code", call.getString("searchCode", ""));
+        }
+        if (call.hasOption("cleanerCode")) {
+            ed.putString("quick_cleaner_code", call.getString("cleanerCode", ""));
+        }
+        if (call.hasOption("telemetryOptOut")) {
+            Boolean optOut = call.getBoolean("telemetryOptOut", false);
+            TelemetryLogger.setOptOut(ctx, optOut != null && optOut);
+        }
+        ed.apply();
+
+        if (call.hasOption("top5Json")) {
+            OverlayTop5Store.syncFromJson(ctx, call.getString("top5Json", ""));
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void getTelemetryQueue(PluginCall call) {
+        java.util.List<String> lines = TelemetryLogger.readAll(getContext());
+        com.getcapacitor.JSArray arr = new com.getcapacitor.JSArray();
+        for (String line : lines) {
+            arr.put(line);
+        }
+        JSObject res = new JSObject();
+        res.put("entries", arr);
+        res.put("count", lines.size());
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void clearTelemetryQueue(PluginCall call) {
+        TelemetryLogger.clear(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void consumePendingDeepLink(PluginCall call) {
+        android.content.SharedPreferences sp = getContext()
+            .getSharedPreferences(TelemetryLogger.PREFS_NAME, Context.MODE_PRIVATE);
+        String section = sp.getString("pending_deep_link", "");
+        if (section != null && !section.isEmpty()) {
+            sp.edit().remove("pending_deep_link").apply();
+        }
+        JSObject res = new JSObject();
+        res.put("section", section != null ? section : "");
+        call.resolve(res);
+    }
+
+    @PluginMethod
     public void requestScreenScanPermission(PluginCall call) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(getContext())) {
             JSObject res = new JSObject();

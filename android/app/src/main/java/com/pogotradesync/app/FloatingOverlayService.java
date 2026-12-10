@@ -76,6 +76,10 @@ public class FloatingOverlayService extends Service {
         "⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮"
     };
 
+    private static final float BUBBLE_IDLE_ALPHA = 0.82f;
+    private static final long CHAIN_POLL_INTERVAL_MS = 600L;
+    private static final long CHAIN_TIMEOUT_MS = 15_000L;
+
     public static volatile boolean isRunning = false;
     public static volatile boolean hasProjection = false;
 
@@ -85,11 +89,22 @@ public class FloatingOverlayService extends Service {
     private WindowManager.LayoutParams bubbleParams;
     private View panelView;
     private WindowManager.LayoutParams panelParams;
+    private View chainBannerView;
     private int savedPanelX = Integer.MIN_VALUE;
     private int savedPanelY = -1;
     private boolean compactMode = false;
+    private boolean showAdvancedInputs = false;
     private boolean showHistoryDrawer = false;
+    // "scanner" (compact bottom PokeGenie-style) vs "menu" (Game Turbo / Telegram quick menu)
+    private String surfaceViewMode = "scanner";
     private final OverlayScanHistory scanHistory = new OverlayScanHistory();
+
+    // 1-tap auto-chained XXL polling state (reuses single MediaProjection, 600ms ticks, 15s max)
+    private boolean xxlChainActive = false;
+    private boolean xxlChainNeedsIv = false;
+    private long xxlChainDeadlineMs = 0L;
+    private boolean xxlChainTickInFlight = false;
+    private final Runnable xxlChainPollRunnable = this::runXxlChainPollTick;
 
     private MediaProjection mediaProjection;
     private ImageReader persistentReader;
@@ -146,6 +161,12 @@ public class FloatingOverlayService extends Service {
     private CatchRingScanner.RingResult currentRing = CatchRingScanner.RingResult.none();
     private double currentBallMult = 1.0; // 1.0 Poké, 1.5 Super, 2.0 Ultra
     private boolean currentWeatherBoost = false;
+    // v3.1.0 Raid/Research fixed-level mode (15 = Research, 20 = Raid default, 25 = Weather Raid)
+    private boolean catchRaidMode = true;
+    private int catchFixedLevel = 20;
+    private OverlayTop5Store.EvalResult lastTop5Eval = null;
+    private String lastAutoCopiedText = "";
+    private String lastRawNickname = null;
 
     // Last clean scan cache — links Normal Screen <-> Appraisal Screen of the SAME Pokémon
     // by EITHER species name OR CP (handles renamed Pokémon like "XXL 1072" seamlessly!)
@@ -308,9 +329,11 @@ public class FloatingOverlayService extends Service {
     private void createFloatingBubble() {
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
 
-        int size = dp(56);
+        // ~10% smaller bubble (50dp vs 56dp) with lower idle opacity
+        int size = dp(50);
         FrameLayout container = new FrameLayout(this);
         container.setElevation(dp(6));
+        container.setAlpha(BUBBLE_IDLE_ALPHA);
 
         // Official TradeSync PG App Logo inside circular floating bubble
         ImageView logoImg = new ImageView(this);
@@ -379,6 +402,7 @@ public class FloatingOverlayService extends Service {
                         initialTouchX = event.getRawX();
                         initialTouchY = event.getRawY();
                         downTime = System.currentTimeMillis();
+                        container.setAlpha(1.0f);
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         bubbleParams.x = initialX + (int) (event.getRawX() - initialTouchX);
@@ -388,6 +412,7 @@ public class FloatingOverlayService extends Service {
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
+                        container.setAlpha(BUBBLE_IDLE_ALPHA);
                         float dx = Math.abs(event.getRawX() - initialTouchX);
                         float dy = Math.abs(event.getRawY() - initialTouchY);
                         long elapsed = System.currentTimeMillis() - downTime;
@@ -431,18 +456,26 @@ public class FloatingOverlayService extends Service {
 
     private void restoreBubbleVisible() {
         if (bubbleView != null) {
-            bubbleView.setAlpha(1f);
+            bubbleView.setAlpha(BUBBLE_IDLE_ALPHA);
             bubbleView.setVisibility(View.VISIBLE);
         }
     }
 
     private void onBubbleTapped() {
+        if (xxlChainActive) {
+            stopXxlAutoChain(false);
+            openFloatingPanel(null, "Escaneo automático cancelado · paso 1/2 guardado en caché.", false);
+            return;
+        }
         if (captureInProgress) return;
         if (panelView != null) {
             closePanel();
             return;
         }
-        if (mediaProjection != null && persistentVirtualDisplay != null && persistentReader != null) {
+        if ("scanner".equals(surfaceViewMode)
+            && mediaProjection != null
+            && persistentVirtualDisplay != null
+            && persistentReader != null) {
             captureAndScanThenOpenPanel();
         } else {
             openFloatingPanel(null, null, false);
@@ -547,7 +580,11 @@ public class FloatingOverlayService extends Service {
 
             mainHandler.post(() -> {
                 restoreBubbleVisible();
-                runOcrAndShowResult(bmp, ivRes, ringRes);
+                if (xxlChainActive && xxlChainTickInFlight) {
+                    handleXxlChainFrame(bmp, ivRes);
+                } else {
+                    runOcrAndShowResult(bmp, ivRes, ringRes);
+                }
             });
         } catch (Exception ignored) {
             // Keep service resilient
@@ -596,6 +633,7 @@ public class FloatingOverlayService extends Service {
     }
 
     private void releaseProjectionResources() {
+        stopXxlAutoChain(false);
         captureRequested = false;
         captureInProgress = false;
         mainHandler.removeCallbacks(captureTimeoutRunnable);
@@ -693,6 +731,10 @@ public class FloatingOverlayService extends Service {
             if (!anythingDetected) {
                 // Never leave stale data from a previous Pokémon when screen had nothing readable
                 resetScannedState();
+                TelemetryLogger.append(
+                    this, activeTab, 0, "", "", 0.0, 0.0, "", "no_detection", false,
+                    ocrRes.rawNicknameLine, ocrRes.rawOcrExcerpt
+                );
                 mainHandler.post(() ->
                     openFloatingPanel(
                         null,
@@ -701,6 +743,12 @@ public class FloatingOverlayService extends Service {
                     )
                 );
                 return;
+            }
+
+            lastRawNickname = ocrRes.rawNicknameLine;
+            if ("catch".equals(activeTab) && ocrRes.weatherBoostDetected) {
+                catchFixedLevel = 25;
+                currentWeatherBoost = true;
             }
 
             // Update Catch-Screen state on every scan
@@ -929,8 +977,274 @@ public class FloatingOverlayService extends Service {
                 scanHistory.record(activeTab.toUpperCase(Locale.ROOT), statusText);
             }
 
-            mainHandler.post(() -> openFloatingPanel(statusText, warningText, isError));
+            // 1-Tap Auto-Chained XXL Scan:
+            // If we're in XXL mode and have EITHER (size without IV) OR (IV without size),
+            // keep the same MediaProjection alive polling lightly every 600ms (max 15s) until screen 2 opens!
+            if ("xxl".equals(activeTab) && mediaProjection != null && persistentVirtualDisplay != null) {
+                boolean hasSizeNow = currentHeightM > 0 && currentWeightKg > 0;
+                if (hasSizeNow && !hasIvData && !ivFound) {
+                    mainHandler.post(() -> startXxlAutoChain(true));
+                    return;
+                }
+                if (hasIvData && !hasSizeNow) {
+                    mainHandler.post(() -> startXxlAutoChain(false));
+                    return;
+                }
+            }
+
+            // Auto-copy XXL result & evaluate Top 5 + log diagnostic telemetry
+            ShowcaseCalculator.SpeciesSize resolvedSp = ShowcaseCalculator.findForUserInput(currentSpecies);
+            lastTop5Eval = null;
+            lastAutoCopiedText = "";
+            String telemetryResult = statusText != null ? statusText : "";
+            String ivText = hasIvData ? (currentAtk + "/" + currentDef + "/" + currentSta) : "";
+
+            if ("xxl".equals(activeTab) && resolvedSp != null && currentHeightM > 0 && currentWeightKg > 0) {
+                ShowcaseCalculator.ScoreResult xxlRes = ShowcaseCalculator.calculate(
+                    resolvedSp, currentHeightM, currentWeightKg,
+                    currentAtk, currentDef, currentSta,
+                    hasIvData, currentIsXxl, currentBuddyMode
+                );
+                if (xxlRes.exactPoints > 0) {
+                    lastTop5Eval = OverlayTop5Store.evaluateAndRecord(this, resolvedSp.dexId, xxlRes.exactPoints);
+                    String copyTag = ShowcaseCalculator.formatAutoCopyLabel(xxlRes);
+                    if (!copyTag.isEmpty()) {
+                        copyRawToClipboard("PoGO XXL Score", copyTag, false);
+                        lastAutoCopiedText = copyTag;
+                    }
+                    telemetryResult = xxlRes.rangeText() + " pts";
+                }
+            } else if ("iv".equals(activeTab) && !currentSpecies.isEmpty() && hasIvData) {
+                lastAutoCopiedText = formatNickname();
+                telemetryResult = lastAutoCopiedText;
+            } else if ("catch".equals(activeTab) && resolvedSp != null && currentCatchCp >= 10) {
+                CatchIvEstimator.EstimateResult cEst = catchRaidMode
+                    ? CatchIvEstimator.estimateFixedLevel(resolvedSp.dexId, resolvedSp.formId, currentCatchCp, catchFixedLevel, 10)
+                    : CatchIvEstimator.estimate(
+                        resolvedSp.dexId, currentCatchCp,
+                        currentRing.detected ? currentRing.catchProb : null,
+                        currentBallMult, currentWeatherBoost
+                    );
+                telemetryResult = "CP " + currentCatchCp + " -> " + (cEst != null && cEst.valid ? cEst.rangeText() : "invalid");
+            }
+
+            TelemetryLogger.append(
+                this,
+                activeTab,
+                resolvedSp != null ? resolvedSp.dexId : 0,
+                resolvedSp != null ? resolvedSp.name : currentSpecies,
+                resolvedSp != null ? resolvedSp.formId : "",
+                currentHeightM,
+                currentWeightKg,
+                ivText,
+                telemetryResult,
+                !isError,
+                lastRawNickname,
+                isError ? ocrRes.rawOcrExcerpt : null
+            );
+
+            mainHandler.post(() -> {
+                surfaceViewMode = "scanner";
+                openFloatingPanel(statusText, warningText, isError);
+            });
         });
+    }
+
+    private void startXxlAutoChain(boolean needsIv) {
+        stopXxlAutoChain(false);
+        xxlChainActive = true;
+        xxlChainNeedsIv = needsIv;
+        xxlChainDeadlineMs = SystemClock.uptimeMillis() + CHAIN_TIMEOUT_MS;
+        xxlChainTickInFlight = false;
+        showChainStatusBanner(
+            needsIv
+                ? "Tamaño leído → abre Valoración (1 toque)"
+                : "IVs leídos → vuelve a la ficha del Pokémon"
+        );
+        mainHandler.postDelayed(xxlChainPollRunnable, CHAIN_POLL_INTERVAL_MS);
+    }
+
+    private void stopXxlAutoChain(boolean keepBanner) {
+        xxlChainActive = false;
+        xxlChainTickInFlight = false;
+        mainHandler.removeCallbacks(xxlChainPollRunnable);
+        if (!keepBanner) {
+            removeChainStatusBanner();
+        }
+    }
+
+    private void runXxlChainPollTick() {
+        if (!xxlChainActive) return;
+        long now = SystemClock.uptimeMillis();
+        if (now >= xxlChainDeadlineMs || mediaProjection == null || persistentVirtualDisplay == null || persistentReader == null || captureHandler == null) {
+            stopXxlAutoChain(false);
+            openFloatingPanel(
+                currentSpecies.isEmpty() ? null : currentSpecies,
+                "Paso 1/2 guardado en caché · abre la otra pantalla y pulsa Escanear.",
+                false
+            );
+            return;
+        }
+        if (xxlChainTickInFlight || captureInProgress) {
+            mainHandler.postDelayed(xxlChainPollRunnable, CHAIN_POLL_INTERVAL_MS);
+            return;
+        }
+        xxlChainTickInFlight = true;
+        captureInProgress = true;
+        captureRequested = false;
+        captureHandler.post(() -> {
+            if (persistentReader == null || persistentVirtualDisplay == null) {
+                mainHandler.post(() -> {
+                    xxlChainTickInFlight = false;
+                    captureInProgress = false;
+                    stopXxlAutoChain(false);
+                });
+                return;
+            }
+            try {
+                Image stale;
+                while ((stale = persistentReader.acquireLatestImage()) != null) {
+                    stale.close();
+                }
+                persistentVirtualDisplay.setSurface(persistentReader.getSurface());
+                captureNotBeforeMs = SystemClock.uptimeMillis() + 30L;
+                captureRequested = true;
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    xxlChainTickInFlight = false;
+                    captureInProgress = false;
+                    stopXxlAutoChain(false);
+                });
+            }
+        });
+    }
+
+    private void handleXxlChainFrame(Bitmap bmp, AppraisalScanner.ScanResult ivRes) {
+        final boolean ivFound = ivRes != null && ivRes.found;
+        if (xxlChainNeedsIv && !ivFound) {
+            // Appraisal bars not visible yet — recycle bitmap immediately and keep waiting lightly
+            try { if (!bmp.isRecycled()) bmp.recycle(); } catch (Exception ignored) {}
+            xxlChainTickInFlight = false;
+            captureInProgress = false;
+            if (xxlChainActive) {
+                mainHandler.postDelayed(xxlChainPollRunnable, CHAIN_POLL_INTERVAL_MS);
+            }
+            return;
+        }
+        if (!xxlChainNeedsIv && ivFound) {
+            // Still on appraisal screen — wait for user to close appraisal back to summary card
+            try { if (!bmp.isRecycled()) bmp.recycle(); } catch (Exception ignored) {}
+            xxlChainTickInFlight = false;
+            captureInProgress = false;
+            if (xxlChainActive) {
+                mainHandler.postDelayed(xxlChainPollRunnable, CHAIN_POLL_INTERVAL_MS);
+            }
+            return;
+        }
+        // Complementary screen detected! Complete the scan and stop the chain cleanly.
+        stopXxlAutoChain(false);
+        runOcrAndShowResult(bmp, ivRes, CatchRingScanner.RingResult.none());
+    }
+
+    private void showChainStatusBanner(String msg) {
+        removeChainStatusBanner();
+        if (windowManager == null) return;
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(12), dp(8), dp(8), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#F0181A22"));
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), Color.parseColor("#F0B232"));
+        bar.setBackground(bg);
+
+        TextView tv = new TextView(this);
+        tv.setText("⏳ " + msg);
+        tv.setTextColor(Color.parseColor("#FDE68A"));
+        tv.setTextSize(11.5f);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(tv);
+
+        Button cancelBtn = new Button(this);
+        cancelBtn.setText("✕");
+        cancelBtn.setTextColor(Color.WHITE);
+        cancelBtn.setBackgroundColor(Color.TRANSPARENT);
+        cancelBtn.setMinWidth(dp(28));
+        cancelBtn.setMinimumWidth(dp(28));
+        cancelBtn.setOnClickListener(v -> {
+            stopXxlAutoChain(false);
+            openFloatingPanel(null, "Paso 1/2 guardado en caché · toca Escanear cuando estés listo.", false);
+        });
+        bar.addView(cancelBtn);
+
+        int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+            dp(304),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        );
+        lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        lp.y = dp(24);
+        chainBannerView = bar;
+        try {
+            windowManager.addView(chainBannerView, lp);
+        } catch (Exception ignored) {
+            chainBannerView = null;
+        }
+    }
+
+    private void removeChainStatusBanner() {
+        if (windowManager != null && chainBannerView != null) {
+            try {
+                windowManager.removeView(chainBannerView);
+            } catch (Exception ignored) {}
+            chainBannerView = null;
+        }
+    }
+
+    private void copyRawToClipboard(String label, String text, boolean showToast) {
+        if (text == null || text.trim().isEmpty()) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText(label, text));
+        }
+        if (showToast) {
+            Toast.makeText(this, "Copiado: " + text, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void setPanelFocusable(boolean focusable) {
+        if (windowManager == null || panelView == null || panelParams == null) return;
+        int nextFlags = focusable
+            ? WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+            : (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+        if (panelParams.flags != nextFlags) {
+            panelParams.flags = nextFlags;
+            try {
+                windowManager.updateViewLayout(panelView, panelParams);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void launchMainAppSection(String section) {
+        try {
+            getSharedPreferences(TelemetryLogger.PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putString("pending_deep_link", section != null ? section : "home")
+                .apply();
+            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(launch);
+            }
+            closePanel();
+        } catch (Exception ignored) {}
     }
 
     private void clearCleanCache() {
@@ -1009,28 +1323,56 @@ public class FloatingOverlayService extends Service {
         dragHandleWrap.addView(handlePill);
         root.addView(dragHandleWrap);
 
-        // Header Row (also draggable)
+        // Compact Top Bar: [Menú / Escáner]  [Escanear]  [↗ App]  [✕]
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
+        Button modeSwitchBtn = new Button(this);
+        modeSwitchBtn.setText("menu".equals(surfaceViewMode) ? "Escáner" : "Menú");
+        modeSwitchBtn.setTextSize(10);
+        modeSwitchBtn.setAllCaps(false);
+        modeSwitchBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        modeSwitchBtn.setTextColor(Color.WHITE);
+        GradientDrawable msBg = new GradientDrawable();
+        msBg.setColor(Color.parseColor("#2B2D37"));
+        msBg.setCornerRadius(dp(8));
+        modeSwitchBtn.setBackground(msBg);
+        LinearLayout.LayoutParams msLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            dp(28)
+        );
+        msLp.setMargins(0, 0, dp(6), 0);
+        modeSwitchBtn.setLayoutParams(msLp);
+        modeSwitchBtn.setPadding(dp(8), 0, dp(8), 0);
+        modeSwitchBtn.setOnClickListener(v -> {
+            surfaceViewMode = "menu".equals(surfaceViewMode) ? "scanner" : "menu";
+            openFloatingPanel(null, null, false);
+        });
+        header.addView(modeSwitchBtn);
+
         TextView title = new TextView(this);
-        if (scanStatusNote != null) {
+        if ("menu".equals(surfaceViewMode)) {
+            title.setText("TradeSync PG · Menú rápido");
+            title.setTextColor(Color.parseColor("#F2F3F5"));
+        } else if (scanStatusNote != null) {
             title.setText((isHardError ? "⚠ " : "✓ ") + scanStatusNote);
             title.setTextColor(isHardError ? Color.parseColor("#FBBF24") : Color.parseColor("#4ADE80"));
         } else if (isHardError) {
             title.setText("⚠ Error de lectura");
             title.setTextColor(Color.parseColor("#FCA5A5"));
         } else {
-            title.setText("Arrastra para mover");
+            title.setText("Escáner rápido");
             title.setTextColor(Color.parseColor("#B5BAC1"));
         }
-        title.setTextSize(12);
+        title.setTextSize(11.5f);
+        title.setMaxLines(1);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
 
-        if (mediaProjection != null && persistentVirtualDisplay != null) {
+        if (!"menu".equals(surfaceViewMode) && mediaProjection != null && persistentVirtualDisplay != null) {
             Button rescanBtn = new Button(this);
             rescanBtn.setText("Escanear");
             rescanBtn.setTextSize(10);
@@ -1043,36 +1385,32 @@ public class FloatingOverlayService extends Service {
             rescanBtn.setBackground(rsBg);
             LinearLayout.LayoutParams rsLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                dp(30)
+                dp(28)
             );
-            rsLp.setMargins(dp(4), 0, dp(4), 0);
+            rsLp.setMargins(dp(4), 0, dp(2), 0);
             rescanBtn.setLayoutParams(rsLp);
             rescanBtn.setPadding(dp(8), 0, dp(8), 0);
             rescanBtn.setOnClickListener(v -> captureAndScanThenOpenPanel());
             header.addView(rescanBtn);
         }
 
-        // Compact Mode toggle button (Expandido <-> Compacto) so the overlay never feels oversized
-        Button compactBtn = new Button(this);
-        compactBtn.setText(compactMode ? "⤢" : "—");
-        compactBtn.setTextSize(12);
-        compactBtn.setTextColor(Color.parseColor("#CBD5E1"));
-        compactBtn.setBackgroundColor(Color.TRANSPARENT);
-        compactBtn.setMinWidth(dp(28));
-        compactBtn.setMinimumWidth(dp(28));
-        compactBtn.setPadding(dp(4), 0, dp(4), 0);
-        compactBtn.setOnClickListener(v -> {
-            compactMode = !compactMode;
-            openFloatingPanel(scanStatusNote, scanWarningNote, isHardError);
-        });
-        header.addView(compactBtn);
+        Button openAppBtn = new Button(this);
+        openAppBtn.setText("↗");
+        openAppBtn.setTextSize(12);
+        openAppBtn.setTextColor(Color.parseColor("#CBD5E1"));
+        openAppBtn.setBackgroundColor(Color.TRANSPARENT);
+        openAppBtn.setMinWidth(dp(26));
+        openAppBtn.setMinimumWidth(dp(26));
+        openAppBtn.setPadding(dp(3), 0, dp(3), 0);
+        openAppBtn.setOnClickListener(v -> launchMainAppSection("home"));
+        header.addView(openAppBtn);
 
         Button closeBtn = new Button(this);
         closeBtn.setText("✕");
         closeBtn.setTextColor(Color.WHITE);
         closeBtn.setBackgroundColor(Color.TRANSPARENT);
-        closeBtn.setMinWidth(dp(30));
-        closeBtn.setMinimumWidth(dp(30));
+        closeBtn.setMinWidth(dp(28));
+        closeBtn.setMinimumWidth(dp(28));
         closeBtn.setOnClickListener(v -> closePanel());
         header.addView(closeBtn);
         root.addView(header);
@@ -1100,13 +1438,15 @@ public class FloatingOverlayService extends Service {
             root.addView(warnBox);
         }
 
-        if (compactMode) {
+        if ("menu".equals(surfaceViewMode)) {
+            buildQuickMenuBody(root);
+        } else if (compactMode) {
             buildCompactBody(root);
         } else {
             // Mode Switch Tabs: [ IV ]  [ XXL ]  [ Captura β ]
             LinearLayout tabRow = new LinearLayout(this);
             tabRow.setOrientation(LinearLayout.HORIZONTAL);
-            tabRow.setPadding(0, dp(6), 0, dp(8));
+            tabRow.setPadding(0, dp(6), 0, dp(6));
 
             Button ivTabBtn = buildTabButton("IV", "iv".equals(activeTab), getTeamPrimaryColor());
             ivTabBtn.setOnClickListener(v -> {
@@ -1146,7 +1486,7 @@ public class FloatingOverlayService extends Service {
             }
 
             // Optional collapsible Recent Scan History drawer (last 10 scans)
-            if (scanHistory.size() > 0) {
+            if (scanHistory.size() > 0 && showAdvancedInputs) {
                 buildHistorySection(root, scanStatusNote, scanWarningNote, isHardError);
             }
         }
@@ -1157,49 +1497,38 @@ public class FloatingOverlayService extends Service {
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
 
-        int panelW = compactMode ? dp(238) : dp(296);
         DisplayMetrics dm = getResources().getDisplayMetrics();
-        int maxPanelHeight = (int) (dm.heightPixels * 0.78f);
-        if (savedPanelX == Integer.MIN_VALUE) {
-            savedPanelX = Math.max(dp(8), (dm.widthPixels - panelW) / 2);
-        }
-        if (savedPanelY < 0) {
-            savedPanelY = dp(48);
-        }
+        int panelW = Math.min(dp(312), dm.widthPixels - dp(20));
+        int maxPanelHeight = (int) (dm.heightPixels * (showAdvancedInputs ? 0.62f : 0.44f));
 
+        // Anchored cleanly at the bottom (PokeGenie style covering leader appraisal box)
+        // Starts with FLAG_NOT_FOCUSABLE so Pokémon GO touch & keyboard are NEVER blocked.
         panelParams = new WindowManager.LayoutParams(
             panelW,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         );
-        panelParams.gravity = Gravity.TOP | Gravity.START;
-        panelParams.x = savedPanelX;
-        panelParams.y = savedPanelY;
+        panelParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        panelParams.x = 0;
+        panelParams.y = dp(16);
 
         View.OnTouchListener panelDragListener = new View.OnTouchListener() {
-            private int startX, startY;
-            private float touchX, touchY;
+            private int startY;
+            private float touchY;
 
             @Override
             public boolean onTouch(View v, MotionEvent event) {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
-                        startX = panelParams.x;
                         startY = panelParams.y;
-                        touchX = event.getRawX();
                         touchY = event.getRawY();
                         return true;
                     case MotionEvent.ACTION_MOVE:
-                        int nextX = startX + (int) (event.getRawX() - touchX);
-                        int nextY = startY + (int) (event.getRawY() - touchY);
-                        int maxX = Math.max(0, dm.widthPixels - dp(80));
-                        int maxY = Math.max(0, dm.heightPixels - dp(100));
-                        panelParams.x = Math.max(-panelW + dp(80), Math.min(maxX, nextX));
-                        panelParams.y = Math.max(0, Math.min(maxY, nextY));
-                        savedPanelX = panelParams.x;
-                        savedPanelY = panelParams.y;
+                        int deltaUp = (int) (touchY - event.getRawY());
+                        int maxY = Math.max(dp(16), dm.heightPixels - dp(180));
+                        panelParams.y = Math.max(dp(10), Math.min(maxY, startY + deltaUp));
                         if (windowManager != null && panelView != null) {
                             windowManager.updateViewLayout(panelView, panelParams);
                         }
@@ -1216,6 +1545,88 @@ public class FloatingOverlayService extends Service {
         scrollView.setLayoutParams(new LinearLayout.LayoutParams(panelW, maxPanelHeight));
         panelView = scrollView;
         windowManager.addView(panelView, panelParams);
+    }
+
+    /**
+     * Lightweight native floating quick menu (Game Turbo / Telegram style).
+     * Zero second WebView -> minimal RAM footprint so HyperOS/MIUI never kills Pokémon GO.
+     */
+    private void buildQuickMenuBody(LinearLayout root) {
+        android.content.SharedPreferences prefs = getSharedPreferences(TelemetryLogger.PREFS_NAME, MODE_PRIVATE);
+        String savedSearchCode = prefs.getString("quick_search_code", "");
+        String savedCleanerCode = prefs.getString("quick_cleaner_code", "");
+
+        TextView sub = new TextView(this);
+        sub.setText("Accesos rápidos sobre Pokémon GO (consumo mínimo de RAM)");
+        sub.setTextColor(Color.parseColor("#949BA4"));
+        sub.setTextSize(10.5f);
+        sub.setPadding(0, dp(4), 0, dp(8));
+        root.addView(sub);
+
+        // Row 1: Scanner shortcuts
+        LinearLayout scanRow = new LinearLayout(this);
+        scanRow.setOrientation(LinearLayout.HORIZONTAL);
+        scanRow.setPadding(0, 0, 0, dp(6));
+        scanRow.addView(buildSmallSecondaryButton("Escáner IV", v -> {
+            activeTab = "iv";
+            surfaceViewMode = "scanner";
+            if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
+            else openFloatingPanel(null, null, false);
+        }));
+        scanRow.addView(buildSmallSecondaryButton("Escáner XXL", v -> {
+            activeTab = "xxl";
+            surfaceViewMode = "scanner";
+            if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
+            else openFloatingPanel(null, null, false);
+        }));
+        scanRow.addView(buildSmallSecondaryButton("Captura β", v -> {
+            activeTab = "catch";
+            surfaceViewMode = "scanner";
+            if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
+            else openFloatingPanel(null, null, false);
+        }));
+        root.addView(scanRow);
+
+        // Row 2: Instant clipboard codes
+        LinearLayout codeRow = new LinearLayout(this);
+        codeRow.setOrientation(LinearLayout.HORIZONTAL);
+        codeRow.setPadding(0, 0, 0, dp(6));
+        codeRow.addView(buildSmallSecondaryButton("Copiar código GO", v -> {
+            if (savedSearchCode == null || savedSearchCode.trim().isEmpty()) {
+                Toast.makeText(this, "Abre TradeSync PG para sincronizar tu código", Toast.LENGTH_SHORT).show();
+            } else {
+                copyRawToClipboard("Código Pokémon GO", savedSearchCode, false);
+                Toast.makeText(this, "Código Pokémon GO copiado", Toast.LENGTH_SHORT).show();
+                closePanel();
+            }
+        }));
+        codeRow.addView(buildSmallSecondaryButton("Limpiar bolsa", v -> {
+            if (savedCleanerCode == null || savedCleanerCode.trim().isEmpty()) {
+                launchMainAppSection("cleaner");
+            } else {
+                copyRawToClipboard("Limpiar Inventario", savedCleanerCode, false);
+                Toast.makeText(this, "Filtro de limpieza copiado", Toast.LENGTH_SHORT).show();
+                closePanel();
+            }
+        }));
+        root.addView(codeRow);
+
+        // Row 3: Deep links into main app sections
+        LinearLayout navRow = new LinearLayout(this);
+        navRow.setOrientation(LinearLayout.HORIZONTAL);
+        navRow.setPadding(0, 0, 0, dp(8));
+        navRow.addView(buildSmallSecondaryButton("Pokédex", v -> launchMainAppSection("pokedex")));
+        navRow.addView(buildSmallSecondaryButton("Amigos", v -> launchMainAppSection("trades")));
+        navRow.addView(buildSmallSecondaryButton("Vivillon", v -> launchMainAppSection("vivillon")));
+        root.addView(navRow);
+
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        Button openFull = buildPrimaryButton("Abrir app completa", getTeamPrimaryColor());
+        openFull.setOnClickListener(v -> launchMainAppSection("home"));
+        footer.addView(openFull);
+        footer.addView(buildHideButton());
+        root.addView(footer);
     }
 
     private Button buildTabButton(String label, boolean active, int activeColor) {
@@ -1387,34 +1798,76 @@ public class FloatingOverlayService extends Service {
     }
 
     private void buildIvTabContent(LinearLayout root) {
-        TextView previewTv = new TextView(this);
-        previewTv.setTextColor(Color.parseColor("#F2F3F5"));
-        previewTv.setTextSize(17);
-        previewTv.setTypeface(Typeface.DEFAULT_BOLD);
-        previewTv.setPadding(0, dp(2), 0, dp(2));
-        root.addView(previewTv);
+        LinearLayout heroCard = new LinearLayout(this);
+        heroCard.setOrientation(LinearLayout.VERTICAL);
+        heroCard.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable heroBg = new GradientDrawable();
+        heroBg.setColor(Color.parseColor("#181C26"));
+        heroBg.setCornerRadius(dp(12));
+        heroBg.setStroke(dp(1), getTeamPrimaryColor());
+        heroCard.setBackground(heroBg);
+
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView bigPctTv = new TextView(this);
+        bigPctTv.setTextColor(Color.parseColor("#F2F3F5"));
+        bigPctTv.setTextSize(26);
+        bigPctTv.setTypeface(Typeface.DEFAULT_BOLD);
+        bigPctTv.setPadding(0, 0, dp(10), 0);
+        topRow.addView(bigPctTv);
+
+        LinearLayout metaCol = new LinearLayout(this);
+        metaCol.setOrientation(LinearLayout.VERTICAL);
+        metaCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView speciesLineTv = new TextView(this);
+        speciesLineTv.setTextColor(Color.parseColor("#F2F3F5"));
+        speciesLineTv.setTextSize(12.5f);
+        speciesLineTv.setTypeface(Typeface.DEFAULT_BOLD);
+        metaCol.addView(speciesLineTv);
+
+        TextView ivTripleTv = new TextView(this);
+        ivTripleTv.setTextColor(Color.parseColor("#CBD5E1"));
+        ivTripleTv.setTextSize(12f);
+        ivTripleTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        metaCol.addView(ivTripleTv);
+
+        topRow.addView(metaCol);
+        heroCard.addView(topRow);
 
         TextView pvpRankTv = new TextView(this);
         pvpRankTv.setTextColor(Color.parseColor("#93C5FD"));
         pvpRankTv.setTextSize(11);
         pvpRankTv.setTypeface(Typeface.DEFAULT_BOLD);
-        pvpRankTv.setPadding(0, 0, 0, dp(6));
-        root.addView(pvpRankTv);
+        pvpRankTv.setPadding(0, dp(4), 0, 0);
+        heroCard.addView(pvpRankTv);
 
-        EditText speciesEt = styledInput(currentSpecies, "Escanea o escribe Pokémon...", InputType.TYPE_CLASS_TEXT);
-        root.addView(speciesEt);
+        TextView autoCopiedTv = new TextView(this);
+        autoCopiedTv.setTextColor(Color.parseColor("#4ADE80"));
+        autoCopiedTv.setTextSize(10.5f);
+        autoCopiedTv.setPadding(0, dp(2), 0, 0);
+        heroCard.addView(autoCopiedTv);
+
+        root.addView(heroCard);
 
         Runnable updatePreview = () -> {
+            ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
             if (currentSpecies.isEmpty() && !hasIvData) {
-                previewTv.setText("Sin datos · escanea valoración");
-                previewTv.setTextColor(Color.parseColor("#949BA4"));
+                bigPctTv.setText("—%");
+                speciesLineTv.setText("Abre Valoración y toca Escanear");
+                ivTripleTv.setText("IV — / — / —");
                 pvpRankTv.setVisibility(View.GONE);
+                autoCopiedTv.setVisibility(View.GONE);
                 return;
             }
             int pct = Math.round(((currentAtk + currentDef + currentSta) / 45f) * 100f);
-            String nick = formatNickname();
-            previewTv.setTextColor(Color.parseColor("#F2F3F5"));
-            previewTv.setText(nick + "   (" + currentAtk + "/" + currentDef + "/" + currentSta + " · " + pct + "%)");
+            bigPctTv.setText(pct + "%");
+            bigPctTv.setTextColor(pct == 100 ? Color.parseColor("#FDE047") : Color.parseColor("#F2F3F5"));
+            String dexPrefix = sp != null ? String.format(Locale.US, "#%03d ", sp.dexId) : "";
+            speciesLineTv.setText(dexPrefix + (sp != null ? sp.name : currentSpecies));
+            ivTripleTv.setText("IV " + currentAtk + "  " + currentDef + "  " + currentSta);
 
             String pvpLine = formatPvpQuickBadge();
             if (!pvpLine.isEmpty()) {
@@ -1423,29 +1876,43 @@ public class FloatingOverlayService extends Service {
             } else {
                 pvpRankTv.setVisibility(View.GONE);
             }
+
+            String nick = formatNickname();
+            autoCopiedTv.setText("✓ Portapapeles: " + nick);
+            autoCopiedTv.setVisibility(View.VISIBLE);
         };
 
-        speciesEt.addTextChangedListener(new SimpleWatcher(s -> {
-            currentSpecies = s.trim();
-            updatePreview.run();
-        }));
+        if (showAdvancedInputs) {
+            EditText speciesEt = styledInput(currentSpecies, "Escanea o escribe Pokémon...", InputType.TYPE_CLASS_TEXT);
+            LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            spLp.setMargins(0, dp(6), 0, dp(4));
+            speciesEt.setLayoutParams(spLp);
+            root.addView(speciesEt);
+            speciesEt.addTextChangedListener(new SimpleWatcher(s -> {
+                currentSpecies = s.trim();
+                updatePreview.run();
+            }));
 
-        addIvSlider(root, "ATQ", currentAtk, val -> { currentAtk = val; hasIvData = true; updatePreview.run(); });
-        addIvSlider(root, "DEF", currentDef, val -> { currentDef = val; hasIvData = true; updatePreview.run(); });
-        addIvSlider(root, "EST", currentSta, val -> { currentSta = val; hasIvData = true; updatePreview.run(); });
+            addIvSlider(root, "ATQ", currentAtk, val -> { currentAtk = val; hasIvData = true; updatePreview.run(); });
+            addIvSlider(root, "DEF", currentDef, val -> { currentDef = val; hasIvData = true; updatePreview.run(); });
+            addIvSlider(root, "EST", currentSta, val -> { currentSta = val; hasIvData = true; updatePreview.run(); });
 
-        LinearLayout levelRow = new LinearLayout(this);
-        levelRow.setOrientation(LinearLayout.HORIZONTAL);
-        levelRow.setPadding(0, dp(6), 0, dp(8));
-        addSmallBtn(levelRow, "<40", v -> { currentLevel = 25; updatePreview.run(); });
-        addSmallBtn(levelRow, "40+ " + tickSymbol, v -> { currentLevel = 40; updatePreview.run(); });
-        addSmallBtn(levelRow, "50 " + tickSymbol + tickSymbol, v -> { currentLevel = 50; updatePreview.run(); });
-        root.addView(levelRow);
+            LinearLayout levelRow = new LinearLayout(this);
+            levelRow.setOrientation(LinearLayout.HORIZONTAL);
+            levelRow.setPadding(0, dp(4), 0, dp(6));
+            addSmallBtn(levelRow, "<40", v -> { currentLevel = 25; updatePreview.run(); });
+            addSmallBtn(levelRow, "40+ " + tickSymbol, v -> { currentLevel = 40; updatePreview.run(); });
+            addSmallBtn(levelRow, "50 " + tickSymbol + tickSymbol, v -> { currentLevel = 50; updatePreview.run(); });
+            root.addView(levelRow);
+        }
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, dp(6), 0, 0);
 
-        Button copyBtn = buildPrimaryButton("Copiar nombre", getTeamPrimaryColor());
+        Button copyBtn = buildPrimaryButton("Copiar mote", getTeamPrimaryColor());
         copyBtn.setOnClickListener(v -> {
             if (currentSpecies.isEmpty()) {
                 Toast.makeText(this, "Escanea o escribe un Pokémon primero", Toast.LENGTH_SHORT).show();
@@ -1455,6 +1922,10 @@ public class FloatingOverlayService extends Service {
             closePanel();
         });
         actions.addView(copyBtn);
+        actions.addView(buildSmallSecondaryButton(showAdvancedInputs ? "Compactar" : "Ajustar", v -> {
+            showAdvancedInputs = !showAdvancedInputs;
+            openFloatingPanel(null, null, false);
+        }));
         actions.addView(buildHideButton());
 
         root.addView(actions);
@@ -1471,107 +1942,87 @@ public class FloatingOverlayService extends Service {
         scoreBg.setStroke(dp(1), Color.parseColor("#F0B232"));
         scoreBox.setBackground(scoreBg);
 
-        TextView scoreLabel = new TextView(this);
-        scoreLabel.setText("PUNTUACIÓN EN EXHIBICIÓN XXL");
-        scoreLabel.setTextColor(Color.parseColor("#FCD34D"));
-        scoreLabel.setTextSize(10);
-        scoreLabel.setTypeface(Typeface.DEFAULT_BOLD);
-        scoreBox.addView(scoreLabel);
+        LinearLayout scoreHeader = new LinearLayout(this);
+        scoreHeader.setOrientation(LinearLayout.HORIZONTAL);
+        scoreHeader.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView scoreMainTv = new TextView(this);
         scoreMainTv.setTextColor(Color.parseColor("#FDE68A"));
         scoreMainTv.setTextSize(24);
         scoreMainTv.setTypeface(Typeface.DEFAULT_BOLD);
-        scoreBox.addView(scoreMainTv);
+        scoreMainTv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        scoreHeader.addView(scoreMainTv);
 
-        TextView breakdownTv = new TextView(this);
-        breakdownTv.setTextColor(Color.parseColor("#CBD5E1"));
-        breakdownTv.setTextSize(11);
-        scoreBox.addView(breakdownTv);
+        TextView top5BadgeTv = new TextView(this);
+        top5BadgeTv.setTextSize(10);
+        top5BadgeTv.setTypeface(Typeface.DEFAULT_BOLD);
+        top5BadgeTv.setPadding(dp(7), dp(3), dp(7), dp(3));
+        scoreHeader.addView(top5BadgeTv);
+        scoreBox.addView(scoreHeader);
 
         TextView speciesInfoTv = new TextView(this);
-        speciesInfoTv.setTextColor(Color.parseColor("#949BA4"));
-        speciesInfoTv.setTextSize(10);
+        speciesInfoTv.setTextColor(Color.parseColor("#F2F3F5"));
+        speciesInfoTv.setTextSize(11.5f);
+        speciesInfoTv.setTypeface(Typeface.DEFAULT_BOLD);
         speciesInfoTv.setPadding(0, dp(2), 0, 0);
         scoreBox.addView(speciesInfoTv);
 
+        TextView breakdownTv = new TextView(this);
+        breakdownTv.setTextColor(Color.parseColor("#CBD5E1"));
+        breakdownTv.setTextSize(10.5f);
+        scoreBox.addView(breakdownTv);
+
+        TextView approxWarnTv = new TextView(this);
+        approxWarnTv.setTextColor(Color.parseColor("#FBBF24"));
+        approxWarnTv.setTextSize(10);
+        approxWarnTv.setPadding(0, dp(3), 0, 0);
+        approxWarnTv.setVisibility(View.GONE);
+        scoreBox.addView(approxWarnTv);
+
         root.addView(scoreBox);
 
-        LinearLayout modeRow = new LinearLayout(this);
-        modeRow.setOrientation(LinearLayout.HORIZONTAL);
-        modeRow.setPadding(0, dp(8), 0, dp(6));
+        // Quick form/size selector for same-type multi-form species (Pumpkaboo, Gourgeist, Lycanroc, etc.)
+        ShowcaseCalculator.SpeciesSize activeSpForForms = ShowcaseCalculator.findForUserInput(currentSpecies);
+        if (activeSpForForms != null && ShowcaseCalculator.hasSameTypeSizeVariants(activeSpForForms.dexId)) {
+            List<ShowcaseCalculator.SpeciesSize> variants = ShowcaseCalculator.getVariantsForDex(activeSpForForms.dexId);
+            if (!variants.isEmpty()) {
+                LinearLayout formRow = new LinearLayout(this);
+                formRow.setOrientation(LinearLayout.HORIZONTAL);
+                formRow.setPadding(0, dp(6), 0, dp(2));
+                int shown = Math.min(4, variants.size());
+                for (int i = 0; i < shown; i++) {
+                    final ShowcaseCalculator.SpeciesSize vSp = variants.get(i);
+                    String shortLabel = vSp.name;
+                    int spaceIdx = shortLabel.lastIndexOf(' ');
+                    if (spaceIdx > 0 && spaceIdx < shortLabel.length() - 1) {
+                        shortLabel = shortLabel.substring(spaceIdx + 1);
+                    }
+                    boolean selected = vSp.name.equalsIgnoreCase(activeSpForForms.name);
+                    Button fBtn = new Button(this);
+                    styleCatchChip(fBtn, shortLabel, selected, Color.parseColor("#F0B232"));
+                    fBtn.setOnClickListener(v -> {
+                        currentSpecies = vSp.name;
+                        lastCleanSpecies = vSp.name;
+                        ShowcaseCalculator.ScoreResult rescored = ShowcaseCalculator.calculate(
+                            vSp, currentHeightM, currentWeightKg,
+                            currentAtk, currentDef, currentSta,
+                            hasIvData, currentIsXxl, currentBuddyMode
+                        );
+                        if (rescored.exactPoints > 0) {
+                            String tag = ShowcaseCalculator.formatAutoCopyLabel(rescored);
+                            copyRawToClipboard("PoGO XXL Score", tag, false);
+                            lastAutoCopiedText = tag;
+                        }
+                        openFloatingPanel(null, null, false);
+                    });
+                    formRow.addView(fBtn);
+                }
+                root.addView(formRow);
+            }
+        }
 
-        Button speciesModeBtn = new Button(this);
-        Button buddyModeBtn = new Button(this);
-        modeRow.addView(speciesModeBtn);
-        modeRow.addView(buddyModeBtn);
-        root.addView(modeRow);
-
-        TextView spLbl = fieldLabel("Pokémon (1.025 especies)");
-        root.addView(spLbl);
-        EditText speciesEt = styledInput(currentSpecies, "Escanea o escribe el Pokémon...", InputType.TYPE_CLASS_TEXT);
-        root.addView(speciesEt);
-
-        LinearLayout hwRow = new LinearLayout(this);
-        hwRow.setOrientation(LinearLayout.HORIZONTAL);
-        hwRow.setPadding(0, dp(6), 0, dp(4));
-
-        LinearLayout hCol = new LinearLayout(this);
-        hCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        colLp.setMargins(0, 0, dp(4), 0);
-        hCol.setLayoutParams(colLp);
-        hCol.addView(fieldLabel("Altura (m)"));
-        EditText heightEt = styledInput(
-            currentHeightM > 0 ? String.format(Locale.US, "%.2f", currentHeightM) : "",
-            "0.00",
-            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
-        );
-        hCol.addView(heightEt);
-
-        LinearLayout wCol = new LinearLayout(this);
-        wCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams colLp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        colLp2.setMargins(dp(4), 0, 0, 0);
-        wCol.setLayoutParams(colLp2);
-        wCol.addView(fieldLabel("Peso (kg)"));
-        EditText weightEt = styledInput(
-            currentWeightKg > 0 ? String.format(Locale.US, "%.2f", currentWeightKg) : "",
-            "0.00",
-            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
-        );
-        wCol.addView(weightEt);
-
-        hwRow.addView(hCol);
-        hwRow.addView(wCol);
-        root.addView(hwRow);
-
-        CheckBox xxlCheck = new CheckBox(this);
-        xxlCheck.setText("Etiqueta XXL detectada (+178 pts)");
-        xxlCheck.setTextColor(Color.parseColor("#FDE68A"));
-        xxlCheck.setTextSize(12);
-        xxlCheck.setChecked(currentIsXxl);
-        root.addView(xxlCheck);
-
-        LinearLayout ivQuickRow = new LinearLayout(this);
-        ivQuickRow.setOrientation(LinearLayout.HORIZONTAL);
-        ivQuickRow.setGravity(Gravity.CENTER_VERTICAL);
-        ivQuickRow.setPadding(0, dp(2), 0, dp(8));
-
-        TextView ivSummaryTv = new TextView(this);
-        ivSummaryTv.setTextColor(Color.parseColor("#949BA4"));
-        ivSummaryTv.setTextSize(11);
-        ivSummaryTv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f));
-        ivQuickRow.addView(ivSummaryTv);
-
-        Button copyBtn = buildPrimaryButton("Copiar pts", Color.parseColor("#F0B232"));
-
+        Button copyBtn = buildPrimaryButton("Copiar XXL", Color.parseColor("#F0B232"));
         final ShowcaseCalculator.ScoreResult[] latestScore = new ShowcaseCalculator.ScoreResult[1];
-
-        Runnable styleModeBtns = () -> {
-            styleMiniToggle(speciesModeBtn, "Especie / Tipo", !currentBuddyMode);
-            styleMiniToggle(buddyModeBtn, "Gran Comp. (Wailord)", currentBuddyMode);
-        };
 
         Runnable updateXxlScore = () -> {
             ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
@@ -1589,109 +2040,153 @@ public class FloatingOverlayService extends Service {
             latestScore[0] = res;
             if (res.exactPoints <= 0) {
                 scoreMainTv.setText("— pts");
-                breakdownTv.setText("Faltan datos: especie, altura y peso");
-                if (sp != null) {
-                    speciesInfoTv.setText(
-                        sp.name + " · Media " + sp.heightM + "m / " + sp.weightKg + "kg · ×" + sp.xxlMultiplier
-                    );
-                } else if (!currentSpecies.isEmpty()) {
-                    speciesInfoTv.setText("Especie no reconocida: " + currentSpecies);
-                } else {
-                    speciesInfoTv.setText("Escanea una ficha Pokémon o rellena los campos");
-                }
+                top5BadgeTv.setVisibility(View.GONE);
+                speciesInfoTv.setText(sp != null ? (String.format(Locale.US, "#%03d ", sp.dexId) + sp.name) : "Escanea ficha para 1 toque XXL");
+                breakdownTv.setText("Toca Escanear sobre la ficha del Pokémon");
+                approxWarnTv.setVisibility(View.GONE);
                 copyBtn.setText("Sin datos");
             } else {
                 scoreMainTv.setText(res.rangeText() + " pts");
-                breakdownTv.setText(
-                    "Alt " + res.heightPoints + " · Peso " + res.weightPoints +
-                    (hasIvData ? (" · IV " + res.ivPoints) : " · IV 0–50") +
-                    " · +" + res.xxlBonus + " XXL"
-                );
+                OverlayTop5Store.EvalResult t5 = lastTop5Eval != null
+                    ? lastTop5Eval
+                    : (sp != null ? OverlayTop5Store.evaluate(OverlayTop5Store.getScores(this, sp.dexId), res.exactPoints) : null);
+                if (t5 != null) {
+                    top5BadgeTv.setVisibility(View.VISIBLE);
+                    GradientDrawable t5Bg = new GradientDrawable();
+                    t5Bg.setCornerRadius(dp(8));
+                    if (t5.entersTop5) {
+                        top5BadgeTv.setText(t5.firstRecord ? "★ Top #1" : ("★ Top #" + t5.rank));
+                        top5BadgeTv.setTextColor(Color.parseColor("#052E16"));
+                        t5Bg.setColor(Color.parseColor("#4ADE80"));
+                    } else {
+                        top5BadgeTv.setText("Transferible");
+                        top5BadgeTv.setTextColor(Color.parseColor("#FECACA"));
+                        t5Bg.setColor(Color.parseColor("#7F1D1D"));
+                    }
+                    top5BadgeTv.setBackground(t5Bg);
+                } else {
+                    top5BadgeTv.setVisibility(View.GONE);
+                }
+
+                String dexPrefix = res.species != null ? String.format(Locale.US, "#%03d ", res.species.dexId) : "";
                 speciesInfoTv.setText(
-                    (res.species != null ? res.species.name : "Compañero") +
-                    (res.species != null
-                        ? (" · Media " + res.species.heightM + "m / " + res.species.weightKg + "kg · ×" + res.species.xxlMultiplier + " · Est: " + res.sizeCategory)
-                        : "")
+                    dexPrefix + (res.species != null ? res.species.name : "Compañero")
+                        + String.format(Locale.US, " · %.2fm / %.2fkg", currentHeightM, currentWeightKg)
+                        + (currentIsXxl ? " · XXL" : "")
                 );
-                copyBtn.setText(
-                    hasIvData
-                        ? ("Copiar XXL" + res.exactPoints)
-                        : ("Copiar XXL" + res.minPoints + "-" + res.maxPoints)
+                breakdownTv.setText(
+                    (hasIvData ? ("IV " + currentAtk + "/" + currentDef + "/" + currentSta) : "IV 0–50")
+                        + " · Alt " + res.heightPoints + " · Peso " + res.weightPoints + " · +" + res.xxlBonus
                 );
+                String tag = ShowcaseCalculator.formatAutoCopyLabel(res);
+                copyBtn.setText("Copiar " + tag);
+                if (ShowcaseCalculator.isWideUncertainRange(res)) {
+                    approxWarnTv.setText("⚠ Rango aproximado (copiado completo) · comprueba en Poképarada");
+                    approxWarnTv.setVisibility(View.VISIBLE);
+                } else if (!lastAutoCopiedText.isEmpty()) {
+                    approxWarnTv.setText("✓ Auto-copiado: " + tag);
+                    approxWarnTv.setTextColor(Color.parseColor("#4ADE80"));
+                    approxWarnTv.setVisibility(View.VISIBLE);
+                } else {
+                    approxWarnTv.setVisibility(View.GONE);
+                }
             }
-            ivSummaryTv.setText(
-                hasIvData
-                    ? ("IV " + currentAtk + "/" + currentDef + "/" + currentSta + " (" + res.ivPoints + "p)")
-                    : "IV sin valorar (0–50p)"
-            );
         };
 
-        addSmallBtn(ivQuickRow, "100%", v -> {
-            currentAtk = 15; currentDef = 15; currentSta = 15; hasIvData = true;
-            updateXxlScore.run();
-        });
-        addSmallBtn(ivQuickRow, "~50%", v -> {
-            currentAtk = 8; currentDef = 8; currentSta = 8; hasIvData = true;
-            updateXxlScore.run();
-        });
-        addSmallBtn(ivQuickRow, "0%", v -> {
-            currentAtk = 0; currentDef = 0; currentSta = 0; hasIvData = true;
-            updateXxlScore.run();
-        });
-        root.addView(ivQuickRow);
+        if (showAdvancedInputs) {
+            LinearLayout modeRow = new LinearLayout(this);
+            modeRow.setOrientation(LinearLayout.HORIZONTAL);
+            modeRow.setPadding(0, dp(6), 0, dp(4));
+            Button speciesModeBtn = new Button(this);
+            Button buddyModeBtn = new Button(this);
+            modeRow.addView(speciesModeBtn);
+            modeRow.addView(buddyModeBtn);
+            root.addView(modeRow);
 
-        speciesModeBtn.setOnClickListener(v -> {
-            currentBuddyMode = false;
+            Runnable styleModeBtns = () -> {
+                styleMiniToggle(speciesModeBtn, "Especie / Tipo", !currentBuddyMode);
+                styleMiniToggle(buddyModeBtn, "Gran Comp. (Wailord)", currentBuddyMode);
+            };
+            speciesModeBtn.setOnClickListener(v -> { currentBuddyMode = false; styleModeBtns.run(); updateXxlScore.run(); });
+            buddyModeBtn.setOnClickListener(v -> { currentBuddyMode = true; styleModeBtns.run(); updateXxlScore.run(); });
             styleModeBtns.run();
-            updateXxlScore.run();
-        });
-        buddyModeBtn.setOnClickListener(v -> {
-            currentBuddyMode = true;
-            styleModeBtns.run();
-            updateXxlScore.run();
-        });
 
-        speciesEt.addTextChangedListener(new SimpleWatcher(s -> {
-            currentSpecies = s.trim();
-            updateXxlScore.run();
-        }));
-        heightEt.addTextChangedListener(new SimpleWatcher(s -> {
-            currentHeightM = parseDoubleSafe(s, 0.0);
-            updateXxlScore.run();
-        }));
-        weightEt.addTextChangedListener(new SimpleWatcher(s -> {
-            currentWeightKg = parseDoubleSafe(s, 0.0);
-            updateXxlScore.run();
-        }));
-        xxlCheck.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            currentIsXxl = isChecked;
-            updateXxlScore.run();
-        });
+            EditText speciesEt = styledInput(currentSpecies, "Pokémon...", InputType.TYPE_CLASS_TEXT);
+            root.addView(speciesEt);
+
+            LinearLayout hwRow = new LinearLayout(this);
+            hwRow.setOrientation(LinearLayout.HORIZONTAL);
+            hwRow.setPadding(0, dp(4), 0, dp(4));
+
+            LinearLayout hCol = new LinearLayout(this);
+            hCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            colLp.setMargins(0, 0, dp(4), 0);
+            hCol.setLayoutParams(colLp);
+            hCol.addView(fieldLabel("Altura (m)"));
+            EditText heightEt = styledInput(
+                currentHeightM > 0 ? String.format(Locale.US, "%.2f", currentHeightM) : "",
+                "0.00",
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
+            );
+            hCol.addView(heightEt);
+
+            LinearLayout wCol = new LinearLayout(this);
+            wCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams colLp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            colLp2.setMargins(dp(4), 0, 0, 0);
+            wCol.setLayoutParams(colLp2);
+            wCol.addView(fieldLabel("Peso (kg)"));
+            EditText weightEt = styledInput(
+                currentWeightKg > 0 ? String.format(Locale.US, "%.2f", currentWeightKg) : "",
+                "0.00",
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
+            );
+            wCol.addView(weightEt);
+
+            hwRow.addView(hCol);
+            hwRow.addView(wCol);
+            root.addView(hwRow);
+
+            CheckBox xxlCheck = new CheckBox(this);
+            xxlCheck.setText("Etiqueta XXL (+178 pts)");
+            xxlCheck.setTextColor(Color.parseColor("#FDE68A"));
+            xxlCheck.setTextSize(11.5f);
+            xxlCheck.setChecked(currentIsXxl);
+            root.addView(xxlCheck);
+
+            speciesEt.addTextChangedListener(new SimpleWatcher(s -> { currentSpecies = s.trim(); updateXxlScore.run(); }));
+            heightEt.addTextChangedListener(new SimpleWatcher(s -> { currentHeightM = parseDoubleSafe(s, 0.0); updateXxlScore.run(); }));
+            weightEt.addTextChangedListener(new SimpleWatcher(s -> { currentWeightKg = parseDoubleSafe(s, 0.0); updateXxlScore.run(); }));
+            xxlCheck.setOnCheckedChangeListener((buttonView, isChecked) -> { currentIsXxl = isChecked; updateXxlScore.run(); });
+        }
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, dp(6), 0, 0);
         copyBtn.setOnClickListener(v -> {
             ShowcaseCalculator.ScoreResult r = latestScore[0];
             if (r == null || r.exactPoints <= 0) {
                 Toast.makeText(this, "Faltan datos para calcular la puntuación", Toast.LENGTH_SHORT).show();
                 return;
             }
-            String tag = "XXL" + r.exactPoints;
-            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("PoGO XXL Score", tag));
-            Toast.makeText(this, "Copiado: " + tag, Toast.LENGTH_SHORT).show();
+            String tag = ShowcaseCalculator.formatAutoCopyLabel(r);
+            copyRawToClipboard("PoGO XXL Score", tag, true);
             closePanel();
         });
         actions.addView(copyBtn);
+        actions.addView(buildSmallSecondaryButton(showAdvancedInputs ? "Compactar" : "Ajustar", v -> {
+            showAdvancedInputs = !showAdvancedInputs;
+            openFloatingPanel(null, null, false);
+        }));
         actions.addView(buildHideButton());
         root.addView(actions);
 
-        styleModeBtns.run();
         updateXxlScore.run();
     }
 
     private void buildCatchTabContent(LinearLayout root) {
-        // Experimental Result Card
+        // Result Card with prominent 100% / Master Ball Alert
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -1702,21 +2197,22 @@ public class FloatingOverlayService extends Service {
         box.setBackground(bg);
 
         TextView badgeTv = new TextView(this);
-        badgeTv.setText("EXPERIMENTAL · IV EN CAPTURA (PC + CÍRCULO)");
+        badgeTv.setText("CAPTURA β · INCURSIÓN / MISIÓN (10/10/10)");
         badgeTv.setTextColor(Color.parseColor("#4ADE80"));
-        badgeTv.setTextSize(10);
+        badgeTv.setTextSize(9.5f);
         badgeTv.setTypeface(Typeface.DEFAULT_BOLD);
         box.addView(badgeTv);
 
         TextView ivRangeTv = new TextView(this);
         ivRangeTv.setTextColor(Color.parseColor("#F2F3F5"));
-        ivRangeTv.setTextSize(24);
+        ivRangeTv.setTextSize(23);
         ivRangeTv.setTypeface(Typeface.DEFAULT_BOLD);
         box.addView(ivRangeTv);
 
         TextView hundoBadgeTv = new TextView(this);
-        hundoBadgeTv.setTextSize(11);
+        hundoBadgeTv.setTextSize(11.5f);
         hundoBadgeTv.setTypeface(Typeface.DEFAULT_BOLD);
+        hundoBadgeTv.setPadding(dp(6), dp(3), dp(6), dp(3));
         box.addView(hundoBadgeTv);
 
         TextView detailTv = new TextView(this);
@@ -1727,177 +2223,150 @@ public class FloatingOverlayService extends Service {
 
         root.addView(box);
 
-        // Species + CP Inputs
-        LinearLayout spCpRow = new LinearLayout(this);
-        spCpRow.setOrientation(LinearLayout.HORIZONTAL);
-        spCpRow.setPadding(0, dp(8), 0, dp(4));
+        // Always-visible 15 | 20 | 25 | Salvaje instant-recalc selector (Section 10 safeguard)
+        LinearLayout levelSelectorRow = new LinearLayout(this);
+        levelSelectorRow.setOrientation(LinearLayout.HORIZONTAL);
+        levelSelectorRow.setPadding(0, dp(6), 0, dp(4));
 
-        LinearLayout spCol = new LinearLayout(this);
-        spCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f);
-        spLp.setMargins(0, 0, dp(4), 0);
-        spCol.setLayoutParams(spLp);
-        spCol.addView(fieldLabel("Pokémon"));
-        EditText spEt = styledInput(currentSpecies, "Ej: Litwick", InputType.TYPE_CLASS_TEXT);
-        spCol.addView(spEt);
-
-        LinearLayout cpCol = new LinearLayout(this);
-        cpCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams cpLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.9f);
-        cpLp.setMargins(dp(4), 0, 0, 0);
-        cpCol.setLayoutParams(cpLp);
-        cpCol.addView(fieldLabel("PC"));
-        EditText cpEt = styledInput(
-            currentCatchCp > 0 ? String.valueOf(currentCatchCp) : "",
-            "655",
-            InputType.TYPE_CLASS_NUMBER
-        );
-        cpCol.addView(cpEt);
-
-        spCpRow.addView(spCol);
-        spCpRow.addView(cpCol);
-        root.addView(spCpRow);
-
-        // Ring Color Status + Manual Selector Pills
-        TextView ringStatusTv = fieldLabel("Color del círculo de captura:");
-        ringStatusTv.setPadding(0, dp(4), 0, dp(3));
-        root.addView(ringStatusTv);
-
-        LinearLayout ringRow = new LinearLayout(this);
-        ringRow.setOrientation(LinearLayout.HORIZONTAL);
-        ringRow.setPadding(0, 0, 0, dp(6));
-
-        Button rGreen = new Button(this);
-        Button rYellow = new Button(this);
-        Button rOrange = new Button(this);
-        Button rRed = new Button(this);
-        Button rNone = new Button(this);
-        ringRow.addView(rGreen);
-        ringRow.addView(rYellow);
-        ringRow.addView(rOrange);
-        ringRow.addView(rRed);
-        ringRow.addView(rNone);
-        root.addView(ringRow);
-
-        // Ball Selector + Weather Boost
-        LinearLayout ballRow = new LinearLayout(this);
-        ballRow.setOrientation(LinearLayout.HORIZONTAL);
-        ballRow.setPadding(0, 0, 0, dp(6));
-
-        Button pokeBtn = new Button(this);
-        Button greatBtn = new Button(this);
-        Button ultraBtn = new Button(this);
-        Button wbBtn = new Button(this);
-        ballRow.addView(pokeBtn);
-        ballRow.addView(greatBtn);
-        ballRow.addView(ultraBtn);
-        ballRow.addView(wbBtn);
-        root.addView(ballRow);
+        Button lv15Btn = new Button(this);
+        Button lv20Btn = new Button(this);
+        Button lv25Btn = new Button(this);
+        Button wildBtn = new Button(this);
+        levelSelectorRow.addView(lv15Btn);
+        levelSelectorRow.addView(lv20Btn);
+        levelSelectorRow.addView(lv25Btn);
+        levelSelectorRow.addView(wildBtn);
+        root.addView(levelSelectorRow);
 
         Runnable refreshCatchEstimate = () -> {
-            styleCatchChip(rGreen, "Verde", currentRing.detected && currentRing.hueDeg >= 80, Color.parseColor("#22C55E"));
-            styleCatchChip(rYellow, "Amar.", currentRing.detected && currentRing.hueDeg >= 45 && currentRing.hueDeg < 80, Color.parseColor("#EAB308"));
-            styleCatchChip(rOrange, "Naran.", currentRing.detected && currentRing.hueDeg >= 18 && currentRing.hueDeg < 45, Color.parseColor("#F97316"));
-            styleCatchChip(rRed, "Rojo", currentRing.detected && currentRing.hueDeg < 18, Color.parseColor("#EF4444"));
-            styleCatchChip(rNone, "Sin", !currentRing.detected, Color.parseColor("#6D717C"));
+            styleCatchChip(lv15Btn, "Nv. 15", catchRaidMode && catchFixedLevel == 15, Color.parseColor("#A855F7"));
+            styleCatchChip(lv20Btn, "Nv. 20", catchRaidMode && catchFixedLevel == 20, Color.parseColor("#22C55E"));
+            styleCatchChip(lv25Btn, "Nv. 25 ☀", catchRaidMode && catchFixedLevel == 25, Color.parseColor("#38BDF8"));
+            styleCatchChip(wildBtn, "Salvaje", !catchRaidMode, Color.parseColor("#F0B232"));
 
-            styleCatchChip(pokeBtn, "Poké", currentBallMult < 1.25, Color.parseColor("#F23F43"));
-            styleCatchChip(greatBtn, "Super", currentBallMult >= 1.25 && currentBallMult < 1.75, Color.parseColor("#3B82F6"));
-            styleCatchChip(ultraBtn, "Ultra", currentBallMult >= 1.75, Color.parseColor("#F0B232"));
-            styleCatchChip(wbBtn, "Clima", currentWeatherBoost, Color.parseColor("#38BDF8"));
-
-            ringStatusTv.setText(
-                currentRing.detected
-                    ? ("Círculo: " + currentRing.colorLabel + " (prob ~" + Math.round(currentRing.catchProb * 100) + "%)")
-                    : "Color del círculo (no detectado · toca uno o escanea):"
+            badgeTv.setText(
+                catchRaidMode
+                    ? "CAPTURA β · INCURSIÓN / MISIÓN (SUELO 10/10/10)"
+                    : "CAPTURA β · SALVAJE (PC + CÍRCULO)"
             );
 
             ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
             if (sp == null || currentCatchCp < 10) {
                 ivRangeTv.setText("—");
                 hundoBadgeTv.setVisibility(View.GONE);
-                detailTv.setText("Escanea la pantalla de captura o introduce Pokémon y PC");
+                detailTv.setText("Escanea la pantalla de captura o pulsa Ajustar");
+                bg.setStroke(dp(1), Color.parseColor("#23A55A"));
+                bg.setColor(Color.parseColor("#13261D"));
                 return;
             }
 
-            Double ringProb = currentRing.detected ? currentRing.catchProb : null;
-            CatchIvEstimator.EstimateResult est = CatchIvEstimator.estimate(
-                sp.dexId,
-                currentCatchCp,
-                ringProb,
-                currentBallMult,
-                currentWeatherBoost
-            );
+            CatchIvEstimator.EstimateResult est = catchRaidMode
+                ? CatchIvEstimator.estimateFixedLevel(sp.dexId, sp.formId, currentCatchCp, catchFixedLevel, 10)
+                : CatchIvEstimator.estimate(
+                    sp.dexId,
+                    currentCatchCp,
+                    currentRing.detected ? currentRing.catchProb : null,
+                    currentBallMult,
+                    currentWeatherBoost
+                );
 
             if (!est.valid) {
-                ivRangeTv.setText("Sin coincidencia");
+                ivRangeTv.setText("Fuera de rango");
                 hundoBadgeTv.setVisibility(View.GONE);
-                detailTv.setText(est.note);
+                detailTv.setText(sp.name + " · " + est.note);
+                bg.setStroke(dp(1), Color.parseColor("#F23F43"));
                 return;
             }
 
             ivRangeTv.setText("IV " + est.rangeText());
             if (est.guaranteedHundo) {
                 hundoBadgeTv.setVisibility(View.VISIBLE);
-                hundoBadgeTv.setText("★ ¡100% GARANTIZADO! (Nv. " + est.minLevel + ")");
-                hundoBadgeTv.setTextColor(Color.parseColor("#FDE047"));
+                hundoBadgeTv.setText("★ ¡100% IV! — CANDIDATO MASTER BALL ★");
+                hundoBadgeTv.setTextColor(Color.parseColor("#0F1117"));
+                GradientDrawable hb = new GradientDrawable();
+                hb.setColor(Color.parseColor("#FDE047"));
+                hb.setCornerRadius(dp(8));
+                hundoBadgeTv.setBackground(hb);
+                bg.setColor(Color.parseColor("#3B161B"));
+                bg.setStroke(dp(2), Color.parseColor("#FDE047"));
             } else if (est.possibleHundo) {
                 hundoBadgeTv.setVisibility(View.VISIBLE);
-                hundoBadgeTv.setText("★ Posible 100% · Media ~" + est.avgIvPct + "% (" + est.combinations + " comb.)");
+                hundoBadgeTv.setText("★ Posible 100% IV · Media ~" + est.avgIvPct + "%");
                 hundoBadgeTv.setTextColor(Color.parseColor("#4ADE80"));
+                hundoBadgeTv.setBackgroundColor(Color.TRANSPARENT);
+                bg.setColor(Color.parseColor("#13261D"));
+                bg.setStroke(dp(1), Color.parseColor("#4ADE80"));
             } else {
                 hundoBadgeTv.setVisibility(View.VISIBLE);
-                hundoBadgeTv.setText("Media ~" + est.avgIvPct + "% · " + est.combinations + " combinaciones posibles");
+                hundoBadgeTv.setText("Media ~" + est.avgIvPct + "% · " + est.combinations + " comb.");
                 hundoBadgeTv.setTextColor(Color.parseColor("#949BA4"));
+                hundoBadgeTv.setBackgroundColor(Color.TRANSPARENT);
+                bg.setColor(Color.parseColor("#13261D"));
+                bg.setStroke(dp(1), Color.parseColor("#23A55A"));
             }
-            detailTv.setText(sp.name + " · PC " + currentCatchCp + " · " + est.note);
+            int hundoCp = catchRaidMode
+                ? CatchIvEstimator.getHundoCpForLevel(sp.dexId, sp.formId, catchFixedLevel)
+                : 0;
+            detailTv.setText(
+                String.format(Locale.US, "#%03d ", sp.dexId) + sp.name + " · PC " + currentCatchCp
+                    + (hundoCp > 0 ? (" · 100%=" + hundoCp) : "")
+            );
         };
 
-        rGreen.setOnClickListener(v -> {
-            currentRing = CatchRingScanner.RingResult.fromManualColor("green");
-            if (activeWarnBoxRef != null) activeWarnBoxRef.setVisibility(View.GONE);
-            refreshCatchEstimate.run();
-        });
-        rYellow.setOnClickListener(v -> {
-            currentRing = CatchRingScanner.RingResult.fromManualColor("yellow");
-            if (activeWarnBoxRef != null) activeWarnBoxRef.setVisibility(View.GONE);
-            refreshCatchEstimate.run();
-        });
-        rOrange.setOnClickListener(v -> {
-            currentRing = CatchRingScanner.RingResult.fromManualColor("orange");
-            if (activeWarnBoxRef != null) activeWarnBoxRef.setVisibility(View.GONE);
-            refreshCatchEstimate.run();
-        });
-        rRed.setOnClickListener(v -> {
-            currentRing = CatchRingScanner.RingResult.fromManualColor("red");
-            if (activeWarnBoxRef != null) activeWarnBoxRef.setVisibility(View.GONE);
-            refreshCatchEstimate.run();
-        });
-        rNone.setOnClickListener(v -> { currentRing = CatchRingScanner.RingResult.none(); refreshCatchEstimate.run(); });
+        lv15Btn.setOnClickListener(v -> { catchRaidMode = true; catchFixedLevel = 15; refreshCatchEstimate.run(); });
+        lv20Btn.setOnClickListener(v -> { catchRaidMode = true; catchFixedLevel = 20; refreshCatchEstimate.run(); });
+        lv25Btn.setOnClickListener(v -> { catchRaidMode = true; catchFixedLevel = 25; refreshCatchEstimate.run(); });
+        wildBtn.setOnClickListener(v -> { catchRaidMode = false; refreshCatchEstimate.run(); });
 
-        pokeBtn.setOnClickListener(v -> { currentBallMult = 1.0; refreshCatchEstimate.run(); });
-        greatBtn.setOnClickListener(v -> { currentBallMult = 1.5; refreshCatchEstimate.run(); });
-        ultraBtn.setOnClickListener(v -> { currentBallMult = 2.0; refreshCatchEstimate.run(); });
-        wbBtn.setOnClickListener(v -> { currentWeatherBoost = !currentWeatherBoost; refreshCatchEstimate.run(); });
+        if (showAdvancedInputs) {
+            LinearLayout spCpRow = new LinearLayout(this);
+            spCpRow.setOrientation(LinearLayout.HORIZONTAL);
+            spCpRow.setPadding(0, dp(4), 0, dp(4));
 
-        spEt.addTextChangedListener(new SimpleWatcher(s -> {
-            currentSpecies = s.trim();
-            refreshCatchEstimate.run();
-        }));
-        cpEt.addTextChangedListener(new SimpleWatcher(s -> {
-            try {
-                currentCatchCp = s.trim().isEmpty() ? 0 : Integer.parseInt(s.trim());
-            } catch (NumberFormatException e) {
-                currentCatchCp = 0;
-            }
-            refreshCatchEstimate.run();
-        }));
+            LinearLayout spCol = new LinearLayout(this);
+            spCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f);
+            spLp.setMargins(0, 0, dp(4), 0);
+            spCol.setLayoutParams(spLp);
+            spCol.addView(fieldLabel("Pokémon"));
+            EditText spEt = styledInput(currentSpecies, "Especie...", InputType.TYPE_CLASS_TEXT);
+            spCol.addView(spEt);
+
+            LinearLayout cpCol = new LinearLayout(this);
+            cpCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams cpLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.9f);
+            cpLp.setMargins(dp(4), 0, 0, 0);
+            cpCol.setLayoutParams(cpLp);
+            cpCol.addView(fieldLabel("PC"));
+            EditText cpEt = styledInput(
+                currentCatchCp > 0 ? String.valueOf(currentCatchCp) : "",
+                "PC",
+                InputType.TYPE_CLASS_NUMBER
+            );
+            cpCol.addView(cpEt);
+
+            spCpRow.addView(spCol);
+            spCpRow.addView(cpCol);
+            root.addView(spCpRow);
+
+            spEt.addTextChangedListener(new SimpleWatcher(s -> { currentSpecies = s.trim(); refreshCatchEstimate.run(); }));
+            cpEt.addTextChangedListener(new SimpleWatcher(s -> {
+                try { currentCatchCp = s.trim().isEmpty() ? 0 : Integer.parseInt(s.trim()); }
+                catch (NumberFormatException e) { currentCatchCp = 0; }
+                refreshCatchEstimate.run();
+            }));
+        }
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, dp(6), 0, 0);
         Button scanAgainBtn = buildPrimaryButton("Escanear captura", Color.parseColor("#23A55A"));
         scanAgainBtn.setOnClickListener(v -> captureAndScanThenOpenPanel());
         actions.addView(scanAgainBtn);
+        actions.addView(buildSmallSecondaryButton(showAdvancedInputs ? "Compactar" : "Ajustar", v -> {
+            showAdvancedInputs = !showAdvancedInputs;
+            openFloatingPanel(null, null, false);
+        }));
         actions.addView(buildHideButton());
         root.addView(actions);
 
@@ -1960,6 +2429,14 @@ public class FloatingOverlayService extends Service {
         bg.setCornerRadius(dp(8));
         bg.setStroke(dp(1), Color.parseColor("#353844"));
         et.setBackground(bg);
+        // Toggle FLAG_NOT_FOCUSABLE only while typing so Pokémon GO is never blocked
+        et.setOnFocusChangeListener((v, hasFocus) -> setPanelFocusable(hasFocus));
+        et.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                setPanelFocusable(true);
+            }
+            return false;
+        });
         return et;
     }
 
@@ -2102,6 +2579,7 @@ public class FloatingOverlayService extends Service {
     }
 
     private void closePanel() {
+        setPanelFocusable(false);
         if (windowManager != null && panelView != null) {
             try {
                 windowManager.removeView(panelView);
@@ -2113,6 +2591,7 @@ public class FloatingOverlayService extends Service {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         // When the user swipes/closes TradeSync PG from Android Recents, tear down the floating bubble cleanly
+        stopXxlAutoChain(false);
         closePanel();
         if (windowManager != null && bubbleView != null) {
             try {
@@ -2137,6 +2616,7 @@ public class FloatingOverlayService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        stopXxlAutoChain(false);
         closePanel();
         if (windowManager != null && bubbleView != null) {
             try {
