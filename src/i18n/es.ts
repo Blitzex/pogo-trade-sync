@@ -40,12 +40,25 @@ export const ES_STRINGS = {
   },
   shundos: {
     title: 'Vitrina de Shundos (100% ★)',
-    subtitle: 'Colección visual opcional independiente de tus códigos de búsqueda.',
+    subtitle: 'Colección visual por generaciones y formas, independiente de tus códigos.',
     empty: 'Todavía no has marcado ningún Shundo. Toca cualquier Pokémon para añadirlo a tu vitrina.',
     countLabel: (count: number) => `${count} shundo${count === 1 ? '' : 's'}`,
-    searchPlaceholder: 'Buscar Pokémon para marcar Shundo...',
+    searchPlaceholder: 'Buscar Pokémon, nº o forma...',
     onlyOwned: 'Solo mis Shundos',
     showAll: 'Ver todos',
+  },
+  nundos: {
+    title: 'Colección 0% (Nundos)',
+    subtitle: 'Colección visual opcional de Pokémon 0/0/0 con formas y generaciones.',
+    empty: 'Todavía no has marcado ningún 0%. Toca cualquier Pokémon para añadirlo.',
+    countLabel: (count: number) => `${count} nundo${count === 1 ? '' : 's'}`,
+    searchPlaceholder: 'Buscar Pokémon 0%, nº o forma...',
+  },
+  theme: {
+    sectionTitle: 'Tema visual de la app',
+    darkLabel: 'Oscuro · Lujo Ball',
+    lightLabel: 'Claro · Pokéball',
+    subtitle: 'Respetando siempre los colores de juego de cada generación en la Pokédex.',
   },
   pokedex: {
     addFormPill: '+ Forma',
@@ -56,7 +69,7 @@ export const ES_STRINGS = {
       'Añade tus propias etiquetas protegidas (ej. favoritos, regionales o etiquetas personalizadas) para excluirlas al limpiar tu bolsa.',
   },
   showcase: {
-    top5Title: 'Tu Top 5 en esta especie',
+    top5Title: 'Tu Top 5 XXL',
     entersTop5: (rank: number) => `¡Entra en tu Top 5! (#${rank})`,
     transferable: 'Transferible (inferior a tu 5.º)',
     firstRecord: '¡Primer registro guardado! (#1)',
@@ -150,6 +163,21 @@ export const ES_STRINGS = {
     enabledLabel: 'Enviar telemetría técnica anónima',
     queueCount: (n: number) => `${n} registro${n === 1 ? '' : 's'} en cola local`,
     clearQueue: 'Vaciar cola local',
+  },
+  bgUpdater: {
+    title: 'Avisos automáticos en segundo plano',
+    notifOk: 'Notificaciones activas',
+    notifBlocked: 'Notificaciones bloqueadas',
+    channelMuted: 'Canal silenciado',
+    batteryOk: 'Batería sin restricciones',
+    batteryRestricted: 'Ahorro de batería activo (puede bloquear avisos)',
+    hyperOsHint:
+      'En Xiaomi/HyperOS, abre Ajustes de la app → Ahorro de batería → «Sin restricciones» y activa «Inicio automático» para recibir avisos sin abrir la app.',
+    openBatteryBtn: 'Ajustes de batería / app',
+    testNowBtn: 'Probar chequeo',
+    testingBtn: 'Comprobando...',
+    lastCheckNever: 'Aún no se ha ejecutado en segundo plano (cada 15–20 min).',
+    lastCheckPrefix: 'Último chequeo',
   },
 } as const;
 

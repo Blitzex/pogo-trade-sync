@@ -1,4 +1,29 @@
-import type { TrainerTeam } from '../types/appTypes';
+import type { ThemeMode, TrainerTeam } from '../types/appTypes';
+
+export interface AppThemeModeMeta {
+  id: ThemeMode;
+  label: string;
+  subtitle: string;
+  statusBarHex: string;
+  isDark: boolean;
+}
+
+export const APP_THEME_MODES: Record<ThemeMode, AppThemeModeMeta> = {
+  dark: {
+    id: 'dark',
+    label: 'Modo Oscuro · Lujo Ball',
+    subtitle: 'Obsidiana, rojo carmesí y destellos dorados',
+    statusBarHex: '#0e0d12',
+    isDark: true,
+  },
+  light: {
+    id: 'light',
+    label: 'Modo Claro · Pokéball',
+    subtitle: 'Blanco perla, rojo Pokéball y negro contraste',
+    statusBarHex: '#f2f4f8',
+    isDark: false,
+  },
+};
 
 export interface TeamThemePalette {
   id: TrainerTeam;

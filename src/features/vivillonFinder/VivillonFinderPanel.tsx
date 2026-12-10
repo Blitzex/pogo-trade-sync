@@ -59,10 +59,29 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
   onOpenProfile,
   onToast,
 }) => {
-  const [patternFilter, setPatternFilter] = useState<string>('');
+  const [selectedPatterns, setSelectedPatterns] = useState<string[]>([]);
+  const [showPatternGrid, setShowPatternGrid] = useState(true);
   const [entries, setEntries] = useState<VivillonDirectoryEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const togglePattern = (patternId: string) => {
+    setSelectedPatterns((prev) =>
+      prev.includes(patternId) ? prev.filter((id) => id !== patternId) : [...prev, patternId]
+    );
+  };
+
+  const selectMissingPatterns = () => {
+    const missing = COLLECTIBLE_PATTERNS.filter(
+      (p) => !myHundo.filter.excludedVivillon?.[p.id]
+    ).map((p) => p.id);
+    setSelectedPatterns(missing);
+    onToast(
+      missing.length > 0
+        ? `Seleccionados ${missing.length} motivos de Vivillon que te faltan`
+        : '¡Ya tienes los 18 motivos coleccionables!'
+    );
+  };
 
   const provider = useMemo(
     () => getBackendProvider(backendMode, customBackendUrl),
@@ -118,10 +137,10 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
         myHundo,
         myShiny,
         myOffers,
-        patternFilter,
+        patternFilter: selectedPatterns,
         hiddenUserIds,
       }),
-    [entries, profile.id, myHundo, myShiny, myOffers, patternFilter, hiddenUserIds]
+    [entries, profile.id, myHundo, myShiny, myOffers, selectedPatterns, hiddenUserIds]
   );
 
   const patternById = useMemo(
@@ -169,12 +188,12 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
         </div>
 
         {/* Privacy notice + Opt-in quick action */}
-        <div className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-zinc-100 text-[11px]">
-          <div className="flex items-center gap-1.5 text-zinc-600 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-zinc-100 text-[11px] border border-zinc-200/70">
+          <div className="flex items-center gap-1.5 text-zinc-700 min-w-0 flex-1">
             <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span className="truncate">
+            <span className="leading-snug">
               {profile.vivillonDirectoryOptIn
-                ? 'Tu ficha es visible por motivo de Vivillon'
+                ? 'Tu ficha es visible por motivo de Vivillon (sin ubicación)'
                 : 'Tu perfil está oculto en el buscador'}
             </span>
           </div>
@@ -182,7 +201,7 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
             <button
               type="button"
               onClick={() => void handlePublishMine()}
-              className="px-2.5 py-1 rounded-full team-btn text-[10.5px] font-extrabold shrink-0"
+              className="px-3 py-1.5 rounded-full team-btn text-[10.5px] font-extrabold shrink-0"
             >
               {ES_STRINGS.vivillonFinder.publishNow}
             </button>
@@ -190,46 +209,77 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
             <button
               type="button"
               onClick={onOpenProfile}
-              className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-900 text-[10.5px] font-extrabold shrink-0"
+              className="px-3 py-1.5 rounded-full bg-zinc-200 text-zinc-900 text-[10.5px] font-extrabold shrink-0"
             >
               Activar en Perfil
             </button>
           )}
         </div>
 
-        {/* Vivillon Pattern Filter Pills (18 patterns, ZERO country/location) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button
-            type="button"
-            onClick={() => setPatternFilter('')}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${
-              patternFilter === ''
-                ? 'team-pill-active'
-                : 'bg-zinc-100 border-transparent text-zinc-600'
-            }`}
-          >
-            {ES_STRINGS.vivillonFinder.filterAllPatterns}
-          </button>
-          {COLLECTIBLE_PATTERNS.map((pat) => (
+        {/* High-Visibility Multi-Select Vivillon Pattern Selector (ZERO country/location) */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setSelectedPatterns([])}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                  selectedPatterns.length === 0
+                    ? 'segmented-active border-transparent'
+                    : 'bg-zinc-200 border-zinc-300 text-zinc-900'
+                }`}
+              >
+                Todos ({COLLECTIBLE_PATTERNS.length})
+              </button>
+              <button
+                type="button"
+                onClick={selectMissingPatterns}
+                className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 transition"
+              >
+                Los que me faltan
+              </button>
+              {selectedPatterns.length > 0 && (
+                <span className="text-[10.5px] font-bold team-text">
+                  {selectedPatterns.length} seleccionado{selectedPatterns.length === 1 ? '' : 's'}
+                </span>
+              )}
+            </div>
             <button
-              key={pat.id}
               type="button"
-              onClick={() => setPatternFilter(pat.id)}
-              className={`shrink-0 pl-1.5 pr-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1 transition ${
-                patternFilter === pat.id
-                  ? 'team-pill-active'
-                  : 'bg-zinc-100 border-transparent text-zinc-600'
-              }`}
+              onClick={() => setShowPatternGrid((v) => !v)}
+              className="text-[10.5px] font-bold text-zinc-500 underline"
             >
-              <img
-                src={getVivillonSpriteUrl(pat, false)}
-                alt={pat.name}
-                loading="lazy"
-                className="w-4 h-4 object-contain"
-              />
-              <span>{pat.name}</span>
+              {showPatternGrid ? 'Ocultar motivos' : 'Mostrar motivos'}
             </button>
-          ))}
+          </div>
+
+          {showPatternGrid && (
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+              {COLLECTIBLE_PATTERNS.map((pat) => {
+                const selected = selectedPatterns.includes(pat.id);
+                return (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    onClick={() => togglePattern(pat.id)}
+                    className={`px-2 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1.5 transition text-left active:scale-95 ${
+                      selected
+                        ? 'team-pill-active shadow-xs'
+                        : 'bg-zinc-100 border-zinc-200/80 text-zinc-800 hover:border-zinc-300'
+                    }`}
+                  >
+                    <img
+                      src={getVivillonSpriteUrl(pat, false)}
+                      alt={pat.name}
+                      loading="lazy"
+                      className="w-6 h-6 object-contain shrink-0"
+                    />
+                    <span className="truncate leading-tight">{pat.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

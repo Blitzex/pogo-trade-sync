@@ -2104,8 +2104,8 @@ public class FloatingOverlayService extends Service {
             root.addView(modeRow);
 
             Runnable styleModeBtns = () -> {
-                styleMiniToggle(speciesModeBtn, "Especie / Tipo", !currentBuddyMode);
-                styleMiniToggle(buddyModeBtn, "Gran Comp. (Wailord)", currentBuddyMode);
+                styleMiniToggle(speciesModeBtn, "Por Tipo", !currentBuddyMode);
+                styleMiniToggle(buddyModeBtn, "Mejor Compañero", currentBuddyMode);
             };
             speciesModeBtn.setOnClickListener(v -> { currentBuddyMode = false; styleModeBtns.run(); updateXxlScore.run(); });
             buddyModeBtn.setOnClickListener(v -> { currentBuddyMode = true; styleModeBtns.run(); updateXxlScore.run(); });

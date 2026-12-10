@@ -90,6 +90,60 @@ public class ApkUpdaterPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void openAppBatterySettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getContext().getPackageName())
+            );
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No se pudieron abrir los ajustes de la aplicación: " + e.getMessage());
+        }
+    }
+
+    private JSObject diagnosticsToJs(UpdateCheckWorker.Diagnostics d) {
+        JSObject ret = new JSObject();
+        ret.put("notificationsGranted", d.notificationsGranted);
+        ret.put("updateChannelEnabled", d.updateChannelEnabled);
+        ret.put("ignoringBatteryOptimizations", d.ignoringBatteryOptimizations);
+        ret.put("jobScheduled", d.jobScheduled);
+        ret.put("lastCheckAtMs", d.lastCheckAtMs);
+        ret.put("lastCheckSource", d.lastCheckSource);
+        ret.put("lastCheckResult", d.lastCheckResult);
+        ret.put("lastRemoteVersion", d.lastRemoteVersion);
+        ret.put("checkCount", d.checkCount);
+        return ret;
+    }
+
+    @PluginMethod
+    public void getBackgroundUpdaterStatus(PluginCall call) {
+        try {
+            UpdateCheckWorker.Diagnostics d = UpdateCheckWorker.getDiagnostics(getContext());
+            call.resolve(diagnosticsToJs(d));
+        } catch (Exception e) {
+            call.reject("No se pudo leer el estado de avisos en segundo plano: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void runBackgroundCheckNow(PluginCall call) {
+        final Context appCtx = getContext().getApplicationContext();
+        executor.execute(() -> {
+            try {
+                UpdateCheckWorker.schedulePeriodicCheck(appCtx);
+                UpdateCheckWorker.runBackgroundCheckSync(appCtx, "manual", true);
+                UpdateCheckWorker.Diagnostics d = UpdateCheckWorker.getDiagnostics(appCtx);
+                call.resolve(diagnosticsToJs(d));
+            } catch (Exception e) {
+                call.reject("Error al ejecutar el chequeo en segundo plano: " + e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
     public void downloadAndInstall(PluginCall call) {
         String apkUrl = call.getString("apkUrl");
         String fileName = call.getString("fileName", "PoGO-Trade-Sync-update.apk");

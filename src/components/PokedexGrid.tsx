@@ -59,101 +59,101 @@ export const REGION_VISUAL_THEMES: Readonly<Record<RegionName, RegionVisualTheme
   // Gen 1: Rojo / Amarillo / Azul
   Kanto: {
     barGradient: 'linear-gradient(90deg, #ef4444 0%, #facc15 50%, #3b82f6 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(239,68,68,0.22) 0%, rgba(250,204,21,0.18) 50%, rgba(59,130,246,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(239,68,68,0.09) 0%, rgba(250,204,21,0.05) 50%, rgba(59,130,246,0.09) 100%)',
-    borderColor: 'rgba(239, 68, 68, 0.32)',
-    pillBg: 'rgba(239, 68, 68, 0.16)',
-    pillText: '#fca5a5',
+    stripGradient: 'linear-gradient(90deg, rgba(239,68,68,0.34) 0%, rgba(250,204,21,0.28) 50%, rgba(59,130,246,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(239,68,68,0.16) 0%, rgba(250,204,21,0.10) 50%, rgba(59,130,246,0.16) 100%)',
+    borderColor: 'rgba(239, 68, 68, 0.52)',
+    pillBg: 'rgba(239, 68, 68, 0.22)',
+    pillText: '#f87171',
   },
   // Gen 2: Oro / Plata / Cristal
   Johto: {
     barGradient: 'linear-gradient(90deg, #eab308 0%, #cbd5e1 50%, #38bdf8 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(234,179,8,0.22) 0%, rgba(203,213,225,0.18) 50%, rgba(56,189,248,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(234,179,8,0.09) 0%, rgba(203,213,225,0.06) 50%, rgba(56,189,248,0.09) 100%)',
-    borderColor: 'rgba(234, 179, 8, 0.34)',
-    pillBg: 'rgba(234, 179, 8, 0.16)',
-    pillText: '#fde047',
+    stripGradient: 'linear-gradient(90deg, rgba(234,179,8,0.34) 0%, rgba(203,213,225,0.28) 50%, rgba(56,189,248,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(234,179,8,0.16) 0%, rgba(203,213,225,0.10) 50%, rgba(56,189,248,0.16) 100%)',
+    borderColor: 'rgba(234, 179, 8, 0.54)',
+    pillBg: 'rgba(234, 179, 8, 0.22)',
+    pillText: '#facc15',
   },
   // Gen 3: Rubí / Esmeralda / Zafiro
   Hoenn: {
     barGradient: 'linear-gradient(90deg, #f43f5e 0%, #10b981 50%, #0ea5e9 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(244,63,94,0.22) 0%, rgba(16,185,129,0.20) 50%, rgba(14,165,233,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(244,63,94,0.09) 0%, rgba(16,185,129,0.06) 50%, rgba(14,165,233,0.09) 100%)',
-    borderColor: 'rgba(16, 185, 129, 0.34)',
-    pillBg: 'rgba(16, 185, 129, 0.16)',
-    pillText: '#6ee7b7',
+    stripGradient: 'linear-gradient(90deg, rgba(244,63,94,0.34) 0%, rgba(16,185,129,0.30) 50%, rgba(14,165,233,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(244,63,94,0.16) 0%, rgba(16,185,129,0.12) 50%, rgba(14,165,233,0.16) 100%)',
+    borderColor: 'rgba(16, 185, 129, 0.54)',
+    pillBg: 'rgba(16, 185, 129, 0.22)',
+    pillText: '#34d399',
   },
   // Gen 4: Diamante / Platino / Perla
   Sinnoh: {
     barGradient: 'linear-gradient(90deg, #38bdf8 0%, #cbd5e1 50%, #f472b6 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(56,189,248,0.22) 0%, rgba(203,213,225,0.18) 50%, rgba(244,114,182,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(56,189,248,0.09) 0%, rgba(203,213,225,0.06) 50%, rgba(244,114,182,0.09) 100%)',
-    borderColor: 'rgba(56, 189, 248, 0.34)',
-    pillBg: 'rgba(56, 189, 248, 0.16)',
-    pillText: '#7dd3fc',
+    stripGradient: 'linear-gradient(90deg, rgba(56,189,248,0.34) 0%, rgba(203,213,225,0.28) 50%, rgba(244,114,182,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(56,189,248,0.16) 0%, rgba(203,213,225,0.10) 50%, rgba(244,114,182,0.16) 100%)',
+    borderColor: 'rgba(56, 189, 248, 0.54)',
+    pillBg: 'rgba(56, 189, 248, 0.22)',
+    pillText: '#38bdf8',
   },
   // Gen 5: Blanco / Gris / Negro
   Teselia: {
     barGradient: 'linear-gradient(90deg, #f8fafc 0%, #94a3b8 55%, #3f3f46 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(248,250,252,0.22) 0%, rgba(148,163,184,0.16) 55%, rgba(24,24,27,0.36) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(248,250,252,0.10) 0%, rgba(148,163,184,0.05) 55%, rgba(9,9,11,0.20) 100%)',
-    borderColor: 'rgba(226, 232, 240, 0.32)',
-    pillBg: 'rgba(226, 232, 240, 0.14)',
-    pillText: '#e2e8f0',
+    stripGradient: 'linear-gradient(90deg, rgba(248,250,252,0.30) 0%, rgba(148,163,184,0.24) 55%, rgba(24,24,27,0.44) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(248,250,252,0.15) 0%, rgba(148,163,184,0.10) 55%, rgba(9,9,11,0.26) 100%)',
+    borderColor: 'rgba(148, 163, 184, 0.56)',
+    pillBg: 'rgba(148, 163, 184, 0.22)',
+    pillText: '#cbd5e1',
   },
   // Gen 6: X / Z-A / Y
   Kalos: {
     barGradient: 'linear-gradient(90deg, #3b82f6 0%, #10b981 50%, #ef4444 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(59,130,246,0.22) 0%, rgba(16,185,129,0.18) 50%, rgba(239,68,68,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(59,130,246,0.09) 0%, rgba(16,185,129,0.05) 50%, rgba(239,68,68,0.09) 100%)',
-    borderColor: 'rgba(96, 165, 250, 0.34)',
-    pillBg: 'rgba(59, 130, 246, 0.16)',
-    pillText: '#93c5fd',
+    stripGradient: 'linear-gradient(90deg, rgba(59,130,246,0.34) 0%, rgba(16,185,129,0.28) 50%, rgba(239,68,68,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(59,130,246,0.16) 0%, rgba(16,185,129,0.10) 50%, rgba(239,68,68,0.16) 100%)',
+    borderColor: 'rgba(96, 165, 250, 0.54)',
+    pillBg: 'rgba(59, 130, 246, 0.22)',
+    pillText: '#60a5fa',
   },
   // Gen 7: Sol / Ultrasol-Ultraluna (Prisma) / Luna
   Alola: {
     barGradient: 'linear-gradient(90deg, #f97316 0%, #facc15 50%, #6366f1 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(249,115,22,0.22) 0%, rgba(250,204,21,0.18) 50%, rgba(99,102,241,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(249,115,22,0.09) 0%, rgba(250,204,21,0.05) 50%, rgba(99,102,241,0.09) 100%)',
-    borderColor: 'rgba(249, 115, 22, 0.34)',
-    pillBg: 'rgba(249, 115, 22, 0.16)',
-    pillText: '#fdba74',
+    stripGradient: 'linear-gradient(90deg, rgba(249,115,22,0.34) 0%, rgba(250,204,21,0.28) 50%, rgba(99,102,241,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(249,115,22,0.16) 0%, rgba(250,204,21,0.10) 50%, rgba(99,102,241,0.16) 100%)',
+    borderColor: 'rgba(249, 115, 22, 0.54)',
+    pillBg: 'rgba(249, 115, 22, 0.22)',
+    pillText: '#fb923c',
   },
   // Dex GO / Desconocida (Meltan y Melmetal)
   Desconocida: {
     barGradient: 'linear-gradient(90deg, #38bdf8 0%, #facc15 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(56,189,248,0.22) 0%, rgba(250,204,21,0.20) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(56,189,248,0.09) 0%, rgba(250,204,21,0.08) 100%)',
-    borderColor: 'rgba(56, 189, 248, 0.36)',
-    pillBg: 'rgba(56, 189, 248, 0.16)',
-    pillText: '#7dd3fc',
+    stripGradient: 'linear-gradient(90deg, rgba(56,189,248,0.34) 0%, rgba(250,204,21,0.30) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(56,189,248,0.16) 0%, rgba(250,204,21,0.14) 100%)',
+    borderColor: 'rgba(56, 189, 248, 0.56)',
+    pillBg: 'rgba(56, 189, 248, 0.22)',
+    pillText: '#38bdf8',
   },
   // Gen 8: Espada / Escudo
   Galar: {
     barGradient: 'linear-gradient(90deg, #06b6d4 0%, #ec4899 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(6,182,212,0.22) 0%, rgba(236,72,153,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(6,182,212,0.09) 0%, rgba(236,72,153,0.09) 100%)',
-    borderColor: 'rgba(6, 182, 212, 0.34)',
-    pillBg: 'rgba(6, 182, 212, 0.16)',
-    pillText: '#67e8f9',
+    stripGradient: 'linear-gradient(90deg, rgba(6,182,212,0.34) 0%, rgba(236,72,153,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(6,182,212,0.16) 0%, rgba(236,72,153,0.16) 100%)',
+    borderColor: 'rgba(6, 182, 212, 0.54)',
+    pillBg: 'rgba(6, 182, 212, 0.22)',
+    pillText: '#22d3ee',
   },
   // Hisui: Leyendas Arceus (Jade / Dorado antiguo / Índigo astral)
   Hisui: {
     barGradient: 'linear-gradient(90deg, #2dd4bf 0%, #fbbf24 50%, #818cf8 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(45,212,191,0.22) 0%, rgba(251,191,36,0.18) 50%, rgba(129,140,248,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(45,212,191,0.09) 0%, rgba(251,191,36,0.06) 50%, rgba(129,140,248,0.09) 100%)',
-    borderColor: 'rgba(45, 212, 191, 0.34)',
-    pillBg: 'rgba(45, 212, 191, 0.16)',
-    pillText: '#5eead4',
+    stripGradient: 'linear-gradient(90deg, rgba(45,212,191,0.34) 0%, rgba(251,191,36,0.28) 50%, rgba(129,140,248,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(45,212,191,0.16) 0%, rgba(251,191,36,0.10) 50%, rgba(129,140,248,0.16) 100%)',
+    borderColor: 'rgba(45, 212, 191, 0.54)',
+    pillBg: 'rgba(45, 212, 191, 0.22)',
+    pillText: '#2dd4bf',
   },
   // Gen 9: Escarlata / Púrpura
   Paldea: {
     barGradient: 'linear-gradient(90deg, #ef4444 0%, #a855f7 100%)',
-    stripGradient: 'linear-gradient(90deg, rgba(239,68,68,0.22) 0%, rgba(168,85,247,0.22) 100%)',
-    accordionWash: 'linear-gradient(135deg, rgba(239,68,68,0.09) 0%, rgba(168,85,247,0.09) 100%)',
-    borderColor: 'rgba(168, 85, 247, 0.34)',
-    pillBg: 'rgba(168, 85, 247, 0.16)',
-    pillText: '#d8b4fe',
+    stripGradient: 'linear-gradient(90deg, rgba(239,68,68,0.34) 0%, rgba(168,85,247,0.34) 100%)',
+    accordionWash: 'linear-gradient(135deg, rgba(239,68,68,0.16) 0%, rgba(168,85,247,0.16) 100%)',
+    borderColor: 'rgba(168, 85, 247, 0.54)',
+    pillBg: 'rgba(168, 85, 247, 0.22)',
+    pillText: '#c084fc',
   },
 };
 
@@ -688,9 +688,9 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             : 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
         }`}
       >
-        {/* Subtle 2px generation game-color gradient accent line */}
+        {/* Visible 3px generation game-color gradient accent line */}
         {isWanted && (
-          <div className="h-[2px] w-full shrink-0" style={{ background: genTheme.barGradient }} />
+          <div className="h-[3px] w-full shrink-0" style={{ background: genTheme.barGradient }} />
         )}
 
         {/* Pokémon HOME colored top strip: ● N.° 0001 + status */}
@@ -778,7 +778,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                     setEditingDex(p.id);
                     setCustomNoteInput('');
                   }}
-                  className="w-full px-2 py-0.5 rounded-full bg-zinc-200/75 hover:bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center gap-0.5 active:scale-95 transition"
+                  className="w-full px-2 py-0.5 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-900 text-[9px] font-bold flex items-center justify-center gap-0.5 active:scale-95 transition"
                   title="Añadir forma o nota"
                 >
                   <Plus className="w-2.5 h-2.5 shrink-0" />
@@ -821,9 +821,9 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       {/* Shared Search + Missing-First Filter Bar for Generaciones & Nacional */}
       {(homeTab === 'generaciones' || homeTab === 'nacional') && (
         <div className="space-y-2.5">
-          <div className="rounded-2xl overflow-hidden border border-zinc-200/80 shadow-sm">
-            <div className="team-btn px-3 py-2 flex items-center gap-2">
-              <Search className="w-4 h-4 shrink-0 opacity-90" />
+          <div className="rounded-2xl overflow-hidden border luxury-accent-border shadow-sm bg-white">
+            <div className="px-3 py-2 flex items-center gap-2 border-b border-zinc-200/80 bg-zinc-50">
+              <Search className="w-4 h-4 shrink-0 text-rose-500" />
               <input
                 type="text"
                 value={search}
@@ -832,13 +832,13 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   setVisibleLimit(60);
                 }}
                 placeholder="Buscar Pokémon, nº (083) o nota..."
-                className="flex-1 bg-transparent text-xs font-semibold placeholder:opacity-75 focus:outline-none min-w-0"
+                className="flex-1 bg-transparent text-xs font-semibold text-zinc-900 placeholder:text-zinc-500 focus:outline-none min-w-0"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="p-0.5 rounded-full hover:bg-black/15"
+                  className="p-0.5 rounded-full bg-zinc-200 text-zinc-700"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -847,7 +847,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 type="button"
                 aria-label="Ordenar"
                 onClick={() => setSortMode((s) => (s === 'dex' ? 'name' : 'dex'))}
-                className="px-2 py-0.5 rounded-full bg-black/15 text-[10px] font-bold flex items-center gap-1 shrink-0"
+                className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold flex items-center gap-1 shrink-0"
                 title="Cambiar orden N.° / A-Z"
               >
                 <ArrowUpDown className="w-3 h-3" />
@@ -859,7 +859,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                     type="button"
                     aria-label="Clasificar por generaciones"
                     onClick={() => setHomeTab('generaciones')}
-                    className="px-2 py-0.5 rounded-full bg-black/15 text-[10px] font-bold flex items-center gap-1 shrink-0"
+                    className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold flex items-center gap-1 shrink-0"
                     title="Agrupar por generaciones plegables"
                   >
                     <Layers className="w-3 h-3" />
@@ -869,7 +869,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                     type="button"
                     aria-label="Desplegar filtros"
                     onClick={() => setFiltersOpen((v) => !v)}
-                    className="w-6 h-6 rounded-full border border-current/40 flex items-center justify-center shrink-0"
+                    className="w-6 h-6 rounded-full bg-zinc-200 text-zinc-900 flex items-center justify-center shrink-0"
                   >
                     {filtersOpen ? (
                       <ChevronUp className="w-3.5 h-3.5" />
@@ -882,7 +882,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 <button
                   type="button"
                   onClick={toggleAllGenerations}
-                  className="px-2 py-0.5 rounded-full bg-black/15 text-[10px] font-bold shrink-0"
+                  className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold shrink-0"
                 >
                   {allGensExpanded ? 'Plegar' : 'Desplegar'}
                 </button>

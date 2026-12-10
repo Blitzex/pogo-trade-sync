@@ -47,8 +47,9 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   onChangeCandidates,
   onToast,
 }) => {
-  const [mode, setMode] = useState<ShowcaseMode>('species');
+  const [uiMode, setUiMode] = useState<'type' | 'buddy'>('type');
   const [typeFilter, setTypeFilter] = useState<PokemonTypeId>('dragon');
+  const mode: ShowcaseMode = uiMode === 'buddy' ? 'buddy' : 'species';
   const [dexId, setDexId] = useState<number | null>(null);
   const [formId, setFormId] = useState<string>('');
   const [speciesSearch, setSpeciesSearch] = useState('');
@@ -170,15 +171,13 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       sta,
       isXxl,
       mode,
-      typeFilter: mode === 'type-legacy' ? typeFilter : undefined,
     });
-  }, [dexId, formId, parsedHeight, parsedWeight, atk, def, sta, isXxl, mode, typeFilter]);
+  }, [dexId, formId, parsedHeight, parsedWeight, atk, def, sta, isXxl, mode]);
 
   const topSpecies = useMemo(() => {
-    if (mode === 'type-legacy') return getTopShowcaseSpecies(typeFilter, 5);
-    if (mode === 'buddy') return getTopShowcaseSpecies(undefined, 5);
-    return [];
-  }, [mode, typeFilter]);
+    if (uiMode === 'type') return getTopShowcaseSpecies(typeFilter, 5);
+    return getTopShowcaseSpecies(undefined, 5);
+  }, [uiMode, typeFilter]);
 
   const selectSpecies = (newDex: number) => {
     setDexId(newDex);
@@ -367,21 +366,20 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           )}
         </div>
 
-        {/* Mode Switch */}
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-zinc-100">
+        {/* Mode Switch (only active Pokémon GO Showcase modes: Por tipo & Mejor Compañero) */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-zinc-100">
           {(
             [
-              ['species', 'Especie'],
-              ['type-legacy', 'Por tipo'],
-              ['buddy', 'Compañero'],
-            ] as [ShowcaseMode, string][]
+              ['type', 'Por tipo'],
+              ['buddy', 'Mejor Compañero'],
+            ] as ['type' | 'buddy', string][]
           ).map(([m, label]) => (
             <button
               key={m}
               type="button"
-              onClick={() => setMode(m)}
+              onClick={() => setUiMode(m)}
               className={`py-1.5 rounded-full text-xs font-bold transition ${
-                mode === m ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500'
+                uiMode === m ? 'segmented-active shadow-xs' : 'text-zinc-500'
               }`}
             >
               {label}
@@ -389,7 +387,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           ))}
         </div>
 
-        {mode === 'type-legacy' && (
+        {uiMode === 'type' && (
           <select
             aria-label="Tipo de exhibición"
             value={typeFilter}
@@ -398,7 +396,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           >
             {POKEMON_TYPES_ES.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.label} (base: {t.baselineName})
+                Exhibición tipo {t.label} (normalizada)
               </option>
             ))}
           </select>

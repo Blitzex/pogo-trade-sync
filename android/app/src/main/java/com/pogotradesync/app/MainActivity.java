@@ -50,6 +50,22 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        if (BuildConfig.ENABLE_SIDELOAD_UPDATER) {
+            UpdateCheckWorker.schedulePeriodicCheck(this);
+        }
+    }
+
+    @Override
+    public void onStop() {
+        if (BuildConfig.ENABLE_SIDELOAD_UPDATER) {
+            UpdateCheckWorker.schedulePeriodicCheck(this);
+        }
+        super.onStop();
+    }
+
+    @Override
     public void onDestroy() {
         if (isFinishing() && FloatingOverlayService.isRunning) {
             try {

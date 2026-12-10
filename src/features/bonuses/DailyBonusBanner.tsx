@@ -1,6 +1,5 @@
-import React, { useMemo } from 'react';
-import { Sparkles, CalendarDays } from 'lucide-react';
-import { ES_STRINGS } from '../../i18n/es';
+import React, { useMemo, useState } from 'react';
+import { Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   getActiveBonusesForDate,
   loadCachedBonusOverride,
@@ -12,14 +11,15 @@ interface DailyBonusBannerProps {
 }
 
 const ACCENT_STYLES: Record<DailyBonusItem['accent'], string> = {
-  emerald: 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300',
-  amber: 'bg-amber-500/12 border-amber-500/30 text-amber-300',
-  sky: 'bg-sky-500/12 border-sky-500/30 text-sky-300',
-  violet: 'bg-violet-500/12 border-violet-500/30 text-violet-300',
-  rose: 'bg-rose-500/12 border-rose-500/30 text-rose-300',
+  emerald: 'bg-emerald-500/12 border-emerald-500/35 text-emerald-400',
+  amber: 'bg-amber-500/12 border-amber-500/35 text-amber-400',
+  sky: 'bg-sky-500/12 border-sky-500/35 text-sky-400',
+  violet: 'bg-violet-500/12 border-violet-500/35 text-violet-400',
+  rose: 'bg-rose-500/12 border-rose-500/35 text-rose-400',
 };
 
 export const DailyBonusBanner: React.FC<DailyBonusBannerProps> = React.memo(({ compact = false }) => {
+  const [expanded, setExpanded] = useState(false);
   const bonuses = useMemo(() => {
     const override = loadCachedBonusOverride();
     return getActiveBonusesForDate(new Date(), override);
@@ -31,27 +31,35 @@ export const DailyBonusBanner: React.FC<DailyBonusBannerProps> = React.memo(({ c
   if (!primary) return null;
 
   return (
-    <div className={`rounded-2xl border p-3 space-y-1.5 ${ACCENT_STYLES[primary.accent]}`}>
+    <button
+      type="button"
+      onClick={() => secondary && setExpanded((v) => !v)}
+      className={`w-full text-left rounded-xl border px-2.5 py-1.5 transition ${ACCENT_STYLES[primary.accent]}`}
+    >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider">
-          <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          <span>{ES_STRINGS.bonuses.sectionTitle}</span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Sparkles className="w-3 h-3 shrink-0" />
+          <span className="text-[11px] font-extrabold text-zinc-900 truncate">
+            {primary.title}
+          </span>
         </div>
-        <span className="text-[10px] font-bold opacity-80 flex items-center gap-1">
-          <CalendarDays className="w-3 h-3 shrink-0" />
-          {ES_STRINGS.bonuses.dailyDiscovery}
-        </span>
+        {secondary && !compact && (
+          <span className="text-[10px] font-bold opacity-80 flex items-center gap-0.5 shrink-0">
+            Hoy
+            {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </span>
+        )}
+      </div>
+      <div className="text-[10px] text-zinc-600 leading-tight truncate mt-0.5">
+        {primary.subtitle}
       </div>
 
-      <div className="text-xs font-extrabold text-zinc-900">{primary.title}</div>
-      <div className="text-[11px] text-zinc-600 leading-snug">{primary.subtitle}</div>
-
-      {!compact && secondary && (
-        <div className="pt-1 border-t border-current/15 text-[10.5px] text-zinc-500 leading-snug">
-          <strong className="text-zinc-700">{secondary.title}:</strong> {secondary.subtitle}
+      {expanded && secondary && !compact && (
+        <div className="mt-1.5 pt-1 border-t border-current/20 text-[10px] text-zinc-600 leading-snug">
+          <strong className="text-zinc-900">{secondary.title}:</strong> {secondary.subtitle}
         </div>
       )}
-    </div>
+    </button>
   );
 });
 DailyBonusBanner.displayName = 'DailyBonusBanner';

@@ -35,6 +35,9 @@ import {
   Info,
   AlertTriangle,
   Pin,
+  Award,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
 import { ES_STRINGS } from './i18n/es';
@@ -174,6 +177,9 @@ const DeveloperModePanel = lazy(() =>
 const ShundosPanel = lazy(() =>
   import('./features/shundos/ShundosPanel').then((m) => ({ default: m.ShundosPanel }))
 );
+const NundosPanel = lazy(() =>
+  import('./features/shundos/ShundosPanel').then((m) => ({ default: m.NundosPanel }))
+);
 const VivillonFinderPanel = lazy(() =>
   import('./features/vivillonFinder/VivillonFinderPanel').then((m) => ({
     default: m.VivillonFinderPanel,
@@ -189,7 +195,7 @@ import {
   createDefaultCompetitionState,
 } from './data/competitionTemplates';
 import { DEFAULT_IV_RENAME_RULES } from './engine/ivRenameEngine';
-import { getTeamTheme } from './theme/teamTheme';
+import { APP_THEME_MODES, getTeamTheme } from './theme/teamTheme';
 import { normalizeRoomCode } from './sync/roomCrypto';
 
 type SubTab =
@@ -213,6 +219,7 @@ type SubTab =
   | 'xxl'
   | 'tags'
   | 'shundos'
+  | 'nundos'
   | 'vivillonFinder';
 
 const SECTION_TITLES: Record<SubTab, string> = {
@@ -236,6 +243,7 @@ const SECTION_TITLES: Record<SubTab, string> = {
   iv: 'Evaluador IV',
   xxl: 'Exhibiciones XXL',
   shundos: 'Shundos (100% ★)',
+  nundos: 'Nundos (0%)',
   vivillonFinder: 'Buscador Vivillon',
 };
 
@@ -248,6 +256,7 @@ const PARENT_HUB: Partial<Record<SubTab, SubTab>> = {
   tags: 'dexHub',
   bagCleaner: 'dexHub',
   shundos: 'dexHub',
+  nundos: 'dexHub',
   iv: 'evalHub',
   pvp: 'evalHub',
   raids: 'evalHub',
@@ -258,14 +267,26 @@ const PARENT_HUB: Partial<Record<SubTab, SubTab>> = {
 
 const SUBTAB_TO_TUTORIAL_ID: Partial<Record<SubTab, string>> = {
   home: 'home',
+  dexHub: 'dex_hub',
+  evalHub: 'eval_hub',
+  eventsHub: 'events_hub',
   pokedex: 'pokedex',
   forms: 'forms',
+  vivillon: 'vivillon',
+  unown: 'unown',
+  costumes: 'costumes',
   shundos: 'shundos',
+  nundos: 'nundos',
+  bagCleaner: 'bag_cleaner',
+  tags: 'tags',
   tradeMatch: 'trades',
   vivillonFinder: 'vivillon_finder',
   events: 'events',
   xxl: 'showcase',
   iv: 'scanner',
+  pvp: 'pvp',
+  raids: 'raids',
+  boxValue: 'box_value',
   competition: 'competition',
 };
 
@@ -281,6 +302,7 @@ export default function App() {
   const [bugReportOpen, setBugReportOpen] = useState(false);
   const [devModeOpen, setDevModeOpen] = useState(false);
   const [radialMenuOpen, setRadialMenuOpen] = useState(false);
+  const [editingHomeStats, setEditingHomeStats] = useState(false);
   const [connectionState, setConnectionState] = useState<ConnectionState>('offline');
   const [connectionMessage, setConnectionMessage] = useState('Modo local');
   const [modalOpen, setModalOpen] = useState(false);
@@ -553,16 +575,20 @@ export default function App() {
     };
   }, [hydrated]);
 
-  // Apply full-app Team Color Theme to <html> and Android native StatusBar
+  // Apply Lujo Ball (dark) / Pokéball (light) App Theme + Android native StatusBar
   useEffect(() => {
     const team = state.activeProfile?.team ?? 'mystic';
+    const themeMode = state.settings.themeMode === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.team = team;
+    document.documentElement.dataset.theme = themeMode;
     if (Capacitor.isNativePlatform()) {
-      const palette = getTeamTheme(team);
-      void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
-      void StatusBar.setBackgroundColor({ color: palette.statusBarHex }).catch(() => {});
+      const modeMeta = APP_THEME_MODES[themeMode];
+      void StatusBar.setStyle({
+        style: modeMeta.isDark ? Style.Dark : Style.Light,
+      }).catch(() => {});
+      void StatusBar.setBackgroundColor({ color: modeMeta.statusBarHex }).catch(() => {});
     }
-  }, [state.activeProfile?.team]);
+  }, [state.activeProfile?.team, state.settings.themeMode]);
 
   // Initialize native notifications once logged in + background telemetry flush + Vivillon directory 24h heartbeat
   useEffect(() => {
@@ -634,6 +660,9 @@ export default function App() {
       hundo: s.myHundo,
       shiny: s.myShiny,
       shundos: s.myShundos ?? [],
+      shundoForms: s.myShundoForms ?? {},
+      nundos: s.myNundos ?? [],
+      nundoForms: s.myNundoForms ?? {},
       offers: s.myOffers ?? [],
       roomMeta: {
         roomName: s.roomConfig.roomName || s.roomConfig.roomCode,
@@ -1191,33 +1220,116 @@ export default function App() {
     const norm = normalizeRoomCode(rawCode);
     const clean = newLabel.trim();
     if (!clean) return;
-    setState((prev) => ({
-      ...prev,
-      savedRooms: (prev.savedRooms ?? []).map((r) =>
-        normalizeRoomCode(r.code) === norm ? { ...r, label: clean } : r
-      ),
-      roomConfig:
+    setState((prev) => {
+      const existing = prev.savedRooms ?? [];
+      const hasEntry = existing.some((r) => normalizeRoomCode(r.code) === norm);
+      const nextSaved = hasEntry
+        ? existing.map((r) =>
+            normalizeRoomCode(r.code) === norm ? { ...r, label: clean } : r
+          )
+        : [
+            ...existing,
+            {
+              code: norm,
+              label: clean,
+              maxMembers: prev.roomConfig.maxMembers ?? 0,
+              lastUsedAt: Date.now(),
+            },
+          ];
+      const nextRoomConfig =
         normalizeRoomCode(prev.roomConfig.roomCode) === norm
           ? { ...prev.roomConfig, roomName: clean }
-          : prev.roomConfig,
-    }));
+          : prev.roomConfig;
+      const updated: PersistedAppState = {
+        ...prev,
+        savedRooms: nextSaved,
+        roomConfig: nextRoomConfig,
+        version: prev.version + 1,
+      };
+      const snap = buildMySnapshot(updated);
+      if (snap && syncClientRef.current) {
+        void syncClientRef.current.pushSnapshot(snap);
+      }
+      return updated;
+    });
   };
 
-  const pinnedShortcuts = state.settings.pinnedShortcuts ?? [];
+  const activeRoomDisplayName = (() => {
+    const norm = normalizeRoomCode(state.roomConfig.roomCode);
+    const savedMatch = (state.savedRooms ?? []).find(
+      (r) => normalizeRoomCode(r.code) === norm
+    );
+    const preferred = state.roomConfig.roomName?.trim() || savedMatch?.label?.trim();
+    return preferred || state.roomConfig.roomCode;
+  })();
+
+  const pinnedShortcuts: SubTab[] =
+    Array.isArray(state.settings.pinnedShortcuts) && state.settings.pinnedShortcuts.length > 0
+      ? (state.settings.pinnedShortcuts.slice(0, 3) as SubTab[])
+      : ['home', 'iv', 'xxl'];
+
   const togglePinnedShortcut = (key: SubTab) => {
     const exists = pinnedShortcuts.includes(key);
-    if (!exists && pinnedShortcuts.length >= 3) {
-      showToast(ES_STRINGS.navigation.maxPinnedReached);
+    if (exists) {
+      if (pinnedShortcuts.length <= 1) {
+        showToast('Mantén al menos 1 acceso en la barra inferior');
+        return;
+      }
+      const next = pinnedShortcuts.filter((k) => k !== key);
+      setState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, pinnedShortcuts: next },
+      }));
+      showToast('Acceso quitado de la barra inferior');
       return;
     }
-    const next = exists
-      ? pinnedShortcuts.filter((k) => k !== key)
-      : [...pinnedShortcuts, key].slice(0, 3);
+    if (pinnedShortcuts.length >= 3) {
+      // Replace the 3rd slot cleanly so user never feels stuck at 3/3
+      const next = [pinnedShortcuts[0], pinnedShortcuts[1], key];
+      setState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, pinnedShortcuts: next },
+      }));
+      showToast(`"${SECTION_TITLES[key]}" fijado en la barra inferior`);
+      return;
+    }
+    const next = [...pinnedShortcuts, key].slice(0, 3);
     setState((prev) => ({
       ...prev,
       settings: { ...prev.settings, pinnedShortcuts: next },
     }));
-    showToast(exists ? 'Acceso quitado de fijados' : 'Acceso fijado en Inicio');
+    showToast(`"${SECTION_TITLES[key]}" fijado en la barra inferior`);
+  };
+
+  const homeStatCards: readonly ('hundo' | 'shiny' | 'shundos' | 'nundos')[] =
+    Array.isArray(state.settings.homeStatCards) && state.settings.homeStatCards.length > 0
+      ? state.settings.homeStatCards.slice(0, 3)
+      : ['hundo', 'shiny'];
+
+  const toggleHomeStatCard = (cardId: 'hundo' | 'shiny' | 'shundos' | 'nundos') => {
+    const current = [...homeStatCards];
+    const exists = current.includes(cardId);
+    if (exists) {
+      if (current.length <= 1) {
+        showToast('Debe quedar al menos 1 tarjeta visible en Inicio');
+        return;
+      }
+      const next = current.filter((id) => id !== cardId);
+      setState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, homeStatCards: next },
+      }));
+      return;
+    }
+    if (current.length >= 3) {
+      showToast('Máximo 3 tarjetas a la vez. Desmarca una primero.');
+      return;
+    }
+    const next = [...current, cardId];
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, homeStatCards: next },
+    }));
   };
 
   const activeTutorialSectionId = SUBTAB_TO_TUTORIAL_ID[subTab];
@@ -1250,6 +1362,7 @@ export default function App() {
     subTab === 'bagCleaner' ||
     subTab === 'raids' ||
     subTab === 'shundos' ||
+    subTab === 'nundos' ||
     subTab === 'vivillonFinder';
   const isHome = subTab === 'home';
   const backTarget: SubTab = PARENT_HUB[subTab] ?? 'home';
@@ -1263,6 +1376,8 @@ export default function App() {
   const myInitials = (state.activeProfile.username || 'YO').slice(0, 2).toUpperCase();
   const hundoCount = (viewingRemote ? viewingRemote.hundo : state.myHundo).filter.dexEntries.length;
   const shinyCount = (viewingRemote ? viewingRemote.shiny : state.myShiny).filter.dexEntries.length;
+  const shundoCount = (viewingRemote ? viewingRemote.shundos ?? [] : state.myShundos ?? []).length;
+  const nundoCount = (viewingRemote ? viewingRemote.nundos ?? [] : state.myNundos ?? []).length;
   const activeCompetition = state.competition ?? createDefaultCompetitionState();
   const myCompTotals = computePlayerTotals(
     activeCompetition.myCountsByDay,
@@ -1362,9 +1477,16 @@ export default function App() {
     {
       key: 'shundos' as const,
       title: 'Shundos (100% ★)',
-      subtitle: `${(viewingRemote ? viewingRemote.shundos ?? [] : state.myShundos ?? []).length} en vitrina`,
+      subtitle: `${shundoCount} en vitrina`,
       icon: Sparkles,
       pastel: 'bg-amber-100 text-amber-700',
+    },
+    {
+      key: 'nundos' as const,
+      title: 'Nundos (0%)',
+      subtitle: nundoCount > 0 ? `${nundoCount} en colección` : 'Opcional · 0/0/0',
+      icon: Award,
+      pastel: 'bg-rose-100 text-rose-700',
     },
     {
       key: 'bagCleaner' as const,
@@ -1427,9 +1549,9 @@ export default function App() {
     <div
       className={`min-h-screen overflow-x-clip text-zinc-900 ${isToolTab ? 'pb-28' : 'pb-44'}`}
     >
-      {/* Clean Playus-style Top Bar */}
+      {/* Clean Lujo Ball / Pokéball Top Bar */}
       <header
-        className={`sticky top-0 z-30 ${teamTheme.headerBg} backdrop-blur-md border-b ${teamTheme.headerBorder} safe-top`}
+        className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-zinc-200/80 safe-top"
       >
         <div className="max-w-2xl mx-auto px-3 py-2 flex items-center justify-between gap-1.5 min-w-0">
           {isHome ? (
@@ -1437,7 +1559,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setRoomMenuOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 min-w-0 flex-1 max-w-[44%]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-zinc-100 border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-900 min-w-0 flex-1 max-w-[46%]"
             >
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
@@ -1450,7 +1572,7 @@ export default function App() {
                     : 'bg-zinc-400'
                 }`}
               />
-              <span className="truncate font-mono">{state.roomConfig.roomCode}</span>
+              <span className="truncate font-bold">{activeRoomDisplayName}</span>
               <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
             </button>
           ) : (
@@ -1730,12 +1852,12 @@ export default function App() {
                     <div className="text-sm font-extrabold text-zinc-900 truncate mt-0.5">
                       {remoteList.length > 0
                         ? `Con ${remoteList.map(([, s]) => s.profile.username).join(', ')}`
-                        : `Sala ${state.roomConfig.roomCode}`}
+                        : activeRoomDisplayName}
                     </div>
                     <div className="text-[11px] text-zinc-500 truncate">
                       {remoteList.length > 0
-                        ? `${remoteList[0][1].profile.city || 'Conectado'} · Sincronizado`
-                        : 'Comparte el código para conectar en tiempo real'}
+                        ? `${activeRoomDisplayName} · ${remoteList[0][1].profile.city || 'Conectado'} · Sincronizado`
+                        : `Código ${state.roomConfig.roomCode} · Comparte para conectar`}
                     </div>
                   </div>
                 </div>
@@ -1762,7 +1884,7 @@ export default function App() {
                   onClick={() => setSelectedOwnerId('me')}
                   className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
                     selectedOwnerId === 'me'
-                      ? 'bg-zinc-900 text-white border-zinc-900'
+                      ? 'segmented-active border-transparent shadow-xs'
                       : 'bg-zinc-100 text-zinc-700 border-transparent'
                   }`}
                 >
@@ -1818,99 +1940,152 @@ export default function App() {
               </div>
             </div>
 
-            {/* Daily & Seasonal Pokémon GO Bonuses Banner */}
+            {/* Compact Daily & Seasonal Pokémon GO Bonuses Banner */}
             <DailyBonusBanner />
 
-            {/* Pinned Favorite Quick Shortcuts (up to 3) */}
-            {pinnedShortcuts.length > 0 && (
-              <div className="space-y-1.5">
-                <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-zinc-500 px-1 flex items-center gap-1">
-                  <Pin className="w-3 h-3 team-text" />
-                  {ES_STRINGS.navigation.pinnedTitle} ({pinnedShortcuts.length}/3)
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {pinnedShortcuts.map((pinKey) => {
-                    const card =
-                      homeCoreCards.find((c) => c.key === pinKey) ??
-                      dexHubCards.find((c) => c.key === pinKey);
-                    if (!card) return null;
-                    const Icon = card.icon;
+            {/* Customizable Home Collection Summary Tiles (default: Cienes & Shinies; max 3 among Cienes, Shinies, Shundos, 0%) */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">
+                  Resumen de colección
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEditingHomeStats((v) => !v)}
+                  className="text-[10px] font-bold text-zinc-500 hover:text-zinc-900 flex items-center gap-1"
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                  {editingHomeStats ? 'Listo' : 'Personalizar'}
+                </button>
+              </div>
+
+              {editingHomeStats && (
+                <div className="p-2.5 rounded-2xl bg-zinc-100 border border-zinc-200 flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      ['hundo', 'Cienes 100%'],
+                      ['shiny', 'Shinies'],
+                      ['shundos', 'Shundos ★'],
+                      ['nundos', 'Nundos 0%'],
+                    ] as const
+                  ).map(([id, label]) => {
+                    const active = homeStatCards.includes(id);
                     return (
                       <button
-                        key={`pin-${pinKey}`}
+                        key={id}
                         type="button"
-                        onClick={() => setSubTab(card.key)}
-                        className="soft-card rounded-2xl p-2.5 flex flex-col items-center gap-1.5 text-center active:scale-95 transition"
+                        onClick={() => toggleHomeStatCard(id)}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition ${
+                          active
+                            ? 'team-pill-active'
+                            : 'bg-white border-zinc-200 text-zinc-600'
+                        }`}
                       >
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center ${card.pastel}`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <span className="text-[11px] font-extrabold text-zinc-900 truncate w-full">
-                          {card.title}
-                        </span>
+                        {active ? '✓ ' : '+ '}
+                        {label}
                       </button>
                     );
                   })}
+                  <span className="text-[10px] text-zinc-500 ml-auto">Máx. 3</span>
                 </div>
+              )}
+
+              <div
+                className={`grid gap-2.5 ${
+                  homeStatCards.length === 1
+                    ? 'grid-cols-1'
+                    : homeStatCards.length === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-3'
+                }`}
+              >
+                {homeStatCards.map((cardId) => {
+                  if (cardId === 'hundo') {
+                    return (
+                      <button
+                        key="stat-hundo"
+                        type="button"
+                        onClick={() => {
+                          setCategory('hundo');
+                          setSubTab('pokedex');
+                        }}
+                        className="rounded-3xl bg-indigo-100/80 border border-indigo-200/70 p-3.5 text-center transition active:scale-95"
+                      >
+                        <div className="text-2xl font-black text-indigo-700 leading-none">
+                          {hundoCount}
+                        </div>
+                        <div className="text-[11px] font-semibold text-indigo-950/75 mt-1.5 leading-tight">
+                          Cienes 100%
+                        </div>
+                      </button>
+                    );
+                  }
+                  if (cardId === 'shiny') {
+                    return (
+                      <button
+                        key="stat-shiny"
+                        type="button"
+                        onClick={() => {
+                          setCategory('shiny');
+                          setSubTab('pokedex');
+                        }}
+                        className="rounded-3xl bg-amber-100/85 border border-amber-200/70 p-3.5 text-center transition active:scale-95"
+                      >
+                        <div className="text-2xl font-black text-amber-600 leading-none">
+                          {shinyCount}
+                        </div>
+                        <div className="text-[11px] font-semibold text-amber-950/75 mt-1.5 leading-tight">
+                          Shinies
+                        </div>
+                      </button>
+                    );
+                  }
+                  if (cardId === 'shundos') {
+                    return (
+                      <button
+                        key="stat-shundos"
+                        type="button"
+                        onClick={() => setSubTab('shundos')}
+                        className="rounded-3xl bg-violet-100 border border-violet-200/70 p-3.5 text-center transition active:scale-95"
+                      >
+                        <div className="text-2xl font-black text-violet-700 leading-none">
+                          {shundoCount}
+                        </div>
+                        <div className="text-[11px] font-semibold text-violet-700 mt-1.5 leading-tight">
+                          Shundos ★
+                        </div>
+                      </button>
+                    );
+                  }
+                  return (
+                    <button
+                      key="stat-nundos"
+                      type="button"
+                      onClick={() => setSubTab('nundos')}
+                      className="rounded-3xl bg-rose-100 border border-rose-200/70 p-3.5 text-center transition active:scale-95"
+                    >
+                      <div className="text-2xl font-black text-rose-700 leading-none">
+                        {nundoCount}
+                      </div>
+                      <div className="text-[11px] font-semibold text-rose-700 mt-1.5 leading-tight">
+                        Nundos 0%
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-            )}
-
-            {/* 3 Playus-style Pastel Stat Tiles */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setCategory('hundo');
-                  setSubTab('pokedex');
-                }}
-                className="rounded-3xl bg-indigo-100/80 border border-indigo-200/70 p-3.5 text-center transition active:scale-95"
-              >
-                <div className="text-2xl font-black text-indigo-700 leading-none">{hundoCount}</div>
-                <div className="text-[11px] font-semibold text-indigo-950/75 mt-1.5 leading-tight">
-                  Cienes 100%
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setCategory('shiny');
-                  setSubTab('pokedex');
-                }}
-                className="rounded-3xl bg-amber-100/85 border border-amber-200/70 p-3.5 text-center transition active:scale-95"
-              >
-                <div className="text-2xl font-black text-amber-600 leading-none">{shinyCount}</div>
-                <div className="text-[11px] font-semibold text-amber-950/75 mt-1.5 leading-tight">
-                  Shinies
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRoomMenuOpen(true)}
-                className="rounded-3xl bg-emerald-100/80 border border-emerald-200/70 p-3.5 text-center transition active:scale-95"
-              >
-                <div className="text-2xl font-black text-emerald-700 leading-none">
-                  {remoteList.length + 1}
-                </div>
-                <div className="text-[11px] font-semibold text-emerald-950/75 mt-1.5 leading-tight">
-                  En sala
-                </div>
-              </button>
             </div>
 
-            {/* Centered Segmented Switch (Cienes 100% | Shinies | Shundos ★ optional showcase) */}
+            {/* Centered Segmented Switch (Cienes 100% | Shinies | Shundos ★ | optional 0% when started) */}
             <div className="flex justify-center">
-              <div className="inline-flex p-1 rounded-full bg-zinc-200/80 border border-zinc-300/40">
+              <div className="inline-flex flex-wrap justify-center p-1 rounded-full bg-zinc-200 border border-zinc-300/60">
                 <button
                   type="button"
                   onClick={() => setCategory('hundo')}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
                     category === 'hundo'
                       ? 'segmented-active shadow-xs'
-                      : 'text-zinc-600'
+                      : 'text-zinc-700'
                   }`}
                 >
                   Cienes (100%)
@@ -1918,10 +2093,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setCategory('shiny')}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
                     category === 'shiny'
                       ? 'segmented-active shadow-xs'
-                      : 'text-zinc-600'
+                      : 'text-zinc-700'
                   }`}
                 >
                   Shinies
@@ -1929,10 +2104,19 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setSubTab('shundos')}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-bold text-amber-500 hover:text-amber-400 transition"
+                  className="px-3 py-1.5 rounded-full text-xs font-bold text-amber-500 hover:text-amber-400 transition"
                 >
-                  ★ Shundos ({(viewingRemote ? viewingRemote.shundos ?? [] : state.myShundos ?? []).length})
+                  ★ Shundos ({shundoCount})
                 </button>
+                {nundoCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSubTab('nundos')}
+                    className="px-3 py-1.5 rounded-full text-xs font-bold text-rose-500 hover:text-rose-400 transition"
+                  >
+                    0% ({nundoCount})
+                  </button>
+                )}
               </div>
             </div>
 
@@ -2249,16 +2433,43 @@ export default function App() {
         {subTab === 'shundos' && (
           <ShundosPanel
             shundos={viewingRemote ? viewingRemote.shundos ?? [] : state.myShundos ?? []}
+            shundoForms={viewingRemote ? viewingRemote.shundoForms ?? {} : state.myShundoForms ?? {}}
             readOnly={isReadOnly}
             ownerName={viewingRemote?.profile.username}
-            onChange={(nextShundos, summary) => {
+            onChange={(nextShundos, summary, nextForms) => {
               if (isReadOnly) return;
               pushUpdate(
-                (prev) => ({ ...prev, myShundos: nextShundos }),
+                (prev) => ({
+                  ...prev,
+                  myShundos: nextShundos,
+                  myShundoForms: nextForms ?? prev.myShundoForms ?? {},
+                }),
                 summary,
                 'shiny'
               );
             }}
+          />
+        )}
+
+        {subTab === 'nundos' && (
+          <NundosPanel
+            nundos={viewingRemote ? viewingRemote.nundos ?? [] : state.myNundos ?? []}
+            nundoForms={viewingRemote ? viewingRemote.nundoForms ?? {} : state.myNundoForms ?? {}}
+            readOnly={isReadOnly}
+            ownerName={viewingRemote?.profile.username}
+            onChange={(nextNundos, summary, nextForms) => {
+              if (isReadOnly) return;
+              pushUpdate(
+                (prev) => ({
+                  ...prev,
+                  myNundos: nextNundos,
+                  myNundoForms: nextForms ?? prev.myNundoForms ?? {},
+                }),
+                summary,
+                'hundo'
+              );
+            }}
+            onToast={showToast}
           />
         )}
 
@@ -2362,12 +2573,16 @@ export default function App() {
             myHundo={state.myHundo}
             myShiny={state.myShiny}
             eventPlans={state.eventPlans ?? {}}
+            playedEvents={state.playedEvents ?? []}
             customEvents={state.customEvents ?? []}
             onChangeEventMarks={(eventId, marks) =>
               setState((prev) => ({
                 ...prev,
                 eventPlans: { ...(prev.eventPlans ?? {}), [eventId]: marks },
               }))
+            }
+            onChangePlayedEvents={(next) =>
+              setState((prev) => ({ ...prev, playedEvents: next }))
             }
             onChangeCustomEvents={(next) =>
               setState((prev) => ({ ...prev, customEvents: next }))
@@ -2460,52 +2675,68 @@ export default function App() {
       {/* Live Toast */}
       {toast && (
         <div className="fixed top-16 inset-x-4 z-50 flex justify-center pointer-events-none">
-          <div className="px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold shadow-xl">
+          <div className="px-4 py-2 rounded-full team-btn text-xs font-bold shadow-xl">
             {toast}
           </div>
         </div>
       )}
 
-      {/* Pokémon HOME-style Full-Screen Quick Menu Overlay (Dark Team-Tinted) */}
+      {/* Pokémon HOME-style Full-Screen Quick Menu Overlay */}
       {radialMenuOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex flex-col items-center justify-end pb-8 px-6"
           onClick={() => setRadialMenuOpen(false)}
         >
           <div
-            className="w-full max-w-sm space-y-6"
+            className="w-full max-w-sm space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="text-center">
               <div className="text-xs font-extrabold uppercase tracking-widest text-zinc-400">
                 Menú rápido
               </div>
-              <div className="text-lg font-black text-zinc-900 mt-0.5">
-                {state.activeProfile.username} · {state.roomConfig.roomCode}
+              <div className="text-lg font-black text-white mt-0.5">
+                {state.activeProfile.username} · {activeRoomDisplayName}
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-3.5">
               {[
+                { label: 'Inicio', icon: Home, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('home') },
                 { label: 'Pokédex', icon: Grid, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('pokedex') },
+                { label: 'Shundos ★', icon: Sparkles, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('shundos') },
+                { label: 'Nundos 0%', icon: Award, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('nundos') },
                 { label: 'Vivillon', icon: Bug, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('vivillon') },
                 { label: 'Unown', icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
                 { label: 'Formas', icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
                 { label: 'Disfraces', icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
                 { label: 'Intercambios', icon: ArrowLeftRight, bg: 'bg-cyan-100 text-cyan-700', onClick: () => setSubTab('tradeMatch') },
-                { label: 'PvP', icon: Swords, bg: 'bg-indigo-100 text-indigo-700', onClick: () => setSubTab('pvp') },
-                { label: 'Cajas', icon: Package, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('boxValue') },
                 { label: 'Eventos', icon: Calendar, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('events') },
                 { label: 'Inventario', icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
-                { label: 'Raids', icon: ShieldAlert, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('raids') },
                 { label: 'Competición', icon: Flame, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('competition') },
-                { label: 'Filtros', icon: SlidersHorizontal, bg: 'bg-teal-100 text-teal-700', onClick: () => setSubTab('tags') },
                 { label: 'IV', icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
                 { label: 'XXL', icon: Trophy, bg: 'bg-yellow-100 text-yellow-700', onClick: () => setSubTab('xxl') },
                 {
+                  label: state.settings.themeMode === 'light' ? 'Lujo Ball' : 'Pokéball',
+                  icon: state.settings.themeMode === 'light' ? Moon : Sun,
+                  bg: 'bg-amber-100 text-amber-700',
+                  onClick: () => {
+                    const nextMode = state.settings.themeMode === 'light' ? 'dark' : 'light';
+                    setState((prev) => ({
+                      ...prev,
+                      settings: { ...prev.settings, themeMode: nextMode },
+                    }));
+                    showToast(
+                      nextMode === 'light'
+                        ? 'Tema Claro · Pokéball activado'
+                        : 'Tema Oscuro · Lujo Ball activado'
+                    );
+                  },
+                },
+                {
                   label: 'Ajustes',
                   icon: Settings,
-                  bg: 'bg-zinc-200 text-zinc-700',
+                  bg: 'bg-zinc-200 text-zinc-900',
                   onClick: () => {
                     setModalTab('account');
                     setModalOpen(true);
@@ -2524,11 +2755,11 @@ export default function App() {
                     className="flex flex-col items-center gap-1.5 transition active:scale-95"
                   >
                     <div
-                      className={`w-14 h-14 rounded-full flex items-center justify-center shadow-sm border border-white ${item.bg}`}
+                      className={`w-13 h-13 rounded-full flex items-center justify-center shadow-sm border border-white/30 ${item.bg}`}
                     >
-                      <Icon className="w-6 h-6" />
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <span className="text-xs font-bold text-zinc-800">{item.label}</span>
+                    <span className="text-[11px] font-bold text-white">{item.label}</span>
                   </button>
                 );
               })}
@@ -2656,50 +2887,58 @@ export default function App() {
             </div>
           )}
 
-          {/* Playus Floating Pill Navigation + Pokémon HOME circular Menu Button */}
+          {/* Bottom Floating Pill Navigation = 3 Customizable Quick Shortcuts (default: Inicio | IV | XXL) */}
           <nav
             aria-label="Navegación principal"
             className="pointer-events-auto flex items-center gap-2 px-3 w-full max-w-md justify-center"
           >
-            <div className="flex-1 flex items-center p-1.5 rounded-full bg-zinc-200 border border-white/70 shadow-lg">
-              <button
-                type="button"
-                onClick={() => setSubTab('home')}
-                className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                  !isToolTab
-                    ? 'segmented-active shadow-sm'
-                    : 'text-zinc-600 hover:text-zinc-900'
-                }`}
-              >
-                <Home className="w-4 h-4" />
-                <span>Inicio</span>
-              </button>
+            <div className="flex-1 flex items-center p-1.5 rounded-full bg-zinc-200 border luxury-accent-border shadow-lg">
+              {pinnedShortcuts.map((slotKey) => {
+                const SHORTCUT_META: Record<SubTab, { label: string; icon: typeof Home }> = {
+                  home: { label: 'Inicio', icon: Home },
+                  dexHub: { label: 'Código', icon: Grid },
+                  evalHub: { label: 'Valorar', icon: Gauge },
+                  eventsHub: { label: 'Eventos', icon: Flame },
+                  pokedex: { label: 'Pokédex', icon: Grid },
+                  vivillon: { label: 'Vivillon', icon: Bug },
+                  unown: { label: 'Unown', icon: HelpCircle },
+                  forms: { label: 'Formas', icon: Layers },
+                  costumes: { label: 'Disfraces', icon: Shirt },
+                  competition: { label: '8h', icon: Flame },
+                  tradeMatch: { label: 'Cambios', icon: ArrowLeftRight },
+                  pvp: { label: 'PvP', icon: Swords },
+                  boxValue: { label: 'Cajas', icon: Package },
+                  events: { label: 'Eventos', icon: Calendar },
+                  bagCleaner: { label: 'Limpiar', icon: Sparkles },
+                  raids: { label: 'Raids', icon: ShieldAlert },
+                  iv: { label: 'IV', icon: Gauge },
+                  xxl: { label: 'XXL', icon: Trophy },
+                  tags: { label: 'Filtros', icon: SlidersHorizontal },
+                  shundos: { label: 'Shundos', icon: Sparkles },
+                  nundos: { label: '0%', icon: Award },
+                  vivillonFinder: { label: 'Amigos', icon: Bug },
+                };
+                const meta = SHORTCUT_META[slotKey] ?? { label: 'Inicio', icon: Home };
+                const Icon = meta.icon;
+                const isActive =
+                  slotKey === 'home' ? !isToolTab && subTab === 'home' : subTab === slotKey;
 
-              <button
-                type="button"
-                onClick={() => setSubTab('iv')}
-                className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                  subTab === 'iv'
-                    ? 'segmented-active shadow-sm'
-                    : 'text-zinc-600 hover:text-zinc-900'
-                }`}
-              >
-                <Gauge className="w-4 h-4" />
-                <span>IV</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSubTab('xxl')}
-                className={`flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                  subTab === 'xxl'
-                    ? 'segmented-active shadow-sm'
-                    : 'text-zinc-600 hover:text-zinc-900'
-                }`}
-              >
-                <Trophy className="w-4 h-4" />
-                <span>XXL</span>
-              </button>
+                return (
+                  <button
+                    key={`nav-${slotKey}`}
+                    type="button"
+                    onClick={() => setSubTab(slotKey)}
+                    className={`flex-1 py-2 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition min-w-0 ${
+                      isActive
+                        ? 'segmented-active shadow-sm'
+                        : 'text-zinc-700 hover:text-zinc-900'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{meta.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <button

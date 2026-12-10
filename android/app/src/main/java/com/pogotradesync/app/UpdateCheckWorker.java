@@ -16,9 +16,11 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -32,11 +34,12 @@ import java.util.regex.Pattern;
 
 /**
  * Privacy- and battery-friendly background update checker (sideload channel).
- * Uses a dual permission-free engine:
- *   1. Native Android JobScheduler (every 30 min, flex 10 min, NETWORK_TYPE_ANY)
- *   2. Inexact non-wakeup AlarmManager (ELAPSED_REALTIME — zero WAKE_LOCK / SCHEDULE_EXACT_ALARM / RECEIVE_BOOT_COMPLETED)
- * Checks both GitHub Releases API (zero CDN delay) and dist-apk/version.json (cache-busted),
- * and posts a high-importance notification once per new release even if the app hasn't been opened.
+ * Uses a dual zero-extra-permission engine:
+ *   1. Native Android JobScheduler (every 15 min, flex 5 min, NETWORK_TYPE_ANY)
+ *   2. Inexact wakeup AlarmManager (ELAPSED_REALTIME_WAKEUP + setAndAllowWhileIdle every 20 min —
+ *      requires ZERO WAKE_LOCK / SCHEDULE_EXACT_ALARM / RECEIVE_BOOT_COMPLETED permissions).
+ * Queries dist-apk/version.json FIRST (fast CDN, zero GitHub API CGNAT rate limits, fits well
+ * within BroadcastReceiver.goAsync()'s 10-second timeout) with GitHub Releases API as fallback.
  */
 public final class UpdateCheckWorker extends JobService {
 
@@ -44,9 +47,10 @@ public final class UpdateCheckWorker extends JobService {
     public static final int ALARM_REQUEST_CODE = 44020;
     public static final String ACTION_CHECK_APP_UPDATE = "com.pogotradesync.app.ACTION_CHECK_APP_UPDATE";
 
-    static final long CHECK_INTERVAL_MS = 30L * 60L * 1000L; // 30 minutes
-    private static final long JOB_FLEX_MS = 10L * 60L * 1000L;
-    private static final long MIN_NETWORK_GAP_MS = 10L * 60L * 1000L; // avoid duplicate back-to-back checks
+    static final long JOB_INTERVAL_MS = 15L * 60L * 1000L; // 15 minutes (Android minimum)
+    static final long CHECK_INTERVAL_MS = 20L * 60L * 1000L; // 20 minutes alarm cadence
+    private static final long JOB_FLEX_MS = 5L * 60L * 1000L;
+    private static final long MIN_NETWORK_GAP_MS = 8L * 60L * 1000L; // avoid duplicate back-to-back checks
 
     private static final String CHANNEL_ID = "tradesync_app_updates_v2";
     private static final int NOTIFICATION_ID = 44019;
@@ -54,11 +58,15 @@ public final class UpdateCheckWorker extends JobService {
     private static final String KEY_LAST_NOTIFIED_CODE = "last_notified_version_code";
     private static final String KEY_LAST_NOTIFIED_NAME = "last_notified_version_name";
     private static final String KEY_LAST_CHECK_WALL_MS = "last_check_wall_ms";
+    private static final String KEY_LAST_CHECK_SOURCE = "last_check_source";
+    private static final String KEY_LAST_CHECK_RESULT = "last_check_result";
+    private static final String KEY_LAST_REMOTE_VERSION = "last_remote_version";
+    private static final String KEY_CHECK_COUNT = "bg_check_count";
 
-    private static final String GITHUB_LATEST_RELEASE_URL =
-        "https://api.github.com/repos/Blitzex/pogo-trade-sync/releases/latest";
     private static final String VERSION_MANIFEST_URL =
         "https://raw.githubusercontent.com/Blitzex/pogo-trade-sync/main/dist-apk/version.json";
+    private static final String GITHUB_LATEST_RELEASE_URL =
+        "https://api.github.com/repos/Blitzex/pogo-trade-sync/releases/latest";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean cancelled = false;
@@ -72,6 +80,40 @@ public final class UpdateCheckWorker extends JobService {
             this.versionCode = versionCode;
             this.versionName = versionName;
             this.releaseNotes = releaseNotes;
+        }
+    }
+
+    public static final class Diagnostics {
+        public final boolean notificationsGranted;
+        public final boolean updateChannelEnabled;
+        public final boolean ignoringBatteryOptimizations;
+        public final boolean jobScheduled;
+        public final long lastCheckAtMs;
+        public final String lastCheckSource;
+        public final String lastCheckResult;
+        public final String lastRemoteVersion;
+        public final int checkCount;
+
+        public Diagnostics(
+            boolean notificationsGranted,
+            boolean updateChannelEnabled,
+            boolean ignoringBatteryOptimizations,
+            boolean jobScheduled,
+            long lastCheckAtMs,
+            String lastCheckSource,
+            String lastCheckResult,
+            String lastRemoteVersion,
+            int checkCount
+        ) {
+            this.notificationsGranted = notificationsGranted;
+            this.updateChannelEnabled = updateChannelEnabled;
+            this.ignoringBatteryOptimizations = ignoringBatteryOptimizations;
+            this.jobScheduled = jobScheduled;
+            this.lastCheckAtMs = lastCheckAtMs;
+            this.lastCheckSource = lastCheckSource;
+            this.lastCheckResult = lastCheckResult;
+            this.lastRemoteVersion = lastRemoteVersion;
+            this.checkCount = checkCount;
         }
     }
 
@@ -102,15 +144,15 @@ public final class UpdateCheckWorker extends JobService {
         scheduleNextAlarm(appCtx, CHECK_INTERVAL_MS);
     }
 
-    private static void scheduleJob(@NonNull Context appCtx) {
+    public static void scheduleJob(@NonNull Context appCtx) {
         try {
             JobScheduler scheduler = (JobScheduler) appCtx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (scheduler == null) return;
 
-            // Keep existing job ONLY if it already matches our 30-min interval
+            // Keep existing job ONLY if it already matches our 15-min interval
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 JobInfo existing = scheduler.getPendingJob(JOB_ID);
-                if (existing != null && existing.getIntervalMillis() == CHECK_INTERVAL_MS) {
+                if (existing != null && existing.getIntervalMillis() == JOB_INTERVAL_MS) {
                     return;
                 }
             }
@@ -121,9 +163,9 @@ public final class UpdateCheckWorker extends JobService {
                 .setPersisted(false);
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                builder.setPeriodic(CHECK_INTERVAL_MS, JOB_FLEX_MS);
+                builder.setPeriodic(JOB_INTERVAL_MS, JOB_FLEX_MS);
             } else {
-                builder.setPeriodic(CHECK_INTERVAL_MS);
+                builder.setPeriodic(JOB_INTERVAL_MS);
             }
 
             scheduler.schedule(builder.build());
@@ -133,9 +175,9 @@ public final class UpdateCheckWorker extends JobService {
     }
 
     /**
-     * Schedules a zero-permission non-wakeup inexact alarm (ELAPSED_REALTIME).
-     * Never wakes a sleeping CPU, requires ZERO extra permissions, and fires promptly
-     * the next time the user uses their phone after delayMs (even if the app is closed).
+     * Schedules a zero-permission wakeup inexact alarm (ELAPSED_REALTIME_WAKEUP).
+     * Requires ZERO WAKE_LOCK, SCHEDULE_EXACT_ALARM, or RECEIVE_BOOT_COMPLETED permissions,
+     * and wakes the app briefly even when the screen is off / Doze is active.
      */
     public static void scheduleNextAlarm(@NonNull Context context, long delayMs) {
         if (!BuildConfig.ENABLE_SIDELOAD_UPDATER) return;
@@ -152,13 +194,70 @@ public final class UpdateCheckWorker extends JobService {
 
             long triggerAt = SystemClock.elapsedRealtime() + Math.max(5L * 60L * 1000L, delayMs);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, triggerAt, pi);
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
             } else {
-                am.set(AlarmManager.ELAPSED_REALTIME, triggerAt, pi);
+                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
             }
         } catch (Exception ignored) {
             // Never crash on OEM alarm limits
         }
+    }
+
+    public static Diagnostics getDiagnostics(@NonNull Context context) {
+        Context appCtx = context.getApplicationContext();
+        ensureNotificationChannel(appCtx);
+
+        boolean permGranted = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permGranted = ContextCompat.checkSelfPermission(appCtx, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+        }
+        boolean osEnabled = NotificationManagerCompat.from(appCtx).areNotificationsEnabled();
+        boolean notificationsOk = permGranted && osEnabled;
+
+        boolean channelOk = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                NotificationManager nm = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    NotificationChannel ch = nm.getNotificationChannel(CHANNEL_ID);
+                    if (ch != null) {
+                        channelOk = ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+
+        boolean ignoringBattery = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                PowerManager pm = (PowerManager) appCtx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    ignoringBattery = pm.isIgnoringBatteryOptimizations(appCtx.getPackageName());
+                }
+            } catch (Exception ignored) {}
+        }
+
+        boolean jobScheduled = false;
+        try {
+            JobScheduler scheduler = (JobScheduler) appCtx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (scheduler != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                jobScheduled = scheduler.getPendingJob(JOB_ID) != null;
+            }
+        } catch (Exception ignored) {}
+
+        SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return new Diagnostics(
+            notificationsOk,
+            channelOk,
+            ignoringBattery,
+            jobScheduled,
+            prefs.getLong(KEY_LAST_CHECK_WALL_MS, 0L),
+            prefs.getString(KEY_LAST_CHECK_SOURCE, ""),
+            prefs.getString(KEY_LAST_CHECK_RESULT, "pending"),
+            prefs.getString(KEY_LAST_REMOTE_VERSION, ""),
+            prefs.getInt(KEY_CHECK_COUNT, 0)
+        );
     }
 
     private static final Pattern JSON_INT_CODE =
@@ -268,76 +367,113 @@ public final class UpdateCheckWorker extends JobService {
         return compareSemver(remote.versionName, installedName) > 0;
     }
 
-    /**
-     * Synchronous check shared by both JobScheduler and UpdateAlarmReceiver.
-     * Returns true if check completed cleanly (no retry needed).
-     */
     public static boolean runBackgroundCheckSync(@NonNull Context context) {
+        return runBackgroundCheckSync(context, "job", false);
+    }
+
+    /**
+     * Synchronous check shared by JobScheduler, UpdateAlarmReceiver, and manual diagnostics.
+     * Queries raw.githubusercontent.com version.json FIRST (zero API rate-limit, ~200ms) and only
+     * hits api.github.com if version.json failed or didn't show a newer build yet.
+     */
+    public static boolean runBackgroundCheckSync(
+        @NonNull Context context,
+        @NonNull String source,
+        boolean ignoreThrottle
+    ) {
         if (!BuildConfig.ENABLE_SIDELOAD_UPDATER) return true;
         Context appCtx = context.getApplicationContext();
         SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
         long now = System.currentTimeMillis();
         long lastWall = prefs.getLong(KEY_LAST_CHECK_WALL_MS, 0L);
-        if (now - lastWall < MIN_NETWORK_GAP_MS) {
-            return true; // Already checked within the last 10 minutes
+        if (!ignoreThrottle && now - lastWall < MIN_NETWORK_GAP_MS) {
+            return true; // Already checked within the last 8 minutes
         }
+
+        long installedCode = getInstalledVersionCode(appCtx);
+        String installedName = getInstalledVersionName(appCtx);
 
         ParsedRelease best = null;
         boolean anySuccess = false;
 
-        // 1. Primary: GitHub Releases API (zero CDN lag — reflects new releases immediately)
-        try {
-            String ghRaw = fetchUrl(GITHUB_LATEST_RELEASE_URL, "application/vnd.github+json");
-            ParsedRelease ghRel = parseGithubReleaseJson(ghRaw);
-            if (ghRel != null) {
-                best = ghRel;
-                anySuccess = true;
-            }
-        } catch (Exception ignored) {
-            // Fall through to version.json
-        }
-
-        // 2. Secondary / enrichment: dist-apk/version.json with cache-buster (carries exact versionCode + summary)
+        // 1. Primary: dist-apk/version.json with cache-buster (fast CDN, exact versionCode, zero CGNAT 403 rate limits)
         try {
             String manifestRaw = fetchUrl(VERSION_MANIFEST_URL + "?t=" + now, "application/json");
             ParsedRelease manRel = parseRemoteVersionJson(manifestRaw);
             if (manRel != null) {
+                best = manRel;
                 anySuccess = true;
-                if (best == null || compareSemver(manRel.versionName, best.versionName) >= 0) {
-                    best = manRel;
-                }
             }
         } catch (Exception ignored) {
-            // Keep GitHub result if available
+            // Fall through to GitHub Releases API
         }
 
+        // 2. Fallback / fresh-release check: only hit GitHub Releases API if version.json failed OR
+        //    hasn't reflected a newer version yet (avoids double latency inside goAsync's 10s limit).
+        boolean alreadyDetectedNewer = best != null && isRemoteNewer(best, installedCode, installedName);
+        if (!alreadyDetectedNewer) {
+            try {
+                String ghRaw = fetchUrl(GITHUB_LATEST_RELEASE_URL, "application/vnd.github+json");
+                ParsedRelease ghRel = parseGithubReleaseJson(ghRaw);
+                if (ghRel != null) {
+                    anySuccess = true;
+                    if (best == null || compareSemver(ghRel.versionName, best.versionName) > 0) {
+                        best = ghRel;
+                    }
+                }
+            } catch (Exception ignored) {
+                // Keep version.json result if available
+            }
+        }
+
+        int nextCount = prefs.getInt(KEY_CHECK_COUNT, 0) + 1;
         if (!anySuccess) {
+            prefs.edit()
+                .putString(KEY_LAST_CHECK_SOURCE, source)
+                .putString(KEY_LAST_CHECK_RESULT, "no_network")
+                .putInt(KEY_CHECK_COUNT, nextCount)
+                .apply();
             return false;
         }
 
-        prefs.edit().putLong(KEY_LAST_CHECK_WALL_MS, now).apply();
+        String resultCode = "up_to_date";
+        String remoteVer = best != null ? best.versionName : "";
 
         if (best != null) {
-            long installedCode = getInstalledVersionCode(appCtx);
-            String installedName = getInstalledVersionName(appCtx);
             int lastNotifiedCode = prefs.getInt(KEY_LAST_NOTIFIED_CODE, 0);
             String lastNotifiedName = prefs.getString(KEY_LAST_NOTIFIED_NAME, "");
 
             boolean newerThanInstalled = isRemoteNewer(best, installedCode, installedName);
             boolean alreadyNotified =
-                (best.versionCode > 0 && best.versionCode <= lastNotifiedCode)
-                    || (!lastNotifiedName.isEmpty() && compareSemver(best.versionName, lastNotifiedName) <= 0);
+                !ignoreThrottle
+                    && ((best.versionCode > 0 && best.versionCode <= lastNotifiedCode)
+                        || (!lastNotifiedName.isEmpty() && compareSemver(best.versionName, lastNotifiedName) <= 0));
 
-            if (newerThanInstalled && !alreadyNotified) {
-                if (postUpdateNotification(appCtx, best)) {
-                    SharedPreferences.Editor ed = prefs.edit();
-                    if (best.versionCode > 0) ed.putInt(KEY_LAST_NOTIFIED_CODE, best.versionCode);
-                    ed.putString(KEY_LAST_NOTIFIED_NAME, best.versionName);
-                    ed.apply();
+            if (newerThanInstalled) {
+                if (alreadyNotified) {
+                    resultCode = "already_notified";
+                } else {
+                    String notifyStatus = postUpdateNotification(appCtx, best);
+                    resultCode = notifyStatus;
+                    if ("notified".equals(notifyStatus)) {
+                        SharedPreferences.Editor ed = prefs.edit();
+                        if (best.versionCode > 0) ed.putInt(KEY_LAST_NOTIFIED_CODE, best.versionCode);
+                        ed.putString(KEY_LAST_NOTIFIED_NAME, best.versionName);
+                        ed.apply();
+                    }
                 }
             }
         }
+
+        prefs.edit()
+            .putLong(KEY_LAST_CHECK_WALL_MS, now)
+            .putString(KEY_LAST_CHECK_SOURCE, source)
+            .putString(KEY_LAST_CHECK_RESULT, resultCode)
+            .putString(KEY_LAST_REMOTE_VERSION, remoteVer)
+            .putInt(KEY_CHECK_COUNT, nextCount)
+            .apply();
+
         return true;
     }
 
@@ -352,7 +488,7 @@ public final class UpdateCheckWorker extends JobService {
             boolean needsReschedule = false;
             try {
                 if (!cancelled) {
-                    boolean ok = runBackgroundCheckSync(ctx);
+                    boolean ok = runBackgroundCheckSync(ctx, "job", false);
                     needsReschedule = !ok;
                     scheduleNextAlarm(ctx, CHECK_INTERVAL_MS);
                 }
@@ -404,8 +540,8 @@ public final class UpdateCheckWorker extends JobService {
         try {
             URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(4500);
+            conn.setReadTimeout(4500);
             conn.setUseCaches(false);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("User-Agent", "TradeSyncPG-Updater");
@@ -427,17 +563,27 @@ public final class UpdateCheckWorker extends JobService {
         }
     }
 
-    private static boolean postUpdateNotification(Context ctx, ParsedRelease remote) {
+    private static String postUpdateNotification(Context ctx, ParsedRelease remote) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
-                return false;
+                return "no_permission";
             }
         }
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) {
+            return "no_permission";
+        }
+
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return false;
+        if (nm == null) return "no_permission";
 
         ensureNotificationChannel(ctx);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = nm.getNotificationChannel(CHANNEL_ID);
+            if (ch != null && ch.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                return "channel_muted";
+            }
+        }
 
         Intent launch = new Intent(ctx, MainActivity.class);
         launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -460,6 +606,6 @@ public final class UpdateCheckWorker extends JobService {
             .setContentIntent(pi);
 
         nm.notify(NOTIFICATION_ID, builder.build());
-        return true;
+        return "notified";
     }
 }

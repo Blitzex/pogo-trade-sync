@@ -33,10 +33,11 @@ public final class UpdateAlarmReceiver extends BroadcastReceiver {
             final PendingResult pending = goAsync();
             EXECUTOR.execute(() -> {
                 try {
-                    UpdateCheckWorker.runBackgroundCheckSync(appCtx);
+                    UpdateCheckWorker.runBackgroundCheckSync(appCtx, "alarm", false);
                 } catch (Exception ignored) {
                     // Never crash background receiver
                 } finally {
+                    UpdateCheckWorker.scheduleJob(appCtx);
                     UpdateCheckWorker.scheduleNextAlarm(appCtx, UpdateCheckWorker.CHECK_INTERVAL_MS);
                     pending.finish();
                 }

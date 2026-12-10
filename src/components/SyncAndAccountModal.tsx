@@ -17,6 +17,8 @@ import {
   Sparkles,
   ArrowDownCircle,
   Trash2,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import type {
   AccountBackupPayload,
@@ -35,10 +37,14 @@ import {
   shareTextNative,
 } from '../services/storageService';
 import { sendUpdateNotification } from '../services/notificationService';
-import type {
-  AppVersionInfo,
-  DownloadProgressEvent,
-  RemoteUpdateInfo,
+import {
+  getBackgroundUpdaterStatus,
+  openAppBatterySettings,
+  runBackgroundUpdaterCheckNow,
+  type AppVersionInfo,
+  type BackgroundUpdaterStatus,
+  type DownloadProgressEvent,
+  type RemoteUpdateInfo,
 } from '../services/updaterService';
 import { TEAM_THEMES } from '../theme/teamTheme';
 import { parseChangelogItems } from './UpdateChangelogModal';
@@ -118,10 +124,13 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   const [joinLabelInput, setJoinLabelInput] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [telemetryCount, setTelemetryCount] = useState(0);
+  const [bgUpdaterStatus, setBgUpdaterStatus] = useState<BackgroundUpdaterStatus | null>(null);
+  const [testingBgUpdater, setTestingBgUpdater] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     void getDiagnosticTelemetryCount().then(setTelemetryCount);
+    void getBackgroundUpdaterStatus().then(setBgUpdaterStatus);
   }, [open]);
 
   const [editUsername, setEditUsername] = useState(profile.username);
@@ -343,6 +352,11 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 </div>
 
                 <div className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+                  {roomConfig.roomName && roomConfig.roomName !== roomConfig.roomCode && (
+                    <div className="text-xs font-extrabold text-slate-200 mb-0.5">
+                      {roomConfig.roomName}
+                    </div>
+                  )}
                   <div className={`font-mono text-2xl font-black tracking-widest select-all ${theme.accentText}`}>
                     {roomConfig.roomCode}
                   </div>
@@ -414,9 +428,14 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                           className="flex-1 text-left min-w-0"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-sm text-white truncate">
-                              {room.code}
+                            <span className="font-bold text-sm text-slate-100 truncate">
+                              {room.label || room.code}
                             </span>
+                            {room.label && room.label !== room.code && (
+                              <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                                {room.code}
+                              </span>
+                            )}
                             {isActive && (
                               <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[9px] font-bold">
                                 Activa
@@ -488,8 +507,50 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
 
           {tab === 'account' && (
             <>
+              {/* App Visual Theme: Oscuro (Lujo Ball) vs Claro (Pokéball) */}
+              <div className="bg-slate-950/70 border luxury-accent-border rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-200">
+                    {ES_STRINGS.theme.sectionTitle}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateSettings({ ...settings, themeMode: 'dark' });
+                      onToast('Tema Oscuro · Lujo Ball activado');
+                    }}
+                    className={`py-2 px-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
+                      (settings.themeMode ?? 'dark') === 'dark'
+                        ? 'segmented-active border-transparent shadow-xs'
+                        : 'bg-slate-900 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    <Moon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{ES_STRINGS.theme.darkLabel}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateSettings({ ...settings, themeMode: 'light' });
+                      onToast('Tema Claro · Pokéball activado');
+                    }}
+                    className={`py-2 px-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
+                      settings.themeMode === 'light'
+                        ? 'segmented-active border-transparent shadow-xs'
+                        : 'bg-slate-900 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    <Sun className="w-3.5 h-3.5 shrink-0" />
+                    <span>{ES_STRINGS.theme.lightLabel}</span>
+                  </button>
+                </div>
+                <p className="text-[10.5px] text-slate-400">{ES_STRINGS.theme.subtitle}</p>
+              </div>
+
               <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
-                <p className="text-xs font-bold text-slate-200">Tu perfil, nivel y equipo (tema visual)</p>
+                <p className="text-xs font-bold text-slate-200">Tu perfil, nivel y equipo</p>
                 <div className="grid grid-cols-3 gap-2">
                   <input
                     type="text"
@@ -686,6 +747,115 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                         ? `Descargando (${updateProgress.percent}%)...`
                         : 'Descargar e instalar ahora'}
                     </button>
+                  </div>
+                )}
+
+                {bgUpdaterStatus && (
+                  <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-200">
+                        {ES_STRINGS.bgUpdater.title}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={testingBgUpdater}
+                        onClick={async () => {
+                          setTestingBgUpdater(true);
+                          try {
+                            const fresh = await runBackgroundUpdaterCheckNow();
+                            if (fresh) {
+                              setBgUpdaterStatus(fresh);
+                              if (fresh.lastCheckResult === 'notified') {
+                                onToast('¡Notificación de actualización enviada!');
+                              } else if (fresh.lastCheckResult === 'no_permission' || fresh.lastCheckResult === 'channel_muted') {
+                                onToast('Activa las notificaciones de TradeSync PG en Android.');
+                              } else if (fresh.lastCheckResult === 'no_network') {
+                                onToast('Sin conexión al comprobar el servidor.');
+                              } else {
+                                onToast(`Chequeo OK (${fresh.lastRemoteVersion ? `v${fresh.lastRemoteVersion}` : 'al día'}).`);
+                              }
+                            }
+                          } finally {
+                            setTestingBgUpdater(false);
+                          }
+                        }}
+                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-[10px] font-semibold text-cyan-200"
+                      >
+                        {testingBgUpdater ? ES_STRINGS.bgUpdater.testingBtn : ES_STRINGS.bgUpdater.testNowBtn}
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 text-[10px]">
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-semibold ${
+                          bgUpdaterStatus.notificationsGranted && bgUpdaterStatus.updateChannelEnabled
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                        }`}
+                      >
+                        {!bgUpdaterStatus.notificationsGranted
+                          ? ES_STRINGS.bgUpdater.notifBlocked
+                          : !bgUpdaterStatus.updateChannelEnabled
+                            ? ES_STRINGS.bgUpdater.channelMuted
+                            : ES_STRINGS.bgUpdater.notifOk}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-semibold ${
+                          bgUpdaterStatus.ignoringBatteryOptimizations
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                        }`}
+                      >
+                        {bgUpdaterStatus.ignoringBatteryOptimizations
+                          ? ES_STRINGS.bgUpdater.batteryOk
+                          : ES_STRINGS.bgUpdater.batteryRestricted}
+                      </span>
+                    </div>
+
+                    <p className="text-[10px] text-slate-400">
+                      {bgUpdaterStatus.lastCheckAtMs > 0
+                        ? `${ES_STRINGS.bgUpdater.lastCheckPrefix}: ${new Date(
+                            bgUpdaterStatus.lastCheckAtMs
+                          ).toLocaleTimeString('es-ES', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })} · ${
+                            bgUpdaterStatus.lastCheckResult === 'notified'
+                              ? 'Aviso enviado'
+                              : bgUpdaterStatus.lastCheckResult === 'up_to_date'
+                                ? `Al día${bgUpdaterStatus.lastRemoteVersion ? ` (v${bgUpdaterStatus.lastRemoteVersion})` : ''}`
+                                : bgUpdaterStatus.lastCheckResult === 'already_notified'
+                                  ? `Ya avisado (v${bgUpdaterStatus.lastRemoteVersion})`
+                                  : bgUpdaterStatus.lastCheckResult === 'no_permission'
+                                    ? 'Sin permiso de notificaciones'
+                                    : bgUpdaterStatus.lastCheckResult === 'channel_muted'
+                                      ? 'Canal de avisos silenciado'
+                                      : 'Sin red'
+                          }`
+                        : ES_STRINGS.bgUpdater.lastCheckNever}
+                    </p>
+
+                    {(!bgUpdaterStatus.ignoringBatteryOptimizations ||
+                      !bgUpdaterStatus.notificationsGranted ||
+                      !bgUpdaterStatus.updateChannelEnabled) && (
+                      <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 space-y-1.5">
+                        <p className="text-[10px] text-amber-200 leading-snug">
+                          {ES_STRINGS.bgUpdater.hyperOsHint}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await openAppBatterySettings();
+                            setTimeout(() => {
+                              void getBackgroundUpdaterStatus().then(setBgUpdaterStatus);
+                            }, 1500);
+                          }}
+                          className="w-full py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 text-[11px] font-bold"
+                        >
+                          {ES_STRINGS.bgUpdater.openBatteryBtn}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

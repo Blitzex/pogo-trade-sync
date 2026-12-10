@@ -241,4 +241,19 @@ public class CoreEnginesUnitTest {
         assertFalse(lower.entersTop5);
         assertEquals(1010, lower.fifthScore);
     }
+
+    @Test
+    public void testUpdateCheckWorkerParsingAndCadence() {
+        assertEquals(15L * 60L * 1000L, UpdateCheckWorker.JOB_INTERVAL_MS);
+        assertEquals(20L * 60L * 1000L, UpdateCheckWorker.CHECK_INTERVAL_MS);
+
+        String sampleJson =
+            "{\"versionName\":\"3.1.1\",\"versionCode\":27,\"releaseNotes\":\"Avisos en segundo plano mejorados\"}";
+        UpdateCheckWorker.ParsedRelease rel = UpdateCheckWorker.parseRemoteVersionJson(sampleJson);
+        assertNotNull(rel);
+        assertEquals(27, rel.versionCode);
+        assertEquals("3.1.1", rel.versionName);
+        assertTrue(UpdateCheckWorker.isRemoteNewer(rel, 26, "3.1.0"));
+        assertFalse(UpdateCheckWorker.isRemoteNewer(rel, 27, "3.1.1"));
+    }
 }

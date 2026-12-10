@@ -42,8 +42,8 @@ import type { SavedShowcaseCandidate } from '../src/types/appTypes';
 
 describe('TradeSync PG v3.1.0 Verification Suite', () => {
   it('updates legal notice to Scopely, Inc. and removes Niantic affiliation text', () => {
-    expect(APP_INFO.versionName).toBe('3.1.0');
-    expect(APP_INFO.versionCode).toBe(26);
+    expect(APP_INFO.versionName).toBe('3.1.1');
+    expect(APP_INFO.versionCode).toBe(27);
     expect(APP_INFO.legalNotice).toContain('Scopely, Inc.');
     expect(APP_INFO.legalNotice).toContain('The Pokémon Company');
     expect(APP_INFO.legalNotice.toLowerCase()).not.toContain('niantic');
@@ -375,5 +375,77 @@ describe('TradeSync PG v3.1.0 Verification Suite', () => {
     });
     expect(shinyCheck.some((i) => i.displayToken === '!rock')).toBe(false);
     expect(shinyCheck.some((i) => i.displayToken === '!tsareena')).toBe(false);
+  });
+
+  it('supports v3.1.1 multi-select Vivillon patterns, per-letter Unown event sync, and new default theme/home/bar settings', () => {
+    const base = createInitialAppState();
+    expect(base.settings.themeMode).toBe('dark');
+    expect(base.settings.homeStatCards).toEqual(['hundo', 'shiny']);
+    expect(base.settings.pinnedShortcuts).toEqual(['home', 'iv', 'xxl']);
+    expect(base.myNundos).toEqual([]);
+    expect(base.playedEvents).toEqual([]);
+
+    // Multi-select Vivillon pattern filter
+    const now = Date.UTC(2026, 11, 10, 12, 0, 0);
+    const multiView = buildVivillonDirectoryView({
+      entries: [
+        {
+          profileId: 'u1',
+          username: 'PolarUser',
+          vivillonPatternId: 'polar',
+          friendCode: '111122223333',
+          wantedHundoDexIds: [],
+          wantedShinyDexIds: [],
+          offerDexIds: [],
+          lastActiveAt: now,
+        },
+        {
+          profileId: 'u2',
+          username: 'MarineUser',
+          vivillonPatternId: 'marine',
+          friendCode: '444455556666',
+          wantedHundoDexIds: [],
+          wantedShinyDexIds: [],
+          offerDexIds: [],
+          lastActiveAt: now,
+        },
+        {
+          profileId: 'u3',
+          username: 'GardenUser',
+          vivillonPatternId: 'garden',
+          friendCode: '777788889999',
+          wantedHundoDexIds: [],
+          wantedShinyDexIds: [],
+          offerDexIds: [],
+          lastActiveAt: now,
+        },
+      ],
+      myProfileId: 'me',
+      myHundo: base.myHundo,
+      myShiny: base.myShiny,
+      myOffers: [],
+      patternFilter: ['polar', 'marine'],
+      hiddenUserIds: [],
+      nowMs: now,
+    });
+    expect(multiView.map((v) => v.entry.profileId).sort()).toEqual(['u1', 'u2']);
+
+    // Alola Tour Unown A-L-M-N-O-S-U individual letter cross-match against user's Unown obtained map
+    const alola = DEFAULT_EVENTS_CATALOG.find((e) => e.id === 'go-tour-alola-2027')!;
+    base.myHundo.unownObtained = { A: true, L: false };
+    base.myShiny.unownObtained = { A: true, L: false };
+    const matched = autoMatchEventWithLists(alola, base.myHundo, base.myShiny, {});
+    expect(matched['201-A'].interest).toBe('skip'); // already have Unown A in 100% and Shiny
+    expect(matched['201-L'].interest).toBe('priority'); // missing Unown L
+    expect(matched['201-L'].tags).toContain('100%');
+    expect(matched['201-L'].tags).toContain('Shiny');
+    expect(matched['201-U'].interest).toBe('priority');
+
+    // Full tutorial coverage across submenus
+    expect(SECTION_TUTORIALS.length).toBeGreaterThanOrEqual(20);
+    expect(TUTORIAL_BY_SECTION.get('nundos')).toBeDefined();
+    expect(TUTORIAL_BY_SECTION.get('unown')).toBeDefined();
+    expect(TUTORIAL_BY_SECTION.get('vivillon')).toBeDefined();
+    expect(TUTORIAL_BY_SECTION.get('bag_cleaner')).toBeDefined();
   });
 });

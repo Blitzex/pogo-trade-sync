@@ -188,7 +188,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
 
     // Return to Home -> Intercambios: 5 friendship levels + automatic Busco tab separating Cienes 100% vs Shinies
     fireEvent.click(screen.getAllByRole('button', { name: /Inicio/i })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: /Intercambios/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Intercambios/i }));
 
     const friendshipSelect = (await screen.findByLabelText(/Nivel de amistad/i)) as HTMLSelectElement;
     expect(friendshipSelect.options.length).toBe(5);

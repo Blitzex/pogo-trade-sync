@@ -6,59 +6,67 @@ body {
   max-width: 100%;
 }
 
+/* =========================================================================
+   MODO OSCURO — LUJO BALL (Luxury Ball: negro obsidiana, rojo carmesí y oro)
+   ========================================================================= */
 :root,
-html[data-team="mystic"] {
-  --app-bg: #15171e;
-  --app-bg-glow: radial-gradient(circle at top center, rgba(88, 101, 242, 0.14), transparent 52%);
-  --app-surface: #1e2028;
-  --app-surface-2: #2b2d37;
-  --app-surface-muted: #181a21;
-  --app-border: rgba(255, 255, 255, 0.08);
-  --app-ink: #f2f3f5;
-  --app-ink-2: #b5bac1;
-  --app-ink-muted: #80848e;
-  --team-accent: #5865f2;
-  --team-accent-hover: #4752c4;
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #0e0d12;
+  --app-bg-glow: radial-gradient(
+    ellipse at top center,
+    rgba(225, 29, 72, 0.20) 0%,
+    rgba(245, 158, 11, 0.08) 42%,
+    transparent 70%
+  );
+  --app-surface: #18171f;
+  --app-surface-2: #262430;
+  --app-surface-muted: #121118;
+  --app-border: rgba(245, 158, 11, 0.20);
+  --app-border-subtle: rgba(255, 255, 255, 0.10);
+  --app-ink: #f8fafc;
+  --app-ink-2: #d6dae4;
+  --app-ink-muted: #98a0b0;
+  --team-accent: #e11d48;
+  --team-accent-hover: #be123c;
   --team-accent-ink: #ffffff;
-  --team-pastel: rgba(88, 101, 242, 0.18);
-  --team-pastel-border: rgba(88, 101, 242, 0.45);
-  --team-pastel-ink: #94a3ff;
+  --luxury-gold: #f59e0b;
+  --luxury-gold-soft: rgba(245, 158, 11, 0.16);
+  --team-pastel: rgba(225, 29, 72, 0.22);
+  --team-pastel-border: rgba(245, 158, 11, 0.45);
+  --team-pastel-ink: #fda4af;
+  --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
 }
 
-html[data-team="valor"] {
-  --app-bg: #171518;
-  --app-bg-glow: radial-gradient(circle at top center, rgba(242, 63, 67, 0.14), transparent 52%);
-  --app-surface: #201e22;
-  --app-surface-2: #2c2930;
-  --app-surface-muted: #1a181c;
-  --app-border: rgba(255, 255, 255, 0.08);
-  --app-ink: #f2f3f5;
-  --app-ink-2: #b5bac1;
-  --app-ink-muted: #80848e;
-  --team-accent: #f23f43;
-  --team-accent-hover: #da373c;
+/* =========================================================================
+   MODO CLARO — POKÉBALL (blanco perla limpio, rojo Pokéball y negro banda)
+   ========================================================================= */
+html[data-theme="light"] {
+  color-scheme: light;
+  --app-bg: #f2f4f8;
+  --app-bg-glow: radial-gradient(
+    ellipse at top center,
+    rgba(220, 38, 38, 0.14) 0%,
+    rgba(245, 158, 11, 0.05) 40%,
+    transparent 66%
+  );
+  --app-surface: #ffffff;
+  --app-surface-2: #e7ebf2;
+  --app-surface-muted: #f5f7fa;
+  --app-border: rgba(15, 23, 42, 0.15);
+  --app-border-subtle: rgba(15, 23, 42, 0.11);
+  --app-ink: #0f172a;
+  --app-ink-2: #334155;
+  --app-ink-muted: #64748b;
+  --team-accent: #dc2626;
+  --team-accent-hover: #b91c1c;
   --team-accent-ink: #ffffff;
-  --team-pastel: rgba(242, 63, 67, 0.18);
-  --team-pastel-border: rgba(242, 63, 67, 0.45);
-  --team-pastel-ink: #ff8a8d;
-}
-
-html[data-team="instinct"] {
-  --app-bg: #171614;
-  --app-bg-glow: radial-gradient(circle at top center, rgba(240, 178, 50, 0.14), transparent 52%);
-  --app-surface: #21201d;
-  --app-surface-2: #2d2b26;
-  --app-surface-muted: #1a1917;
-  --app-border: rgba(255, 255, 255, 0.08);
-  --app-ink: #f2f3f5;
-  --app-ink-2: #b5bac1;
-  --app-ink-muted: #80848e;
-  --team-accent: #f0b232;
-  --team-accent-hover: #d99b1f;
-  --team-accent-ink: #141310;
-  --team-pastel: rgba(240, 178, 50, 0.17);
-  --team-pastel-border: rgba(240, 178, 50, 0.45);
-  --team-pastel-ink: #fcd34d;
+  --luxury-gold: #d97706;
+  --luxury-gold-soft: rgba(217, 119, 6, 0.14);
+  --team-pastel: rgba(220, 38, 38, 0.12);
+  --team-pastel-border: rgba(220, 38, 38, 0.38);
+  --team-pastel-ink: #b91c1c;
+  --card-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
 }
 
 @layer base {
@@ -105,46 +113,49 @@ html[data-team="instinct"] {
 
 .soft-card {
   background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--app-border-subtle);
+  box-shadow: var(--card-shadow);
 }
 
-/* Discord-grade clean layered charcoal surfaces */
+/* =========================================================================
+   UNIFIED SURFACE & TYPOGRAPHY MAPPING (fixes all Tailwind opacity gaps!)
+   ========================================================================= */
 .bg-white,
-.bg-white\/95,
-.bg-white\/90 {
+[class*="bg-white/"] {
   background-color: var(--app-surface) !important;
 }
 .bg-zinc-50,
+[class*="bg-zinc-50/"],
 .bg-zinc-100,
-.bg-zinc-100\/80,
-.bg-zinc-100\/75 {
+[class*="bg-zinc-100/"] {
   background-color: var(--app-surface-muted) !important;
 }
 .bg-zinc-200,
-.bg-zinc-200\/90,
-.bg-zinc-200\/80,
-.bg-zinc-200\/70 {
+[class*="bg-zinc-200/"] {
   background-color: var(--app-surface-2) !important;
 }
-.bg-zinc-900 {
-  background-color: var(--team-accent) !important;
-  color: var(--team-accent-ink) !important;
+.bg-zinc-900,
+[class*="bg-zinc-900/"] {
+  background-color: var(--app-surface) !important;
+  color: var(--app-ink) !important;
 }
-.border-zinc-100,
-.border-zinc-200,
-.border-zinc-200\/90,
-.border-zinc-200\/80,
-.border-zinc-200\/70,
-.border-zinc-200\/60,
-.border-zinc-300,
-.border-zinc-300\/40,
-.border-white,
-.border-white\/70 {
-  border-color: var(--app-border) !important;
+.bg-zinc-800,
+[class*="bg-zinc-800/"] {
+  background-color: var(--app-surface-2) !important;
+  color: var(--app-ink) !important;
 }
 
-/* Discord typography contrast */
+.border-zinc-100,
+.border-zinc-200,
+[class*="border-zinc-200/"],
+.border-zinc-300,
+[class*="border-zinc-300/"],
+.border-white,
+[class*="border-white/"] {
+  border-color: var(--app-border-subtle) !important;
+}
+
+/* Crisp readable ink across both Lujo Ball (dark) and Pokéball (light) */
 .text-zinc-900,
 .text-zinc-800 {
   color: var(--app-ink) !important;
@@ -158,75 +169,7 @@ html[data-team="instinct"] {
   color: var(--app-ink-muted) !important;
 }
 
-/* Modern Discord-style soft semantic badges & stat cards */
-.bg-indigo-100\/80,
-.bg-sky-100,
-.bg-blue-100 {
-  background-color: rgba(88, 101, 242, 0.15) !important;
-  border-color: rgba(88, 101, 242, 0.32) !important;
-}
-.text-indigo-700,
-.text-indigo-950\/75,
-.text-sky-700,
-.text-blue-700 {
-  color: #94a3ff !important;
-}
-
-.bg-amber-100\/85,
-.bg-amber-100\/75,
-.bg-amber-100,
-.bg-amber-50,
-.bg-yellow-100 {
-  background-color: rgba(240, 178, 50, 0.14) !important;
-  border-color: rgba(240, 178, 50, 0.32) !important;
-}
-.text-amber-600,
-.text-amber-700,
-.text-amber-800,
-.text-amber-800\/80,
-.text-amber-900,
-.text-amber-900\/75,
-.text-amber-950\/75,
-.text-yellow-700 {
-  color: #f6c768 !important;
-}
-
-.bg-emerald-100\/80,
-.bg-emerald-100,
-.bg-emerald-50,
-.bg-teal-100 {
-  background-color: rgba(35, 165, 90, 0.16) !important;
-  border-color: rgba(35, 165, 90, 0.36) !important;
-}
-.text-emerald-700,
-.text-emerald-800,
-.text-emerald-900,
-.text-emerald-950\/75,
-.text-teal-700 {
-  color: #4ade80 !important;
-}
-.bg-emerald-500,
-.bg-emerald-600 {
-  background-color: #23a55a !important;
-}
-
-.bg-rose-100 {
-  background-color: rgba(242, 63, 67, 0.16) !important;
-  border-color: rgba(242, 63, 67, 0.34) !important;
-}
-.text-rose-700 {
-  color: #ff8a8d !important;
-}
-
-.bg-violet-100 {
-  background-color: rgba(168, 85, 247, 0.16) !important;
-  border-color: rgba(168, 85, 247, 0.34) !important;
-}
-.text-violet-700 {
-  color: #c4b5fd !important;
-}
-
-/* Login & Settings modal dark Discord surfaces */
+/* Modal & panel slate surfaces */
 [class*="bg-[#0b1020]"],
 .bg-\[\#0b1020\] {
   background-color: var(--app-bg) !important;
@@ -244,13 +187,233 @@ html[data-team="instinct"] {
 }
 [class*="border-slate-800"],
 [class*="border-slate-700"] {
-  border-color: var(--app-border) !important;
+  border-color: var(--app-border-subtle) !important;
 }
 
-/* Segmented active pill in bold Team Accent */
+/* Light-mode (Pokéball) readable text adaptation for dark-authored modals/cards */
+html[data-theme="light"] .text-white {
+  color: #ffffff;
+}
+html[data-theme="light"] .text-slate-100,
+html[data-theme="light"] .text-slate-200 {
+  color: var(--app-ink) !important;
+}
+html[data-theme="light"] .text-slate-300 {
+  color: var(--app-ink-2) !important;
+}
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-slate-500 {
+  color: var(--app-ink-muted) !important;
+}
+html[data-theme="light"] .text-cyan-200,
+html[data-theme="light"] .text-cyan-300 {
+  color: #0369a1 !important;
+}
+html[data-theme="light"] .text-emerald-200,
+html[data-theme="light"] .text-emerald-300,
+html[data-theme="light"] .text-emerald-400 {
+  color: #047857 !important;
+}
+html[data-theme="light"] .text-amber-100,
+html[data-theme="light"] .text-amber-200,
+html[data-theme="light"] .text-amber-300 {
+  color: #b45309 !important;
+}
+html[data-theme="light"] .text-rose-200,
+html[data-theme="light"] .text-rose-300 {
+  color: #be123c !important;
+}
+html[data-theme="light"] .text-violet-200,
+html[data-theme="light"] .text-violet-300,
+html[data-theme="light"] .text-purple-200,
+html[data-theme="light"] .text-purple-300 {
+  color: #6d28d9 !important;
+}
+/* Ensure buttons with dark text on bright buttons remain sharp in light mode */
+html[data-theme="light"] .team-btn,
+html[data-theme="light"] .segmented-active {
+  color: #ffffff !important;
+}
+
+/* =========================================================================
+   SEMANTIC BADGES — DARK (Lujo Ball) vs LIGHT (Pokéball)
+   ========================================================================= */
+:root .bg-indigo-100\/80,
+:root .bg-sky-100,
+:root .bg-blue-100,
+html[data-theme="dark"] .bg-indigo-100\/80,
+html[data-theme="dark"] .bg-sky-100,
+html[data-theme="dark"] .bg-blue-100 {
+  background-color: rgba(88, 101, 242, 0.18) !important;
+  border-color: rgba(129, 140, 248, 0.36) !important;
+}
+:root .text-indigo-700,
+:root .text-indigo-950\/75,
+:root .text-sky-700,
+:root .text-blue-700,
+html[data-theme="dark"] .text-indigo-700,
+html[data-theme="dark"] .text-indigo-950\/75,
+html[data-theme="dark"] .text-sky-700,
+html[data-theme="dark"] .text-blue-700 {
+  color: #a5b4fc !important;
+}
+
+:root .bg-amber-100\/85,
+:root .bg-amber-100\/75,
+:root .bg-amber-100,
+:root .bg-amber-50,
+:root .bg-yellow-100,
+html[data-theme="dark"] .bg-amber-100\/85,
+html[data-theme="dark"] .bg-amber-100\/75,
+html[data-theme="dark"] .bg-amber-100,
+html[data-theme="dark"] .bg-amber-50,
+html[data-theme="dark"] .bg-yellow-100 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(245, 158, 11, 0.38) !important;
+}
+:root .text-amber-600,
+:root .text-amber-700,
+:root .text-amber-800,
+:root .text-amber-800\/80,
+:root .text-amber-900,
+:root .text-amber-900\/75,
+:root .text-amber-950\/75,
+:root .text-yellow-700,
+html[data-theme="dark"] .text-amber-600,
+html[data-theme="dark"] .text-amber-700,
+html[data-theme="dark"] .text-amber-800,
+html[data-theme="dark"] .text-amber-800\/80,
+html[data-theme="dark"] .text-amber-900,
+html[data-theme="dark"] .text-amber-900\/75,
+html[data-theme="dark"] .text-amber-950\/75,
+html[data-theme="dark"] .text-yellow-700 {
+  color: #fcd34d !important;
+}
+
+:root .bg-emerald-100\/80,
+:root .bg-emerald-100,
+:root .bg-emerald-50,
+:root .bg-teal-100,
+html[data-theme="dark"] .bg-emerald-100\/80,
+html[data-theme="dark"] .bg-emerald-100,
+html[data-theme="dark"] .bg-emerald-50,
+html[data-theme="dark"] .bg-teal-100 {
+  background-color: rgba(35, 165, 90, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.36) !important;
+}
+:root .text-emerald-700,
+:root .text-emerald-800,
+:root .text-emerald-900,
+:root .text-emerald-950\/75,
+:root .text-teal-700,
+html[data-theme="dark"] .text-emerald-700,
+html[data-theme="dark"] .text-emerald-800,
+html[data-theme="dark"] .text-emerald-900,
+html[data-theme="dark"] .text-emerald-950\/75,
+html[data-theme="dark"] .text-teal-700 {
+  color: #6ee7b7 !important;
+}
+.bg-emerald-500,
+.bg-emerald-600 {
+  background-color: #16a34a !important;
+}
+
+:root .bg-rose-100,
+html[data-theme="dark"] .bg-rose-100 {
+  background-color: rgba(225, 29, 72, 0.18) !important;
+  border-color: rgba(244, 63, 94, 0.38) !important;
+}
+:root .text-rose-700,
+html[data-theme="dark"] .text-rose-700 {
+  color: #fda4af !important;
+}
+
+:root .bg-violet-100,
+html[data-theme="dark"] .bg-violet-100 {
+  background-color: rgba(168, 85, 247, 0.18) !important;
+  border-color: rgba(192, 132, 252, 0.36) !important;
+}
+:root .text-violet-700,
+html[data-theme="dark"] .text-violet-700 {
+  color: #d8b4fe !important;
+}
+
+/* Light-mode (Pokéball) crisp semantic badges */
+html[data-theme="light"] .bg-indigo-100\/80,
+html[data-theme="light"] .bg-sky-100,
+html[data-theme="light"] .bg-blue-100 {
+  background-color: rgba(59, 130, 246, 0.12) !important;
+  border-color: rgba(59, 130, 246, 0.32) !important;
+}
+html[data-theme="light"] .text-indigo-700,
+html[data-theme="light"] .text-indigo-950\/75,
+html[data-theme="light"] .text-sky-700,
+html[data-theme="light"] .text-blue-700 {
+  color: #1d4ed8 !important;
+}
+
+html[data-theme="light"] .bg-amber-100\/85,
+html[data-theme="light"] .bg-amber-100\/75,
+html[data-theme="light"] .bg-amber-100,
+html[data-theme="light"] .bg-amber-50,
+html[data-theme="light"] .bg-yellow-100 {
+  background-color: rgba(217, 119, 6, 0.13) !important;
+  border-color: rgba(217, 119, 6, 0.34) !important;
+}
+html[data-theme="light"] .text-amber-600,
+html[data-theme="light"] .text-amber-700,
+html[data-theme="light"] .text-amber-800,
+html[data-theme="light"] .text-amber-800\/80,
+html[data-theme="light"] .text-amber-900,
+html[data-theme="light"] .text-amber-900\/75,
+html[data-theme="light"] .text-amber-950\/75,
+html[data-theme="light"] .text-yellow-700 {
+  color: #92400e !important;
+}
+
+html[data-theme="light"] .bg-emerald-100\/80,
+html[data-theme="light"] .bg-emerald-100,
+html[data-theme="light"] .bg-emerald-50,
+html[data-theme="light"] .bg-teal-100 {
+  background-color: rgba(22, 163, 74, 0.12) !important;
+  border-color: rgba(22, 163, 74, 0.34) !important;
+}
+html[data-theme="light"] .text-emerald-700,
+html[data-theme="light"] .text-emerald-800,
+html[data-theme="light"] .text-emerald-900,
+html[data-theme="light"] .text-emerald-950\/75,
+html[data-theme="light"] .text-teal-700 {
+  color: #065f46 !important;
+}
+
+html[data-theme="light"] .bg-rose-100 {
+  background-color: rgba(220, 38, 38, 0.11) !important;
+  border-color: rgba(220, 38, 38, 0.34) !important;
+}
+html[data-theme="light"] .text-rose-700 {
+  color: #b91c1c !important;
+}
+
+html[data-theme="light"] .bg-violet-100 {
+  background-color: rgba(124, 58, 237, 0.11) !important;
+  border-color: rgba(124, 58, 237, 0.32) !important;
+}
+html[data-theme="light"] .text-violet-700 {
+  color: #6d28d9 !important;
+}
+
+/* Segmented active pill in bold Pokéball/Lujo Ball accent */
 .segmented-active {
   background-color: var(--team-accent) !important;
   color: var(--team-accent-ink) !important;
+}
+
+/* Subtle Luxury Ball gold edge highlight on key panels in dark mode */
+html[data-theme="dark"] .luxury-accent-border {
+  border-color: rgba(245, 158, 11, 0.34) !important;
+}
+html[data-theme="light"] .luxury-accent-border {
+  border-color: rgba(220, 38, 38, 0.28) !important;
 }
 
 .safe-top {
@@ -289,6 +452,6 @@ a svg {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(148, 163, 184, 0.32);
   border-radius: 9999px;
 }

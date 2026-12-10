@@ -19,6 +19,8 @@ export interface EventSectionTemplate {
   subtitle?: string;
   access?: EventPokemonAccess;
   dexIds: number[];
+  /** Individual Unown letters (e.g. ['A','L','M','N','O','S','U']) synced one-by-one with the user's Unown list */
+  unownLetters?: string[];
   pokemonMeta?: Record<number, EventPokemonMeta>;
 }
 
@@ -146,15 +148,16 @@ export const DEFAULT_EVENTS_CATALOG: readonly EventTemplate[] = [
       {
         id: 'alola-incense-unown',
         title: 'Incienso · Unown A-L-M-N-O-S-U',
-        subtitle: 'Letras del Tour de Alola disponibles con Incienso (potenciadas con entrada)',
+        subtitle: 'Cada letra sincronizada con tu lista de Unown (potenciadas con entrada)',
         access: 'ticket',
         dexIds: [201],
+        unownLetters: ['A', 'L', 'M', 'N', 'O', 'S', 'U'],
         pokemonMeta: {
           201: {
             access: 'ticket',
             boostedShiny: true,
             shinyRateLabel: '1/64 (Entrada)',
-            note: 'Unown A·L·M·N·O·S·U',
+            note: 'Incienso · Letra de evento',
           },
         },
       },

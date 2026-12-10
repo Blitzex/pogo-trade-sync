@@ -307,8 +307,8 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     expect(marks[25]?.interest).toBe('priority');
 
     const summary = summarizeEventMarks(evt, marks);
-    expect(summary.priority).toBe(3);
-    expect(buildEventSearchString(summary.priorityDexIds)).toBe('25,785,791');
+    expect(summary.priority).toBe(10); // 3 species (25, 785, 791) + 7 individual Unown letters (A,L,M,N,O,S,U)
+    expect(buildEventSearchString(summary.priorityDexIds)).toBe('25,201,785,791');
   });
 
   it('builds safe Inventory Cleaner queries (!#, edad, optional stars, multi-word tags) and inverts search strings', () => {
@@ -389,7 +389,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
 
   it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
     expect(APP_INFO.appName).toBe('TradeSync PG');
-    expect(APP_INFO.versionName).toBe('3.1.0');
+    expect(APP_INFO.versionName).toBe('3.1.1');
     expect(APP_INFO.showDeveloperCredits).toBe(false);
     expect(isDeveloperAccount('Blitzex')).toBe(true);
     expect(isDeveloperAccount('  blitz ex ')).toBe(true);

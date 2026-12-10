@@ -28,10 +28,25 @@ export interface DownloadProgressEvent {
   totalBytes: number;
 }
 
+export interface BackgroundUpdaterStatus {
+  notificationsGranted: boolean;
+  updateChannelEnabled: boolean;
+  ignoringBatteryOptimizations: boolean;
+  jobScheduled: boolean;
+  lastCheckAtMs: number;
+  lastCheckSource: string;
+  lastCheckResult: string;
+  lastRemoteVersion: string;
+  checkCount: number;
+}
+
 interface ApkUpdaterNativePlugin {
   getAppVersion(): Promise<AppVersionInfo>;
   canRequestPackageInstalls(): Promise<{ allowed: boolean }>;
   openInstallPermissionSettings(): Promise<void>;
+  openAppBatterySettings(): Promise<void>;
+  getBackgroundUpdaterStatus(): Promise<BackgroundUpdaterStatus>;
+  runBackgroundCheckNow(): Promise<BackgroundUpdaterStatus>;
   downloadAndInstall(options: {
     apkUrl: string;
     fileName?: string;
@@ -47,10 +62,38 @@ const ApkUpdaterNative = registerPlugin<ApkUpdaterNativePlugin>('ApkUpdater');
 export const DEFAULT_UPDATE_SOURCE = 'Blitzex/pogo-trade-sync';
 
 export const FALLBACK_APP_VERSION: AppVersionInfo = {
-  versionCode: 26,
-  versionName: '3.1.0',
+  versionCode: 27,
+  versionName: '3.1.1',
   packageName: 'com.pogotradesync.app',
 };
+
+export async function getBackgroundUpdaterStatus(): Promise<BackgroundUpdaterStatus | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    return await ApkUpdaterNative.getBackgroundUpdaterStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function runBackgroundUpdaterCheckNow(): Promise<BackgroundUpdaterStatus | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    return await ApkUpdaterNative.runBackgroundCheckNow();
+  } catch {
+    return null;
+  }
+}
+
+export async function openAppBatterySettings(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    await ApkUpdaterNative.openAppBatterySettings();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export async function getCurrentAppVersion(): Promise<AppVersionInfo> {
   if (Capacitor.isNativePlatform()) {

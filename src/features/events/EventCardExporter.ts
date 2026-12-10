@@ -5,7 +5,7 @@ import type { EventTemplate } from './eventsCatalog';
 export async function generateEventCardPngDataUrl(params: {
   event: EventTemplate;
   username: string;
-  marks: Record<number, EventTargetMark>;
+  marks: Record<string, EventTargetMark>;
   accentHex: string;
 }): Promise<string> {
   const canvas = document.createElement('canvas');
@@ -42,8 +42,8 @@ export async function generateEventCardPngDataUrl(params: {
     }
   }
 
-  const priorities = uniqueDex.filter((id) => params.marks[id]?.interest === 'priority');
-  const interested = uniqueDex.filter((id) => params.marks[id]?.interest === 'interested');
+  const priorities = uniqueDex.filter((id) => params.marks[String(id)]?.interest === 'priority');
+  const interested = uniqueDex.filter((id) => params.marks[String(id)]?.interest === 'interested');
 
   const drawSection = (
     title: string,
@@ -108,7 +108,7 @@ export async function generateEventCardPngDataUrl(params: {
 export async function downloadEventCardPng(params: {
   event: EventTemplate;
   username: string;
-  marks: Record<number, EventTargetMark>;
+  marks: Record<string, EventTargetMark>;
   accentHex: string;
 }): Promise<boolean> {
   try {

@@ -3,6 +3,8 @@ import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
 import type { IvRenameRules } from '../engine/ivRenameEngine';
 
 export type TrainerTeam = 'valor' | 'mystic' | 'instinct';
+export type ThemeMode = 'dark' | 'light'; // 'dark' = Lujo Ball, 'light' = Pokéball
+export type HomeStatCardId = 'hundo' | 'shiny' | 'shundos' | 'nundos';
 export type BackendMode = 'relay' | 'custom_server';
 export type FriendshipLevel = 'good' | 'great' | 'ultra' | 'best' | 'forever';
 
@@ -162,6 +164,12 @@ export interface MemberSnapshot {
   shiny: CategoryState;
   /** Optional visual showcase of Shundos (100% ★), independent of search codes */
   shundos?: number[];
+  /** Optional form/regional tags per Shundo dexId */
+  shundoForms?: Record<number, string[]>;
+  /** Optional visual collection of 0% Nundos, independent of search codes */
+  nundos?: number[];
+  /** Optional form/regional tags per 0% Nundo dexId */
+  nundoForms?: Record<number, string[]>;
   /** Optional list of Pokémon offered for trade (used by TradeMatchEngine) */
   offers?: TradeOfferEntry[];
   /** Room-wide metadata broadcast by creator/members */
@@ -228,6 +236,20 @@ export interface CustomEventPlan {
   updatedAt: number;
 }
 
+export interface PlayedEventRecord {
+  id: string;
+  eventId: string;
+  eventName: string;
+  dateRange: string;
+  playedAt: number;
+  hasTicket: boolean;
+  priorityCount: number;
+  shiniesCaught: number;
+  hundosCaught: number;
+  shundosCaught: number;
+  notes?: string;
+}
+
 export interface BugReportItem {
   id: string;
   createdAt: number;
@@ -251,7 +273,11 @@ export interface AppSettings {
   featureFlags?: FeatureFlags;
   /** Opt-out toggle for local/background JSONL scanner diagnostic telemetry (GDPR/Play Store) */
   telemetryOptOut?: boolean;
-  /** Up to 3 pinned favorite shortcut IDs displayed at the top of Home */
+  /** Visual theme mode: 'dark' (Lujo Ball) or 'light' (Pokéball) */
+  themeMode?: ThemeMode;
+  /** Up to 3 visible collection summary cards on Home (default: ['hundo', 'shiny']) */
+  homeStatCards?: HomeStatCardId[];
+  /** Up to 3 pinned favorite shortcut IDs displayed in the bottom floating bar (default: ['home', 'iv', 'xxl']) */
   pinnedShortcuts?: string[];
 }
 
@@ -264,12 +290,16 @@ export interface PersistedAppState {
   myHundo: CategoryState;
   myShiny: CategoryState;
   myShundos?: number[];
+  myShundoForms?: Record<number, string[]>;
+  myNundos?: number[];
+  myNundoForms?: Record<number, string[]>;
   myOffers?: TradeOfferEntry[];
   luckyTrades?: LuckyTradeEntry[];
   dailyTradeSession?: DailyTradeSessionState;
   showcaseCandidates?: SavedShowcaseCandidate[];
   bagCleanerPresets?: BagCleanerPreset[];
-  eventPlans?: Record<string, Record<number, EventTargetMark>>;
+  eventPlans?: Record<string, Record<string, EventTargetMark>>;
+  playedEvents?: PlayedEventRecord[];
   customEvents?: CustomEventPlan[];
   competition?: CompetitionState;
   hiddenDirectoryUserIds?: string[];

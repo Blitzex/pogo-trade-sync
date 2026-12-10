@@ -42,7 +42,7 @@ export function buildVivillonDirectoryView(params: {
   myHundo: CategoryState;
   myShiny: CategoryState;
   myOffers: TradeOfferEntry[];
-  patternFilter: string; // '' = all patterns
+  patternFilter: string | string[]; // '' or [] = all patterns
   hiddenUserIds: string[];
   nowMs?: number;
 }): EnrichedVivillonTrainer[] {
@@ -66,10 +66,17 @@ export function buildVivillonDirectoryView(params: {
 
   const out: EnrichedVivillonTrainer[] = [];
 
+  const selectedPatterns = Array.isArray(patternFilter)
+    ? patternFilter.filter(Boolean)
+    : patternFilter
+      ? [patternFilter]
+      : [];
+  const selectedPatternSet = selectedPatterns.length > 0 ? new Set(selectedPatterns) : null;
+
   for (const entry of entries) {
     if (!entry.profileId || entry.profileId === myProfileId) continue;
     if (hiddenSet.has(entry.profileId)) continue;
-    if (patternFilter && entry.vivillonPatternId !== patternFilter) continue;
+    if (selectedPatternSet && !selectedPatternSet.has(entry.vivillonPatternId)) continue;
 
     const activity = evaluateDirectoryActivity(entry.lastActiveAt, nowMs);
     if (activity.isExpired) continue;

@@ -162,12 +162,16 @@ export function createInitialAppState(): PersistedAppState {
     myHundo: createEmptyHundoState(),
     myShiny: createEmptyShinyState(),
     myShundos: [],
+    myShundoForms: {},
+    myNundos: [],
+    myNundoForms: {},
     myOffers: [],
     luckyTrades: [],
     dailyTradeSession: undefined,
     showcaseCandidates: [],
     bagCleanerPresets: [],
     eventPlans: {},
+    playedEvents: [],
     customEvents: [],
     competition: createDefaultCompetitionState(),
     hiddenDirectoryUserIds: [],
@@ -193,7 +197,9 @@ export function createInitialAppState(): PersistedAppState {
       backendMode: 'relay',
       customBackendUrl: '',
       telemetryOptOut: false,
-      pinnedShortcuts: [],
+      themeMode: 'dark',
+      homeStatCards: ['hundo', 'shiny'],
+      pinnedShortcuts: ['home', 'iv', 'xxl'],
       featureFlags: {
         showDeveloperCredits: APP_INFO.showDeveloperCredits,
       },
@@ -286,9 +292,15 @@ export function migratePersistedState(parsed: Partial<PersistedAppState>): Persi
         ? parsed.settings.protectedStorageTags
         : base.settings.protectedStorageTags,
       telemetryOptOut: Boolean(parsed.settings?.telemetryOptOut),
-      pinnedShortcuts: Array.isArray(parsed.settings?.pinnedShortcuts)
-        ? parsed.settings.pinnedShortcuts.slice(0, 3)
-        : [],
+      themeMode: parsed.settings?.themeMode === 'light' ? 'light' : 'dark',
+      homeStatCards:
+        Array.isArray(parsed.settings?.homeStatCards) && parsed.settings.homeStatCards.length > 0
+          ? parsed.settings.homeStatCards.slice(0, 3)
+          : ['hundo', 'shiny'],
+      pinnedShortcuts:
+        Array.isArray(parsed.settings?.pinnedShortcuts) && parsed.settings.pinnedShortcuts.length === 3
+          ? parsed.settings.pinnedShortcuts.slice(0, 3)
+          : ['home', 'iv', 'xxl'],
     },
     roomConfig: roomCfg,
     savedRooms,
@@ -296,12 +308,18 @@ export function migratePersistedState(parsed: Partial<PersistedAppState>): Persi
     myHundo: migratedHundo,
     myShiny: migratedShiny,
     myShundos: Array.isArray(parsed.myShundos) ? parsed.myShundos : [],
+    myShundoForms:
+      parsed.myShundoForms && typeof parsed.myShundoForms === 'object' ? parsed.myShundoForms : {},
+    myNundos: Array.isArray(parsed.myNundos) ? parsed.myNundos : [],
+    myNundoForms:
+      parsed.myNundoForms && typeof parsed.myNundoForms === 'object' ? parsed.myNundoForms : {},
     myOffers: Array.isArray(parsed.myOffers) ? parsed.myOffers : [],
     luckyTrades: Array.isArray(parsed.luckyTrades) ? parsed.luckyTrades : [],
     dailyTradeSession: parsed.dailyTradeSession,
     showcaseCandidates: Array.isArray(parsed.showcaseCandidates) ? parsed.showcaseCandidates : [],
     bagCleanerPresets: Array.isArray(parsed.bagCleanerPresets) ? parsed.bagCleanerPresets : [],
     eventPlans: parsed.eventPlans && typeof parsed.eventPlans === 'object' ? parsed.eventPlans : {},
+    playedEvents: Array.isArray(parsed.playedEvents) ? parsed.playedEvents : [],
     customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
     competition: parsed.competition ?? base.competition,
     hiddenDirectoryUserIds: Array.isArray(parsed.hiddenDirectoryUserIds) ? parsed.hiddenDirectoryUserIds : [],
