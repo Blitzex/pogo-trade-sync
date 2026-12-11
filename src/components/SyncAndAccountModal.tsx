@@ -519,7 +519,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     type="button"
                     onClick={() => {
                       onUpdateSettings({ ...settings, themeMode: 'dark' });
-                      onToast('Tema Oscuro · Lujo Ball activado');
+                      onToast('Tema Lujo activado');
                     }}
                     className={`py-2 px-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
                       (settings.themeMode ?? 'dark') === 'dark'
@@ -534,7 +534,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     type="button"
                     onClick={() => {
                       onUpdateSettings({ ...settings, themeMode: 'light' });
-                      onToast('Tema Claro · Pokéball activado');
+                      onToast('Tema Honor activado');
                     }}
                     className={`py-2 px-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
                       settings.themeMode === 'light'

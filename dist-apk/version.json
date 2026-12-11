@@ -1,14 +1,14 @@
 {
-  "versionName": "3.1.1",
-  "versionCode": 27,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.1/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Temas Oscuro (Lujo Ball) y Claro (Pokéball) con contraste corregido, Shundos y Nundos 0% con Pokédex unificada (generaciones y formas), 3 accesos en la barra inferior, Exhibiciones XXL solo Por Tipo/Compañero, Vivillon multi-selección, Unown por letra e historial en Eventos, tutoriales agrupados y avisos en segundo plano mejorados.",
+  "versionName": "3.1.2",
+  "versionCode": 28,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.2/PoGO-Trade-Sync.apk",
+  "releaseNotes": "OCR corregido en Lycanroc Nocturno y evoluciones con mote, barra inferior de 5 iconos con Casa fija en el centro, temas Lujo y Honor (sin negros/blancos puros), Inicio centrado en Amigos con estado en línea real, Disfraces simplificados (+Sin registrar), Shundos/0% en Nacional+Tengo y tutoriales completos.",
   "highlights": [
-    "Temas Lujo Ball (oscuro) y Pokéball (claro): contraste corregido en toda la app (+ Forma, Eventos, Tutoriales, buscadores) y colores de generación más visibles",
-    "Pokédex unificada en Shundos (100% ★) y Nundos (0%): desplegables por generación con colores, formas/etiquetas y tarjetas de Inicio personalizables (Cienes y Shinies por defecto, máx. 3)",
-    "Barra inferior personalizable y Salas: los 3 accesos rápidos fijables pasan a los 3 botones flotantes de abajo (Inicio/IV/XXL por defecto), banner diario más compacto y nombre de sala sincronizado en toda la app",
-    "Exhibiciones XXL, Vivillon y Eventos: solo Por Tipo y Mejor Compañero, selección múltiple en Buscador de Vivillon, Unown A-L-M-N-O-S-U individuales sincronizados, refresco oficial e Historial de eventos jugados",
-    "Tutoriales y avisos automáticos: cobertura completa agrupada por menú en Ajustes, y avisos de actualización en segundo plano mejorados (ELAPSED_REALTIME_WAKEUP + version.json rápido + panel de diagnóstico HyperOS sin permisos extra)"
+    "OCR XXL: corregido el fallo de Lycanroc Nocturno (y evoluciones con mote) donde CARAMELOS ROCKRUFF suplantaba a la especie e invalidaba la altura",
+    "Barra inferior de 5 iconos: Casa fija en el centro (sin texto) y hasta 4 accesos solo-icono personalizables (2 a cada lado; IV izquierda y XXL derecha por defecto)",
+    "Temas «Lujo» (oscuro suave tipo Lujo Ball) y «Honor» (claro suave tipo Honor Ball), sin negros ni blancos absolutos y manteniendo los colores de cada generación",
+    "Inicio centrado en Amigos con estado en línea real (latido activo, sin falsos «Conectado en vivo»), pastilla central limpia (Cienes | Shinies) y Shundos/0% abriendo en Nacional + Tengo",
+    "Disfraces simplificados (sin «No quiero») con filtro «Sin registrar» visible también en Intercambios, y tutoriales actualizados en todas las pestañas"
   ],
-  "publishedAt": "2026-12-10T15:30:00Z"
+  "publishedAt": "2026-12-11T15:55:00Z"
 }

@@ -309,6 +309,98 @@ public final class ShowcaseCalculator {
         return null;
     }
 
+    /**
+     * When a Pokémon has a custom nickname (e.g. "XXL1076-1085") and appraisal is not open,
+     * the summary screen only reveals the base family name in "CARAMELOS <BASE>" (e.g. "ROCKRUFF").
+     * Given that candy base species + measured height/weight/types, selects the best-fitting stage
+     * or form in that evolution family (e.g. Rockruff 0.5m -> Lycanroc Nocturno 1.1m for 1.83m/38.88kg).
+     */
+    public static SpeciesSize inferFamilyStageByMeasurements(
+        SpeciesSize candyBase,
+        Double heightM,
+        Double weightKg,
+        boolean isXxl,
+        List<String> ocrTypes
+    ) {
+        if (candyBase == null) return null;
+        if (heightM == null && weightKg == null) return candyBase;
+
+        List<SpeciesSize> candidates = new ArrayList<>();
+        // Include candyBase + its direct consecutive evolutions (dexId..dexId+2) & all their forms
+        for (int d = candyBase.dexId; d <= candyBase.dexId + 2; d++) {
+            SpeciesSize sp = BY_DEX.get(d);
+            if (sp != null) candidates.add(sp);
+            List<SpeciesSize> vars = BY_DEX_VARIANTS.get(d);
+            if (vars != null) candidates.addAll(vars);
+        }
+        return inferFamilyStageFromCandidates(candyBase, candidates, heightM, weightKg, isXxl, ocrTypes);
+    }
+
+    public static SpeciesSize inferFamilyStageFromCandidates(
+        SpeciesSize candyBase,
+        List<SpeciesSize> candidates,
+        Double heightM,
+        Double weightKg,
+        boolean isXxl,
+        List<String> ocrTypes
+    ) {
+        if (candyBase == null || candidates == null || candidates.isEmpty()) return candyBase;
+        if (heightM == null && weightKg == null) return candyBase;
+
+        // If candyBase itself already fits height & weight comfortably, only override if an evolved
+        // stage fits dramatically better (prevents false jumps for ordinary base Pokémon).
+        double targetHRatio = isXxl ? 1.68 : 1.00;
+        double targetWRatio = isXxl ? 1.75 : 1.00;
+
+        SpeciesSize best = candyBase;
+        double bestPenalty = Double.MAX_VALUE;
+
+        for (SpeciesSize cand : candidates) {
+            if (cand.heightM <= 0 || cand.weightKg <= 0) continue;
+
+            // Respect OCR elemental types when known on both candidate and screen
+            if (ocrTypes != null && !ocrTypes.isEmpty() && !cand.type1.isEmpty()) {
+                boolean t1Ok = ocrTypes.contains(cand.type1);
+                boolean t2Ok = cand.type2.isEmpty() ? ocrTypes.size() == 1 : ocrTypes.contains(cand.type2);
+                if (!t1Ok || !t2Ok) continue;
+            }
+
+            double penalty = 0.0;
+            boolean plausible = true;
+
+            if (heightM != null) {
+                double hr = heightM / cand.heightM;
+                double maxAllowedH = cand.xxlMultiplier * 1.15;
+                if (hr < 0.30 || hr > maxAllowedH) {
+                    plausible = false;
+                }
+                penalty += Math.abs(Math.log(Math.max(0.05, hr / targetHRatio))) * 2.5;
+            }
+            if (weightKg != null) {
+                double wr = weightKg / cand.weightKg;
+                if (wr < 0.08 || wr > 4.5) {
+                    plausible = false;
+                }
+                penalty += Math.abs(Math.log(Math.max(0.05, wr / targetWRatio))) * 1.4;
+            }
+
+            if (!plausible) {
+                penalty += 25.0;
+            }
+            // Slight preference for candyBase when scores are tied
+            if (cand.dexId == candyBase.dexId && cand.formId.isEmpty()) {
+                penalty -= 0.08;
+            }
+
+            if (penalty < bestPenalty) {
+                bestPenalty = penalty;
+                best = cand;
+            }
+        }
+
+        return best;
+    }
+
     public static boolean isWideUncertainRange(ScoreResult res) {
         return res != null && res.maxPoints > 0 && (res.maxPoints - res.minPoints) > 25;
     }

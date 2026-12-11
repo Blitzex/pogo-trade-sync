@@ -4,6 +4,13 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.1.2 (Lycanroc OCR con mote, Barra inferior 5 iconos, Temas Lujo/Honor, Amigos en línea reales y Disfraces simplificados)
+- **Arreglo crítico OCR en Lycanroc Nocturno y evoluciones con mote:** la línea `CARAMELOS ROCKRUFF` ya no se confunde con el globo de valoración del líder ni invalida la altura (`1,83 m`); cuando un Pokémon tiene mote, el escáner infiere automáticamente la etapa evolutiva y forma exactas por altura, peso y tipo.
+- **Barra inferior simétrica de 5 iconos (mismo espacio compacto):** icono fijo de **Casa** en el centro (sin texto, inamovible) flanqueado por hasta **4 accesos solo-icono** (2 a cada lado, fijables y desfijables con chincheta en cualquier tarjeta; por defecto `IV` a la izquierda y `XXL` a la derecha).
+- **Temas «Lujo» y «Honor»:** renombrados y afinados sin negros puros ni blancos cegadores (Lujo Ball grafito/carmesí/oro suave y Honor Ball perla/rojo/grafito) conservando siempre los colores de juego de cada generación.
+- **Inicio centrado en Amigos + presencia honesta:** menos peso a códigos de sala (Grupos reservados a eventos como 8h), indicador **En línea** solo con latido real reciente (si no, muestra cuándo se sincronizó) y pastilla central limpia solo con **Cienes (100%) | Shinies**.
+- **Disfraces, Shundos/0% y Tutoriales completos:** Disfraces simplificados (`Faltan | Sin registrar | Todos | Tengo`, sin *No quiero*, con *Sin registrar* destacado en Intercambios), Shundos y 0% abriendo por defecto en `Nacional` + `Tengo`, y tutoriales revisados y presentes en **todas** las pestañas.
+
 ### v3.1.1 (Temas Lujo Ball / Pokéball, Pokédex unificada en Shundos/0%, Barra inferior, Eventos/Unown y Avisos fiables)
 - **Temas Oscuro (Lujo Ball) y Claro (Pokéball) + contraste global:** paleta inspirada en el nuevo icono (obsidiana, rojo carmesí y destellos dorados en oscuro; blanco perla y rojo Pokéball en claro) respetando y reforzando los colores de juego de cada generación en la Pokédex. Corregidos todos los fallos de contraste en `+ Forma`, buscador, Eventos y Tutoriales.
 - **Interfaz común de Pokédex en Shundos (100% ★) y nueva colección opcional 0% (Nundos):** generaciones desplegables con colores, vista Nacional y selector de formas/etiquetas sin cortes de paginación. En Inicio se elimina *En sala*, salen **Cienes y Shinies por defecto** y puedes personalizar hasta 3 tarjetas (añadiendo Shundos o 0%).

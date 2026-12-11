@@ -1,5 +1,5 @@
 // Auto-generated from official Pokémon GO Game Master & PokeMiners Addressable Assets
-export type CostumeStatus = 'wanted' | 'obtained' | 'ignored';
+export type CostumeStatus = 'wanted' | 'obtained' | 'unregistered' | 'ignored';
 
 export interface CostumeItem {
   id: string;

@@ -175,6 +175,8 @@ export interface MemberSnapshot {
   /** Room-wide metadata broadcast by creator/members */
   roomMeta?: RoomMetadata;
   updatedAt: number;
+  /** Timestamp of the trainer's most recent active presence heartbeat (used for honest online indicator) */
+  lastOnlineAt?: number;
   version: number;
   sharedUpdateSource?: string;
   competition?: CompetitionState;

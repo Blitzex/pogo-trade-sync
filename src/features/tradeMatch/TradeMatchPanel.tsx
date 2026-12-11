@@ -14,6 +14,7 @@ import {
   Bug,
 } from 'lucide-react';
 import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
+import { DEFAULT_COSTUMES, getCostumeIconUrl } from '../../data/costumes';
 import { getSpeciesSpriteForNotes } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
@@ -84,6 +85,12 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   const [friendship, setFriendship] = useState<FriendshipLevel>('best');
   const [offerSearch, setOfferSearch] = useState('');
   const [offerShiny, setOfferShiny] = useState(false);
+
+  const unregisteredCostumes = useMemo(() => {
+    const activeCat = wantedCategoryTab === 'hundo' ? myHundo : myShiny;
+    const all = [...(activeCat.customCostumes ?? []), ...DEFAULT_COSTUMES];
+    return all.filter((c) => activeCat.costumeStatuses?.[c.id] === 'unregistered');
+  }, [wantedCategoryTab, myHundo, myShiny]);
 
   // Lucky trade form
   const [luckyFriend, setLuckyFriend] = useState('');
@@ -643,6 +650,33 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               </button>
             )}
           </div>
+
+          {unregisteredCostumes.length > 0 && (
+            <div className="p-2.5 rounded-2xl bg-amber-500/12 border border-amber-500/35 space-y-2">
+              <div className="text-[11px] font-extrabold text-amber-400 flex items-center justify-between gap-2">
+                <span>★ Disfraces sin registrar ({unregisteredCostumes.length})</span>
+                <span className="text-[10px] font-normal text-zinc-500">Prioridad intercambio</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {unregisteredCostumes.slice(0, 18).map((c) => {
+                  const icon = getCostumeIconUrl(c, wantedCategoryTab === 'shiny');
+                  return (
+                    <span
+                      key={c.id}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-500/35 text-[10px] font-bold text-zinc-900"
+                    >
+                      {icon && (
+                        <img src={icon} alt={c.costumeName} className="w-4 h-4 object-contain" />
+                      )}
+                      <span>
+                        {c.pokemonName} · {c.costumeName}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {filteredWantedEntries.length === 0 ? (
             <div className="text-xs text-zinc-500 text-center py-5">

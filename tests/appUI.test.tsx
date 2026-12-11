@@ -90,14 +90,14 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.getByText('Sombrero de cowboy')).toBeInTheDocument();
     expect(screen.getByText('Gorro de dormir')).toBeInTheDocument();
 
-    const noQuieroButtons = screen.getAllByRole('button', { name: 'No quiero' });
-    fireEvent.click(noQuieroButtons[0]);
-    expect(screen.getByText(/No quiero \(1\)/i)).toBeInTheDocument();
+    const sinRegButtons = screen.getAllByRole('button', { name: /Sin reg\./i });
+    fireEvent.click(sinRegButtons[0]);
+    expect(screen.getByText(/Sin registrar \(1\)/i)).toBeInTheDocument();
 
     // Switch to Shinies category -> starts clean with 0 Pokémon and independent costume statuses
     fireEvent.click(screen.getByRole('button', { name: 'Shinies' }));
-    expect(await screen.findByText(/Disfraces \(Shinies\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/No quiero \(0\)/i)).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText(/Buscar disfraz \(Shinies\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sin registrar \(0\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Código Pokémon GO \(0 Pokémon\)/i)).toBeInTheDocument();
   });
 

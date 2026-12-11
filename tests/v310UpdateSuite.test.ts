@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { APP_INFO } from '../src/config/appInfo';
+import { APP_THEME_MODES } from '../src/theme/teamTheme';
+import { getFriendPresenceInfo } from '../src/sync/presenceHelper';
 import { getPokemonSizeData } from '../src/data/showcaseSizes';
 import {
   calculateShowcaseScore,
@@ -42,8 +44,8 @@ import type { SavedShowcaseCandidate } from '../src/types/appTypes';
 
 describe('TradeSync PG v3.1.0 Verification Suite', () => {
   it('updates legal notice to Scopely, Inc. and removes Niantic affiliation text', () => {
-    expect(APP_INFO.versionName).toBe('3.1.1');
-    expect(APP_INFO.versionCode).toBe(27);
+    expect(APP_INFO.versionName).toBe('3.1.2');
+    expect(APP_INFO.versionCode).toBe(28);
     expect(APP_INFO.legalNotice).toContain('Scopely, Inc.');
     expect(APP_INFO.legalNotice).toContain('The Pokémon Company');
     expect(APP_INFO.legalNotice.toLowerCase()).not.toContain('niantic');
@@ -377,13 +379,21 @@ describe('TradeSync PG v3.1.0 Verification Suite', () => {
     expect(shinyCheck.some((i) => i.displayToken === '!tsareena')).toBe(false);
   });
 
-  it('supports v3.1.1 multi-select Vivillon patterns, per-letter Unown event sync, and new default theme/home/bar settings', () => {
+  it('supports v3.1.1/v3.1.2 multi-select Vivillon, per-letter Unown, 5-icon bottom bar, Lujo/Honor themes, honest presence, and full tutorials', () => {
     const base = createInitialAppState();
     expect(base.settings.themeMode).toBe('dark');
+    expect(APP_THEME_MODES.dark.label).toBe('Lujo');
+    expect(APP_THEME_MODES.light.label).toBe('Honor');
     expect(base.settings.homeStatCards).toEqual(['hundo', 'shiny']);
-    expect(base.settings.pinnedShortcuts).toEqual(['home', 'iv', 'xxl']);
+    expect(base.settings.pinnedShortcuts).toEqual(['iv', 'xxl']);
     expect(base.myNundos).toEqual([]);
     expect(base.playedEvents).toEqual([]);
+
+    // Honest friend presence: only online when active heartbeat arrived within 2 minutes
+    const nowPresence = Date.UTC(2026, 11, 11, 15, 0, 0);
+    expect(getFriendPresenceInfo({ lastOnlineAt: nowPresence - 30_000, updatedAt: nowPresence - 30_000 }, nowPresence).isOnline).toBe(true);
+    expect(getFriendPresenceInfo({ lastOnlineAt: nowPresence - 10 * 60_000, updatedAt: nowPresence - 10 * 60_000 }, nowPresence).isOnline).toBe(false);
+    expect(getFriendPresenceInfo({ updatedAt: nowPresence - 3 * 3600_000 }, nowPresence).label).toContain('3 h');
 
     // Multi-select Vivillon pattern filter
     const now = Date.UTC(2026, 11, 10, 12, 0, 0);
@@ -441,11 +451,15 @@ describe('TradeSync PG v3.1.0 Verification Suite', () => {
     expect(matched['201-L'].tags).toContain('Shiny');
     expect(matched['201-U'].interest).toBe('priority');
 
-    // Full tutorial coverage across submenus
-    expect(SECTION_TUTORIALS.length).toBeGreaterThanOrEqual(20);
-    expect(TUTORIAL_BY_SECTION.get('nundos')).toBeDefined();
-    expect(TUTORIAL_BY_SECTION.get('unown')).toBeDefined();
-    expect(TUTORIAL_BY_SECTION.get('vivillon')).toBeDefined();
-    expect(TUTORIAL_BY_SECTION.get('bag_cleaner')).toBeDefined();
+    // Full tutorial coverage across ALL tabs & utility modals
+    expect(SECTION_TUTORIALS.length).toBeGreaterThanOrEqual(24);
+    for (const id of [
+      'home', 'dex_hub', 'pokedex', 'forms', 'vivillon', 'unown', 'costumes',
+      'shundos', 'nundos', 'bag_cleaner', 'tags', 'eval_hub', 'scanner',
+      'showcase', 'pvp', 'raids', 'trades', 'vivillon_finder', 'events_hub',
+      'events', 'competition', 'box_value', 'profile', 'rooms', 'settings',
+    ]) {
+      expect(TUTORIAL_BY_SECTION.get(id)).toBeDefined();
+    }
   });
 });

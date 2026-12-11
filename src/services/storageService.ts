@@ -199,7 +199,8 @@ export function createInitialAppState(): PersistedAppState {
       telemetryOptOut: false,
       themeMode: 'dark',
       homeStatCards: ['hundo', 'shiny'],
-      pinnedShortcuts: ['home', 'iv', 'xxl'],
+      // Up to 4 icon shortcuts flanking the fixed center Home icon (default: IV on left, XXL on right)
+      pinnedShortcuts: ['iv', 'xxl'],
       featureFlags: {
         showDeveloperCredits: APP_INFO.showDeveloperCredits,
       },
@@ -298,9 +299,15 @@ export function migratePersistedState(parsed: Partial<PersistedAppState>): Persi
           ? parsed.settings.homeStatCards.slice(0, 3)
           : ['hundo', 'shiny'],
       pinnedShortcuts:
-        Array.isArray(parsed.settings?.pinnedShortcuts) && parsed.settings.pinnedShortcuts.length === 3
-          ? parsed.settings.pinnedShortcuts.slice(0, 3)
-          : ['home', 'iv', 'xxl'],
+        Array.isArray(parsed.settings?.pinnedShortcuts)
+          ? (() => {
+              const cleaned = parsed.settings!.pinnedShortcuts.filter(
+                (k): k is string => typeof k === 'string' && k !== 'home'
+              );
+              // Legacy empty or default ['home','iv','xxl'] maps cleanly to ['iv','xxl'] (max 4 side shortcuts)
+              return cleaned.length > 0 ? cleaned.slice(0, 4) : ['iv', 'xxl'];
+            })()
+          : ['iv', 'xxl'],
     },
     roomConfig: roomCfg,
     savedRooms,

@@ -11,16 +11,16 @@ export interface AppThemeModeMeta {
 export const APP_THEME_MODES: Record<ThemeMode, AppThemeModeMeta> = {
   dark: {
     id: 'dark',
-    label: 'Modo Oscuro · Lujo Ball',
-    subtitle: 'Obsidiana, rojo carmesí y destellos dorados',
-    statusBarHex: '#0e0d12',
+    label: 'Lujo',
+    subtitle: 'Grafito carbón, rojo carmesí y toques dorados',
+    statusBarHex: '#15141b',
     isDark: true,
   },
   light: {
     id: 'light',
-    label: 'Modo Claro · Pokéball',
-    subtitle: 'Blanco perla, rojo Pokéball y negro contraste',
-    statusBarHex: '#f2f4f8',
+    label: 'Honor',
+    subtitle: 'Perla suave, rojo Honor Ball y grafito',
+    statusBarHex: '#e7ebf1',
     isDark: false,
   },
 };

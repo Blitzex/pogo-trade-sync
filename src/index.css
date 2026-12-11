@@ -7,66 +7,68 @@ body {
 }
 
 /* =========================================================================
-   MODO OSCURO — LUJO BALL (Luxury Ball: negro obsidiana, rojo carmesí y oro)
+   TEMA «LUJO» (Oscuro — Lujo Ball: carbón grafito suave, carmesí y oro cálido)
+   Sin negros absolutos (#000); superficies suaves con reflejo dorado sutil
    ========================================================================= */
 :root,
 html[data-theme="dark"] {
   color-scheme: dark;
-  --app-bg: #0e0d12;
+  --app-bg: #15141b;
   --app-bg-glow: radial-gradient(
     ellipse at top center,
-    rgba(225, 29, 72, 0.20) 0%,
-    rgba(245, 158, 11, 0.08) 42%,
-    transparent 70%
+    rgba(220, 38, 70, 0.22) 0%,
+    rgba(229, 169, 60, 0.11) 42%,
+    transparent 72%
   );
-  --app-surface: #18171f;
-  --app-surface-2: #262430;
-  --app-surface-muted: #121118;
-  --app-border: rgba(245, 158, 11, 0.20);
-  --app-border-subtle: rgba(255, 255, 255, 0.10);
-  --app-ink: #f8fafc;
-  --app-ink-2: #d6dae4;
-  --app-ink-muted: #98a0b0;
-  --team-accent: #e11d48;
-  --team-accent-hover: #be123c;
-  --team-accent-ink: #ffffff;
-  --luxury-gold: #f59e0b;
-  --luxury-gold-soft: rgba(245, 158, 11, 0.16);
-  --team-pastel: rgba(225, 29, 72, 0.22);
-  --team-pastel-border: rgba(245, 158, 11, 0.45);
-  --team-pastel-ink: #fda4af;
-  --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+  --app-surface: #1f1d27;
+  --app-surface-2: #2c2936;
+  --app-surface-muted: #191821;
+  --app-border: rgba(229, 169, 60, 0.28);
+  --app-border-subtle: rgba(229, 169, 60, 0.14);
+  --app-ink: #eef0f5;
+  --app-ink-2: #cfd3de;
+  --app-ink-muted: #989fb0;
+  --team-accent: #dc2646;
+  --team-accent-hover: #be1d3a;
+  --team-accent-ink: #f8f9fc;
+  --luxury-gold: #e5a93c;
+  --luxury-gold-soft: rgba(229, 169, 60, 0.18);
+  --team-pastel: rgba(220, 38, 70, 0.22);
+  --team-pastel-border: rgba(229, 169, 60, 0.52);
+  --team-pastel-ink: #f9b872;
+  --card-shadow: 0 6px 20px rgba(10, 9, 15, 0.34);
 }
 
 /* =========================================================================
-   MODO CLARO — POKÉBALL (blanco perla limpio, rojo Pokéball y negro banda)
+   TEMA «HONOR» (Claro — Honor Ball: blanco roto/perla suave, rojo carmesí y grafito)
+   Sin blancos absolutos (#fff) ni negros puros; lectura cómoda y limpia
    ========================================================================= */
 html[data-theme="light"] {
   color-scheme: light;
-  --app-bg: #f2f4f8;
+  --app-bg: #e7ebf1;
   --app-bg-glow: radial-gradient(
     ellipse at top center,
-    rgba(220, 38, 38, 0.14) 0%,
-    rgba(245, 158, 11, 0.05) 40%,
-    transparent 66%
+    rgba(217, 38, 56, 0.14) 0%,
+    rgba(217, 38, 56, 0.04) 44%,
+    transparent 68%
   );
-  --app-surface: #ffffff;
-  --app-surface-2: #e7ebf2;
-  --app-surface-muted: #f5f7fa;
-  --app-border: rgba(15, 23, 42, 0.15);
-  --app-border-subtle: rgba(15, 23, 42, 0.11);
-  --app-ink: #0f172a;
-  --app-ink-2: #334155;
-  --app-ink-muted: #64748b;
-  --team-accent: #dc2626;
-  --team-accent-hover: #b91c1c;
-  --team-accent-ink: #ffffff;
-  --luxury-gold: #d97706;
-  --luxury-gold-soft: rgba(217, 119, 6, 0.14);
-  --team-pastel: rgba(220, 38, 38, 0.12);
-  --team-pastel-border: rgba(220, 38, 38, 0.38);
-  --team-pastel-ink: #b91c1c;
-  --card-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --app-surface: #f4f6fa;
+  --app-surface-2: #dde2ec;
+  --app-surface-muted: #eceff5;
+  --app-border: rgba(30, 41, 59, 0.16);
+  --app-border-subtle: rgba(30, 41, 59, 0.12);
+  --app-ink: #1b2230;
+  --app-ink-2: #3b4559;
+  --app-ink-muted: #616d82;
+  --team-accent: #d92638;
+  --team-accent-hover: #b81d2d;
+  --team-accent-ink: #f7f8fb;
+  --luxury-gold: #c98212;
+  --luxury-gold-soft: rgba(201, 130, 18, 0.14);
+  --team-pastel: rgba(217, 38, 56, 0.13);
+  --team-pastel-border: rgba(217, 38, 56, 0.38);
+  --team-pastel-ink: #b81d2d;
+  --card-shadow: 0 4px 14px rgba(27, 34, 48, 0.08);
 }
 
 @layer base {
@@ -410,10 +412,10 @@ html[data-theme="light"] .text-violet-700 {
 
 /* Subtle Luxury Ball gold edge highlight on key panels in dark mode */
 html[data-theme="dark"] .luxury-accent-border {
-  border-color: rgba(245, 158, 11, 0.34) !important;
+  border-color: rgba(229, 169, 60, 0.42) !important;
 }
 html[data-theme="light"] .luxury-accent-border {
-  border-color: rgba(220, 38, 38, 0.28) !important;
+  border-color: rgba(217, 38, 56, 0.30) !important;
 }
 
 .safe-top {

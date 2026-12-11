@@ -299,6 +299,8 @@ public final class PokemonScreenOcr {
         ShowcaseCalculator.SpeciesSize speechSpecies = null;
         ShowcaseCalculator.SpeciesSize bestNameSpecies = null;
         ShowcaseCalculator.SpeciesSize fallbackSpecies = null;
+        ShowcaseCalculator.SpeciesSize candyBaseSpecies = null;
+        boolean sawCandyLabel = false;
         List<String> detectedTypes = new ArrayList<>();
         String rawNicknameLine = null;
         boolean weatherBoostDetected = false;
@@ -428,9 +430,42 @@ public final class PokemonScreenOcr {
                 }
             }
 
+            // Track "CARAMELOS <SPECIES>" / "CANDY <SPECIES>" in the candy band (y 0.54..0.76) as a LAST-RESORT
+            // family hint for nicknamed Pokémon — NEVER confuse it with the leader appraisal speech bubble!
+            if (yFrac >= 0.54f && yFrac <= 0.76f) {
+                if (upper.contains("CARAMELO") || upper.contains("CANDY")) {
+                    sawCandyLabel = true;
+                    String stripped = upper
+                        .replace("CARAMELOS", "")
+                        .replace("CARAMELO", "")
+                        .replace("CANDY", "")
+                        .replace("++", "")
+                        .replace("XL", "")
+                        .trim();
+                    if (stripped.length() >= 3 && candyBaseSpecies == null) {
+                        candyBaseSpecies = ShowcaseCalculator.matchOcrNameLine(stripped);
+                    }
+                    continue;
+                }
+                if (sawCandyLabel && candyBaseSpecies == null) {
+                    String stripped = upper.replace("++", "").replace("XL", "").trim();
+                    if (stripped.length() >= 3 && !stripped.contains(" ")) {
+                        ShowcaseCalculator.SpeciesSize cm = ShowcaseCalculator.matchOcrNameLine(stripped);
+                        if (cm != null) {
+                            candyBaseSpecies = cm;
+                            sawCandyLabel = false;
+                            continue;
+                        }
+                    }
+                }
+            }
+
             // Bottom appraisal speech bubble ("Este Bewear fue capturado...", "Tu Bewear es...", "This Litwick was caught...")
-            // Widen yFrac to >= 0.66f (tall 20:9 displays) or any appraisal verb line in bottom half.
-            if (speechSpecies == null && (yFrac >= 0.66f || (yFrac >= 0.55f && APPRAISAL_HINT_PATTERN.matcher(trimmed).find()))) {
+            // Strictly require yFrac >= 0.78f (actual bottom white speech box) OR an explicit appraisal phrase!
+            // This prevents "CARAMELOS\nROCKRUFF" at y ~ 0.67 from ever being mistaken for a leader bubble.
+            if (speechSpecies == null
+                && ((yFrac >= 0.78f && trimmed.contains(" ") && trimmed.length() >= 12)
+                    || (yFrac >= 0.55f && APPRAISAL_HINT_PATTERN.matcher(trimmed).find()))) {
                 speechSpecies = matchFromSpeechBubble(trimmed);
                 if (speechSpecies != null) continue;
             }
@@ -479,10 +514,18 @@ public final class PokemonScreenOcr {
             }
         }
 
-        // Prefer appraisal speech bubble (always official un-renamed species!) -> middle card name -> fallback
+        // Prefer appraisal speech bubble (always official un-renamed species!) -> middle card name -> fallback -> candy family
+        boolean speciesFromCandyHint = false;
         ShowcaseCalculator.SpeciesSize finalSpecies =
             speechSpecies != null ? speechSpecies
                 : (bestNameSpecies != null ? bestNameSpecies : fallbackSpecies);
+
+        if (finalSpecies == null && candyBaseSpecies != null) {
+            speciesFromCandyHint = true;
+            finalSpecies = ShowcaseCalculator.inferFamilyStageByMeasurements(
+                candyBaseSpecies, foundHeight, foundWeight, foundXxlBadge, detectedTypes
+            );
+        }
 
         // Auto-refine regional/alternate forms (e.g. Raticate + SINIESTRO/NORMAL -> Raticate de Alola 25.5kg)
         if (finalSpecies != null && !detectedTypes.isEmpty()) {
@@ -497,9 +540,10 @@ public final class PokemonScreenOcr {
             );
         }
 
-        // Sanity-check height & weight against the species' official base measurements
-        // Accepts valid exact integers like "2m" for Duraludon (1.8m) and sub-1kg weights like Minior Core (0.3kg)
-        if (finalSpecies != null) {
+        // Sanity-check height & weight against the species' official base measurements.
+        // Never falsely reject a valid decimal height/weight as "occluded by leader" when species came only from Candy hint
+        // and no leader appraisal is even visible on screen!
+        if (finalSpecies != null && (!speciesFromCandyHint || speechSpecies != null)) {
             if (foundHeight != null && finalSpecies.heightM > 0) {
                 double hRatio = foundHeight / finalSpecies.heightM;
                 if (hRatio < 0.20 || hRatio > 3.10) {
@@ -569,6 +613,13 @@ public final class PokemonScreenOcr {
             String candidate = mEn.group(1);
             ShowcaseCalculator.SpeciesSize found = matchFirstTokensInCatalog(candidate, allSpecies, byLenDesc, byNorm);
             if (found != null) return found;
+        }
+        // Never run bare fallback name matching on short 1-word UI/Candy lines like "ROCKRUFF" or "CARAMELOS"
+        String upper = line.toUpperCase(Locale.ROOT);
+        if (!line.trim().contains(" ") || line.trim().length() < 12
+            || upper.contains("CARAMELO") || upper.contains("CANDY")
+            || upper.contains("MEGAENERG") || upper.contains("POLVO")) {
+            return null;
         }
         return allSpecies != null
             ? ShowcaseCalculator.matchOcrNameFromCatalog(line, allSpecies, byLenDesc, byNorm)

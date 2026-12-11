@@ -21,7 +21,6 @@ import {
   ChevronLeft,
   Menu,
   X,
-  Copy,
   Home,
   ClipboardPaste,
   Flame,
@@ -197,6 +196,7 @@ import {
 import { DEFAULT_IV_RENAME_RULES } from './engine/ivRenameEngine';
 import { APP_THEME_MODES, getTeamTheme } from './theme/teamTheme';
 import { normalizeRoomCode } from './sync/roomCrypto';
+import { getFriendPresenceInfo } from './sync/presenceHelper';
 
 type SubTab =
   | 'home'
@@ -679,6 +679,7 @@ export default function App() {
         s.myShiny.updatedAt,
         s.competition?.updatedAt ?? 0
       ),
+      lastOnlineAt: Date.now(),
       version: s.version,
       sharedUpdateSource: s.settings.updateSourceUrl?.trim() || undefined,
     };
@@ -796,6 +797,10 @@ export default function App() {
     const handleResume = () => {
       if (document.visibilityState === 'visible') {
         void syncClientRef.current?.fetchOnce();
+        if (canPush) {
+          const latestSnap = buildMySnapshot(stateRef.current);
+          if (latestSnap) void syncClientRef.current?.pushSnapshot(latestSnap);
+        }
       }
     };
     const handleOnline = () => {
@@ -804,10 +809,19 @@ export default function App() {
       if (latestSnap) void syncClientRef.current?.pushSnapshot(latestSnap);
     };
 
+    // Lightweight 60s presence heartbeat while foregrounded so friends see honest real-time online status
+    const presenceTimer = setInterval(() => {
+      if (canPush && document.visibilityState === 'visible' && syncClientRef.current) {
+        const latestSnap = buildMySnapshot(stateRef.current);
+        if (latestSnap) void syncClientRef.current.pushSnapshot(latestSnap);
+      }
+    }, 60_000);
+
     document.addEventListener('visibilitychange', handleResume);
     window.addEventListener('online', handleOnline);
 
     return () => {
+      clearInterval(presenceTimer);
       document.removeEventListener('visibilitychange', handleResume);
       window.removeEventListener('online', handleOnline);
       client.stop();
@@ -1264,36 +1278,27 @@ export default function App() {
   })();
 
   const pinnedShortcuts: SubTab[] =
-    Array.isArray(state.settings.pinnedShortcuts) && state.settings.pinnedShortcuts.length > 0
-      ? (state.settings.pinnedShortcuts.slice(0, 3) as SubTab[])
-      : ['home', 'iv', 'xxl'];
+    Array.isArray(state.settings.pinnedShortcuts)
+      ? (state.settings.pinnedShortcuts.filter((k) => k !== 'home').slice(0, 4) as SubTab[])
+      : ['iv', 'xxl'];
 
   const togglePinnedShortcut = (key: SubTab) => {
+    if (key === 'home') return;
     const exists = pinnedShortcuts.includes(key);
     if (exists) {
-      if (pinnedShortcuts.length <= 1) {
-        showToast('Mantén al menos 1 acceso en la barra inferior');
-        return;
-      }
       const next = pinnedShortcuts.filter((k) => k !== key);
       setState((prev) => ({
         ...prev,
         settings: { ...prev.settings, pinnedShortcuts: next },
       }));
-      showToast('Acceso quitado de la barra inferior');
+      showToast(`"${SECTION_TITLES[key]}" quitado de la barra inferior`);
       return;
     }
-    if (pinnedShortcuts.length >= 3) {
-      // Replace the 3rd slot cleanly so user never feels stuck at 3/3
-      const next = [pinnedShortcuts[0], pinnedShortcuts[1], key];
-      setState((prev) => ({
-        ...prev,
-        settings: { ...prev.settings, pinnedShortcuts: next },
-      }));
-      showToast(`"${SECTION_TITLES[key]}" fijado en la barra inferior`);
+    if (pinnedShortcuts.length >= 4) {
+      showToast(ES_STRINGS.navigation.maxPinnedReached);
       return;
     }
-    const next = [...pinnedShortcuts, key].slice(0, 3);
+    const next = [...pinnedShortcuts, key].slice(0, 4);
     setState((prev) => ({
       ...prev,
       settings: { ...prev.settings, pinnedShortcuts: next },
@@ -1555,7 +1560,7 @@ export default function App() {
       >
         <div className="max-w-2xl mx-auto px-3 py-2 flex items-center justify-between gap-1.5 min-w-0">
           {isHome ? (
-            /* Room Dropdown Pill */
+            /* Friends & Group Events Pill (replaces obsolete raw room-code clutter on Home) */
             <button
               type="button"
               onClick={() => setRoomMenuOpen((v) => !v)}
@@ -1563,16 +1568,22 @@ export default function App() {
             >
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
-                  remoteList.length > 0
+                  remoteList.some(([, s]) => getFriendPresenceInfo(s).isOnline)
                     ? 'bg-emerald-500 animate-pulse'
-                    : connectionState === 'live'
-                    ? 'bg-emerald-400'
-                    : connectionState === 'polling'
-                    ? 'bg-amber-400'
-                    : 'bg-zinc-400'
+                    : remoteList.length > 0
+                      ? 'bg-amber-400'
+                      : 'bg-zinc-400'
                 }`}
               />
-              <span className="truncate font-bold">{activeRoomDisplayName}</span>
+              <span className="truncate font-bold">
+                {remoteList.length === 1
+                  ? remoteList[0][1].profile.username
+                  : remoteList.length > 1
+                    ? activeRoomDisplayName
+                    : (state.directFriends ?? []).length > 0
+                      ? `Amigos (${(state.directFriends ?? []).length})`
+                      : 'Mis Amigos'}
+              </span>
               <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
             </button>
           ) : (
@@ -1832,52 +1843,65 @@ export default function App() {
                   </div>
 
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      {remoteList.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          Conectado en vivo
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-bold">
-                          {connectionState === 'live' ? (
-                            <Wifi className="w-3 h-3 text-emerald-500" />
-                          ) : (
-                            <WifiOff className="w-3 h-3 text-zinc-400" />
-                          )}
-                          {connectionState === 'live' ? 'Sala lista' : 'Conectando...'}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-sm font-extrabold text-zinc-900 truncate mt-0.5">
-                      {remoteList.length > 0
-                        ? `Con ${remoteList.map(([, s]) => s.profile.username).join(', ')}`
-                        : activeRoomDisplayName}
-                    </div>
-                    <div className="text-[11px] text-zinc-500 truncate">
-                      {remoteList.length > 0
-                        ? `${activeRoomDisplayName} · ${remoteList[0][1].profile.city || 'Conectado'} · Sincronizado`
-                        : `Código ${state.roomConfig.roomCode} · Comparte para conectar`}
-                    </div>
+                    {(() => {
+                      const onlineRemotes = remoteList.filter(
+                        ([, s]) => getFriendPresenceInfo(s).isOnline
+                      );
+                      const primaryPresence =
+                        remoteList.length > 0 ? getFriendPresenceInfo(remoteList[0][1]) : null;
+                      return (
+                        <>
+                          <div className="flex items-center gap-1.5">
+                            {onlineRemotes.length > 0 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                En línea ahora
+                              </span>
+                            ) : primaryPresence ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-bold">
+                                <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
+                                {primaryPresence.label}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-bold">
+                                {connectionState === 'live' ? (
+                                  <Wifi className="w-3 h-3 text-emerald-500" />
+                                ) : (
+                                  <WifiOff className="w-3 h-3 text-zinc-400" />
+                                )}
+                                {connectionState === 'live' ? 'Listo para sincronizar' : 'Sin conexión'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-sm font-extrabold text-zinc-900 truncate mt-0.5">
+                            {remoteList.length > 0
+                              ? `Con ${remoteList.map(([, s]) => s.profile.username).join(', ')}`
+                              : 'Mis Amigos'}
+                          </div>
+                          <div className="text-[11px] text-zinc-500 truncate">
+                            {remoteList.length > 0
+                              ? `${remoteList[0][1].profile.city || 'Listas sincronizadas'} · Toca un amigo abajo`
+                              : 'Agrega amigos para ver sus listas en tiempo real'}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
                 {remoteList.length === 0 && (
                   <button
                     type="button"
-                    onClick={async () => {
-                      await copyTextToClipboard(state.roomConfig.roomCode);
-                      showToast(`Código ${state.roomConfig.roomCode} copiado`);
-                    }}
-                    className="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold flex items-center gap-1"
+                    onClick={() => setRoomMenuOpen(true)}
+                    className="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-xs font-bold flex items-center gap-1"
                   >
-                    <Copy className="w-3.5 h-3.5" />
-                    Invitar
+                    <Users className="w-3.5 h-3.5" />
+                    Añadir
                   </button>
                 )}
               </div>
 
-              {/* Hybrid Direct Friends + Active Room Members Switcher */}
+              {/* Direct Friends Switcher + Secondary Group Events selector */}
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
                 <button
                   type="button"
@@ -1890,24 +1914,32 @@ export default function App() {
                 >
                   Mi lista ({state.activeProfile.username})
                 </button>
-                {remoteList.map(([id, snap]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedOwnerId(id);
-                      setUnreadRemoteCount(0);
-                    }}
-                    className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 transition ${
-                      selectedOwnerId === id
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    }`}
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                    {snap.profile.username}
-                  </button>
-                ))}
+                {remoteList.map(([id, snap]) => {
+                  const pres = getFriendPresenceInfo(snap);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedOwnerId(id);
+                        setUnreadRemoteCount(0);
+                      }}
+                      title={pres.label}
+                      className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 transition ${
+                        selectedOwnerId === id
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-zinc-100 text-zinc-900 border-zinc-200'
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          pres.isOnline ? 'bg-emerald-400' : 'bg-zinc-400'
+                        }`}
+                      />
+                      {snap.profile.username}
+                    </button>
+                  );
+                })}
                 {(state.directFriends ?? [])
                   .filter(
                     (df) =>
@@ -1921,7 +1953,7 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         handleSelectOrCreateRoom(df.roomCode, `Amigo · ${df.username}`);
-                        showToast(`Conectando con ${df.username}...`);
+                        showToast(`Abriendo lista de ${df.username}...`);
                       }}
                       className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border bg-sky-500/12 text-sky-400 border-sky-500/30 flex items-center gap-1"
                     >
@@ -1934,7 +1966,7 @@ export default function App() {
                   onClick={() => setRoomMenuOpen(true)}
                   className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-700 border border-zinc-200/80 flex items-center gap-1"
                 >
-                  <span>Salas ({savedRooms.length})</span>
+                  <span>Grupos</span>
                   <ChevronDown className="w-3 h-3" />
                 </button>
               </div>
@@ -2076,13 +2108,13 @@ export default function App() {
               </div>
             </div>
 
-            {/* Centered Segmented Switch (Cienes 100% | Shinies | Shundos ★ | optional 0% when started) */}
+            {/* Centered Segmented Switch (strictly Cienes 100% | Shinies in one clean row) */}
             <div className="flex justify-center">
-              <div className="inline-flex flex-wrap justify-center p-1 rounded-full bg-zinc-200 border border-zinc-300/60">
+              <div className="inline-flex p-1 rounded-full bg-zinc-200 border border-zinc-300/60">
                 <button
                   type="button"
                   onClick={() => setCategory('hundo')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
                     category === 'hundo'
                       ? 'segmented-active shadow-xs'
                       : 'text-zinc-700'
@@ -2093,7 +2125,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setCategory('shiny')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
                     category === 'shiny'
                       ? 'segmented-active shadow-xs'
                       : 'text-zinc-700'
@@ -2101,22 +2133,6 @@ export default function App() {
                 >
                   Shinies
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setSubTab('shundos')}
-                  className="px-3 py-1.5 rounded-full text-xs font-bold text-amber-500 hover:text-amber-400 transition"
-                >
-                  ★ Shundos ({shundoCount})
-                </button>
-                {nundoCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSubTab('nundos')}
-                    className="px-3 py-1.5 rounded-full text-xs font-bold text-rose-500 hover:text-rose-400 transition"
-                  >
-                    0% ({nundoCount})
-                  </button>
-                )}
               </div>
             </div>
 
@@ -2273,23 +2289,39 @@ export default function App() {
             <div className="grid grid-cols-2 gap-3">
               {dexHubCards.map((card) => {
                 const Icon = card.icon;
+                const isPinned = pinnedShortcuts.includes(card.key);
                 return (
-                  <button
+                  <div
                     key={card.key}
-                    type="button"
-                    onClick={() => setSubTab(card.key)}
-                    className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                    className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
                   >
-                    <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                    <button
+                      type="button"
+                      onClick={() => setSubTab(card.key)}
+                      className="w-full p-4 text-left flex flex-col gap-3 active:scale-[0.98] transition"
                     >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
-                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
-                    </div>
-                  </button>
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
+                        <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                      onClick={() => togglePinnedShortcut(card.key)}
+                      title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                      className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
+                        isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
+                      }`}
+                    >
+                      <Pin className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -2301,23 +2333,39 @@ export default function App() {
           <div className="grid grid-cols-2 gap-3">
             {evalHubCards.map((card) => {
               const Icon = card.icon;
+              const isPinned = pinnedShortcuts.includes(card.key);
               return (
-                <button
+                <div
                   key={card.key}
-                  type="button"
-                  onClick={() => setSubTab(card.key)}
-                  className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                  className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
                 >
-                  <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                  <button
+                    type="button"
+                    onClick={() => setSubTab(card.key)}
+                    className="w-full p-4 text-left flex flex-col gap-3 active:scale-[0.98] transition"
                   >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
-                    <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
-                  </div>
-                </button>
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
+                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    onClick={() => togglePinnedShortcut(card.key)}
+                    title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
+                      isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
+                    }`}
+                  >
+                    <Pin className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -2328,23 +2376,39 @@ export default function App() {
           <div className="grid grid-cols-2 gap-3">
             {eventsHubCards.map((card) => {
               const Icon = card.icon;
+              const isPinned = pinnedShortcuts.includes(card.key);
               return (
-                <button
+                <div
                   key={card.key}
-                  type="button"
-                  onClick={() => setSubTab(card.key)}
-                  className="soft-card rounded-3xl p-4 text-left flex flex-col gap-3 hover:border-zinc-300 transition active:scale-[0.98]"
+                  className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
                 >
-                  <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                  <button
+                    type="button"
+                    onClick={() => setSubTab(card.key)}
+                    className="w-full p-4 text-left flex flex-col gap-3 active:scale-[0.98] transition"
                   >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-extrabold text-zinc-900">{card.title}</div>
-                    <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
-                  </div>
-                </button>
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
+                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    onClick={() => togglePinnedShortcut(card.key)}
+                    title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
+                      isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
+                    }`}
+                  >
+                    <Pin className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -2717,7 +2781,7 @@ export default function App() {
                 { label: 'IV', icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
                 { label: 'XXL', icon: Trophy, bg: 'bg-yellow-100 text-yellow-700', onClick: () => setSubTab('xxl') },
                 {
-                  label: state.settings.themeMode === 'light' ? 'Lujo Ball' : 'Pokéball',
+                  label: state.settings.themeMode === 'light' ? 'Lujo' : 'Honor',
                   icon: state.settings.themeMode === 'light' ? Moon : Sun,
                   bg: 'bg-amber-100 text-amber-700',
                   onClick: () => {
@@ -2728,8 +2792,8 @@ export default function App() {
                     }));
                     showToast(
                       nextMode === 'light'
-                        ? 'Tema Claro · Pokéball activado'
-                        : 'Tema Oscuro · Lujo Ball activado'
+                        ? 'Tema Honor activado'
+                        : 'Tema Lujo activado'
                     );
                   },
                 },
@@ -2887,59 +2951,97 @@ export default function App() {
             </div>
           )}
 
-          {/* Bottom Floating Pill Navigation = 3 Customizable Quick Shortcuts (default: Inicio | IV | XXL) */}
+          {/* Symmetrical 5-Icon Bottom Floating Bar:
+              Fixed center House icon (no text) flanked by up to 2 customizable icons on each side (default: IV | 🏠 | XXL) */}
           <nav
             aria-label="Navegación principal"
             className="pointer-events-auto flex items-center gap-2 px-3 w-full max-w-md justify-center"
           >
-            <div className="flex-1 flex items-center p-1.5 rounded-full bg-zinc-200 border luxury-accent-border shadow-lg">
-              {pinnedShortcuts.map((slotKey) => {
-                const SHORTCUT_META: Record<SubTab, { label: string; icon: typeof Home }> = {
-                  home: { label: 'Inicio', icon: Home },
-                  dexHub: { label: 'Código', icon: Grid },
-                  evalHub: { label: 'Valorar', icon: Gauge },
-                  eventsHub: { label: 'Eventos', icon: Flame },
-                  pokedex: { label: 'Pokédex', icon: Grid },
-                  vivillon: { label: 'Vivillon', icon: Bug },
-                  unown: { label: 'Unown', icon: HelpCircle },
-                  forms: { label: 'Formas', icon: Layers },
-                  costumes: { label: 'Disfraces', icon: Shirt },
-                  competition: { label: '8h', icon: Flame },
-                  tradeMatch: { label: 'Cambios', icon: ArrowLeftRight },
-                  pvp: { label: 'PvP', icon: Swords },
-                  boxValue: { label: 'Cajas', icon: Package },
-                  events: { label: 'Eventos', icon: Calendar },
-                  bagCleaner: { label: 'Limpiar', icon: Sparkles },
-                  raids: { label: 'Raids', icon: ShieldAlert },
-                  iv: { label: 'IV', icon: Gauge },
-                  xxl: { label: 'XXL', icon: Trophy },
-                  tags: { label: 'Filtros', icon: SlidersHorizontal },
-                  shundos: { label: 'Shundos', icon: Sparkles },
-                  nundos: { label: '0%', icon: Award },
-                  vivillonFinder: { label: 'Amigos', icon: Bug },
-                };
-                const meta = SHORTCUT_META[slotKey] ?? { label: 'Inicio', icon: Home };
-                const Icon = meta.icon;
-                const isActive =
-                  slotKey === 'home' ? !isToolTab && subTab === 'home' : subTab === slotKey;
+            {(() => {
+              const SHORTCUT_META: Record<SubTab, { label: string; icon: typeof Home }> = {
+                home: { label: 'Inicio', icon: Home },
+                dexHub: { label: 'Pokédex y Código', icon: Grid },
+                evalHub: { label: 'Valoración y Combate', icon: Gauge },
+                eventsHub: { label: 'Eventos y Competición', icon: Flame },
+                pokedex: { label: 'Pokédex', icon: Grid },
+                vivillon: { label: 'Vivillon', icon: Bug },
+                unown: { label: 'Unown', icon: HelpCircle },
+                forms: { label: 'Formas', icon: Layers },
+                costumes: { label: 'Disfraces', icon: Shirt },
+                competition: { label: 'Competición 8h', icon: Flame },
+                tradeMatch: { label: 'Intercambios', icon: ArrowLeftRight },
+                pvp: { label: 'Rangos PvP', icon: Swords },
+                boxValue: { label: 'Cajas Tienda', icon: Package },
+                events: { label: 'Planificador de Eventos', icon: Calendar },
+                bagCleaner: { label: 'Limpiar Inventario', icon: Sparkles },
+                raids: { label: 'Chuleta Raids', icon: ShieldAlert },
+                iv: { label: 'Evaluador IV', icon: Gauge },
+                xxl: { label: 'Exhibiciones XXL', icon: Trophy },
+                tags: { label: 'Filtros', icon: SlidersHorizontal },
+                shundos: { label: 'Shundos (100% ★)', icon: Sparkles },
+                nundos: { label: 'Nundos (0%)', icon: Award },
+                vivillonFinder: { label: 'Buscador Vivillon', icon: Bug },
+              };
 
+              // Distribute up to 4 shortcuts evenly: indices 0 & 2 on the LEFT, indices 1 & 3 on the RIGHT
+              // Default ['iv', 'xxl'] -> Left: [IV], Center: [🏠], Right: [XXL]
+              const leftSlots: SubTab[] = [];
+              const rightSlots: SubTab[] = [];
+              pinnedShortcuts.forEach((k, idx) => {
+                if (idx % 2 === 0) leftSlots.push(k);
+                else rightSlots.push(k);
+              });
+
+              const renderSideIconBtn = (slotKey: SubTab) => {
+                const meta = SHORTCUT_META[slotKey];
+                if (!meta) return null;
+                const Icon = meta.icon;
+                const isActive = subTab === slotKey;
                 return (
                   <button
                     key={`nav-${slotKey}`}
                     type="button"
+                    aria-label={meta.label}
+                    title={meta.label}
                     onClick={() => setSubTab(slotKey)}
-                    className={`flex-1 py-2 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition min-w-0 ${
+                    className={`flex-1 h-9 rounded-full flex items-center justify-center transition active:scale-95 ${
                       isActive
                         ? 'segmented-active shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{meta.label}</span>
+                    <Icon className="w-[18px] h-[18px]" />
                   </button>
                 );
-              })}
-            </div>
+              };
+
+              return (
+                <div className="flex-1 flex items-center gap-1 p-1 rounded-full bg-zinc-200 border luxury-accent-border shadow-lg">
+                  <div className="flex-1 flex items-center gap-1 justify-evenly">
+                    {leftSlots.map(renderSideIconBtn)}
+                  </div>
+
+                  {/* Fixed Center Home House Icon (cannot be moved or removed) */}
+                  <button
+                    type="button"
+                    aria-label="Inicio"
+                    title="Inicio"
+                    onClick={() => setSubTab('home')}
+                    className={`w-11 h-9 rounded-full flex items-center justify-center shrink-0 transition active:scale-95 ${
+                      isHome
+                        ? 'segmented-active shadow-sm'
+                        : 'bg-white/80 text-zinc-900 border border-zinc-300/60'
+                    }`}
+                  >
+                    <Home className="w-[19px] h-[19px]" />
+                  </button>
+
+                  <div className="flex-1 flex items-center gap-1 justify-evenly">
+                    {rightSlots.map(renderSideIconBtn)}
+                  </div>
+                </div>
+              );
+            })()}
 
             <button
               type="button"

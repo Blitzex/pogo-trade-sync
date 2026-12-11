@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Plus, X, Trash2, CheckCircle2, Circle, Ban } from 'lucide-react';
+import { Search, Plus, X, Trash2, CheckCircle2, Circle, Sparkles } from 'lucide-react';
 import {
   DEFAULT_COSTUMES,
   getCostumeIconUrl,
@@ -24,15 +24,21 @@ interface SpeciesCostumeGroup {
   dexId: number;
   pokemonName: string;
   items: CostumeItem[];
-  wantedCount: number;
+  missingCount: number;
+  unregisteredCount: number;
   obtainedCount: number;
-  ignoredCount: number;
 }
 
-const STATUS_LABEL: Record<CostumeStatus, string> = {
+function normalizeCostumeStatus(raw: CostumeStatus | undefined): 'wanted' | 'obtained' | 'unregistered' {
+  if (raw === 'obtained') return 'obtained';
+  if (raw === 'unregistered') return 'unregistered';
+  return 'wanted';
+}
+
+const STATUS_LABEL: Record<'wanted' | 'obtained' | 'unregistered', string> = {
   wanted: 'Me falta',
-  obtained: 'Ya lo tengo',
-  ignored: 'No lo quiero',
+  obtained: 'Tengo',
+  unregistered: 'Sin registrar',
 };
 
 function formatHomeNumber(id: number): string {
@@ -49,7 +55,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   onDeleteCustomCostume,
 }) => {
   const [search, setSearch] = useState('');
-  const [filterMode, setFilterMode] = useState<'wanted' | 'all' | 'obtained' | 'ignored'>('wanted');
+  const [filterMode, setFilterMode] = useState<'missing' | 'unregistered' | 'all' | 'obtained'>('missing');
   const [showAdd, setShowAdd] = useState(false);
   const [newDex, setNewDex] = useState('25');
   const [newCostumeName, setNewCostumeName] = useState('');
@@ -62,16 +68,19 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   );
 
   const counts = useMemo(() => {
-    let wanted = 0;
+    let missing = 0;
+    let unregistered = 0;
     let obtained = 0;
-    let ignored = 0;
     for (const c of allCostumes) {
-      const st = statuses[c.id] ?? 'wanted';
-      if (st === 'wanted') wanted++;
-      else if (st === 'obtained') obtained++;
-      else ignored++;
+      const st = normalizeCostumeStatus(statuses[c.id]);
+      if (st === 'obtained') {
+        obtained++;
+      } else {
+        missing++;
+        if (st === 'unregistered') unregistered++;
+      }
     }
-    return { wanted, obtained, ignored };
+    return { missing, unregistered, obtained };
   }, [allCostumes, statuses]);
 
   const totalSpeciesCount = useMemo(
@@ -84,8 +93,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
     const map = new Map<number, SpeciesCostumeGroup>();
 
     for (const item of allCostumes) {
-      const st = statuses[item.id] ?? 'wanted';
-      if (filterMode !== 'all' && st !== filterMode) continue;
+      const st = normalizeCostumeStatus(statuses[item.id]);
+      if (filterMode === 'missing' && st === 'obtained') continue;
+      if (filterMode === 'unregistered' && st !== 'unregistered') continue;
+      if (filterMode === 'obtained' && st !== 'obtained') continue;
 
       if (q) {
         const matches =
@@ -103,22 +114,26 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
           dexId: item.dexId,
           pokemonName: item.pokemonName,
           items: [],
-          wantedCount: 0,
+          missingCount: 0,
+          unregisteredCount: 0,
           obtainedCount: 0,
-          ignoredCount: 0,
         };
         map.set(item.dexId, group);
       }
 
       group.items.push(item);
-      if (st === 'wanted') group.wantedCount++;
-      else if (st === 'obtained') group.obtainedCount++;
-      else group.ignoredCount++;
+      if (st === 'obtained') group.obtainedCount++;
+      else {
+        group.missingCount++;
+        if (st === 'unregistered') group.unregisteredCount++;
+      }
     }
 
     const statusRank = (id: string) => {
-      const st = statuses[id] ?? 'wanted';
-      return st === 'wanted' ? 0 : st === 'obtained' ? 1 : 2;
+      const st = normalizeCostumeStatus(statuses[id]);
+      if (st === 'unregistered') return 0;
+      if (st === 'wanted') return 1;
+      return 2;
     };
 
     return Array.from(map.values())
@@ -127,8 +142,8 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         items: [...g.items].sort((a, b) => statusRank(a.id) - statusRank(b.id)),
       }))
       .sort((a, b) => {
-        const aMissing = a.wantedCount > 0 ? 0 : 1;
-        const bMissing = b.wantedCount > 0 ? 0 : 1;
+        const aMissing = a.missingCount > 0 ? 0 : 1;
+        const bMissing = b.missingCount > 0 ? 0 : 1;
         if (aMissing !== bMissing) return aMissing - bMissing;
         return a.dexId - b.dexId;
       });
@@ -164,10 +179,19 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
     setShowAdd(false);
   };
 
-  const cycleStatus = (item: CostumeItem, current: CostumeStatus) => {
+  const toggleObtained = (item: CostumeItem, current: 'wanted' | 'obtained' | 'unregistered') => {
     if (readOnly) return;
-    const next: CostumeStatus =
-      current === 'wanted' ? 'obtained' : current === 'obtained' ? 'ignored' : 'wanted';
+    const next: 'wanted' | 'obtained' = current === 'obtained' ? 'wanted' : 'obtained';
+    onUpdateStatus(
+      item.id,
+      next,
+      `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[next]}`
+    );
+  };
+
+  const toggleUnregistered = (item: CostumeItem, current: 'wanted' | 'obtained' | 'unregistered') => {
+    if (readOnly) return;
+    const next: 'wanted' | 'unregistered' = current === 'unregistered' ? 'wanted' : 'unregistered';
     onUpdateStatus(
       item.id,
       next,
@@ -177,28 +201,35 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
 
   return (
     <div className="space-y-2.5">
-      {/* Exact Pokémon HOME Search + Filter Bar */}
-      <div className="rounded-2xl overflow-hidden border border-zinc-200/80 shadow-sm">
-        <div className="team-btn px-3 py-2 flex items-center gap-2">
-          <Search className="w-4 h-4 shrink-0 opacity-90" />
+      {/* Unified High-Contrast Search + Filter Bar (Faltan | Sin registrar | Todos | Tengo) */}
+      <div className="rounded-2xl overflow-hidden border luxury-accent-border shadow-sm bg-white">
+        <div className="px-3 py-2 flex items-center gap-2 border-b border-zinc-200/80 bg-zinc-50">
+          <Search className="w-4 h-4 shrink-0 text-rose-500" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar disfraz, clon, película o Pokémon..."
-            className="flex-1 bg-transparent text-xs font-semibold placeholder:opacity-75 focus:outline-none min-w-0"
+            placeholder={`Buscar disfraz (${category === 'hundo' ? '100%' : 'Shinies'})...`}
+            className="flex-1 bg-transparent text-xs font-semibold text-zinc-900 placeholder:text-zinc-500 focus:outline-none min-w-0"
           />
           {search && (
-            <button type="button" onClick={() => setSearch('')} className="p-0.5">
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="p-0.5 rounded-full bg-zinc-200 text-zinc-700"
+            >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
+          <span className="text-[10px] font-bold text-zinc-500 shrink-0">
+            {totalSpeciesCount} especies
+          </span>
           {!readOnly && (
             <button
               type="button"
               onClick={() => setShowAdd((v) => !v)}
               title="Añadir disfraz personalizado"
-              className="w-6 h-6 rounded-full bg-black/15 flex items-center justify-center shrink-0"
+              className="w-6 h-6 rounded-full bg-zinc-200 text-zinc-900 flex items-center justify-center shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -208,13 +239,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
-              ['wanted', `Faltan (${counts.wanted})`],
-              [
-                'all',
-                `Disfraces (${category === 'hundo' ? '100%' : 'Shinies'}) · ${totalSpeciesCount} especies`,
-              ],
+              ['missing', `Faltan (${counts.missing})`],
+              ['unregistered', `Sin registrar (${counts.unregistered})`],
+              ['all', `Todos (${allCostumes.length})`],
               ['obtained', `Tengo (${counts.obtained})`],
-              ['ignored', `No quiero (${counts.ignored})`],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -268,77 +296,86 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         </form>
       )}
 
-      {/* Exact Pokémon HOME 3-Column Square Cards */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-        {speciesGroups.map((group) => {
-          const allDone = group.wantedCount === 0;
-          const previewUrl =
-            group.items.length === 1
-              ? getCostumeIconUrl(group.items[0], category === 'shiny') ??
-                getPokemonSpriteUrl(group.dexId, category === 'shiny')
-              : getPokemonSpriteUrl(group.dexId, category === 'shiny');
-          const fallbackUrl = getPokemonSpriteUrl(group.dexId, category === 'shiny');
+      {speciesGroups.length === 0 ? (
+        <div className="soft-card rounded-3xl p-6 text-center text-xs text-zinc-500">
+          {filterMode === 'unregistered'
+            ? 'No tienes disfraces marcados como «Sin registrar». Abre cualquier Pokémon para señalar los que te falte registrar.'
+            : 'No hay disfraces que coincidan con el filtro actual.'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+          {speciesGroups.map((group) => {
+            const allDone = group.missingCount === 0;
+            const previewUrl =
+              group.items.length === 1
+                ? getCostumeIconUrl(group.items[0], category === 'shiny') ??
+                  getPokemonSpriteUrl(group.dexId, category === 'shiny')
+                : getPokemonSpriteUrl(group.dexId, category === 'shiny');
+            const fallbackUrl = getPokemonSpriteUrl(group.dexId, category === 'shiny');
 
-          return (
-            <button
-              key={group.dexId}
-              type="button"
-              aria-label={`Desplegar ${group.pokemonName}`}
-              onClick={() => setSelectedDex(group.dexId)}
-              className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
-                allDone
-                  ? 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
-                  : 'bg-white border-zinc-200/90 shadow-xs'
-              }`}
-            >
-              <div
-                className={`w-full px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
-                  !allDone ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
+            return (
+              <button
+                key={group.dexId}
+                type="button"
+                aria-label={`Desplegar ${group.pokemonName}`}
+                onClick={() => setSelectedDex(group.dexId)}
+                className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
+                  allDone
+                    ? 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
+                    : 'bg-white border-zinc-200/90 shadow-xs'
                 }`}
               >
-                <span className="font-mono">N.° {formatHomeNumber(group.dexId)}</span>
-                {allDone ? (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                ) : (
-                  <span className="font-mono">{group.items.length}</span>
-                )}
-              </div>
+                <div
+                  className={`w-full px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
+                    !allDone ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
+                  }`}
+                >
+                  <span className="font-mono">N.° {formatHomeNumber(group.dexId)}</span>
+                  {allDone ? (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  ) : (
+                    <span className="font-mono">{group.items.length}</span>
+                  )}
+                </div>
 
-              <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
-                <img
-                  src={previewUrl}
-                  alt={group.pokemonName}
-                  loading="lazy"
-                  onError={(e) => {
-                    const el = e.currentTarget;
-                    if (el.src !== fallbackUrl) el.src = fallbackUrl;
-                  }}
-                  className="w-20 h-20 object-contain"
-                />
-                <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
-                  {group.pokemonName}
+                <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
+                  <img
+                    src={previewUrl}
+                    alt={group.pokemonName}
+                    loading="lazy"
+                    onError={(e) => {
+                      const el = e.currentTarget;
+                      if (el.src !== fallbackUrl) el.src = fallbackUrl;
+                    }}
+                    className="w-20 h-20 object-contain"
+                  />
+                  <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
+                    {group.pokemonName}
+                  </div>
+                  <div className="text-[9px] text-zinc-500 truncate w-full">
+                    {group.unregisteredCount > 0
+                      ? `${group.unregisteredCount} sin reg.`
+                      : group.items.length === 1
+                        ? group.items[0].costumeName
+                        : group.missingCount > 0
+                          ? `Faltan ${group.missingCount}`
+                          : 'Completo'}
+                  </div>
                 </div>
-                <div className="text-[9px] text-zinc-500 truncate w-full">
-                  {group.items.length === 1
-                    ? group.items[0].costumeName
-                    : group.wantedCount > 0
-                    ? `Faltan ${group.wantedCount}`
-                    : 'Completo'}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Modal Sheet for Selected Species Costumes */}
       {activeGroup && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
           onClick={() => setSelectedDex(null)}
         >
           <div
-            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-white border border-zinc-200 rounded-3xl p-5 space-y-3 shadow-2xl"
+            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-white border luxury-accent-border rounded-3xl p-4 space-y-3 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -354,14 +391,15 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                   </h3>
                   <p className="text-[11px] text-zinc-500">
                     {activeGroup.items.length}{' '}
-                    {activeGroup.items.length === 1 ? 'disfraz' : 'disfraces'}
+                    {activeGroup.items.length === 1 ? 'disfraz' : 'disfraces'} ·{' '}
+                    {category === 'hundo' ? '100%' : 'Shinies'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDex(null)}
-                className="p-2 rounded-full bg-zinc-100 text-zinc-600"
+                className="p-2 rounded-full bg-zinc-200 text-zinc-900"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -369,7 +407,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
 
             <div className="grid grid-cols-3 gap-2">
               {activeGroup.items.map((item) => {
-                const st: CostumeStatus = statuses[item.id] ?? 'wanted';
+                const st = normalizeCostumeStatus(statuses[item.id]);
                 const spriteUrl = getCostumeIconUrl(item, category === 'shiny');
                 const fallbackUrl = getPokemonSpriteUrl(item.dexId, category === 'shiny');
 
@@ -377,11 +415,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                   <div
                     key={item.id}
                     className={`rounded-xl border p-2 flex flex-col items-center text-center transition ${
-                      st === 'wanted'
-                        ? 'bg-zinc-50 border-zinc-200/90'
-                        : st === 'obtained'
+                      st === 'obtained'
                         ? 'bg-emerald-50 border-emerald-200'
-                        : 'bg-zinc-100 border-zinc-200 opacity-55'
+                        : st === 'unregistered'
+                          ? 'bg-amber-50 border-amber-200'
+                          : 'bg-zinc-50 border-zinc-200/90'
                     }`}
                   >
                     <div className="w-full flex items-center justify-between">
@@ -399,8 +437,8 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                       )}
                       {st === 'obtained' ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                      ) : st === 'ignored' ? (
-                        <Ban className="w-3.5 h-3.5 text-zinc-400" />
+                      ) : st === 'unregistered' ? (
+                        <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                       ) : (
                         <Circle className="w-3.5 h-3.5 text-zinc-400" />
                       )}
@@ -409,8 +447,8 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                     <button
                       type="button"
                       disabled={readOnly}
-                      onClick={() => cycleStatus(item, st)}
-                      className="w-full flex flex-col items-center"
+                      onClick={() => toggleObtained(item, st)}
+                      className="w-full flex flex-col items-center active:scale-95 transition"
                     >
                       <img
                         src={spriteUrl ?? fallbackUrl}
@@ -428,41 +466,31 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                     </button>
 
                     {!readOnly && (
-                      <div className="mt-1.5 flex gap-1 w-full">
+                      <div className="mt-1.5 flex flex-col gap-1 w-full">
                         <button
                           type="button"
-                          onClick={() =>
-                            onUpdateStatus(
-                              item.id,
-                              st === 'obtained' ? 'wanted' : 'obtained',
-                              `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[st === 'obtained' ? 'wanted' : 'obtained']}`
-                            )
-                          }
-                          className={`flex-1 py-1 rounded-full text-[9px] font-bold border ${
+                          onClick={() => toggleObtained(item, st)}
+                          className={`w-full py-1 rounded-full text-[9.5px] font-bold border ${
                             st === 'obtained'
                               ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-white border-zinc-200 text-zinc-700'
+                              : 'bg-zinc-200 border-zinc-300 text-zinc-900'
                           }`}
                         >
-                          {st === 'obtained' ? 'Falta' : 'Tengo'}
+                          {st === 'obtained' ? '✓ Tengo' : 'Marcar tengo'}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateStatus(
-                              item.id,
-                              'ignored',
-                              `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL.ignored}`
-                            )
-                          }
-                          className={`flex-1 py-1 rounded-full text-[9px] font-bold border ${
-                            st === 'ignored'
-                              ? 'bg-zinc-700 border-zinc-700 text-white'
-                              : 'bg-white border-zinc-200 text-zinc-500'
-                          }`}
-                        >
-                          No quiero
-                        </button>
+                        {st !== 'obtained' && (
+                          <button
+                            type="button"
+                            onClick={() => toggleUnregistered(item, st)}
+                            className={`w-full py-0.5 rounded-full text-[9px] font-bold border ${
+                              st === 'unregistered'
+                                ? 'bg-amber-500/25 border-amber-500/50 text-amber-500'
+                                : 'bg-white border-zinc-200 text-zinc-500'
+                            }`}
+                          >
+                            {st === 'unregistered' ? '★ Sin reg.' : 'Sin reg.'}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

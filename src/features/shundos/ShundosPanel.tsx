@@ -70,10 +70,8 @@ function formatHomeNumber(id: number): string {
 export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
   ({ kind, ownedIds, ownedForms = {}, readOnly, ownerName, onChange, onToast }) => {
     const isShundo = kind === 'shundo';
-    const [activeTab, setActiveTab] = useState<CollectionTab>('generaciones');
-    const [statusFilter, setStatusFilter] = useState<CollectionStatusFilter>(
-      ownedIds.length > 0 && readOnly ? 'owned' : 'all'
-    );
+    const [activeTab, setActiveTab] = useState<CollectionTab>('nacional');
+    const [statusFilter, setStatusFilter] = useState<CollectionStatusFilter>('owned');
     const [search, setSearch] = useState('');
     const [sortMode, setSortMode] = useState<'dex' | 'name'>('dex');
     const [expandedGens, setExpandedGens] = useState<Record<string, boolean>>({
@@ -583,8 +581,19 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
         {activeTab === 'nacional' && (
           <>
             {sortedAll.length === 0 ? (
-              <div className="soft-card rounded-3xl p-6 text-center text-xs text-zinc-500">
-                {isShundo ? ES_STRINGS.shundos.empty : ES_STRINGS.nundos.empty}
+              <div className="soft-card rounded-3xl p-6 text-center space-y-3">
+                <div className="text-xs text-zinc-500">
+                  {isShundo ? ES_STRINGS.shundos.empty : ES_STRINGS.nundos.empty}
+                </div>
+                {statusFilter === 'owned' && (
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter('all')}
+                    className="px-4 py-2 rounded-full team-btn text-xs font-bold"
+                  >
+                    Ver los {POKEDEX.length} Pokémon para marcar
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">

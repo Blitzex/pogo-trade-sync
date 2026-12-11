@@ -256,4 +256,42 @@ public class CoreEnginesUnitTest {
         assertTrue(UpdateCheckWorker.isRemoteNewer(rel, 26, "3.1.0"));
         assertFalse(UpdateCheckWorker.isRemoteNewer(rel, 27, "3.1.1"));
     }
+
+    @Test
+    public void testNicknamedLycanrocMidnightNeverMisreadAsRockruff() {
+        ShowcaseCalculator.SpeciesSize rockruff =
+            new ShowcaseCalculator.SpeciesSize(744, "", "Rockruff", 0.5, 9.2, 1.75, "rock", "");
+        ShowcaseCalculator.SpeciesSize lycanrocMidday =
+            new ShowcaseCalculator.SpeciesSize(745, "midday", "Lycanroc Diurno", 0.8, 25.0, 1.75, "rock", "");
+        ShowcaseCalculator.SpeciesSize lycanrocMidnight =
+            new ShowcaseCalculator.SpeciesSize(745, "midnight", "Lycanroc Nocturno", 1.1, 25.0, 1.75, "rock", "");
+
+        java.util.List<ShowcaseCalculator.SpeciesSize> family =
+            java.util.Arrays.asList(rockruff, lycanrocMidday, lycanrocMidnight);
+        java.util.Map<String, ShowcaseCalculator.SpeciesSize> byNorm = new java.util.HashMap<>();
+        byNorm.put("rockruff", rockruff);
+        byNorm.put("lycanroc", lycanrocMidday);
+
+        // Bare Candy line "ROCKRUFF" must NEVER match as an appraisal speech bubble!
+        assertNull(PokemonScreenOcr.matchFromSpeechBubbleInCatalog("ROCKRUFF", family, family, byNorm));
+        assertNull(PokemonScreenOcr.matchFromSpeechBubbleInCatalog("CARAMELOS ROCKRUFF", family, family, byNorm));
+
+        // Nicknamed Lycanroc Midnight (1.83m / 38.88kg / XXL / ROCA) inferred cleanly from Rockruff candy hint
+        ShowcaseCalculator.SpeciesSize inferred = ShowcaseCalculator.inferFamilyStageFromCandidates(
+            rockruff,
+            family,
+            1.83,
+            38.88,
+            true,
+            java.util.Collections.singletonList("rock")
+        );
+        assertEquals(745, inferred.dexId);
+        assertEquals("midnight", inferred.formId);
+
+        // Score for 1.83m / 38.88kg / XXL on Lycanroc Midnight must land right in ~1050-1120 (never 2128!)
+        ShowcaseCalculator.ScoreResult score =
+            ShowcaseCalculator.calculate(inferred, 1.83, 38.88, 12, 12, 12, true, false);
+        assertTrue("Expected ~1050-1120 pts, got " + score.exactPoints,
+            score.exactPoints >= 1050 && score.exactPoints <= 1120);
+    }
 }
