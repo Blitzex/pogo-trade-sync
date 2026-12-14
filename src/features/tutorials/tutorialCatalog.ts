@@ -515,13 +515,13 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'rooms',
     menuGroup: 'utilidades',
     title: 'Amigos y Grupos de Eventos',
-    version: '3.1.2',
+    version: '3.1.4',
     steps: [
       {
         id: 'rooms-guide',
-        sinceVersion: '3.1.2',
-        title: 'Sincronización cifrada con amigos y grupos',
-        body: 'Conecta con amigos para compartir vuestras listas de forma cifrada, o crea un grupo con nombre propio para eventos como Competición 8h.',
+        sinceVersion: '3.1.4',
+        title: 'Sincronización directa en el servidor de TradeSync PG',
+        body: 'Tus amigos, grupos y listas se sincronizan ahora sobre el servidor dedicado de TradeSync PG con los mismos códigos de sala de siempre, más rápido y sin depender de relays externos.',
         icon: 'home',
       },
     ],

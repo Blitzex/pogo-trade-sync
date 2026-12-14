@@ -225,10 +225,9 @@ export function migratePersistedState(parsed: Partial<PersistedAppState>): Persi
       ...DEFAULT_IV_RENAME_RULES,
       ...(parsed.settings?.ivRenameRules ?? {}),
     },
-    backendMode:
-      parsed.settings?.backendMode === 'relay' && !parsed.settings?.customBackendUrl?.trim()
-        ? 'custom_server'
-        : parsed.settings?.backendMode ?? 'custom_server',
+    // Mandatory server migration (v3.1.4+): all profiles migrate automatically to the dedicated
+    // Cloudflare Workers + D1 backend with zero data loss; legacy public relays cannot be re-enabled.
+    backendMode: 'custom_server' as const,
     customBackendUrl:
       parsed.settings?.customBackendUrl?.trim() || DEFAULT_TRADESYNC_SERVER_URL,
     featureFlags: {

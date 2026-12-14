@@ -1,28 +1,30 @@
 import type { BackendMode } from '../../types/appTypes';
 import type { BackendProviderBundle } from './BackendTypes';
-import { RelayBackendProvider } from './RelayBackendProvider';
 import { createCustomServerBackendProvider } from './CustomServerBackendProvider';
 
-/** Official free-tier Cloudflare Workers + D1 backend for TradeSync PG */
+/** Official free-tier Cloudflare Workers + D1 backend for TradeSync PG (mandatory from v3.1.4+) */
 export const DEFAULT_TRADESYNC_SERVER_URL =
   'https://tradesync-pg-api.tradesync-pg-server.workers.dev';
 
-let activeMode: BackendMode = 'custom_server';
 let activeCustomUrl: string = DEFAULT_TRADESYNC_SERVER_URL;
 
-export function setActiveBackendSettings(mode?: BackendMode, customServerUrl?: string): void {
-  activeMode = mode ?? 'custom_server';
+export function setActiveBackendSettings(_mode?: BackendMode, customServerUrl?: string): void {
   activeCustomUrl = customServerUrl?.trim() || DEFAULT_TRADESYNC_SERVER_URL;
 }
 
+/**
+ * Always resolves to TradeSync PG's dedicated Cloudflare Workers + D1 server.
+ * Legacy public relays have been permanently retired in v3.1.4 so every trainer shares
+ * the exact same reliable backend without being able to revert to obsolete relays.
+ */
 export function getBackendProvider(
-  mode?: BackendMode,
+  _mode?: BackendMode,
   customServerUrl?: string
 ): BackendProviderBundle {
-  const effectiveMode = mode ?? activeMode;
-  const effectiveUrl = (customServerUrl !== undefined ? customServerUrl : activeCustomUrl).trim();
-  if (effectiveMode === 'custom_server' && effectiveUrl) {
-    return createCustomServerBackendProvider(effectiveUrl);
-  }
-  return RelayBackendProvider;
+  const effectiveUrl = (
+    customServerUrl !== undefined && customServerUrl.trim()
+      ? customServerUrl
+      : activeCustomUrl
+  ).trim() || DEFAULT_TRADESYNC_SERVER_URL;
+  return createCustomServerBackendProvider(effectiveUrl);
 }

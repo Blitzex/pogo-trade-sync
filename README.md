@@ -4,6 +4,10 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.1.4 (Migración obligatoria al servidor propio Cloudflare Workers + D1)
+- **Servidor dedicado de TradeSync PG (Cloudflare Workers + D1 en Europa):** reemplaza definitivamente los relays públicos antiguos para sincronización de amigos/salas, registro de perfiles, **Buscador de Amigos por Vivillon**, catálogo vivo de eventos/bonus y telemetría OCR diagnóstica, sin posibilidad de volver a los relays obsoletos.
+- **Salto directo y migración sin pérdidas:** cualquier instalación previa (`v3.1.3` o anterior) recibe el aviso automático para saltar directamente a `v3.1.4` conservando intactas todas sus listas, códigos, salas, amigos y preferencias, y con pausa automática del sondeo en segundo plano para ahorrar batería.
+
 ### v3.1.3 (Escáner 1 botón, Adaptador con regiones y '+', Shundos/0% regionales, Bucle Pumpkaboo y Eventos vivos)
 - **Botón único `Activar / Quitar` en IV y XXL:** unificados los antiguos botones separados de *Escaneo* / *OCR*; al pulsar `Activar` se inicia la burbuja y se pide el permiso de pantalla automáticamente solo si aún no está concedido.
 - **Adaptador inteligente de códigos con regiones y operador `+`:** al importar códigos con regiones enteras (`alola`, `galar`, `hisui`, `paldea`…) se expanden primero sus Pokémon y después se restan las exclusiones, incluyendo líneas evolutivas completas con `+` (`!+Rockruff` y abreviaturas como `!+Rock` al elegir especie).

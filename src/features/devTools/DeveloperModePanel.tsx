@@ -13,7 +13,7 @@ import {
 import { getBackendProvider } from '../../services/backend/BackendRegistry';
 import { copyTextToClipboard } from '../../services/storageService';
 import { clearDiagnosticLogs, getRecentDiagnosticLogs } from '../../services/loggerService';
-import type { AppSettings, BackendMode, BugReportItem } from '../../types/appTypes';
+import type { AppSettings, BugReportItem } from '../../types/appTypes';
 
 interface DeveloperModePanelProps {
   open: boolean;
@@ -267,40 +267,31 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
 
             {tab === 'backend' && (
               <div className="space-y-3">
+                <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
+                  <div className="text-xs font-extrabold text-emerald-500">
+                    Servidor dedicado TradeSync PG (Obligatorio)
+                  </div>
+                  <p className="text-[11px] text-zinc-500 leading-snug">
+                    Los relays antiguos están retirados definitivamente desde v3.1.4. Toda la sincronización de amigos, salas, catálogo vivo, Vivillon y telemetría funciona sobre el servidor Cloudflare + D1.
+                  </p>
+                </div>
+
                 <label className="block text-xs font-bold text-zinc-700 space-y-1">
-                  <span>Proveedor de red activo</span>
-                  <select
-                    value={settings.backendMode ?? 'relay'}
+                  <span>URL del servidor activo</span>
+                  <input
+                    type="url"
+                    value={settings.customBackendUrl ?? ''}
                     onChange={(e) =>
                       onUpdateSettings({
                         ...settings,
-                        backendMode: e.target.value as BackendMode,
+                        backendMode: 'custom_server',
+                        customBackendUrl: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-bold text-zinc-900"
-                  >
-                    <option value="relay">Relay descentralizado (por defecto)</option>
-                    <option value="custom_server">Servidor propio (HTTP/WS)</option>
-                  </select>
+                    placeholder="https://tradesync-pg-api.tradesync-pg-server.workers.dev"
+                    className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-mono text-zinc-900"
+                  />
                 </label>
-
-                {(settings.backendMode ?? 'relay') === 'custom_server' && (
-                  <label className="block text-xs font-bold text-zinc-700 space-y-1">
-                    <span>URL del servidor propio</span>
-                    <input
-                      type="url"
-                      value={settings.customBackendUrl ?? ''}
-                      onChange={(e) =>
-                        onUpdateSettings({
-                          ...settings,
-                          customBackendUrl: e.target.value,
-                        })
-                      }
-                      placeholder="https://api.tudominio.com"
-                      className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-mono text-zinc-900"
-                    />
-                  </label>
-                )}
               </div>
             )}
 

@@ -1,14 +1,13 @@
 {
-  "versionName": "3.1.3",
-  "versionCode": 29,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.3/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Botón único Activar/Quitar en escáneres IV y XXL, adaptador de códigos con regiones + operador '+' (familias evolutivas), paridad regional y tarjetas limpias en Shundos/0%, arreglo del bucle en Pumpkaboo XXL con mote, adaptación a barras de 3 botones Android y catálogo vivo auto-actualizable de eventos.",
+  "versionName": "3.1.4",
+  "versionCode": 30,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.4/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Migración automática y obligatoria al servidor dedicado de TradeSync PG (Cloudflare Workers + D1 en Europa): tus listas, amigos, salas y ajustes se conservan íntegros y los relays antiguos quedan retirados. Incluye sincronización más rápida y fiable, Buscador de Amigos Vivillon persistente, catálogo de eventos en vivo y envío automático de telemetría OCR.",
   "highlights": [
-    "Escáneres IV y XXL: botón único «Activar / Quitar» que enciende la burbuja y solicita el permiso de captura automáticamente solo si falta",
-    "Adaptador de códigos: expande regiones enteras primero (Galar, Alola, Hisui, Paldea…) y soporta el operador '+' en exclusiones completas o incompletas (!+Rockruff, !+Rock) para retirar toda la línea evolutiva",
-    "Shundos (100% ★) y 0%: lógica regional idéntica a la Pokédex (Raticate //alola en Alola, Farfetch'd //galar en Galar, nunca en Kanto) y tarjetas limpias sin solapamiento del n.º de Pokédex",
-    "XXL 1 toque y multidispositivo: corregido el bucle en Pumpkaboo con mote (el aviso de espera ya no tapa al líder ni falla si la Tarjeta de capturas cubre el PC) y adaptación completa a barras de 3 botones Android",
-    "Eventos y telemetría: actualización automática real de eventos y bonus de temporada vía DataCatalogService + exportación JSONL en 1 toque desde Ajustes"
+    "Nuevo servidor dedicado obligatorio (Cloudflare Workers + D1 en Europa): reemplaza definitivamente los relays antiguos sin posibilidad de volver al sistema obsoleto",
+    "Migración sin pérdida de datos: al actualizar desde v3.1.3 o anteriores conservas todas tus listas (100%, Shinies, Shundos, 0%, Disfraces, Vivillon, Unown), amigos, salas y códigos intactos",
+    "Sincronización más rápida y fiable con amigos/salas y presencia en línea real (con ahorro de batería automático en segundo plano)",
+    "Buscador de Amigos por Vivillon, catálogo de eventos/bonus oficiales en tiempo real y telemetría diagnóstica OCR conectados directamente al servidor propio"
   ],
-  "publishedAt": "2026-12-14T13:35:00Z"
+  "publishedAt": "2026-12-14T14:15:00Z"
 }

@@ -11,6 +11,11 @@ import { buildRegionalCollectionGenerations } from '../features/shundos/ShundosP
 import { DEFAULT_EVENTS_CATALOG } from '../features/events/eventsCatalog';
 import { mergeCatalogEvents, refreshDataCatalog } from '../services/dataCatalogService';
 import { toggleFloatingOverlayUnified } from '../services/floatingOverlayService';
+import {
+  DEFAULT_TRADESYNC_SERVER_URL,
+  getBackendProvider,
+} from '../services/backend/BackendRegistry';
+import { createInitialAppState, migratePersistedState } from '../services/storageService';
 
 describe('v3.1.3 — Unified Activar / Quitar scanner flow', () => {
   it('starts overlay and automatically requests screen-capture permission only when missing', async () => {
@@ -258,5 +263,31 @@ describe('v3.1.3 — Live DataCatalogService event & bonus updates', () => {
 
     expect(res.ok).toBe(true);
     expect(res.status.source).toBe('cached_remote');
+  });
+});
+
+describe('v3.1.4 — Mandatory Cloudflare server migration (zero data loss, no relay revert)', () => {
+  it('forces legacy relay profiles onto the dedicated Cloudflare server while keeping all data intact', () => {
+    const legacy = createInitialAppState();
+    legacy.settings.backendMode = 'relay';
+    legacy.settings.customBackendUrl = '';
+    legacy.settings.protectedStorageTags = ['etiqueta-mia'];
+    legacy.roomConfig.roomCode = 'PIKA-7K4M';
+    legacy.myHundo.filter.dexEntries = [{ dexId: 25, notes: ['alola'] }];
+
+    const migrated = migratePersistedState(legacy);
+    expect(migrated.settings.backendMode).toBe('custom_server');
+    expect(migrated.settings.customBackendUrl).toBe(DEFAULT_TRADESYNC_SERVER_URL);
+    expect(migrated.settings.protectedStorageTags).toEqual(['etiqueta-mia']);
+    expect(migrated.roomConfig.roomCode).toBe('PIKA-7K4M');
+    expect(migrated.myHundo.filter.dexEntries).toEqual([{ dexId: 25, notes: ['alola'] }]);
+  });
+
+  it('never reverts to legacy relays even if relay mode is requested', () => {
+    const provider = getBackendProvider('relay', '');
+    expect(provider.mode).toBe('custom_server');
+    expect(provider.roomSync.mode).toBe('custom_server');
+    expect(provider.vivillonDirectory.mode).toBe('custom_server');
+    expect(provider.telemetry.mode).toBe('custom_server');
   });
 });

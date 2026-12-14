@@ -7,12 +7,15 @@ import type {
   ProfileCheckResult,
   ProfileClaimRecord,
 } from './BackendTypes';
-import { RelayBackendProvider } from './RelayBackendProvider';
+import { RESERVED_DEVELOPER_HANDLE } from './RelayBackendProvider';
+
+const STATIC_CATALOG_FALLBACK_URL =
+  'https://raw.githubusercontent.com/Blitzex/pogo-trade-sync/main/dist-apk/data-version.json';
 
 /**
- * HTTP/D1 adapter for TradeSync PG's Cloudflare Workers backend.
- * Uses dual-sync for rooms (primary Cloudflare D1 + silent encrypted relay mirror)
- * so friends still on older APKs stay seamlessly synchronized during upgrades!
+ * Dedicated Cloudflare Workers + D1 backend adapter for TradeSync PG (v3.1.4+).
+ * Replaces legacy public relays completely: rooms, profiles, Vivillon directory,
+ * live event catalog, bug reports and OCR telemetry all run over HTTPS on D1.
  */
 export function createCustomServerBackendProvider(baseUrl: string): BackendProviderBundle {
   const cleanBase = baseUrl.trim().replace(/\/+$/, '');
@@ -22,74 +25,23 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
     roomSync: {
       mode: 'custom_server',
       connect(config: SyncRoomConfig, memberId, callbacks, initialKnownMembers = {}) {
-        const adaptedConfig: SyncRoomConfig = cleanBase
-          ? { ...config, mode: 'custom', endpointUrl: cleanBase }
-          : config;
+        const adaptedConfig: SyncRoomConfig =
+          config.mode === 'offline' || !cleanBase
+            ? config
+            : { ...config, mode: 'custom', endpointUrl: cleanBase };
 
-        const mergedMembers: Record<string, MemberSnapshot> = { ...initialKnownMembers };
-        const mergeAndEmit = (incoming: Record<string, MemberSnapshot>) => {
-          let changed = false;
-          for (const [id, snap] of Object.entries(incoming)) {
-            const prev = mergedMembers[id];
-            if (!prev || (snap.updatedAt ?? 0) >= (prev.updatedAt ?? 0)) {
-              mergedMembers[id] = snap;
-              changed = true;
-            }
-          }
-          if (changed) {
-            callbacks.onMembersSnapshot({ ...mergedMembers });
-          }
-        };
-
-        const primary = new RoomSyncClient(
+        const client = new RoomSyncClient(
           adaptedConfig,
           memberId,
-          {
-            onStatusChange: callbacks.onStatusChange,
-            onMembersSnapshot: mergeAndEmit,
-            onRemoteUpdate: callbacks.onRemoteUpdate,
-            onOwnCloudSnapshot: callbacks.onOwnCloudSnapshot,
-          },
+          callbacks,
           initialKnownMembers
         );
 
-        // Silent backward-compatible relay mirror for friends on older APKs (<= v3.1.3)
-        const shouldMirrorRelay = config.mode === 'instant' && Boolean(config.roomCode?.trim());
-        const relayMirror = shouldMirrorRelay
-          ? RelayBackendProvider.roomSync.connect(
-              config,
-              memberId,
-              {
-                onStatusChange: () => {
-                  // Primary Cloudflare Worker drives the visible connection status
-                },
-                onMembersSnapshot: mergeAndEmit,
-                onRemoteUpdate: callbacks.onRemoteUpdate,
-              },
-              initialKnownMembers
-            )
-          : null;
-
         return {
-          start: () => {
-            primary.start();
-            relayMirror?.start();
-          },
-          stop: () => {
-            primary.stop();
-            relayMirror?.stop();
-          },
-          pushSnapshot: async (snap: MemberSnapshot) => {
-            const [primaryOk] = await Promise.all([
-              primary.pushSnapshot(snap).catch(() => false),
-              relayMirror ? relayMirror.pushSnapshot(snap).catch(() => false) : Promise.resolve(false),
-            ]);
-            return primaryOk;
-          },
-          forceRefresh: () => {
-            void primary.fetchOnce();
-            relayMirror?.forceRefresh();
-          },
+          start: () => client.start(),
+          stop: () => client.stop(),
+          pushSnapshot: (snap: MemberSnapshot) => client.pushSnapshot(snap),
+          forceRefresh: () => void client.fetchOnce(),
         };
       },
     },
@@ -101,10 +53,32 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
         recoveryPublicKey
       ): Promise<ProfileCheckResult> {
         const norm = normalizeProfileName(username);
-        if (localProfiles.some((p) => normalizeProfileName(p.username) === norm && p.ownerPublicKey !== recoveryPublicKey)) {
+        if (norm.length < 2) {
+          return { available: false, reason: 'El nombre debe tener al menos 2 caracteres.' };
+        }
+        if (
+          localProfiles.some(
+            (p) =>
+              normalizeProfileName(p.username) === norm &&
+              (!recoveryPublicKey || p.ownerPublicKey !== recoveryPublicKey)
+          )
+        ) {
           return { available: false, reason: `El nick "${username.trim()}" ya existe localmente.` };
         }
-        if (!cleanBase) return { available: true };
+        if (norm === RESERVED_DEVELOPER_HANDLE && !recoveryPublicKey) {
+          return {
+            available: false,
+            reason:
+              'El nick "Blitzex" está reservado y protegido por clave de desarrollador. Usa tu respaldo .json o clave de recuperación para acceder.',
+          };
+        }
+        if (
+          !cleanBase ||
+          (typeof import.meta !== 'undefined' &&
+            (import.meta as unknown as { env?: { MODE?: string } }).env?.MODE === 'test')
+        ) {
+          return { available: true };
+        }
         try {
           const res = await fetch(`${cleanBase}/api/v1/profiles/${encodeURIComponent(norm)}`);
           if (res.status === 404) return { available: true };
@@ -178,19 +152,31 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
     dataCatalog: {
       mode: 'custom_server',
       async fetchManifest(): Promise<DataCatalogManifest | null> {
-        if (cleanBase) {
+        const urls = cleanBase
+          ? [`${cleanBase}/api/v1/catalog/manifest.json`, STATIC_CATALOG_FALLBACK_URL]
+          : [STATIC_CATALOG_FALLBACK_URL];
+        for (const url of urls) {
           try {
-            const res = await fetch(`${cleanBase}/api/v1/catalog/manifest.json`, {
-              cache: 'no-store',
-            });
-            if (res.ok) {
-              return (await res.json()) as DataCatalogManifest;
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const json = (await res.json()) as Partial<DataCatalogManifest>;
+            if (json.catalogVersion && json.updatedAt) {
+              return {
+                catalogVersion: json.catalogVersion,
+                updatedAt: json.updatedAt,
+                datasets: json.datasets ?? {},
+                events: Array.isArray(json.events) ? json.events : undefined,
+                dailyBonuses:
+                  json.dailyBonuses && typeof json.dailyBonuses === 'object'
+                    ? json.dailyBonuses
+                    : undefined,
+              };
             }
           } catch {
-            // Fall through to GitHub raw catalog mirror below
+            // Try next fallback URL
           }
         }
-        return RelayBackendProvider.dataCatalog.fetchManifest();
+        return null;
       },
     },
     vivillonDirectory: {

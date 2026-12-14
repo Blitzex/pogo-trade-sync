@@ -45,7 +45,10 @@ export function normalizeBaseUrl(url: string): string {
  */
 export function buildRoomUrl(config: SyncRoomConfig, memberId?: string): string {
   const base = normalizeBaseUrl(config.endpointUrl);
-  const room = sanitizePathSegment(config.roomCode);
+  const rawRoom = config.roomPassword?.trim()
+    ? `${config.roomCode.trim()}-${config.roomPassword.trim()}`
+    : config.roomCode;
+  const room = sanitizePathSegment(rawRoom);
   const suffix = memberId
     ? `/rooms/${encodeURIComponent(room)}/members/${encodeURIComponent(sanitizePathSegment(memberId))}.json`
     : `/rooms/${encodeURIComponent(room)}/members.json`;
@@ -399,10 +402,17 @@ export class RoomSyncClient {
       return;
     }
 
-    this.callbacks.onStatusChange('connecting', 'Conectando con la sala...');
+    this.callbacks.onStatusChange('connecting', 'Conectando con el servidor...');
     void this.fetchOnce();
-    this.connectSSE();
+    if (!this.isStatelessRestBackend()) {
+      this.connectSSE();
+    }
     this.startFallbackPolling();
+  }
+
+  private isStatelessRestBackend(): boolean {
+    const u = this.config.endpointUrl.toLowerCase();
+    return this.config.mode === 'custom' && u.includes('.workers.dev');
   }
 
   public stop(): void {
@@ -485,7 +495,9 @@ export class RoomSyncClient {
         const pending = this.queuedSnapshot;
         await this.pushSnapshot(pending);
       }
-      if (!this.eventSource || this.eventSource.readyState !== 1) {
+      if (this.isStatelessRestBackend()) {
+        this.callbacks.onStatusChange('live', 'Conectado al servidor');
+      } else if (!this.eventSource || this.eventSource.readyState !== 1) {
         this.callbacks.onStatusChange('polling', 'Sincronizado (actualización periódica)');
       }
       return data ?? {};
@@ -553,6 +565,7 @@ export class RoomSyncClient {
     const adaptiveInterval = Math.round(baseInterval * (1 + Math.min(2, memberCount / 8)));
     this.pollTimer = setInterval(() => {
       if (this.disposed) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (!this.eventSource || this.eventSource.readyState !== 1 || this.queuedSnapshot) {
         void this.fetchOnce();
       }
