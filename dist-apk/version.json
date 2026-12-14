@@ -1,14 +1,14 @@
 {
-  "versionName": "3.1.2",
-  "versionCode": 28,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.2/PoGO-Trade-Sync.apk",
-  "releaseNotes": "OCR corregido en Lycanroc Nocturno y evoluciones con mote, barra inferior de 5 iconos con Casa fija en el centro, temas Lujo y Honor (sin negros/blancos puros), Inicio centrado en Amigos con estado en línea real, Disfraces simplificados (+Sin registrar), Shundos/0% en Nacional+Tengo y tutoriales completos.",
+  "versionName": "3.1.3",
+  "versionCode": 29,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.3/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Botón único Activar/Quitar en escáneres IV y XXL, adaptador de códigos con regiones + operador '+' (familias evolutivas), paridad regional y tarjetas limpias en Shundos/0%, arreglo del bucle en Pumpkaboo XXL con mote, adaptación a barras de 3 botones Android y catálogo vivo auto-actualizable de eventos.",
   "highlights": [
-    "OCR XXL: corregido el fallo de Lycanroc Nocturno (y evoluciones con mote) donde CARAMELOS ROCKRUFF suplantaba a la especie e invalidaba la altura",
-    "Barra inferior de 5 iconos: Casa fija en el centro (sin texto) y hasta 4 accesos solo-icono personalizables (2 a cada lado; IV izquierda y XXL derecha por defecto)",
-    "Temas «Lujo» (oscuro suave tipo Lujo Ball) y «Honor» (claro suave tipo Honor Ball), sin negros ni blancos absolutos y manteniendo los colores de cada generación",
-    "Inicio centrado en Amigos con estado en línea real (latido activo, sin falsos «Conectado en vivo»), pastilla central limpia (Cienes | Shinies) y Shundos/0% abriendo en Nacional + Tengo",
-    "Disfraces simplificados (sin «No quiero») con filtro «Sin registrar» visible también en Intercambios, y tutoriales actualizados en todas las pestañas"
+    "Escáneres IV y XXL: botón único «Activar / Quitar» que enciende la burbuja y solicita el permiso de captura automáticamente solo si falta",
+    "Adaptador de códigos: expande regiones enteras primero (Galar, Alola, Hisui, Paldea…) y soporta el operador '+' en exclusiones completas o incompletas (!+Rockruff, !+Rock) para retirar toda la línea evolutiva",
+    "Shundos (100% ★) y 0%: lógica regional idéntica a la Pokédex (Raticate //alola en Alola, Farfetch'd //galar en Galar, nunca en Kanto) y tarjetas limpias sin solapamiento del n.º de Pokédex",
+    "XXL 1 toque y multidispositivo: corregido el bucle en Pumpkaboo con mote (el aviso de espera ya no tapa al líder ni falla si la Tarjeta de capturas cubre el PC) y adaptación completa a barras de 3 botones Android",
+    "Eventos y telemetría: actualización automática real de eventos y bonus de temporada vía DataCatalogService + exportación JSONL en 1 toque desde Ajustes"
   ],
-  "publishedAt": "2026-12-11T15:55:00Z"
+  "publishedAt": "2026-12-14T13:35:00Z"
 }

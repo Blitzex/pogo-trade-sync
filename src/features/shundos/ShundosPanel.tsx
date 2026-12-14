@@ -19,10 +19,14 @@ import {
   POKEDEX_BY_ID,
   getPokemonSpriteUrl,
   type PokemonSpecies,
+  type RegionName,
 } from '../../data/pokedex';
 import {
   POKEMON_FORM_GROUPS,
+  classifyDexEntryRegionalStatus,
   getSpeciesSpriteForNotes,
+  isNoteForRegion,
+  type DexRegionalClassification,
 } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
 import {
@@ -65,6 +69,122 @@ const FORM_SUGGESTIONS_BY_DEX: ReadonlyMap<number, string[]> = (() => {
 
 function formatHomeNumber(id: number): string {
   return String(id).padStart(4, '0');
+}
+
+export interface RegionalCollectionCardItem {
+  species: PokemonSpecies;
+  regionalContext?: RegionName;
+}
+
+export interface RegionalCollectionGenSection {
+  id: string;
+  gen: number;
+  title: string;
+  primaryRegion: RegionName;
+  regions: readonly RegionName[];
+  rangeLabel: string;
+  total: number;
+  ownedNative: number;
+  ownedRegional: number;
+  pct: number;
+  items: RegionalCollectionCardItem[];
+}
+
+/**
+ * Pure generation grouping engine shared by Shundos (100% ★) and Nundos (0%).
+ * Mirrors `PokedexGrid.tsx`: entries tagged exclusively with an alternate region
+ * (e.g. `Raticate //alola`, `Farfetch'd //galar`) are NOT placed or counted in Gen 1 · Kanto,
+ * and instead appear & count (`+N reg.`) inside their destination generation (Alola, Galar, Hisui, Paldea).
+ */
+export function buildRegionalCollectionGenerations(params: {
+  ownedIds: readonly number[];
+  ownedForms: Readonly<Record<number, string[]>>;
+  statusFilter: CollectionStatusFilter;
+  search: string;
+  sortMode: 'dex' | 'name';
+}): RegionalCollectionGenSection[] {
+  const { ownedIds, ownedForms, statusFilter, search, sortMode } = params;
+  const ownedSet = new Set(ownedIds);
+  const q = normalizeToken(search);
+
+  const regionalStatusByDex = new Map<number, DexRegionalClassification>();
+  for (const id of ownedIds) {
+    const sp = POKEDEX_BY_ID.get(id);
+    if (!sp) continue;
+    regionalStatusByDex.set(id, classifyDexEntryRegionalStatus(id, sp.region, ownedForms[id]));
+  }
+
+  const matchesSearch = (p: PokemonSpecies, extraRegion?: RegionName) => {
+    if (!q) return true;
+    const forms = ownedForms[p.id] ?? [];
+    return (
+      normalizeToken(p.name).includes(q) ||
+      String(p.id) === q ||
+      formatHomeNumber(p.id).includes(q) ||
+      normalizeToken(p.region).includes(q) ||
+      (extraRegion ? normalizeToken(extraRegion).includes(q) : false) ||
+      forms.some((f) => normalizeToken(f).includes(q))
+    );
+  };
+
+  return GENERATIONS.map((g) => {
+    const regionSet = new Set<RegionName>(g.regions);
+    const allInGen = POKEDEX.filter((p) => regionSet.has(p.region));
+
+    // Native species owned in THIS generation (only when their base/native form is owned)
+    const isNativeOwned = (dexId: number) =>
+      ownedSet.has(dexId) && Boolean(regionalStatusByDex.get(dexId)?.missingBaseForm);
+
+    const ownedNative = allInGen.filter((p) => isNativeOwned(p.id)).length;
+
+    const nativeItems: RegionalCollectionCardItem[] = allInGen
+      .filter((p) => {
+        const hasBase = isNativeOwned(p.id);
+        if (statusFilter === 'owned' && !hasBase) return false;
+        if (statusFilter === 'missing' && hasBase) return false;
+        return matchesSearch(p);
+      })
+      .map((species) => ({ species }));
+
+    // Alternate regional forms from earlier generations that belong to THIS generation
+    // (e.g. Raticate //alola -> Gen 7 · Alola, Farfetch'd //galar -> Gen 8 · Galar)
+    const regionalAltItems: RegionalCollectionCardItem[] = [];
+    let ownedRegional = 0;
+    for (const id of ownedIds) {
+      const sp = POKEDEX_BY_ID.get(id);
+      if (!sp || regionSet.has(sp.region)) continue;
+      const cls = regionalStatusByDex.get(id);
+      if (!cls) continue;
+      for (const altReg of cls.missingAlternateRegions) {
+        if (!regionSet.has(altReg)) continue;
+        ownedRegional++;
+        if (statusFilter === 'missing') continue;
+        if (!matchesSearch(sp, altReg)) continue;
+        regionalAltItems.push({ species: sp, regionalContext: altReg });
+      }
+    }
+
+    const combined = [...nativeItems, ...regionalAltItems].sort((a, b) => {
+      if (statusFilter === 'all') {
+        const aOwned = a.regionalContext ? 0 : isNativeOwned(a.species.id) ? 0 : 1;
+        const bOwned = b.regionalContext ? 0 : isNativeOwned(b.species.id) ? 0 : 1;
+        if (aOwned !== bOwned) return aOwned - bOwned;
+      }
+      if (sortMode === 'name') {
+        return a.species.name.localeCompare(b.species.name, 'es');
+      }
+      return a.species.id - b.species.id;
+    });
+
+    return {
+      ...g,
+      total: allInGen.length,
+      ownedNative,
+      ownedRegional,
+      pct: allInGen.length > 0 ? Math.round((ownedNative / allInGen.length) * 100) : 0,
+      items: combined,
+    };
+  });
 }
 
 export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
@@ -145,8 +265,43 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
       }
     };
 
-    const toggleOwned = (p: PokemonSpecies) => {
+    const generationSections = useMemo(
+      () =>
+        buildRegionalCollectionGenerations({
+          ownedIds,
+          ownedForms,
+          statusFilter,
+          search,
+          sortMode,
+        }),
+      [ownedIds, ownedForms, statusFilter, search, sortMode]
+    );
+
+    const toggleOwned = (p: PokemonSpecies, regionalContext?: RegionName) => {
       if (readOnly) return;
+      const label = isShundo ? 'Shundo 100% ★' : 'Nundo 0%';
+
+      // Toggling an alternate regional form card inside its destination generation (e.g. Raticate //alola in Alola)
+      if (regionalContext && ownedSet.has(p.id)) {
+        const currentNotes = ownedForms[p.id] ?? [];
+        const cls = classifyDexEntryRegionalStatus(p.id, p.region, currentNotes);
+        const remainingNotes = currentNotes.filter((n) => !isNoteForRegion(n, regionalContext));
+        const nextForms = { ...ownedForms };
+        if (remainingNotes.length > 0) {
+          nextForms[p.id] = remainingNotes;
+        } else {
+          delete nextForms[p.id];
+        }
+        const keepSpecies = cls.missingBaseForm || remainingNotes.length > 0;
+        const nextIds = keepSpecies ? ownedIds : ownedIds.filter((id) => id !== p.id);
+        onChange(
+          nextIds,
+          nextForms,
+          `Quitado ${label}: ${p.name} (${regionalContext})`
+        );
+        return;
+      }
+
       const has = ownedSet.has(p.id);
       const nextIds = has
         ? ownedIds.filter((id) => id !== p.id)
@@ -155,7 +310,6 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
       if (has) {
         delete nextForms[p.id];
       }
-      const label = isShundo ? 'Shundo 100% ★' : 'Nundo 0%';
       onChange(
         nextIds,
         nextForms,
@@ -200,19 +354,44 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
       onToast?.('Filtro 0% copiado: 0ataque&0defensa&0salud');
     };
 
-    const renderCard = (p: PokemonSpecies) => {
-      const has = ownedSet.has(p.id);
+    const renderCard = (
+      p: PokemonSpecies,
+      options?: { regionalContext?: RegionName; inNativeGen?: boolean }
+    ) => {
+      const regionalContext = options?.regionalContext;
       const notes = ownedForms[p.id] ?? [];
-      const genTheme = REGION_VISUAL_THEMES[p.region] ?? REGION_VISUAL_THEMES.Kanto;
+      const cls = ownedSet.has(p.id)
+        ? classifyDexEntryRegionalStatus(p.id, p.region, notes)
+        : null;
+      const has = regionalContext
+        ? true
+        : options?.inNativeGen
+          ? ownedSet.has(p.id) && Boolean(cls?.missingBaseForm)
+          : ownedSet.has(p.id);
+
+      const displayNotes = regionalContext
+        ? notes.filter((n) => isNoteForRegion(n, regionalContext))
+        : options?.inNativeGen
+          ? notes.filter((n) => !cls?.missingAlternateRegions.some((r) => isNoteForRegion(n, r)))
+          : notes;
+
+      const cardRegion = regionalContext ?? p.region;
+      const genTheme = REGION_VISUAL_THEMES[cardRegion] ?? REGION_VISUAL_THEMES.Kanto;
+      const spriteNotes = regionalContext
+        ? [regionalContext.toLowerCase()]
+        : options?.inNativeGen
+          ? displayNotes
+          : notes;
       const spriteUrl =
-        notes.length > 0
-          ? getSpeciesSpriteForNotes(p.id, notes, isShundo)
+        spriteNotes.length > 0
+          ? getSpeciesSpriteForNotes(p.id, spriteNotes, isShundo)
           : getPokemonSpriteUrl(p.id, isShundo);
       const fallbackUrl = getPokemonSpriteUrl(p.id, isShundo);
+      const cardKey = regionalContext ? `${p.id}-${regionalContext}` : String(p.id);
 
       return (
         <div
-          key={p.id}
+          key={cardKey}
           style={
             has
               ? { borderColor: isShundo ? 'rgba(245, 158, 11, 0.72)' : genTheme.borderColor }
@@ -233,18 +412,18 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
             }}
           />
 
-          {/* Top strip: ● N.° 0001 + owned badge */}
+          {/* Top strip: ● N.° 0001 + clean compact check icon (zero overlap/clipping) */}
           <div
             style={
               has
                 ? { background: genTheme.stripGradient, borderBottomColor: genTheme.borderColor }
                 : undefined
             }
-            className={`px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
+            className={`px-2 py-1 flex items-center justify-between gap-1 text-[10px] font-extrabold ${
               has ? 'text-zinc-900 border-b' : 'bg-zinc-200/70 text-zinc-500'
             }`}
           >
-            <span className="font-mono flex items-center gap-1 truncate">
+            <span className="font-mono flex items-center gap-1 whitespace-nowrap">
               <span
                 style={{ background: genTheme.barGradient }}
                 className="w-2 h-2 rounded-full shrink-0"
@@ -252,17 +431,13 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
               N.° {formatHomeNumber(p.id)}
             </span>
             {has ? (
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-[8px] font-black shrink-0 ${
-                  isShundo
-                    ? 'bg-amber-400 text-zinc-950'
-                    : 'bg-rose-600 text-white'
+              <CheckCircle2
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  isShundo ? 'text-amber-500' : 'text-rose-500'
                 }`}
-              >
-                {isShundo ? '100% ★' : '0%'}
-              </span>
+              />
             ) : (
-              <Circle className="w-2.5 h-2.5 shrink-0 opacity-45" />
+              <Circle className="w-3 h-3 shrink-0 opacity-45" />
             )}
           </div>
 
@@ -270,7 +445,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           <button
             type="button"
             disabled={readOnly}
-            onClick={() => toggleOwned(p)}
+            onClick={() => toggleOwned(p, regionalContext)}
             className="px-1 pt-1 pb-1 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
           >
             <img
@@ -290,9 +465,9 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           </button>
 
           {/* Unified tappable + Forma / active form tags bar */}
-          {(!readOnly || notes.length > 0) && (
+          {(!readOnly || displayNotes.length > 0) && (
             <div className="px-1.5 pb-1.5 pt-0.5 flex flex-wrap items-center justify-center gap-1">
-              {notes.length > 0 ? (
+              {displayNotes.length > 0 ? (
                 <button
                   type="button"
                   disabled={readOnly}
@@ -303,8 +478,8 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                   style={{ background: genTheme.pillBg, color: genTheme.pillText }}
                   className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate border border-current/25 hover:brightness-110 active:scale-95 transition text-center"
                 >
-                  {notes.slice(0, 2).map((n) => `//${n}`).join(' ')}
-                  {notes.length > 2 ? ` +${notes.length - 2}` : ''}
+                  {displayNotes.slice(0, 2).map((n) => `//${n}`).join(' ')}
+                  {displayNotes.length > 2 ? ` +${displayNotes.length - 2}` : ''}
                 </button>
               ) : (
                 !readOnly && (
@@ -480,31 +655,15 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           </div>
         </div>
 
-        {/* TAB 1: GENERACIONES (Collapsible game-color accordions — ALL species visible, zero pagination cut) */}
+        {/* TAB 1: GENERACIONES (Regional-aware collapsible game-color accordions — identical logic to Pokédex) */}
         {activeTab === 'generaciones' && (
           <div className="space-y-2.5">
-            {GENERATIONS.map((gen) => {
+            {generationSections.map((gen) => {
               const genTheme = REGION_VISUAL_THEMES[gen.primaryRegion];
               const q = normalizeToken(search);
-              const genSpecies = POKEDEX.filter(
-                (p) =>
-                  gen.regions.includes(p.region) &&
-                  matchesStatus(p.id) &&
-                  matchesSearch(p, q)
-              ).sort((a, b) =>
-                sortMode === 'name'
-                  ? a.name.localeCompare(b.name, 'es')
-                  : a.id - b.id
-              );
-
-              const totalInGen = POKEDEX.filter((p) => gen.regions.includes(p.region)).length;
-              const ownedInGen = POKEDEX.filter(
-                (p) => gen.regions.includes(p.region) && ownedSet.has(p.id)
-              ).length;
-              const pct = totalInGen > 0 ? Math.round((ownedInGen / totalInGen) * 100) : 0;
               const isOpen = Boolean(expandedGens[gen.id]) || Boolean(q);
 
-              if (q && genSpecies.length === 0) return null;
+              if (q && gen.items.length === 0) return null;
 
               return (
                 <div
@@ -537,11 +696,16 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {gen.ownedRegional > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-zinc-200/80 text-zinc-800 text-[9px] font-bold">
+                            +{gen.ownedRegional} reg.
+                          </span>
+                        )}
                         <span
                           style={{ background: genTheme.pillBg, color: genTheme.pillText }}
                           className="px-2 py-0.5 rounded-full text-[10px] font-black"
                         >
-                          {ownedInGen}/{totalInGen}
+                          {gen.ownedNative}/{gen.total}
                         </span>
                         {isOpen ? (
                           <ChevronUp className="w-4 h-4 text-zinc-500" />
@@ -553,20 +717,25 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                     <div className="h-1.5 w-full rounded-full bg-zinc-200/70 overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all"
-                        style={{ width: `${pct}%`, background: genTheme.barGradient }}
+                        style={{ width: `${gen.pct}%`, background: genTheme.barGradient }}
                       />
                     </div>
                   </button>
 
                   {isOpen && (
                     <div className="px-2.5 pb-2.5 pt-1">
-                      {genSpecies.length === 0 ? (
+                      {gen.items.length === 0 ? (
                         <div className="py-4 text-center text-[11px] text-zinc-500">
                           Ningún Pokémon en esta generación con el filtro actual.
                         </div>
                       ) : (
                         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                          {genSpecies.map((p) => renderCard(p))}
+                          {gen.items.map((item) =>
+                            renderCard(item.species, {
+                              regionalContext: item.regionalContext,
+                              inNativeGen: !item.regionalContext,
+                            })
+                          )}
                         </div>
                       )}
                     </div>

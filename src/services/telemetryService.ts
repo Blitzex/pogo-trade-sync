@@ -12,6 +12,14 @@ export async function getDiagnosticTelemetryCount(): Promise<number> {
   return q.count;
 }
 
+export async function exportDiagnosticTelemetryJsonl(): Promise<{ count: number; jsonl: string }> {
+  const q = await getNativeTelemetryQueue();
+  return {
+    count: q.count,
+    jsonl: q.entries.join('\n'),
+  };
+}
+
 export async function clearDiagnosticTelemetry(): Promise<void> {
   await clearNativeTelemetryQueue();
 }

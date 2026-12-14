@@ -223,7 +223,7 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'shundos',
     menuGroup: 'codigo',
     title: 'Vitrina de Shundos (100% ★)',
-    version: '3.1.2',
+    version: '3.1.3',
     steps: [
       {
         id: 'shundos-showcase',
@@ -234,9 +234,9 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
       },
       {
         id: 'shundos-unified-dex',
-        sinceVersion: '3.1.2',
-        title: 'Vista Nacional + Tengo, Generaciones y Formas',
-        body: 'Abre directamente en Nacional y Tengo para ver tus Shundos al instante, con desplegables por generación con colores y el botón «+ Forma» para marcar formas regionales o notas.',
+        sinceVersion: '3.1.3',
+        title: 'Formas regionales en su generación y tarjetas limpias',
+        body: 'Abre en Nacional + Tengo y usa la misma lógica regional que la Pokédex: si marcas un Raticate //alola o Farfetch\'d //galar, aparece y cuenta en Alola o Galar (+N reg.) y no en Kanto.',
         icon: 'forms',
       },
     ],
@@ -245,13 +245,13 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'nundos',
     menuGroup: 'codigo',
     title: 'Colección 0% (Nundos)',
-    version: '3.1.2',
+    version: '3.1.3',
     steps: [
       {
         id: 'nundos-overview',
-        sinceVersion: '3.1.2',
-        title: 'Colección visual opcional de 0/0/0',
-        body: 'Abre en Nacional y Tengo con la misma interfaz de Pokédex (generaciones por color y formas). Incluye botón «0% GO» para copiar el filtro 0ataque&0defensa&0salud.',
+        sinceVersion: '3.1.3',
+        title: 'Colección visual 0/0/0 con lógica regional unificada',
+        body: 'Abre en Nacional + Tengo con encabezados limpios y la misma clasificación regional de la Pokédex (Alola, Galar, Hisui y Paldea en su propia generación). Incluye botón «0% GO» para copiar 0ataque&0defensa&0salud.',
         icon: 'shundos',
       },
     ],
@@ -305,13 +305,13 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'scanner',
     menuGroup: 'valoracion',
     title: 'Escáner Flotante (IV, XXL y Captura β)',
-    version: '3.1.2',
+    version: '3.1.3',
     steps: [
       {
         id: 'scanner-compact',
-        sinceVersion: '3.1.0',
-        title: 'Ventana flotante ligera y Captura β',
-        body: 'El panel se ancla abajo sin tapar el juego, copia automáticamente el mote y en Captura β puedes alternar Nv. 15 / 20 / 25 para detectar un ¡100% Master Ball! al vuelo.',
+        sinceVersion: '3.1.3',
+        title: 'Un solo botón Activar / Quitar',
+        body: 'Pulsa «Activar» para lanzar la burbuja flotante y conceder el permiso de lectura de pantalla automáticamente si falta (sin botón aparte). En Captura β alterna Nv. 15 / 20 / 25 para alertas de ¡100% Master Ball!.',
         icon: 'scanner',
       },
       {
@@ -327,13 +327,13 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'showcase',
     menuGroup: 'valoracion',
     title: 'Exhibiciones XXL y Top 5',
-    version: '3.1.1',
+    version: '3.1.3',
     steps: [
       {
         id: 'xxl-top5',
-        sinceVersion: '3.1.0',
-        title: 'Top 5 local + escaneo en 1 toque',
-        body: 'Guarda tus 5 mejores puntuaciones XXL (límite de los Martes de Exhibiciones). Al escanear sabrás al instante si entra en tu Top 5 o si es transferible.',
+        sinceVersion: '3.1.3',
+        title: 'Activación en 1 botón, 1 toque sin bucles y Top 5',
+        body: '«Activar» enciende a la vez la burbuja y el escaneo en pantalla. El aviso de espera de 1 toque ya no tapa el texto del líder (arreglado en Pumpkaboo con mote) y te avisa si entra en tu Top 5.',
         icon: 'xxl',
         demoKind: 'xxl-top5-demo',
       },
@@ -447,7 +447,7 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'events',
     menuGroup: 'eventos',
     title: 'Planificador de Eventos',
-    version: '3.1.1',
+    version: '3.1.3',
     steps: [
       {
         id: 'events-ticket-cross',
@@ -459,9 +459,9 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
       },
       {
         id: 'events-unown-history',
-        sinceVersion: '3.1.1',
-        title: 'Unown por letra e Historial jugado',
-        body: 'Cada letra de Unown del evento se sincroniza por separado con tu lista de Unown, y puedes guardar un historial con tus capturas y notas al terminar el evento.',
+        sinceVersion: '3.1.3',
+        title: 'Actualización oficial automática, Unown e Historial',
+        body: 'Los eventos y bonus de temporada se descargan automáticamente en cuanto se publican novedades oficiales, sin reinstalar la app. Incluye Unown por letra e historial de eventos jugados.',
         icon: 'events',
       },
     ],
@@ -530,13 +530,13 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'settings',
     menuGroup: 'utilidades',
     title: 'Temas Lujo/Honor, Avisos y Copias',
-    version: '3.1.2',
+    version: '3.1.3',
     steps: [
       {
         id: 'settings-theme-updater',
-        sinceVersion: '3.1.2',
-        title: 'Temas Lujo / Honor y avisos automáticos',
-        body: 'Alterna entre los temas «Lujo» (oscuro suave) y «Honor» (claro suave), comprueba el estado de avisos de actualización en segundo plano y exporta copias de seguridad.',
+        sinceVersion: '3.1.3',
+        title: 'Temas Lujo/Honor, Telemetría JSONL y Copias',
+        body: 'Alterna entre los temas «Lujo» y «Honor», comprueba el estado de avisos de actualización, exporta el log técnico OCR (JSONL) en 1 toque o guarda copias de seguridad.',
         icon: 'profile',
       },
     ],

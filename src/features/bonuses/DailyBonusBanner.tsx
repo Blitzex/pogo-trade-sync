@@ -1,10 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   getActiveBonusesForDate,
   loadCachedBonusOverride,
   type DailyBonusItem,
 } from './dailyBonusEngine';
+import {
+  refreshDataCatalog,
+  subscribeDataCatalogUpdates,
+} from '../../services/dataCatalogService';
+
+let catalogAutoSyncedThisSession = false;
 
 interface DailyBonusBannerProps {
   compact?: boolean;
@@ -20,10 +26,21 @@ const ACCENT_STYLES: Record<DailyBonusItem['accent'], string> = {
 
 export const DailyBonusBanner: React.FC<DailyBonusBannerProps> = React.memo(({ compact = false }) => {
   const [expanded, setExpanded] = useState(false);
+  const [catalogTick, setCatalogTick] = useState(0);
+
+  useEffect(() => {
+    const unsub = subscribeDataCatalogUpdates(() => setCatalogTick((t) => t + 1));
+    if (!catalogAutoSyncedThisSession) {
+      catalogAutoSyncedThisSession = true;
+      void refreshDataCatalog();
+    }
+    return unsub;
+  }, []);
+
   const bonuses = useMemo(() => {
     const override = loadCachedBonusOverride();
     return getActiveBonusesForDate(new Date(), override);
-  }, []);
+  }, [catalogTick]);
 
   const primary = bonuses[0];
   const secondary = bonuses[1];

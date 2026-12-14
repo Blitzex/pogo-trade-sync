@@ -53,6 +53,7 @@ import { ES_STRINGS } from '../i18n/es';
 import { TutorialsSettingsSection } from '../features/tutorials/TutorialsSettingsSection';
 import {
   clearDiagnosticTelemetry,
+  exportDiagnosticTelemetryJsonl,
   getDiagnosticTelemetryCount,
 } from '../services/telemetryService';
 
@@ -1027,7 +1028,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1042,17 +1043,38 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     />
                     {ES_STRINGS.telemetry.enabledLabel}
                   </label>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await clearDiagnosticTelemetry();
-                      setTelemetryCount(0);
-                      onToast('Cola local de telemetría vaciada');
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 text-[10.5px] font-bold text-slate-300 shrink-0"
-                  >
-                    {ES_STRINGS.telemetry.clearQueue} ({telemetryCount})
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={telemetryCount === 0}
+                      onClick={async () => {
+                        const { count, jsonl } = await exportDiagnosticTelemetryJsonl();
+                        if (count === 0 || !jsonl) {
+                          onToast('No hay registros técnicos en cola todavía.');
+                          return;
+                        }
+                        await shareTextNative(
+                          `TradeSync PG · Telemetría OCR (${count})`,
+                          jsonl
+                        );
+                        onToast(`Exportados ${count} registros JSONL`);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-indigo-600/80 disabled:opacity-40 text-[10.5px] font-bold text-white"
+                    >
+                      Exportar JSONL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await clearDiagnosticTelemetry();
+                        setTelemetryCount(0);
+                        onToast('Cola local de telemetría vaciada');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 text-[10.5px] font-bold text-slate-300"
+                    >
+                      {ES_STRINGS.telemetry.clearQueue} ({telemetryCount})
+                    </button>
+                  </div>
                 </div>
               </div>
 

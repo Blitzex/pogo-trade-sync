@@ -143,7 +143,7 @@ def main():
 
     species_list.sort(key=lambda x: x["id"])
 
-    out_path = Path("/home/Blitzex/.gemini/antigravity/scratch/pogo-trade-sync/src/data/pokedex.ts")
+    out_path = Path(__file__).resolve().parent.parent / "src/data/pokedex.ts"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ts_content = (
         "// Auto-generated from official PokéAPI species CSV (1–1025)\n"

@@ -53,6 +53,8 @@ export interface UnknownCodeItem {
   notes: string[];
   /** Human-readable Spanish explanation of why the app doesn't recognize it */
   reason: string;
+  /** True when the token explicitly used Pokémon GO's `+` evolution-family operator (e.g. `!+rock`, `+rockruff`) */
+  isFamilyPlus?: boolean;
   /** Optional smart suggestion(s) the user can accept in 1 tap */
   suggestions: UnknownTokenSuggestion[];
 }
@@ -176,12 +178,40 @@ export function findRegionShorthandSuggestion(rawToken: string): UnknownTokenSug
   };
 }
 
+function formatFamilyNames(sp: PokemonSpecies): { chain: number[]; labelNames: string } {
+  const chain = EVOLUTION_CHAINS.get(sp.chainId) ?? [sp.id];
+  const labelNames = chain
+    .map((id) => POKEDEX_BY_ID.get(id)?.name ?? `#${id}`)
+    .join(', ');
+  return { chain, labelNames };
+}
+
+function buildNegatedSpeciesSuggestion(
+  sp: PokemonSpecies,
+  isFamily: boolean
+): UnknownTokenSuggestion {
+  const { chain, labelNames } = formatFamilyNames(sp);
+  if (isFamily && chain.length > 1) {
+    return {
+      kind: 'mark_family_obtained',
+      label: `Familia #${formatDexNumber(sp.id)} ${sp.name} obtenida (${labelNames})`,
+      dexIds: chain,
+    };
+  }
+  return {
+    kind: 'mark_pokemon_obtained',
+    label: `Marcar #${formatDexNumber(sp.id)} ${sp.name} como obtenido`,
+    dexIds: [sp.id],
+  };
+}
+
 /**
- * Detects whether an excluded `!token` (e.g. `!minior`, `!tsareena`, `!rock`, `!whis`, `!+rowlet`, `!774`)
+ * Detects whether an excluded `!token` (e.g. `!minior`, `!tsareena`, `!rock`, `!+rock`, `!+rockruff`, `!whis`, `!774`)
  * represents a full or incomplete Pokémon name excluded because the trainer already owns it.
  */
 export function findNegatedPokemonSuggestions(rawTagWithoutBang: string): {
   exact: boolean;
+  isFamily: boolean;
   suggestions: UnknownTokenSuggestion[];
 } {
   const trimmed = rawTagWithoutBang.trim();
@@ -189,129 +219,112 @@ export function findNegatedPokemonSuggestions(rawTagWithoutBang: string): {
   const body = trimmed.replace(/^[+!]+/, '').trim();
   const cleanKey = stripNonAlnum(body);
 
-  // Pure numeric exclusion like `!774`
+  // Pure numeric exclusion like `!774` or `!+744`
   if (/^\d{1,4}$/.test(body)) {
     const id = parseInt(body, 10);
     const sp = POKEDEX_BY_ID.get(id);
     if (sp) {
-      const sugs: UnknownTokenSuggestion[] = [];
+      const sugs: UnknownTokenSuggestion[] = [buildNegatedSpeciesSuggestion(sp, isFamily)];
       if (isFamily) {
         const chain = EVOLUTION_CHAINS.get(sp.chainId) ?? [sp.id];
         if (chain.length > 1) {
           sugs.push({
-            kind: 'mark_family_obtained',
-            label: `Marcar familia de ${sp.name} obtenida (${chain.length})`,
-            dexIds: chain,
+            kind: 'mark_pokemon_obtained',
+            label: `Solo #${formatDexNumber(sp.id)} ${sp.name} como obtenido`,
+            dexIds: [sp.id],
           });
         }
       }
-      sugs.push({
-        kind: 'mark_pokemon_obtained',
-        label: `Marcar #${formatDexNumber(sp.id)} ${sp.name} como obtenido`,
-        dexIds: [sp.id],
-      });
-      return { exact: true, suggestions: sugs };
+      return { exact: true, isFamily, suggestions: sugs };
     }
-    return { exact: false, suggestions: [] };
+    return { exact: false, isFamily, suggestions: [] };
   }
 
-  if (cleanKey.length < 4 || COMMON_NON_POKEMON_TAGS.has(cleanKey)) {
-    return { exact: false, suggestions: [] };
+  const minLen = isFamily ? 3 : 4;
+  if (cleanKey.length < minLen || COMMON_NON_POKEMON_TAGS.has(cleanKey)) {
+    return { exact: false, isFamily, suggestions: [] };
   }
   // Ignore multi-word custom tags like "purificar 1k"
   if (/\s/.test(body) && !POKEMON_BY_CLEAN_NAME.has(cleanKey)) {
-    return { exact: false, suggestions: [] };
+    return { exact: false, isFamily, suggestions: [] };
   }
 
-  // 1. Exact species match (e.g. `!minior`, `!tsareena`, `!+rowlet`)
+  // 1. Exact species match (e.g. `!minior`, `!tsareena`, `!+rockruff`, `!+rowlet`)
   const exactSp = POKEMON_BY_CLEAN_NAME.get(cleanKey);
   if (exactSp) {
     const sugs: UnknownTokenSuggestion[] = [];
-    const chain = EVOLUTION_CHAINS.get(exactSp.chainId) ?? [exactSp.id];
-    if (isFamily && chain.length > 1) {
-      sugs.push({
-        kind: 'mark_family_obtained',
-        label: `Marcar familia de ${exactSp.name} como obtenida (${chain.length})`,
-        dexIds: chain,
-      });
-    }
-    sugs.push({
-      kind: 'mark_pokemon_obtained',
-      label: `Marcar #${formatDexNumber(exactSp.id)} ${exactSp.name} como obtenido`,
-      dexIds: [exactSp.id],
-    });
-    if (!isFamily && chain.length > 1) {
-      sugs.push({
-        kind: 'mark_family_obtained',
-        label: `Toda la familia de ${exactSp.name} obtenida (${chain.length})`,
-        dexIds: chain,
-      });
-    }
-    return { exact: true, suggestions: sugs };
-  }
-
-  // 2. Prefix match for intentionally abbreviated Pokémon names (e.g. `!rock` -> Rockruff, `!whis` -> Whismur / Whiscash)
-  const prefixMatches = POKEDEX.filter((sp) => stripNonAlnum(sp.name).startsWith(cleanKey));
-  if (prefixMatches.length >= 1 && prefixMatches.length <= 6) {
-    const sugs: UnknownTokenSuggestion[] = [];
-    for (const sp of prefixMatches) {
-      if (isFamily) {
-        const chain = EVOLUTION_CHAINS.get(sp.chainId) ?? [sp.id];
-        if (chain.length > 1) {
-          sugs.push({
-            kind: 'mark_family_obtained',
-            label: `Familia de ${sp.name} obtenida (${chain.length})`,
-            dexIds: chain,
-          });
-        }
+    const { chain, labelNames } = formatFamilyNames(exactSp);
+    if (isFamily) {
+      sugs.push(buildNegatedSpeciesSuggestion(exactSp, true));
+      if (chain.length > 1) {
+        sugs.push({
+          kind: 'mark_pokemon_obtained',
+          label: `Solo #${formatDexNumber(exactSp.id)} ${exactSp.name} como obtenido`,
+          dexIds: [exactSp.id],
+        });
       }
-      sugs.push({
-        kind: 'mark_pokemon_obtained',
-        label: `Marcar #${formatDexNumber(sp.id)} ${sp.name} como obtenido`,
-        dexIds: [sp.id],
-      });
+    } else {
+      sugs.push(buildNegatedSpeciesSuggestion(exactSp, false));
+      if (chain.length > 1) {
+        sugs.push({
+          kind: 'mark_family_obtained',
+          label: `Toda la familia de ${exactSp.name} obtenida (${labelNames})`,
+          dexIds: chain,
+        });
+      }
     }
-    return { exact: false, suggestions: sugs.slice(0, 6) };
+    return { exact: true, isFamily, suggestions: sugs };
   }
 
-  // 3. Unique/small substring match (e.g. `!ruff` -> Rufflet, Rockruff)
-  const subMatches = POKEDEX.filter((sp) => stripNonAlnum(sp.name).includes(cleanKey));
-  if (subMatches.length >= 1 && subMatches.length <= 4) {
-    return {
-      exact: false,
-      suggestions: subMatches.map((sp) => ({
-        kind: 'mark_pokemon_obtained' as const,
-        label: `Marcar #${formatDexNumber(sp.id)} ${sp.name} como obtenido`,
-        dexIds: [sp.id],
-      })),
-    };
+  // 2. Prefix + substring matches for intentionally abbreviated Pokémon names
+  // (e.g. `!rock` / `!+rock` -> Rockruff, `!whis` -> Whismur / Whiscash, `!+ruff` -> Rufflet + Rockruff)
+  const prefixMatches = POKEDEX.filter((sp) => stripNonAlnum(sp.name).startsWith(cleanKey));
+  const subMatches = POKEDEX.filter(
+    (sp) => !stripNonAlnum(sp.name).startsWith(cleanKey) && stripNonAlnum(sp.name).includes(cleanKey)
+  );
+  const combinedMatches =
+    prefixMatches.length > 0 && prefixMatches.length + subMatches.length <= 6
+      ? [...prefixMatches, ...subMatches]
+      : prefixMatches.length >= 1 && prefixMatches.length <= 6
+        ? prefixMatches
+        : subMatches.length >= 1 && subMatches.length <= 4
+          ? subMatches
+          : [];
+
+  if (combinedMatches.length >= 1) {
+    // Deduplicate by evolution chain when `+` is active so picking any member resolves the same family cleanly
+    const seenChains = new Set<number>();
+    const sugs: UnknownTokenSuggestion[] = [];
+    for (const sp of combinedMatches) {
+      if (isFamily) {
+        if (seenChains.has(sp.chainId)) continue;
+        seenChains.add(sp.chainId);
+      }
+      sugs.push(buildNegatedSpeciesSuggestion(sp, isFamily));
+    }
+    return { exact: false, isFamily, suggestions: sugs.slice(0, 6) };
   }
 
-  // 4. Close 1-character typo on a long Pokémon name (e.g. `!tsarena` -> Tsareena)
+  // 4. Close 1-character typo on a long Pokémon name (e.g. `!tsarena` -> Tsareena, `!+rockruf` -> Rockruff family)
   if (cleanKey.length >= 5) {
     let best: PokemonSpecies | null = null;
     for (const sp of POKEDEX) {
       const k = stripNonAlnum(sp.name);
       if (Math.abs(k.length - cleanKey.length) <= 1 && levenshtein(cleanKey, k) === 1) {
-        if (best) return { exact: false, suggestions: [] }; // ambiguous typo -> skip
+        if (best) return { exact: false, isFamily, suggestions: [] }; // ambiguous typo -> skip
         best = sp;
       }
     }
     if (best) {
       return {
         exact: false,
-        suggestions: [
-          {
-            kind: 'mark_pokemon_obtained',
-            label: `Marcar #${formatDexNumber(best.id)} ${best.name} como obtenido`,
-            dexIds: [best.id],
-          },
-        ],
+        isFamily,
+        suggestions: [buildNegatedSpeciesSuggestion(best, isFamily)],
       };
     }
   }
 
-  return { exact: false, suggestions: [] };
+  return { exact: false, isFamily, suggestions: [] };
 }
 
 /** Searches exact, prefix, or fuzzy Pokémon species matches for a raw token like `raichu`, `+mr.mime`, `whis`, `pikacu`. */
@@ -346,11 +359,23 @@ export function findPokemonSuggestions(rawToken: string): UnknownTokenSuggestion
     return suggestions;
   }
 
-  // Prefix matches for incomplete names (e.g. `whis` -> Whismur, Whiscash; `rock` -> Rockruff)
-  if (cleanKey.length >= 4 && !COMMON_NON_POKEMON_TAGS.has(cleanKey)) {
+  // Prefix matches for incomplete names (e.g. `whis` -> Whismur, Whiscash; `+rock` -> Rockruff family)
+  const minPrefixLen = isFamily ? 3 : 4;
+  if (cleanKey.length >= minPrefixLen && !COMMON_NON_POKEMON_TAGS.has(cleanKey)) {
     const prefixMatches = POKEDEX.filter((sp) => stripNonAlnum(sp.name).startsWith(cleanKey));
     if (prefixMatches.length >= 1 && prefixMatches.length <= 5) {
       for (const sp of prefixMatches) {
+        if (isFamily) {
+          const { chain, labelNames } = formatFamilyNames(sp);
+          if (chain.length > 1) {
+            suggestions.push({
+              kind: 'pokemon_family',
+              label: `Toda la familia de ${sp.name} (${labelNames})`,
+              dexIds: chain,
+            });
+            continue;
+          }
+        }
         suggestions.push({
           kind: 'pokemon',
           label: `#${formatDexNumber(sp.id)} ${sp.name}`,
@@ -561,6 +586,7 @@ export function detectUnknownTokensInConfig(
       source: 'named_entry',
       notes: [...ne.notes],
       reason,
+      isFamilyPlus: token.startsWith('+'),
       suggestions,
     });
   }
@@ -594,6 +620,7 @@ export function detectUnknownTokensInConfig(
         reason: regionSug
           ? 'Región entera tras "&": puedes expandir sus Pokémon en tu Pokédex y quitar la etiqueta de región del código.'
           : 'Cláusula positiva tras "&" que la app no reconoce como filtro oficial.',
+        isFamilyPlus: cleanToken.startsWith('+'),
         suggestions,
       });
     } else {
@@ -629,15 +656,28 @@ export function detectUnknownTokensInConfig(
             displayToken: `!${cleanTag}`,
             source,
             notes: [],
+            isFamilyPlus: negMatch.isFamily,
             reason: negMatch.exact
-              ? 'Exclusión de Pokémon ya obtenido: puedes marcarlo como obtenido en tu Pokédex y quitar esta etiqueta del código.'
-              : `Parece el nombre incompleto de un Pokémon excluido (!${cleanTag}). ¿A cuál corresponde para marcarlo como obtenido y limpiar el código?`,
+              ? negMatch.isFamily
+                ? 'Exclusión de línea evolutiva (+) ya obtenida: se quitará el Pokémon y todas sus evoluciones de tu lista y se limpiará esta etiqueta.'
+                : 'Exclusión de Pokémon ya obtenido: puedes marcarlo como obtenido en tu Pokédex y quitar esta etiqueta del código.'
+              : negMatch.isFamily
+                ? `Nombre incompleto con "+" (!${cleanTag}): elige a qué Pokémon corresponde y se quitará toda su línea evolutiva de los que faltan.`
+                : `Parece el nombre incompleto de un Pokémon excluido (!${cleanTag}). ¿A cuál corresponde para marcarlo como obtenido y limpiar el código?`,
             suggestions: negMatch.suggestions,
           });
         }
       }
     }
   }
+
+  // Place positive region expansions first so the user sees the natural pipeline:
+  // 1) Expand regions (Alola, Galar, Hisui, Paldea...) -> 2) Subtract exclusions (!+Rockruff, !+Rock...)
+  items.sort((a, b) => {
+    const aRegion = a.suggestions.some((s) => s.kind === 'expand_region') ? 0 : 1;
+    const bRegion = b.suggestions.some((s) => s.kind === 'expand_region') ? 0 : 1;
+    return aRegion - bRegion;
+  });
 
   return items;
 }

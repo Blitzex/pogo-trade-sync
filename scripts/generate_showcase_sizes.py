@@ -74,7 +74,7 @@ def main():
 
         by_dex[dex] = entry
 
-    out_path = Path("/home/Blitzex/.gemini/antigravity/scratch/pogo-trade-sync/src/data/showcaseSizes.ts")
+    out_path = Path(__file__).resolve().parent.parent / "src/data/showcaseSizes.ts"
     ts = (
         "// Auto-generated from official Pokémon GO Game Master (heights, weights, types for 1–1025)\n"
         "export type PokemonTypeId =\n"

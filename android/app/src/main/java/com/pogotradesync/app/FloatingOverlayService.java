@@ -34,6 +34,7 @@ import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -711,6 +712,15 @@ public class FloatingOverlayService extends Service {
         AppraisalScanner.ScanResult ivRes,
         CatchRingScanner.RingResult ringRes
     ) {
+        runOcrAndShowResult(capturedBmp, ivRes, ringRes, false);
+    }
+
+    private void runOcrAndShowResult(
+        Bitmap capturedBmp,
+        AppraisalScanner.ScanResult ivRes,
+        CatchRingScanner.RingResult ringRes,
+        boolean fromAutoChain
+    ) {
         final boolean ivFound = ivRes != null && ivRes.found;
 
         PokemonScreenOcr.scanBitmap(capturedBmp, ocrRes -> {
@@ -792,7 +802,11 @@ public class FloatingOverlayService extends Service {
                 && (lastCleanSpObj == null
                     ? ocrRes.species.name.equalsIgnoreCase(lastCleanSpecies)
                     : lastCleanSpObj.dexId == ocrRes.species.dexId);
-            boolean sameAsLastClean = sameByCp || sameBySpecies;
+            // If we just completed a 1-tap auto-chain transition (e.g. Appraisal <-> Summary),
+            // keep linking the cached Pokémon even when Pokémon GO's "Tarjeta de capturas" banner
+            // hides the CP header and the Pokémon has a custom nickname!
+            boolean sameByActiveChain = !differentPokemon && recentCache && fromAutoChain;
+            boolean sameAsLastClean = sameByCp || sameBySpecies || sameByActiveChain;
 
             // Species resolution (direct OCR -> or inherited from prior scan of same CP if nicknamed!)
             if (ocrRes.species != null) {
@@ -860,8 +874,25 @@ public class FloatingOverlayService extends Service {
                 currentIsXxl = false;
             }
 
-            // Update clean cache so Normal Screen <-> Appraisal Screen link seamlessly even on renamed Pokémon!
-            if (scannedCp >= 10 || ocrRes.species != null) {
+            // Refine same-type size/form variants (e.g. Pumpkaboo 4 sizes, Gourgeist, Lycanroc)
+            // after merging species (from Appraisal) with height/weight (from Summary)!
+            if (!currentSpecies.isEmpty() && currentHeightM > 0 && currentWeightKg > 0) {
+                ShowcaseCalculator.SpeciesSize mergedBase = ShowcaseCalculator.findForUserInput(currentSpecies);
+                ShowcaseCalculator.SpeciesSize mergedForm = ShowcaseCalculator.inferFormByMeasurements(
+                    mergedBase, currentHeightM, currentWeightKg, currentIsXxl
+                );
+                if (mergedForm != null && !mergedForm.name.equalsIgnoreCase(currentSpecies)) {
+                    currentSpecies = mergedForm.name;
+                    lastCleanSpecies = mergedForm.name;
+                }
+            }
+
+            // Update clean cache so Normal Screen <-> Appraisal Screen link seamlessly even on renamed Pokémon
+            // or when Pokémon GO's temporary "Tarjeta de capturas" banner hides the CP header!
+            if (scannedCp >= 10
+                || ocrRes.species != null
+                || (ocrRes.heightM != null && !ocrRes.heightOccluded && ocrRes.weightKg != null && !ocrRes.weightOccluded)
+                || ivFound) {
                 if (scannedCp >= 10) lastCleanCp = scannedCp;
                 if (ocrRes.species != null) lastCleanSpecies = ocrRes.species.name;
                 if (ocrRes.heightM != null && !ocrRes.heightOccluded) lastCleanHeightM = ocrRes.heightM;
@@ -977,10 +1008,10 @@ public class FloatingOverlayService extends Service {
                 scanHistory.record(activeTab.toUpperCase(Locale.ROOT), statusText);
             }
 
-            // 1-Tap Auto-Chained XXL Scan:
+            // 1-Tap Auto-Chained XXL Scan (max 1 automatic hop per user tap to prevent any ping-pong loop!):
             // If we're in XXL mode and have EITHER (size without IV) OR (IV without size),
             // keep the same MediaProjection alive polling lightly every 600ms (max 15s) until screen 2 opens!
-            if ("xxl".equals(activeTab) && mediaProjection != null && persistentVirtualDisplay != null) {
+            if (!fromAutoChain && "xxl".equals(activeTab) && mediaProjection != null && persistentVirtualDisplay != null) {
                 boolean hasSizeNow = currentHeightM > 0 && currentWeightKg > 0;
                 if (hasSizeNow && !hasIvData && !ivFound) {
                     mainHandler.post(() -> startXxlAutoChain(true));
@@ -1141,9 +1172,9 @@ public class FloatingOverlayService extends Service {
             }
             return;
         }
-        // Complementary screen detected! Complete the scan and stop the chain cleanly.
+        // Complementary screen detected! Complete the scan and stop the chain cleanly (fromAutoChain=true).
         stopXxlAutoChain(false);
-        runOcrAndShowResult(bmp, ivRes, CatchRingScanner.RingResult.none());
+        runOcrAndShowResult(bmp, ivRes, CatchRingScanner.RingResult.none(), true);
     }
 
     private void showChainStatusBanner(String msg) {
@@ -1182,15 +1213,19 @@ public class FloatingOverlayService extends Service {
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int bannerW = Math.min(dp(304), dm.widthPixels - dp(24));
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-            dp(304),
+            bannerW,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         );
-        lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        lp.y = dp(24);
+        // Position in the clear upper-middle sky zone (below CP / "Tarjeta de capturas" banner,
+        // and completely clear of the leader's bottom speech bubble & IV bars!)
+        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        lp.y = Math.max(getSafeTopInsetPx() + dp(104), (int) (dm.heightPixels * 0.20f));
         chainBannerView = bar;
         try {
             windowManager.addView(chainBannerView, lp);
@@ -1510,9 +1545,10 @@ public class FloatingOverlayService extends Service {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         );
+        int safeBottom = getSafeBottomInsetPx();
         panelParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         panelParams.x = 0;
-        panelParams.y = dp(16);
+        panelParams.y = safeBottom + dp(10);
 
         View.OnTouchListener panelDragListener = new View.OnTouchListener() {
             private int startY;
@@ -1527,8 +1563,9 @@ public class FloatingOverlayService extends Service {
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         int deltaUp = (int) (touchY - event.getRawY());
-                        int maxY = Math.max(dp(16), dm.heightPixels - dp(180));
-                        panelParams.y = Math.max(dp(10), Math.min(maxY, startY + deltaUp));
+                        int minY = safeBottom + dp(8);
+                        int maxY = Math.max(minY, dm.heightPixels - dp(180));
+                        panelParams.y = Math.max(minY, Math.min(maxY, startY + deltaUp));
                         if (windowManager != null && panelView != null) {
                             windowManager.updateViewLayout(panelView, panelParams);
                         }
@@ -2627,5 +2664,45 @@ public class FloatingOverlayService extends Service {
         releaseProjectionResources();
         PokemonScreenOcr.closeRecognizer();
         isRunning = false;
+    }
+
+    private int getSafeBottomInsetPx() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && windowManager != null) {
+                android.graphics.Insets insets = windowManager
+                    .getCurrentWindowMetrics()
+                    .getWindowInsets()
+                    .getInsetsIgnoringVisibility(
+                        WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout()
+                    );
+                if (insets.bottom > 0) return insets.bottom;
+            }
+            int resId = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+            if (resId > 0) {
+                int h = getResources().getDimensionPixelSize(resId);
+                if (h > 0 && h < dp(96)) return h;
+            }
+        } catch (Exception ignored) {}
+        return dp(12);
+    }
+
+    private int getSafeTopInsetPx() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && windowManager != null) {
+                android.graphics.Insets insets = windowManager
+                    .getCurrentWindowMetrics()
+                    .getWindowInsets()
+                    .getInsetsIgnoringVisibility(
+                        WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()
+                    );
+                if (insets.top > 0) return insets.top;
+            }
+            int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (resId > 0) {
+                int h = getResources().getDimensionPixelSize(resId);
+                if (h > 0 && h < dp(96)) return h;
+            }
+        } catch (Exception ignored) {}
+        return dp(28);
     }
 }

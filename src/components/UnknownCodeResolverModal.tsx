@@ -9,7 +9,7 @@ import {
   X,
   ShieldCheck,
 } from 'lucide-react';
-import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../data/pokedex';
+import { EVOLUTION_CHAINS, POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type {
   UnknownCodeItem,
@@ -388,32 +388,44 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                     />
                     {manualMatches.length > 0 && (
                       <div className="flex flex-wrap gap-1">
-                        {manualMatches.map((sp) => (
-                          <button
-                            key={sp.id}
-                            type="button"
-                            onClick={() => {
-                              setResolutions((prev) => ({
-                                ...prev,
-                                [item.key]: isNegatedPokemonItem
-                                  ? {
-                                      action: 'mark_obtained',
-                                      dexIds: [sp.id],
-                                    }
-                                  : {
-                                      action: 'convert_to_dex',
-                                      dexIds: [sp.id],
-                                      notes: item.notes,
-                                    },
-                              }));
-                              setManualSearchKey(null);
-                              setManualQuery('');
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-zinc-200/90 hover:bg-zinc-300 text-[11px] font-semibold text-zinc-800"
-                          >
-                            #{formatDexNumber(sp.id)} {sp.name}
-                          </button>
-                        ))}
+                        {manualMatches.map((sp) => {
+                          const chain = item.isFamilyPlus
+                            ? EVOLUTION_CHAINS.get(sp.chainId) ?? [sp.id]
+                            : [sp.id];
+                          const familyNames =
+                            chain.length > 1
+                              ? chain
+                                  .map((id) => POKEDEX_BY_ID.get(id)?.name ?? `#${id}`)
+                                  .join(', ')
+                              : '';
+                          return (
+                            <button
+                              key={sp.id}
+                              type="button"
+                              onClick={() => {
+                                setResolutions((prev) => ({
+                                  ...prev,
+                                  [item.key]: isNegatedPokemonItem
+                                    ? {
+                                        action: 'mark_obtained',
+                                        dexIds: chain,
+                                      }
+                                    : {
+                                        action: 'convert_to_dex',
+                                        dexIds: chain,
+                                        notes: item.notes,
+                                      },
+                                }));
+                                setManualSearchKey(null);
+                                setManualQuery('');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-zinc-200/90 hover:bg-zinc-300 text-[11px] font-semibold text-zinc-800"
+                            >
+                              #{formatDexNumber(sp.id)} {sp.name}
+                              {familyNames ? ` (+ ${familyNames})` : ''}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

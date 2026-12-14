@@ -370,7 +370,7 @@ def main():
 
     groups.sort(key=lambda g: (0 if g["k"] == "regional" else 1, g["d"]))
 
-    out_path = Path("/home/Blitzex/.gemini/antigravity/scratch/pogo-trade-sync/src/data/pokemonForms.ts")
+    out_path = Path(__file__).resolve().parent.parent / "src/data/pokemonForms.ts"
     ts = (
         "// Auto-generated catalog of all 28 Unown letters + Regional & Multi-Form Pokémon with official PoGO icons\n"
         "export interface UnownLetterDef {\n"

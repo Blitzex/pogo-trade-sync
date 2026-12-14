@@ -423,6 +423,11 @@ const relayDataCatalog: DataCatalogProvider = {
         catalogVersion: json.catalogVersion,
         updatedAt: json.updatedAt,
         datasets: json.datasets ?? {},
+        events: Array.isArray(json.events) ? json.events : undefined,
+        dailyBonuses:
+          json.dailyBonuses && typeof json.dailyBonuses === 'object'
+            ? json.dailyBonuses
+            : undefined,
       };
     } catch {
       return null;

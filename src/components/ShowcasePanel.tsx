@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Plus, Trash2, Layers, Power, ScanEye, Copy, Trophy, AlertTriangle } from 'lucide-react';
+import { Search, Plus, Trash2, Layers, Power, Copy, Trophy, AlertTriangle } from 'lucide-react';
 import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
 import { type PokemonTypeId } from '../data/showcaseSizes';
 import { getFormVariantsForDex } from '../data/pokemonCombatStats';
@@ -23,11 +23,9 @@ import {
 import { ES_STRINGS } from '../i18n/es';
 import { copyTextToClipboard } from '../services/storageService';
 import {
-  enableOverlayScreenScan,
   getOverlayStatus,
-  startFloatingOverlay,
-  stopFloatingOverlay,
   syncOverlayConfig,
+  toggleFloatingOverlayUnified,
   type OverlayStatus,
 } from '../services/floatingOverlayService';
 import type { SavedShowcaseCandidate, TrainerTeam } from '../types/appTypes';
@@ -113,28 +111,20 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   }, [rules, selectedSpecies?.name, team, parsedHeight, parsedWeight, isXxl, overlayStatus.running]);
 
   const handleToggleXxlOverlay = async () => {
-    if (overlayStatus.running) {
-      const res = await stopFloatingOverlay();
-      onToast?.(res.message);
-      setOverlayStatus((s) => ({ ...s, running: false }));
-      return;
-    }
-    const res = await startFloatingOverlay(rules, selectedSpecies?.name ?? '', team, {
-      initialTab: 'xxl',
-      defaultHeightM: parsedHeight > 0 ? parsedHeight : undefined,
-      defaultWeightKg: parsedWeight > 0 ? parsedWeight : undefined,
-      defaultIsXxl: isXxl,
-    });
-    onToast?.(res.message);
-    const refreshed = await getOverlayStatus();
-    setOverlayStatus({ ...refreshed, running: res.running });
-  };
-
-  const handleEnableScreenScan = async () => {
-    const res = await enableOverlayScreenScan();
-    onToast?.(res.message);
-    const refreshed = await getOverlayStatus();
-    setOverlayStatus(refreshed);
+    const { status, message } = await toggleFloatingOverlayUnified(
+      overlayStatus.running,
+      rules,
+      selectedSpecies?.name ?? '',
+      team,
+      {
+        initialTab: 'xxl',
+        defaultHeightM: parsedHeight > 0 ? parsedHeight : undefined,
+        defaultWeightKg: parsedWeight > 0 ? parsedWeight : undefined,
+        defaultIsXxl: isXxl,
+      }
+    );
+    onToast?.(message);
+    setOverlayStatus(status);
   };
 
   const searchResults = useMemo(() => {
@@ -251,7 +241,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           </div>
           <div className="min-w-0">
             <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
-              Flotante XXL
+              Escáner flotante XXL
               <span
                 className={`w-2 h-2 rounded-full ${
                   overlayStatus.running ? 'bg-emerald-500' : 'bg-zinc-300'
@@ -259,29 +249,21 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
               />
             </div>
             <div className="text-[11px] text-zinc-500 truncate">
-              {overlayStatus.hasScreenScanPermission ? 'Escaneo OCR activo' : 'Sobre Pokémon GO'}
+              {overlayStatus.running
+                ? overlayStatus.hasScreenScanPermission
+                  ? 'Escaneo activo sobre Pokémon GO'
+                  : 'Flotante activo (modo manual)'
+                : 'Activa burbuja + lectura en 1 toque'}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleEnableScreenScan}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 transition ${
-              overlayStatus.hasScreenScanPermission
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                : 'bg-zinc-100 border-transparent text-zinc-700'
-            }`}
-          >
-            <ScanEye className="w-3.5 h-3.5" />
-            OCR
-          </button>
-
+        <div className="flex items-center shrink-0">
           <button
             type="button"
             onClick={handleToggleXxlOverlay}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition ${
+            data-testid="xxl-overlay-toggle"
+            className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
               overlayStatus.running
                 ? 'bg-rose-100 text-rose-700'
                 : 'team-btn'

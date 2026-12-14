@@ -173,6 +173,80 @@ export async function enableOverlayScreenScan(): Promise<{ ok: boolean; message:
   }
 }
 
+export interface UnifiedOverlayDeps {
+  start: typeof startFloatingOverlay;
+  stop: typeof stopFloatingOverlay;
+  getStatus: typeof getOverlayStatus;
+  enableScan: typeof enableOverlayScreenScan;
+}
+
+/**
+ * Single-button "Activar / Quitar" flow for IV & XXL scanners.
+ * - When running: stops overlay cleanly.
+ * - When stopped: starts overlay (prompting overlay permission if missing) and,
+ *   if screen-capture permission is not yet active, requests it automatically
+ *   in the same tap without needing a second "Escaneo"/"OCR" button.
+ */
+export async function toggleFloatingOverlayUnified(
+  isCurrentlyRunning: boolean,
+  rules: IvRenameRules,
+  defaultSpecies = '',
+  team: TrainerTeam = 'mystic',
+  extras?: OverlayLaunchExtras,
+  deps: UnifiedOverlayDeps = {
+    start: startFloatingOverlay,
+    stop: stopFloatingOverlay,
+    getStatus: getOverlayStatus,
+    enableScan: enableOverlayScreenScan,
+  }
+): Promise<{ status: OverlayStatus; message: string }> {
+  if (isCurrentlyRunning) {
+    const stopRes = await deps.stop();
+    const afterStop = await deps.getStatus();
+    return {
+      status: { ...afterStop, running: false },
+      message: stopRes.message,
+    };
+  }
+
+  const startRes = await deps.start(rules, defaultSpecies, team, extras);
+  if (!startRes.running) {
+    const afterFail = await deps.getStatus();
+    return {
+      status: { ...afterFail, running: false },
+      message: startRes.message,
+    };
+  }
+
+  const afterStart = await deps.getStatus();
+  if (afterStart.hasScreenScanPermission) {
+    return {
+      status: { ...afterStart, running: true },
+      message: startRes.message,
+    };
+  }
+
+  const scanRes = await deps.enableScan();
+  const afterScan = await deps.getStatus();
+  const modeLabel =
+    extras?.initialTab === 'xxl'
+      ? 'XXL (Exhibiciones)'
+      : extras?.initialTab === 'catch'
+        ? 'Captura β'
+        : 'IV + PvP';
+
+  return {
+    status: {
+      ...afterScan,
+      running: true,
+      hasScreenScanPermission: afterScan.hasScreenScanPermission || scanRes.ok,
+    },
+    message: scanRes.ok
+      ? `Escáner ${modeLabel} activo sobre Pokémon GO.`
+      : scanRes.message,
+  };
+}
+
 export async function syncOverlayConfig(
   rules: IvRenameRules,
   defaultSpecies: string,

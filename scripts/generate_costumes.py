@@ -377,7 +377,7 @@ def main():
             entry["s"] = shiny_fn
         catalog.append(entry)
 
-    out_path = Path("/home/Blitzex/.gemini/antigravity/scratch/pogo-trade-sync/src/data/costumes.ts")
+    out_path = Path(__file__).resolve().parent.parent / "src/data/costumes.ts"
     ts = (
         "// Auto-generated from official Pokémon GO Game Master & PokeMiners Addressable Assets\n"
         "export type CostumeStatus = 'wanted' | 'obtained' | 'ignored';\n\n"

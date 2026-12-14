@@ -4,6 +4,13 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.1.3 (Escáner 1 botón, Adaptador con regiones y '+', Shundos/0% regionales, Bucle Pumpkaboo y Eventos vivos)
+- **Botón único `Activar / Quitar` en IV y XXL:** unificados los antiguos botones separados de *Escaneo* / *OCR*; al pulsar `Activar` se inicia la burbuja y se pide el permiso de pantalla automáticamente solo si aún no está concedido.
+- **Adaptador inteligente de códigos con regiones y operador `+`:** al importar códigos con regiones enteras (`alola`, `galar`, `hisui`, `paldea`…) se expanden primero sus Pokémon y después se restan las exclusiones, incluyendo líneas evolutivas completas con `+` (`!+Rockruff` y abreviaturas como `!+Rock` al elegir especie).
+- **Shundos (100% ★) y 0% con paridad total de Pokédex:** las formas regionales (`//alola`, `//galar`, `//hisui`, `//paldea`) se agrupan y cuentan en su región destino (`+N reg.`) en lugar de Kanto, y se elimina la pastilla redundante del encabezado para evitar solapamientos con el n.º de Pokédex.
+- **Arreglo del bucle XXL en Pumpkaboo con mote y barras de 3 botones:** el aviso de espera de 1 toque se reubica arriba sin tapar el texto del líder, se enlaza el encadenado aunque la *Tarjeta de capturas* cubra el PC (con límite de 1 salto anti-bucle) y se respetan los márgenes `WindowInsets` de dispositivos con 3 botones de navegación.
+- **Eventos y bonus auto-actualizables + export JSONL:** activada la carga viva real desde `dist-apk/data-version.json` en `DataCatalogService`, `EventPlannerPanel` y `DailyBonusBanner`, más botón de exportación `JSONL` en Ajustes → Telemetría.
+
 ### v3.1.2 (Lycanroc OCR con mote, Barra inferior 5 iconos, Temas Lujo/Honor, Amigos en línea reales y Disfraces simplificados)
 - **Arreglo crítico OCR en Lycanroc Nocturno y evoluciones con mote:** la línea `CARAMELOS ROCKRUFF` ya no se confunde con el globo de valoración del líder ni invalida la altura (`1,83 m`); cuando un Pokémon tiene mote, el escáner infiere automáticamente la etapa evolutiva y forma exactas por altura, peso y tipo.
 - **Barra inferior simétrica de 5 iconos (mismo espacio compacto):** icono fijo de **Casa** en el centro (sin texto, inamovible) flanqueado por hasta **4 accesos solo-icono** (2 a cada lado, fijables y desfijables con chincheta en cualquier tarjeta; por defecto `IV` a la izquierda y `XXL` a la derecha).

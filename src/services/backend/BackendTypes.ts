@@ -5,6 +5,8 @@ import type {
   SyncRoomConfig,
 } from '../../types/appTypes';
 import type { ConnectionState, RemoteUpdateEvent } from '../../sync/syncEngine';
+import type { EventTemplate } from '../../features/events/eventsCatalog';
+import type { DailyBonusScheduleOverride } from '../../features/bonuses/dailyBonusEngine';
 
 export interface ProfileClaimRecord {
   normalizedName: string;
@@ -64,6 +66,10 @@ export interface DataCatalogManifest {
     boxCatalogUrl?: string;
     dailyBonusesUrl?: string;
   };
+  /** Optional validated live official events override/additions (offline-first cached) */
+  events?: EventTemplate[];
+  /** Optional validated live seasonal/event bonus override for DailyBonusBanner */
+  dailyBonuses?: DailyBonusScheduleOverride;
 }
 
 export interface DataCatalogProvider {

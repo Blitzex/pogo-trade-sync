@@ -18,7 +18,12 @@ import { POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import { ES_STRINGS } from '../../i18n/es';
 import { copyTextToClipboard } from '../../services/storageService';
-import { refreshDataCatalog } from '../../services/dataCatalogService';
+import {
+  loadCachedRemoteEventsSync,
+  mergeCatalogEvents,
+  refreshDataCatalog,
+  subscribeDataCatalogUpdates,
+} from '../../services/dataCatalogService';
 import { getTeamTheme } from '../../theme/teamTheme';
 import type {
   CategoryState,
@@ -74,10 +79,13 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   const [viewMode, setViewMode] = useState<'planner' | 'history'>('planner');
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
   const [lastCatalogSyncLabel, setLastCatalogSyncLabel] = useState<string | null>(null);
+  const [remoteEvents, setRemoteEvents] = useState<EventTemplate[]>(() =>
+    loadCachedRemoteEventsSync()
+  );
 
   const allEvents: EventTemplate[] = useMemo(
     () => [
-      ...DEFAULT_EVENTS_CATALOG,
+      ...mergeCatalogEvents(DEFAULT_EVENTS_CATALOG, remoteEvents),
       ...customEvents.map((c) => ({
         id: c.id,
         name: c.name,
@@ -86,7 +94,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
         sections: c.sections,
       })),
     ],
-    [customEvents]
+    [customEvents, remoteEvents]
   );
 
   const [selectedEventId, setSelectedEventId] = useState<string>(allEvents[0]?.id ?? 'go-tour-alola-2027');
@@ -107,13 +115,18 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   const activeEvent = allEvents.find((e) => e.id === selectedEventId) ?? allEvents[0];
   const savedMarks = eventPlans[activeEvent.id] ?? {};
 
-  // Automatically check DataCatalogService on mount so Tour de Alola / upcoming events stay current
+  // Automatically check DataCatalogService on mount & subscribe so Tour de Alola / upcoming events stay current
   useEffect(() => {
+    const unsub = subscribeDataCatalogUpdates(() => {
+      setRemoteEvents(loadCachedRemoteEventsSync());
+    });
     void refreshDataCatalog().then((res) => {
       if (res.ok && res.status.source === 'cached_remote') {
+        setRemoteEvents(loadCachedRemoteEventsSync());
         setLastCatalogSyncLabel('Actualizado hoy');
       }
     });
+    return unsub;
   }, []);
 
   const handleManualRefreshEventData = async () => {
@@ -122,9 +135,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       const res = await refreshDataCatalog();
       const nowTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
       setLastCatalogSyncLabel(`Comprobado ${nowTime}`);
+      if (res.ok && res.status.source === 'cached_remote') {
+        setRemoteEvents(loadCachedRemoteEventsSync());
+      }
       onToast(
         res.ok && res.status.source === 'cached_remote'
-          ? 'Datos oficiales de eventos actualizados.'
+          ? res.message
           : 'Sin cambios nuevos todavía; se actualizará en cuanto se anuncien detalles oficiales.'
       );
     } finally {
