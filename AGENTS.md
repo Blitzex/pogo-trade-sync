@@ -36,7 +36,8 @@ Before every APK build, verify:
 - Zero background polling loops when screen is off or app is backgrounded (`visibilitychange` / Capacitor lifecycle).
 - `React.memo`, `useMemo`, `useCallback`, `React.lazy` code-splitting, debounced storage/network writes, and `content-visibility: auto` on large grids.
 
-## 6. Mandatory Full Test Suite Gate
+## 6. Mandatory Full Test Suite & Telemetry/Scanner Audit Gate
+- **Pre-Release Scanner & Telemetry Audit (Mandatory):** Before preparing or compiling **every** new TradeSync PG release, run `python3 scripts/pull_telemetry.py` to pull and analyze **all** accumulated scanner telemetry logs (IV, XXL, Captura β, PvP, nickname vs. calculated discrepancies, and OCR failures) and open bug reports from the server, fixing any detected recurring OCR/scanner inaccuracies or edge cases before cutting the release.
 - Run both `npm test` (Vitest) and `./gradlew testSideloadDebugUnitTest` (or `./gradlew testDebugUnitTest`) covering all engines, migrations, UI flows, and Android calculators.
 - **Never compile or publish an APK if any test fails.**
 
