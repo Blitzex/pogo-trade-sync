@@ -6,5 +6,7 @@ android/app/build/
 android/local.properties
 android/capacitor-cordova-android-plugins/build/
 dist-apk/*.apk
+server/.wrangler/
+tsconfig.tsbuildinfo
 .DS_Store
 *.log

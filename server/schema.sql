@@ -1,0 +1,58 @@
+-- TradeSync PG — Cloudflare D1 (SQLite) Schema
+-- Privacy-first: zero personal locations, zero images, encrypted room payloads.
+
+CREATE TABLE IF NOT EXISTS room_members (
+  room_code TEXT NOT NULL,
+  member_id TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (room_code, member_id)
+);
+CREATE INDEX IF NOT EXISTS idx_room_members_room ON room_members(room_code);
+CREATE INDEX IF NOT EXISTS idx_room_members_updated ON room_members(updated_at);
+
+CREATE TABLE IF NOT EXISTS profile_claims (
+  normalized_name TEXT PRIMARY KEY,
+  display_name TEXT NOT NULL,
+  owner_public_key TEXT NOT NULL,
+  claimed_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vivillon_directory (
+  profile_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  vivillon_pattern_id TEXT NOT NULL,
+  friend_code TEXT NOT NULL,
+  wanted_hundo_json TEXT NOT NULL DEFAULT '[]',
+  wanted_shiny_json TEXT NOT NULL DEFAULT '[]',
+  offer_json TEXT NOT NULL DEFAULT '[]',
+  direct_room_code TEXT,
+  last_active_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vivillon_active ON vivillon_directory(last_active_at);
+
+CREATE TABLE IF NOT EXISTS telemetry_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  app_version TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  mode TEXT,
+  dex_id INTEGER,
+  species TEXT,
+  ok INTEGER NOT NULL DEFAULT 1,
+  entry_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_telemetry_sent ON telemetry_events(sent_at DESC);
+CREATE INDEX IF NOT EXISTS idx_telemetry_ok ON telemetry_events(ok, sent_at DESC);
+
+CREATE TABLE IF NOT EXISTS bug_reports (
+  id TEXT PRIMARY KEY,
+  payload_json TEXT NOT NULL,
+  resolved INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS catalog_state (
+  id TEXT PRIMARY KEY,
+  manifest_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);

@@ -1,0 +1,447 @@
+/**
+ * TradeSync PG — Free-Tier Cloudflare Workers + D1 Backend
+ * Implements the exact REST contract consumed by `CustomServerBackendProvider.ts` and `RoomSyncClient`:
+ * - Room / Friends Sync:         GET/PUT /rooms/:room/members[.json | /:memberId.json]
+ * - Profile Ownership Registry:  GET/POST /api/v1/profiles[/:name]
+ * - Vivillon Friend Directory:   GET/PUT/DELETE /api/v1/vivillon-directory[/:profileId]
+ * - Live Events & Bonus Catalog: GET /api/v1/catalog/manifest.json | PUT /api/v1/admin/catalog
+ * - Diagnostic OCR Telemetry:    POST /api/v1/telemetry/batch | GET /api/v1/admin/telemetry
+ * - Bug Reports:                 GET/POST /api/v1/bugs | POST /api/v1/bugs/:id/resolve
+ */
+
+export interface Env {
+  DB: D1Database;
+  ADMIN_TOKEN?: string;
+  CATALOG_FALLBACK_URL?: string;
+}
+
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
+
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_TELEMETRY_ROWS = 20_000;
+
+function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...CORS_HEADERS,
+      ...extraHeaders,
+    },
+  });
+}
+
+function isAuthorizedAdmin(request: Request, env: Env): boolean {
+  const expected = env.ADMIN_TOKEN?.trim();
+  if (!expected) return false;
+  const auth = request.headers.get('Authorization') || '';
+  return auth === `Bearer ${expected}`;
+}
+
+function safeSegment(raw: string): string {
+  return decodeURIComponent(raw)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .slice(0, 80);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    try {
+      // 1. Health check
+      if (path === '/health' && request.method === 'GET') {
+        return jsonResponse({
+          ok: true,
+          service: 'tradesync-pg-api',
+          version: '1.0.0',
+          timestamp: Date.now(),
+        });
+      }
+
+      // 2. Room / Friends Sync (matches RoomSyncClient REST format)
+      // GET /rooms/:room/members.json
+      const roomListMatch = path.match(/^\/rooms\/([^/]+)\/members\.json$/);
+      if (roomListMatch && request.method === 'GET') {
+        const room = safeSegment(roomListMatch[1]);
+        const { results } = await env.DB.prepare(
+          'SELECT member_id, payload_json FROM room_members WHERE room_code = ? ORDER BY updated_at DESC LIMIT 64'
+        )
+          .bind(room)
+          .all<{ member_id: string; payload_json: string }>();
+
+        const out: Record<string, unknown> = {};
+        for (const row of results ?? []) {
+          try {
+            out[row.member_id] = JSON.parse(row.payload_json);
+          } catch {
+            // ignore corrupted row
+          }
+        }
+        return jsonResponse(out, 200, { 'Cache-Control': 'no-store' });
+      }
+
+      // PUT /rooms/:room/members/:memberId.json
+      const roomMemberMatch = path.match(/^\/rooms\/([^/]+)\/members\/([^/]+)\.json$/);
+      if (roomMemberMatch && request.method === 'PUT') {
+        const room = safeSegment(roomMemberMatch[1]);
+        const memberId = safeSegment(roomMemberMatch[2]);
+        const rawText = await request.text();
+        if (rawText.length > 512_000) {
+          return jsonResponse({ error: 'payload_too_large' }, 413);
+        }
+        // Validate JSON syntax
+        JSON.parse(rawText);
+
+        await env.DB.prepare(
+          `INSERT INTO room_members (room_code, member_id, payload_json, updated_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(room_code, member_id)
+           DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at`
+        )
+          .bind(room, memberId, rawText, Date.now())
+          .run();
+
+        return jsonResponse({ ok: true });
+      }
+
+      // 3. Profile Registry
+      const profileGetMatch = path.match(/^\/api\/v1\/profiles\/([^/]+)$/);
+      if (profileGetMatch && request.method === 'GET') {
+        const norm = safeSegment(profileGetMatch[1]);
+        const row = await env.DB.prepare(
+          'SELECT normalized_name, display_name, owner_public_key, claimed_at FROM profile_claims WHERE normalized_name = ?'
+        )
+          .bind(norm)
+          .first<{
+            normalized_name: string;
+            display_name: string;
+            owner_public_key: string;
+            claimed_at: number;
+          }>();
+
+        if (!row) return jsonResponse({ error: 'not_found' }, 404);
+        return jsonResponse({
+          normalizedName: row.normalized_name,
+          displayName: row.display_name,
+          ownerPublicKey: row.owner_public_key,
+          claimedAt: row.claimed_at,
+        });
+      }
+
+      if (path === '/api/v1/profiles' && request.method === 'POST') {
+        const body = (await request.json()) as {
+          normalizedName?: string;
+          displayName?: string;
+          ownerPublicKey?: string;
+          claimedAt?: number;
+        };
+        const norm = safeSegment(body.normalizedName || '');
+        if (!norm || !body.displayName || !body.ownerPublicKey) {
+          return jsonResponse({ error: 'invalid_profile_claim' }, 400);
+        }
+        const existing = await env.DB.prepare(
+          'SELECT owner_public_key FROM profile_claims WHERE normalized_name = ?'
+        )
+          .bind(norm)
+          .first<{ owner_public_key: string }>();
+
+        if (existing && existing.owner_public_key !== body.ownerPublicKey) {
+          return jsonResponse({ error: 'already_claimed' }, 409);
+        }
+
+        await env.DB.prepare(
+          `INSERT INTO profile_claims (normalized_name, display_name, owner_public_key, claimed_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(normalized_name)
+           DO UPDATE SET display_name = excluded.display_name`
+        )
+          .bind(norm, body.displayName.trim().slice(0, 32), body.ownerPublicKey, body.claimedAt || Date.now())
+          .run();
+
+        return jsonResponse({ ok: true });
+      }
+
+      // 4. Vivillon Friend Directory (strict privacy: zero city/country/location, auto-expiry >30 days)
+      if (path === '/api/v1/vivillon-directory' && request.method === 'GET') {
+        const cutoff = Date.now() - THIRTY_DAYS_MS;
+        await env.DB.prepare('DELETE FROM vivillon_directory WHERE last_active_at < ?').bind(cutoff).run();
+
+        const { results } = await env.DB.prepare(
+          `SELECT profile_id, username, vivillon_pattern_id, friend_code,
+                  wanted_hundo_json, wanted_shiny_json, offer_json, direct_room_code, last_active_at
+           FROM vivillon_directory
+           WHERE last_active_at >= ?
+           ORDER BY last_active_at DESC
+           LIMIT 300`
+        )
+          .bind(cutoff)
+          .all<{
+            profile_id: string;
+            username: string;
+            vivillon_pattern_id: string;
+            friend_code: string;
+            wanted_hundo_json: string;
+            wanted_shiny_json: string;
+            offer_json: string;
+            direct_room_code: string | null;
+            last_active_at: number;
+          }>();
+
+        const entries = (results ?? []).map((r) => ({
+          profileId: r.profile_id,
+          username: r.username,
+          vivillonPatternId: r.vivillon_pattern_id,
+          friendCode: r.friend_code,
+          wantedHundoDexIds: JSON.parse(r.wanted_hundo_json || '[]'),
+          wantedShinyDexIds: JSON.parse(r.wanted_shiny_json || '[]'),
+          offerDexIds: JSON.parse(r.offer_json || '[]'),
+          directRoomCode: r.direct_room_code || undefined,
+          lastActiveAt: r.last_active_at,
+        }));
+        return jsonResponse(entries, 200, { 'Cache-Control': 'no-store' });
+      }
+
+      if (path === '/api/v1/vivillon-directory' && request.method === 'PUT') {
+        const body = (await request.json()) as {
+          profileId?: string;
+          username?: string;
+          vivillonPatternId?: string;
+          friendCode?: string;
+          wantedHundoDexIds?: number[];
+          wantedShinyDexIds?: number[];
+          offerDexIds?: number[];
+          directRoomCode?: string;
+          lastActiveAt?: number;
+        };
+        if (!body.profileId || !body.username || !body.vivillonPatternId) {
+          return jsonResponse({ error: 'invalid_vivillon_entry' }, 400);
+        }
+
+        const cleanNumList = (arr: unknown): number[] =>
+          Array.isArray(arr)
+            ? arr.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 1025).slice(0, 120)
+            : [];
+
+        await env.DB.prepare(
+          `INSERT INTO vivillon_directory
+             (profile_id, username, vivillon_pattern_id, friend_code, wanted_hundo_json, wanted_shiny_json, offer_json, direct_room_code, last_active_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(profile_id)
+           DO UPDATE SET
+             username = excluded.username,
+             vivillon_pattern_id = excluded.vivillon_pattern_id,
+             friend_code = excluded.friend_code,
+             wanted_hundo_json = excluded.wanted_hundo_json,
+             wanted_shiny_json = excluded.wanted_shiny_json,
+             offer_json = excluded.offer_json,
+             direct_room_code = excluded.direct_room_code,
+             last_active_at = excluded.last_active_at`
+        )
+          .bind(
+            body.profileId.slice(0, 80),
+            body.username.trim().slice(0, 32),
+            body.vivillonPatternId.trim().slice(0, 32),
+            (body.friendCode || '').trim().slice(0, 24),
+            JSON.stringify(cleanNumList(body.wantedHundoDexIds)),
+            JSON.stringify(cleanNumList(body.wantedShinyDexIds)),
+            JSON.stringify(cleanNumList(body.offerDexIds)),
+            body.directRoomCode ? body.directRoomCode.trim().slice(0, 48) : null,
+            body.lastActiveAt || Date.now()
+          )
+          .run();
+
+        return jsonResponse({ ok: true });
+      }
+
+      const vivDelMatch = path.match(/^\/api\/v1\/vivillon-directory\/([^/]+)$/);
+      if (vivDelMatch && request.method === 'DELETE') {
+        const profileId = decodeURIComponent(vivDelMatch[1]).slice(0, 80);
+        await env.DB.prepare('DELETE FROM vivillon_directory WHERE profile_id = ?').bind(profileId).run();
+        return jsonResponse({ ok: true });
+      }
+
+      // 5. Live Official Events & Daily Bonuses Catalog
+      if (path === '/api/v1/catalog/manifest.json' && request.method === 'GET') {
+        const row = await env.DB.prepare('SELECT manifest_json FROM catalog_state WHERE id = ?')
+          .bind('live')
+          .first<{ manifest_json: string }>();
+
+        if (row?.manifest_json) {
+          return new Response(row.manifest_json, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': 'public, max-age=300',
+              ...CORS_HEADERS,
+            },
+          });
+        }
+
+        // Seamless fallback to GitHub `dist-apk/data-version.json` until overridden via admin endpoint
+        const fallbackUrl =
+          env.CATALOG_FALLBACK_URL ||
+          'https://raw.githubusercontent.com/Blitzex/pogo-trade-sync/main/dist-apk/data-version.json';
+        const upstream = await fetch(fallbackUrl);
+        if (upstream.ok) {
+          const text = await upstream.text();
+          return new Response(text, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': 'public, max-age=300',
+              ...CORS_HEADERS,
+            },
+          });
+        }
+        return jsonResponse({ error: 'catalog_unavailable' }, 503);
+      }
+
+      if (path === '/api/v1/admin/catalog' && request.method === 'PUT') {
+        if (!isAuthorizedAdmin(request, env)) {
+          return jsonResponse({ error: 'unauthorized' }, 401);
+        }
+        const rawText = await request.text();
+        const parsed = JSON.parse(rawText) as { catalogVersion?: string; updatedAt?: string };
+        if (!parsed.catalogVersion || !parsed.updatedAt) {
+          return jsonResponse({ error: 'invalid_manifest' }, 400);
+        }
+        await env.DB.prepare(
+          `INSERT INTO catalog_state (id, manifest_json, updated_at)
+           VALUES ('live', ?, ?)
+           ON CONFLICT(id) DO UPDATE SET manifest_json = excluded.manifest_json, updated_at = excluded.updated_at`
+        )
+          .bind(rawText, Date.now())
+          .run();
+        return jsonResponse({ ok: true, catalogVersion: parsed.catalogVersion });
+      }
+
+      // 6. Diagnostic Scanner Telemetry (JSONL text only — zero images, zero PII)
+      if (path === '/api/v1/telemetry/batch' && request.method === 'POST') {
+        const body = (await request.json()) as {
+          appVersion?: string;
+          sentAt?: number;
+          entries?: string[];
+        };
+        const entries = Array.isArray(body.entries) ? body.entries.slice(0, 200) : [];
+        if (entries.length === 0) {
+          return jsonResponse({ ok: true, inserted: 0 });
+        }
+
+        const appVersion = String(body.appVersion || 'unknown').slice(0, 24);
+        const sentAt = Number(body.sentAt) || Date.now();
+        const stmts: D1PreparedStatement[] = [];
+
+        for (const line of entries) {
+          if (typeof line !== 'string' || line.length === 0 || line.length > 4096) continue;
+          let mode = '';
+          let dexId = 0;
+          let species = '';
+          let ok = 1;
+          try {
+            const obj = JSON.parse(line) as {
+              mode?: string;
+              dexId?: number;
+              species?: string;
+              ok?: boolean;
+            };
+            mode = String(obj.mode || '').slice(0, 16);
+            dexId = Number(obj.dexId) || 0;
+            species = String(obj.species || '').slice(0, 64);
+            ok = obj.ok === false ? 0 : 1;
+          } catch {
+            // store raw text line anyway for diagnosis
+          }
+          stmts.push(
+            env.DB.prepare(
+              'INSERT INTO telemetry_events (app_version, sent_at, mode, dex_id, species, ok, entry_json) VALUES (?, ?, ?, ?, ?, ?, ?)'
+            ).bind(appVersion, sentAt, mode, dexId, species, ok, line)
+          );
+        }
+
+        if (stmts.length > 0) {
+          await env.DB.batch(stmts);
+          // Keep D1 bounded well within free-tier limits
+          await env.DB.prepare(
+            `DELETE FROM telemetry_events WHERE id NOT IN (
+               SELECT id FROM telemetry_events ORDER BY id DESC LIMIT ?
+             )`
+          )
+            .bind(MAX_TELEMETRY_ROWS)
+            .run();
+        }
+
+        return jsonResponse({ ok: true, inserted: stmts.length });
+      }
+
+      if (path === '/api/v1/admin/telemetry' && request.method === 'GET') {
+        if (!isAuthorizedAdmin(request, env)) {
+          return jsonResponse({ error: 'unauthorized' }, 401);
+        }
+        const onlyErrors = url.searchParams.get('onlyErrors') === '1';
+        const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') || '200')));
+        const sql = onlyErrors
+          ? 'SELECT id, app_version, sent_at, mode, dex_id, species, ok, entry_json FROM telemetry_events WHERE ok = 0 ORDER BY id DESC LIMIT ?'
+          : 'SELECT id, app_version, sent_at, mode, dex_id, species, ok, entry_json FROM telemetry_events ORDER BY id DESC LIMIT ?';
+
+        const { results } = await env.DB.prepare(sql).bind(limit).all();
+        return jsonResponse({ count: results?.length ?? 0, items: results ?? [] });
+      }
+
+      // 7. Bug Reports
+      if (path === '/api/v1/bugs' && request.method === 'POST') {
+        const body = (await request.json()) as { id?: string; createdAt?: number };
+        const id = (body.id || `bug-${Date.now()}`).slice(0, 80);
+        await env.DB.prepare(
+          `INSERT OR REPLACE INTO bug_reports (id, payload_json, resolved, created_at)
+           VALUES (?, ?, 0, ?)`
+        )
+          .bind(id, JSON.stringify(body).slice(0, 16_000), body.createdAt || Date.now())
+          .run();
+        return jsonResponse({ ok: true, id });
+      }
+
+      if (path === '/api/v1/bugs' && request.method === 'GET') {
+        const { results } = await env.DB.prepare(
+          'SELECT payload_json, resolved FROM bug_reports ORDER BY created_at DESC LIMIT 100'
+        ).all<{ payload_json: string; resolved: number }>();
+
+        const items = (results ?? [])
+          .map((r) => {
+            try {
+              return { ...JSON.parse(r.payload_json), resolved: Boolean(r.resolved) };
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean);
+        return jsonResponse(items);
+      }
+
+      const bugResolveMatch = path.match(/^\/api\/v1\/bugs\/([^/]+)\/resolve$/);
+      if (bugResolveMatch && request.method === 'POST') {
+        const id = decodeURIComponent(bugResolveMatch[1]).slice(0, 80);
+        await env.DB.prepare('UPDATE bug_reports SET resolved = 1 WHERE id = ?').bind(id).run();
+        return jsonResponse({ ok: true });
+      }
+
+      return jsonResponse({ error: 'not_found', path }, 404);
+    } catch (err) {
+      return jsonResponse(
+        { error: 'internal_error', message: err instanceof Error ? err.message : 'unknown' },
+        500
+      );
+    }
+  },
+};
