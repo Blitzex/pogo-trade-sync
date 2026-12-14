@@ -208,10 +208,19 @@ import {
 } from './data/competitionTemplates';
 import { DEFAULT_IV_RENAME_RULES } from './engine/ivRenameEngine';
 import { APP_THEME_MODES, getTeamTheme } from './theme/teamTheme';
+import {
+  UI_STUDIO_CONFIG,
+  applyStudioThemeOverrides,
+  findCustomPageBySubTab,
+  getStudioGridColsClass,
+  resolveStudioIcon,
+  resolveStudioMenuCards,
+} from './config/uiStudioConfig';
+import { CustomMenuPanel } from './components/CustomMenuPanel';
 import { normalizeRoomCode } from './sync/roomCrypto';
 import { getFriendPresenceInfo } from './sync/presenceHelper';
 
-type SubTab =
+type BuiltinSubTab =
   | 'home'
   | 'dexHub'
   | 'evalHub'
@@ -235,7 +244,9 @@ type SubTab =
   | 'nundos'
   | 'vivillonFinder';
 
-const SECTION_TITLES: Record<SubTab, string> = {
+type SubTab = BuiltinSubTab | `custom:${string}`;
+
+const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   home: APP_INFO.appName,
   dexHub: 'Pokédex y Código',
   evalHub: 'Valoración y Combate',
@@ -260,7 +271,14 @@ const SECTION_TITLES: Record<SubTab, string> = {
   vivillonFinder: 'Buscador Vivillon',
 };
 
-const PARENT_HUB: Partial<Record<SubTab, SubTab>> = {
+function getSectionTitle(tab: SubTab): string {
+  if (tab.startsWith('custom:')) {
+    return findCustomPageBySubTab(tab)?.title ?? 'Menú personalizado';
+  }
+  return SECTION_TITLES[tab as BuiltinSubTab] ?? APP_INFO.appName;
+}
+
+const PARENT_HUB: Partial<Record<BuiltinSubTab, BuiltinSubTab>> = {
   pokedex: 'dexHub',
   vivillon: 'dexHub',
   unown: 'dexHub',
@@ -278,7 +296,14 @@ const PARENT_HUB: Partial<Record<SubTab, SubTab>> = {
   vivillonFinder: 'home',
 };
 
-const SUBTAB_TO_TUTORIAL_ID: Partial<Record<SubTab, string>> = {
+function getParentHub(tab: SubTab): BuiltinSubTab {
+  if (tab.startsWith('custom:')) {
+    return findCustomPageBySubTab(tab)?.parentMenu ?? 'home';
+  }
+  return PARENT_HUB[tab as BuiltinSubTab] ?? 'home';
+}
+
+const SUBTAB_TO_TUTORIAL_ID: Partial<Record<BuiltinSubTab, string>> = {
   home: 'home',
   dexHub: 'dex_hub',
   evalHub: 'eval_hub',
@@ -593,12 +618,13 @@ export default function App() {
     };
   }, [hydrated]);
 
-  // Apply Lujo Ball (dark) / Pokéball (light) App Theme + Android native StatusBar
+  // Apply Lujo Ball (dark) / Honor Ball (light) App Theme + Studio overrides + Android native StatusBar
   useEffect(() => {
     const team = state.activeProfile?.team ?? 'mystic';
     const themeMode = state.settings.themeMode === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.team = team;
     document.documentElement.dataset.theme = themeMode;
+    applyStudioThemeOverrides(themeMode);
     if (Capacitor.isNativePlatform()) {
       const modeMeta = APP_THEME_MODES[themeMode];
       void StatusBar.setStyle({
@@ -607,6 +633,64 @@ export default function App() {
       void StatusBar.setBackgroundColor({ color: modeMeta.statusBarHex }).catch(() => {});
     }
   }, [state.activeProfile?.team, state.settings.themeMode]);
+
+  // Desktop TradeSync PG Studio live preview bridge (strictly localhost web dev, never on Android)
+  useEffect(() => {
+    if (Capacitor.isNativePlatform() || typeof window === 'undefined') return;
+    if (!window.location.search.includes('studioPreview=1')) return;
+
+    // Auto-bootstrap a local preview profile if the desktop browser has none yet
+    if (hydrated && !state.activeProfile) {
+      setPasswordPromptDismissed(true);
+      setState((prev) => ({
+        ...prev,
+        activeProfile: {
+          id: 'studio-preview-local',
+          username: 'Vista Studio',
+          city: '',
+          team: 'mystic',
+          createdAt: Date.now(),
+        },
+        roomConfig: { ...prev.roomConfig, mode: 'offline' },
+      }));
+    }
+
+    const onStudioMessage = (ev: MessageEvent) => {
+      if (
+        ev.origin !== 'http://127.0.0.1:4177' &&
+        ev.origin !== 'http://localhost:4177'
+      ) {
+        return;
+      }
+      const msg = ev.data as {
+        type?: string;
+        subTab?: string;
+        themeMode?: 'dark' | 'light';
+        team?: 'mystic' | 'valor' | 'instinct';
+      };
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'studio:navigate' && typeof msg.subTab === 'string') {
+        setSubTab(msg.subTab as SubTab);
+      } else if (msg.type === 'studio:theme' && (msg.themeMode === 'dark' || msg.themeMode === 'light')) {
+        setState((prev) => ({
+          ...prev,
+          settings: { ...prev.settings, themeMode: msg.themeMode },
+        }));
+      } else if (
+        msg.type === 'studio:team' &&
+        (msg.team === 'mystic' || msg.team === 'valor' || msg.team === 'instinct')
+      ) {
+        setState((prev) =>
+          prev.activeProfile
+            ? { ...prev, activeProfile: { ...prev.activeProfile, team: msg.team! } }
+            : prev
+        );
+      }
+    };
+
+    window.addEventListener('message', onStudioMessage);
+    return () => window.removeEventListener('message', onStudioMessage);
+  }, [hydrated, state.activeProfile]);
 
   // Hydrate authenticated cloud account session once on startup
   useEffect(() => {
@@ -959,6 +1043,51 @@ export default function App() {
     },
     [buildMySnapshot]
   );
+
+  // Automatic one-way migration: promote every member from an existing legacy room into Direct Friends
+  // so existing pairs (e.g. Blitzex & friend) stay connected seamlessly without Rooms outside 8h Competition.
+  useEffect(() => {
+    if (!hydrated || !state.activeProfile) return;
+    const remotes = Object.values(state.remoteMembers);
+    if (remotes.length === 0) return;
+
+    const currentRoomNorm = normalizeRoomCode(state.roomConfig.roomCode);
+    const existing = state.directFriends ?? [];
+    const additions: Array<{
+      id: string;
+      username: string;
+      roomCode: string;
+      friendCode?: string;
+      vivillonPatternId?: string;
+      addedAt: number;
+    }> = [];
+
+    for (const snap of remotes) {
+      if (!snap?.profile?.id || snap.profile.id === state.activeProfile.id) continue;
+      const alreadyFriend = existing.some(
+        (f) =>
+          f.id === snap.profile.id ||
+          f.username.trim().toLowerCase() === snap.profile.username.trim().toLowerCase()
+      );
+      if (!alreadyFriend) {
+        additions.push({
+          id: snap.profile.id,
+          username: snap.profile.username,
+          roomCode: currentRoomNorm,
+          friendCode: snap.profile.friendCodes?.[0]?.code,
+          vivillonPatternId: snap.profile.vivillonPatternId,
+          addedAt: Date.now(),
+        });
+      }
+    }
+
+    if (additions.length > 0) {
+      setState((prev) => ({
+        ...prev,
+        directFriends: [...additions, ...(prev.directFriends ?? [])],
+      }));
+    }
+  }, [hydrated, state.activeProfile?.id, state.remoteMembers, state.roomConfig.roomCode, state.directFriends]);
 
   const handleUndo = () => {
     if (undoStack.length === 0) return;
@@ -1384,19 +1513,10 @@ export default function App() {
     });
   };
 
-  const activeRoomDisplayName = (() => {
-    const norm = normalizeRoomCode(state.roomConfig.roomCode);
-    const savedMatch = (state.savedRooms ?? []).find(
-      (r) => normalizeRoomCode(r.code) === norm
-    );
-    const preferred = state.roomConfig.roomName?.trim() || savedMatch?.label?.trim();
-    return preferred || state.roomConfig.roomCode;
-  })();
-
   const pinnedShortcuts: SubTab[] =
     Array.isArray(state.settings.pinnedShortcuts)
       ? (state.settings.pinnedShortcuts.filter((k) => k !== 'home').slice(0, 4) as SubTab[])
-      : ['iv', 'xxl'];
+      : ((UI_STUDIO_CONFIG.layout?.defaultPinnedShortcuts ?? ['iv', 'xxl']).slice(0, 4) as SubTab[]);
 
   const togglePinnedShortcut = (key: SubTab) => {
     if (key === 'home') return;
@@ -1407,7 +1527,7 @@ export default function App() {
         ...prev,
         settings: { ...prev.settings, pinnedShortcuts: next },
       }));
-      showToast(`"${SECTION_TITLES[key]}" quitado de la barra inferior`);
+      showToast(`"${getSectionTitle(key)}" quitado de la barra inferior`);
       return;
     }
     if (pinnedShortcuts.length >= 4) {
@@ -1419,7 +1539,7 @@ export default function App() {
       ...prev,
       settings: { ...prev.settings, pinnedShortcuts: next },
     }));
-    showToast(`"${SECTION_TITLES[key]}" fijado en la barra inferior`);
+    showToast(`"${getSectionTitle(key)}" fijado en la barra inferior`);
   };
 
   const homeStatCards: readonly ('hundo' | 'shiny' | 'shundos' | 'nundos')[] =
@@ -1453,8 +1573,15 @@ export default function App() {
     }));
   };
 
-  const activeTutorialSectionId = SUBTAB_TO_TUTORIAL_ID[subTab];
+  const activeTutorialSectionId = subTab.startsWith('custom:')
+    ? undefined
+    : SUBTAB_TO_TUTORIAL_ID[subTab as BuiltinSubTab];
+  const isStudioPreviewMode =
+    !Capacitor.isNativePlatform() &&
+    typeof window !== 'undefined' &&
+    window.location.search.includes('studioPreview=1');
   const anyBlockingModalOpen =
+    isStudioPreviewMode ||
     roomMenuOpen ||
     profileModalOpen ||
     appInfoOpen ||
@@ -1471,6 +1598,7 @@ export default function App() {
       : null;
 
   const isToolTab =
+    subTab.startsWith('custom:') ||
     subTab === 'evalHub' ||
     subTab === 'eventsHub' ||
     subTab === 'iv' ||
@@ -1486,14 +1614,14 @@ export default function App() {
     subTab === 'nundos' ||
     subTab === 'vivillonFinder';
   const isHome = subTab === 'home';
-  const backTarget: SubTab = PARENT_HUB[subTab] ?? 'home';
-  const SHORT_BACK_LABELS: Partial<Record<SubTab, string>> = {
+  const backTarget: BuiltinSubTab = getParentHub(subTab);
+  const SHORT_BACK_LABELS: Partial<Record<BuiltinSubTab, string>> = {
     home: 'Inicio',
     dexHub: 'Código',
     evalHub: 'Valorar',
     eventsHub: 'Eventos',
   };
-  const backLabel = SHORT_BACK_LABELS[backTarget] ?? SECTION_TITLES[backTarget];
+  const backLabel = SHORT_BACK_LABELS[backTarget] ?? getSectionTitle(backTarget);
   const myInitials = (state.activeProfile.username || 'YO').slice(0, 2).toUpperCase();
   const hundoCount = (viewingRemote ? viewingRemote.hundo : state.myHundo).filter.dexEntries.length;
   const shinyCount = (viewingRemote ? viewingRemote.shiny : state.myShiny).filter.dexEntries.length;
@@ -1505,166 +1633,172 @@ export default function App() {
     activeCompetition.rules
   );
 
-  // Core trunk cards shown on the clean Home screen
-  const homeCoreCards = [
+  // Core trunk cards shown on the clean Home screen (ordered & customizable via TradeSync PG Studio)
+  const homeCoreCards = resolveStudioMenuCards('home', [
     {
-      key: 'dexHub' as const,
+      key: 'dexHub',
       title: 'Pokédex y Código',
       subtitle: `${activeCategoryState.filter.dexEntries.length} Pokémon · 7 secciones`,
       icon: Grid,
       pastel: 'bg-sky-100 text-sky-700',
     },
     {
-      key: 'evalHub' as const,
+      key: 'evalHub',
       title: 'Valoración IV y PvP',
       subtitle: 'Escáner IV, PvP y Raids',
       icon: Gauge,
       pastel: 'bg-indigo-100 text-indigo-700',
     },
     {
-      key: 'xxl' as const,
+      key: 'xxl',
       title: 'Exhibiciones XXL',
       subtitle: 'Escáner y puntos exactos',
       icon: Trophy,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
-      key: 'tradeMatch' as const,
+      key: 'tradeMatch',
       title: 'Intercambios',
       subtitle: `${(state.myOffers ?? []).length} ofrezco · ${(state.luckyTrades ?? []).length} suerte`,
       icon: ArrowLeftRight,
       pastel: 'bg-cyan-100 text-cyan-700',
     },
     {
-      key: 'vivillonFinder' as const,
+      key: 'vivillonFinder',
       title: 'Buscador Vivillon',
       subtitle: 'Amigos por motivo (sin ubicación)',
       icon: Bug,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
-      key: 'eventsHub' as const,
+      key: 'eventsHub',
       title: 'Eventos y Competición',
       subtitle: `${myCompTotals.total} pts · Planificador`,
       icon: Flame,
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
-      key: 'boxValue' as const,
+      key: 'boxValue',
       title: 'Cajas Tienda',
       subtitle: 'Valor real vs oficial',
       icon: Package,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
-  ];
+  ]);
 
-  // Sub-menu cards inside "Pokédex y Código" (Limpiar Inventario placed ABOVE Filtros consistently)
-  const dexHubCards = [
+  // Sub-menu cards inside "Pokédex y Código" (ordered & customizable via TradeSync PG Studio)
+  const dexHubCards = resolveStudioMenuCards('dexHub', [
     {
-      key: 'pokedex' as const,
+      key: 'pokedex',
       title: 'Pokédex',
       subtitle: `${activeCategoryState.filter.dexEntries.length} en lista`,
       icon: Grid,
       pastel: 'bg-sky-100 text-sky-700',
     },
     {
-      key: 'forms' as const,
+      key: 'forms',
       title: 'Formas',
       subtitle: 'Sincronizado con Pokédex',
       icon: Layers,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
-      key: 'vivillon' as const,
+      key: 'vivillon',
       title: 'Vivillon',
       subtitle: `${Object.keys(activeCategoryState.filter.excludedVivillon).length}/20 obtenidos`,
       icon: Bug,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
-      key: 'unown' as const,
+      key: 'unown',
       title: 'Unown',
       subtitle: `${Object.values(activeCategoryState.unownObtained ?? {}).filter(Boolean).length}/28 letras`,
       icon: HelpCircle,
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
-      key: 'costumes' as const,
+      key: 'costumes',
       title: 'Disfraces',
       subtitle: `${DEFAULT_COSTUMES.length} eventos`,
       icon: Shirt,
       pastel: 'bg-rose-100 text-rose-700',
     },
     {
-      key: 'shundos' as const,
+      key: 'shundos',
       title: 'Shundos (100% ★)',
       subtitle: `${shundoCount} en vitrina`,
       icon: Sparkles,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
-      key: 'nundos' as const,
+      key: 'nundos',
       title: 'Nundos (0%)',
       subtitle: nundoCount > 0 ? `${nundoCount} en colección` : 'Opcional · 0/0/0',
       icon: Award,
       pastel: 'bg-rose-100 text-rose-700',
     },
     {
-      key: 'bagCleaner' as const,
+      key: 'bagCleaner',
       title: 'Limpiar Inventario',
       subtitle: 'Transferir Pokémon seguros',
       icon: Sparkles,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
-      key: 'tags' as const,
+      key: 'tags',
       title: 'Filtros',
       subtitle: `${activeCategoryState.filter.customTags.length} etiquetas`,
       icon: SlidersHorizontal,
       pastel: 'bg-teal-100 text-teal-700',
     },
-  ];
+  ]);
 
-  const evalHubCards = [
+  const evalHubCards = resolveStudioMenuCards('evalHub', [
     {
-      key: 'iv' as const,
+      key: 'iv',
       title: 'Evaluador IV',
       subtitle: 'Botón flotante y mote',
       icon: Gauge,
       pastel: 'bg-blue-100 text-blue-700',
     },
     {
-      key: 'pvp' as const,
+      key: 'pvp',
       title: 'Rangos PvP',
       subtitle: 'Chica, Super, Ultra y Máster',
       icon: Swords,
       pastel: 'bg-indigo-100 text-indigo-700',
     },
     {
-      key: 'raids' as const,
+      key: 'raids',
       title: 'Chuleta Raids',
       subtitle: 'PC 100% y debilidades',
       icon: ShieldAlert,
       pastel: 'bg-rose-100 text-rose-700',
     },
-  ];
+  ]);
 
-  const eventsHubCards = [
+  const eventsHubCards = resolveStudioMenuCards('eventsHub', [
     {
-      key: 'events' as const,
+      key: 'events',
       title: 'Planificador de Eventos',
       subtitle: 'Cruce con tus faltantes y PNG',
       icon: Calendar,
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
-      key: 'competition' as const,
+      key: 'competition',
       title: 'Competición 8h',
       subtitle: `${myCompTotals.total} pts · ${activeCompetition.eventName}`,
       icon: Flame,
       pastel: 'bg-amber-100 text-amber-700',
     },
-  ];
+  ]);
+
+  const activeCustomPage = findCustomPageBySubTab(subTab);
+  const homeGridColsClass = getStudioGridColsClass(UI_STUDIO_CONFIG.layout?.homeColumns);
+  const hubGridColsClass = getStudioGridColsClass(UI_STUDIO_CONFIG.layout?.hubColumns);
+  const hubCardPadClass =
+    UI_STUDIO_CONFIG.layout?.cardDensity === 'compact' ? 'p-3 gap-2' : 'p-4 gap-3';
 
   return (
     <div
@@ -1694,10 +1828,10 @@ export default function App() {
               <span className="truncate font-bold">
                 {remoteList.length === 1
                   ? remoteList[0][1].profile.username
-                  : remoteList.length > 1
-                    ? activeRoomDisplayName
-                    : (state.directFriends ?? []).length > 0
-                      ? `Amigos (${(state.directFriends ?? []).length})`
+                  : (state.directFriends ?? []).length > 0
+                    ? `Amigos (${(state.directFriends ?? []).length})`
+                    : remoteList.length > 1
+                      ? `Amigos (${remoteList.length})`
                       : 'Mis Amigos'}
               </span>
               <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
@@ -1706,7 +1840,7 @@ export default function App() {
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <button
                 type="button"
-                aria-label={`Volver a ${SECTION_TITLES[backTarget]}`}
+                aria-label={`Volver a ${getSectionTitle(backTarget)}`}
                 onClick={() => setSubTab(backTarget)}
                 className="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0"
               >
@@ -1714,7 +1848,7 @@ export default function App() {
                 <span>{backLabel}</span>
               </button>
               <h1 className="text-xs font-extrabold tracking-tight text-zinc-900 truncate min-w-0">
-                {SECTION_TITLES[subTab]}
+                {getSectionTitle(subTab)}
               </h1>
             </div>
           )}
@@ -1850,6 +1984,7 @@ export default function App() {
             open={roomMenuOpen}
             roomConfig={state.roomConfig}
             savedRooms={savedRooms}
+            directFriends={state.directFriends ?? []}
             activeProfile={state.activeProfile}
             remoteMembers={state.remoteMembers}
             connectionState={connectionState}
@@ -1857,10 +1992,31 @@ export default function App() {
             onSelectRoom={(cfg, label) => {
               handleSelectRoomConfig(cfg, label);
               setRoomMenuOpen(false);
-              showToast(`Sala activa: ${cfg.roomName || cfg.roomCode}`);
+              showToast(`Conectado con ${cfg.roomName || cfg.roomCode}`);
             }}
             onRenameRoom={handleRenameRoom}
             onDeleteRoom={handleDeleteSavedRoom}
+            onAddDirectFriend={(friend) => {
+              setState((prev) => {
+                const existing = prev.directFriends ?? [];
+                if (
+                  existing.some(
+                    (f) =>
+                      f.id === friend.id ||
+                      normalizeRoomCode(f.roomCode) === normalizeRoomCode(friend.roomCode)
+                  )
+                ) {
+                  return prev;
+                }
+                return { ...prev, directFriends: [friend, ...existing] };
+              });
+            }}
+            onRemoveDirectFriend={(friendId) => {
+              setState((prev) => ({
+                ...prev,
+                directFriends: (prev.directFriends ?? []).filter((f) => f.id !== friendId),
+              }));
+            }}
             onSelectMemberToView={(memberId) => {
               setSelectedOwnerId(memberId);
               setUnreadRemoteCount(0);
@@ -2082,16 +2238,17 @@ export default function App() {
                   onClick={() => setRoomMenuOpen(true)}
                   className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-700 border border-zinc-200/80 flex items-center gap-1"
                 >
-                  <span>Grupos</span>
+                  <span>+ Amigo</span>
                   <ChevronDown className="w-3 h-3" />
                 </button>
               </div>
             </div>
 
             {/* Compact Daily & Seasonal Pokémon GO Bonuses Banner */}
-            <DailyBonusBanner />
+            {UI_STUDIO_CONFIG.layout?.showDailyBonusesBanner !== false && <DailyBonusBanner />}
 
             {/* Customizable Home Collection Summary Tiles (default: Cienes & Shinies; max 3 among Cienes, Shinies, Shundos, 0%) */}
+            {UI_STUDIO_CONFIG.layout?.showHomeStatsBar !== false && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-1">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">
@@ -2223,6 +2380,7 @@ export default function App() {
                 })}
               </div>
             </div>
+            )}
 
             {/* Centered Segmented Switch (strictly Cienes 100% | Shinies in one clean row) */}
             <div className="flex justify-center">
@@ -2316,11 +2474,12 @@ export default function App() {
               </div>
             )}
 
-            {/* 2-Column Core Trunk Hub Grid with Pin Shortcut Toggle */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* Core Trunk Hub Grid with Pin Shortcut Toggle (customizable via TradeSync PG Studio) */}
+            <div className={`grid ${homeGridColsClass} gap-3`}>
               {homeCoreCards.map((card) => {
                 const Icon = card.icon;
-                const isPinned = pinnedShortcuts.includes(card.key);
+                const cardKey = card.key as SubTab;
+                const isPinned = pinnedShortcuts.includes(cardKey);
                 return (
                   <div
                     key={card.key}
@@ -2328,8 +2487,8 @@ export default function App() {
                   >
                     <button
                       type="button"
-                      onClick={() => setSubTab(card.key)}
-                      className="w-full p-4 text-left flex flex-col gap-3 active:scale-[0.98] transition"
+                      onClick={() => setSubTab(cardKey)}
+                      className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
                     >
                       <div
                         className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
@@ -2348,7 +2507,7 @@ export default function App() {
                     <button
                       type="button"
                       aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
-                      onClick={() => togglePinnedShortcut(card.key)}
+                      onClick={() => togglePinnedShortcut(cardKey)}
                       title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
                       className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                         isPinned
@@ -2402,10 +2561,11 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className={`grid ${hubGridColsClass} gap-3`}>
               {dexHubCards.map((card) => {
                 const Icon = card.icon;
-                const isPinned = pinnedShortcuts.includes(card.key);
+                const cardKey = card.key as SubTab;
+                const isPinned = pinnedShortcuts.includes(cardKey);
                 return (
                   <div
                     key={card.key}
@@ -2413,8 +2573,8 @@ export default function App() {
                   >
                     <button
                       type="button"
-                      onClick={() => setSubTab(card.key)}
-                      className="w-full p-4 text-left flex flex-col gap-3 active:scale-[0.98] transition"
+                      onClick={() => setSubTab(cardKey)}
+                      className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
                     >
                       <div
                         className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
@@ -2429,7 +2589,7 @@ export default function App() {
                     <button
                       type="button"
                       aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
-                      onClick={() => togglePinnedShortcut(card.key)}
+                      onClick={() => togglePinnedShortcut(cardKey)}
                       title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
                       className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                         isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
@@ -2446,10 +2606,11 @@ export default function App() {
 
         {/* Sub-menu: Valoración IV y Combate */}
         {subTab === 'evalHub' && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className={`grid ${hubGridColsClass} gap-3`}>
             {evalHubCards.map((card) => {
               const Icon = card.icon;
-              const isPinned = pinnedShortcuts.includes(card.key);
+              const cardKey = card.key as SubTab;
+              const isPinned = pinnedShortcuts.includes(cardKey);
               return (
                 <div
                   key={card.key}
@@ -2457,8 +2618,8 @@ export default function App() {
                 >
                   <button
                     type="button"
-                    onClick={() => setSubTab(card.key)}
-                    className="w-full p-4 text-left flex flex-col gap-3 active:scale-[0.98] transition"
+                    onClick={() => setSubTab(cardKey)}
+                    className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
                   >
                     <div
                       className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
@@ -2473,7 +2634,7 @@ export default function App() {
                   <button
                     type="button"
                     aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
-                    onClick={() => togglePinnedShortcut(card.key)}
+                    onClick={() => togglePinnedShortcut(cardKey)}
                     title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
                     className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                       isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
@@ -2489,10 +2650,11 @@ export default function App() {
 
         {/* Sub-menu: Eventos y Competición */}
         {subTab === 'eventsHub' && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className={`grid ${hubGridColsClass} gap-3`}>
             {eventsHubCards.map((card) => {
               const Icon = card.icon;
-              const isPinned = pinnedShortcuts.includes(card.key);
+              const cardKey = card.key as SubTab;
+              const isPinned = pinnedShortcuts.includes(cardKey);
               return (
                 <div
                   key={card.key}
@@ -2500,8 +2662,8 @@ export default function App() {
                 >
                   <button
                     type="button"
-                    onClick={() => setSubTab(card.key)}
-                    className="w-full p-4 text-left flex flex-col gap-3 active:scale-[0.98] transition"
+                    onClick={() => setSubTab(cardKey)}
+                    className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
                   >
                     <div
                       className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
@@ -2516,7 +2678,7 @@ export default function App() {
                   <button
                     type="button"
                     aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
-                    onClick={() => togglePinnedShortcut(card.key)}
+                    onClick={() => togglePinnedShortcut(cardKey)}
                     title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
                     className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                       isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
@@ -2528,6 +2690,16 @@ export default function App() {
               );
             })}
           </div>
+        )}
+
+        {/* User-created Custom Menus from TradeSync PG Studio */}
+        {activeCustomPage && (
+          <CustomMenuPanel
+            page={activeCustomPage}
+            sectionTitles={SECTION_TITLES}
+            onNavigate={(target) => setSubTab(target as SubTab)}
+            onToast={showToast}
+          />
         )}
 
         {subTab === 'pokedex' && (
@@ -2876,7 +3048,8 @@ export default function App() {
                 Menú rápido
               </div>
               <div className="text-lg font-black text-white mt-0.5">
-                {state.activeProfile.username} · {activeRoomDisplayName}
+                {state.activeProfile.username} · {(state.directFriends ?? []).length} amigo
+                {(state.directFriends ?? []).length === 1 ? '' : 's'}
               </div>
             </div>
 
@@ -3074,7 +3247,7 @@ export default function App() {
             className="pointer-events-auto flex items-center gap-2 px-3 w-full max-w-md justify-center"
           >
             {(() => {
-              const SHORTCUT_META: Record<SubTab, { label: string; icon: typeof Home }> = {
+              const SHORTCUT_META: Record<BuiltinSubTab, { label: string; icon: typeof Home }> = {
                 home: { label: 'Inicio', icon: Home },
                 dexHub: { label: 'Pokédex y Código', icon: Grid },
                 evalHub: { label: 'Valoración y Combate', icon: Gauge },
@@ -3109,7 +3282,10 @@ export default function App() {
               });
 
               const renderSideIconBtn = (slotKey: SubTab) => {
-                const meta = SHORTCUT_META[slotKey];
+                const customPage = findCustomPageBySubTab(slotKey);
+                const meta = customPage
+                  ? { label: customPage.title, icon: resolveStudioIcon(customPage.icon, Sparkles) }
+                  : SHORTCUT_META[slotKey as BuiltinSubTab];
                 if (!meta) return null;
                 const Icon = meta.icon;
                 const isActive = subTab === slotKey;
@@ -3218,7 +3394,7 @@ export default function App() {
           <BugReportModal
             open={bugReportOpen}
             reporterName={state.activeProfile.username}
-            currentScreen={SECTION_TITLES[subTab]}
+            currentScreen={getSectionTitle(subTab)}
             appVersion={appVersion}
             backendMode={state.settings.backendMode}
             customBackendUrl={state.settings.customBackendUrl}

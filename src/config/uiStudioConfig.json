@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "theme": {
+    "dark": {
+      "appBg": "#15141b",
+      "appSurface": "#1f1d27",
+      "appSurface2": "#2c2936",
+      "appSurfaceMuted": "#191821",
+      "appInk": "#eef0f5",
+      "appInk2": "#cfd3de",
+      "appInkMuted": "#989fb0",
+      "teamAccent": "#dc2646",
+      "teamAccentHover": "#be1d3a",
+      "luxuryGold": "#e5a93c",
+      "cardRadiusPx": 24
+    },
+    "light": {
+      "appBg": "#e7ebf1",
+      "appSurface": "#f4f6fa",
+      "appSurface2": "#dde2ec",
+      "appSurfaceMuted": "#eceff5",
+      "appInk": "#1b2230",
+      "appInk2": "#3b4559",
+      "appInkMuted": "#616d82",
+      "teamAccent": "#d92638",
+      "teamAccentHover": "#b81d2d",
+      "luxuryGold": "#c98212",
+      "cardRadiusPx": 24
+    }
+  },
+  "layout": {
+    "homeColumns": 2,
+    "hubColumns": 2,
+    "cardDensity": "comfortable",
+    "showDailyBonusesBanner": true,
+    "showHomeStatsBar": true,
+    "defaultPinnedShortcuts": ["iv", "xxl"]
+  },
+  "menus": {
+    "home": [
+      { "id": "dexHub", "title": "Pokédex y Código", "subtitle": "", "icon": "Grid", "pastel": "sky", "visible": true },
+      { "id": "evalHub", "title": "Valoración IV y PvP", "subtitle": "Escáner IV, PvP y Raids", "icon": "Gauge", "pastel": "indigo", "visible": true },
+      { "id": "xxl", "title": "Exhibiciones XXL", "subtitle": "Escáner y puntos exactos", "icon": "Trophy", "pastel": "amber", "visible": true },
+      { "id": "tradeMatch", "title": "Intercambios", "subtitle": "", "icon": "ArrowLeftRight", "pastel": "cyan", "visible": true },
+      { "id": "vivillonFinder", "title": "Buscador Vivillon", "subtitle": "Amigos por motivo (sin ubicación)", "icon": "Bug", "pastel": "emerald", "visible": true },
+      { "id": "eventsHub", "title": "Eventos y Competición", "subtitle": "", "icon": "Flame", "pastel": "violet", "visible": true },
+      { "id": "boxValue", "title": "Cajas Tienda", "subtitle": "Valor real vs oficial", "icon": "Package", "pastel": "emerald", "visible": true }
+    ],
+    "dexHub": [
+      { "id": "pokedex", "title": "Pokédex", "subtitle": "", "icon": "Grid", "pastel": "sky", "visible": true },
+      { "id": "forms", "title": "Formas", "subtitle": "Sincronizado con Pokédex", "icon": "Layers", "pastel": "amber", "visible": true },
+      { "id": "vivillon", "title": "Vivillon", "subtitle": "", "icon": "Bug", "pastel": "emerald", "visible": true },
+      { "id": "unown", "title": "Unown", "subtitle": "", "icon": "HelpCircle", "pastel": "violet", "visible": true },
+      { "id": "costumes", "title": "Disfraces", "subtitle": "", "icon": "Shirt", "pastel": "rose", "visible": true },
+      { "id": "shundos", "title": "Shundos (100% ★)", "subtitle": "", "icon": "Sparkles", "pastel": "amber", "visible": true },
+      { "id": "nundos", "title": "Nundos (0%)", "subtitle": "", "icon": "Award", "pastel": "rose", "visible": true },
+      { "id": "bagCleaner", "title": "Limpiar Inventario", "subtitle": "Transferir Pokémon seguros", "icon": "Sparkles", "pastel": "emerald", "visible": true },
+      { "id": "tags", "title": "Filtros", "subtitle": "", "icon": "SlidersHorizontal", "pastel": "teal", "visible": true }
+    ],
+    "evalHub": [
+      { "id": "iv", "title": "Evaluador IV", "subtitle": "Botón flotante y mote", "icon": "Gauge", "pastel": "blue", "visible": true },
+      { "id": "pvp", "title": "Rangos PvP", "subtitle": "Chica, Super, Ultra y Máster", "icon": "Swords", "pastel": "indigo", "visible": true },
+      { "id": "raids", "title": "Chuleta Raids", "subtitle": "PC 100% y debilidades", "icon": "ShieldAlert", "pastel": "rose", "visible": true }
+    ],
+    "eventsHub": [
+      { "id": "events", "title": "Planificador de Eventos", "subtitle": "Cruce con tus faltantes y PNG", "icon": "Calendar", "pastel": "violet", "visible": true },
+      { "id": "competition", "title": "Competición 8h", "subtitle": "", "icon": "Flame", "pastel": "amber", "visible": true }
+    ]
+  },
+  "customPages": []
+}

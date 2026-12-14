@@ -87,13 +87,13 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'home',
     menuGroup: 'inicio',
     title: 'Inicio y Navegación',
-    version: '3.1.2',
+    version: '3.1.6',
     steps: [
       {
-        id: 'home-friends-rooms',
-        sinceVersion: '3.1.2',
-        title: 'Tus listas + Amigos con estado real',
-        body: 'Agrega amigos y cambia entre tu lista y la suya al instante. Solo se muestra «En línea» cuando tu amigo tiene la app abierta de verdad; si no, verás cuándo se sincronizó su lista. Los Grupos quedan reservados para eventos en grupo.',
+        id: 'home-friends-only',
+        sinceVersion: '3.1.6',
+        title: 'Ahora todo funciona por Amigos (sin salas)',
+        body: 'Las salas se han retirado del menú principal y tus conexiones anteriores se han convertido automáticamente en Amigos. Toca «+ Amigo» para compartir tu Código de Amigo o añadir a otros entrenadores y ver sus listas en directo. Las salas quedan únicamente para Eventos → Competición 8h.',
         icon: 'home',
         demoKind: 'friends-rooms-demo',
       },

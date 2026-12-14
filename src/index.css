@@ -117,6 +117,7 @@ html[data-theme="light"] {
   background-color: var(--app-surface);
   border: 1px solid var(--app-border-subtle);
   box-shadow: var(--card-shadow);
+  border-radius: var(--studio-card-radius, 24px);
 }
 
 /* =========================================================================
