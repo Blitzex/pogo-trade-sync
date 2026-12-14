@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { APP_INFO } from '../config/appInfo';
 
 export interface AppVersionInfo {
   versionCode: number;
@@ -62,8 +63,8 @@ const ApkUpdaterNative = registerPlugin<ApkUpdaterNativePlugin>('ApkUpdater');
 export const DEFAULT_UPDATE_SOURCE = 'Blitzex/pogo-trade-sync';
 
 export const FALLBACK_APP_VERSION: AppVersionInfo = {
-  versionCode: 31,
-  versionName: '3.1.5',
+  versionCode: APP_INFO.versionCode,
+  versionName: APP_INFO.versionName,
   packageName: 'com.pogotradesync.app',
 };
 

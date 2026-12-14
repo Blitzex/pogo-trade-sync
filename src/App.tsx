@@ -115,6 +115,13 @@ import {
   syncEncryptedVaultNow,
   type AccountSession,
 } from './services/accountAuthService';
+import {
+  addFriendByQuery,
+  fetchFriendsState,
+  pushMyFriendSnapshot,
+  removeServerFriend,
+  type ServerFriendRecord,
+} from './services/friendsSyncService';
 import { PokedexGrid } from './components/PokedexGrid';
 import { VivillonPanel } from './components/VivillonPanel';
 import { TagsAndFiltersPanel } from './components/TagsAndFiltersPanel';
@@ -347,6 +354,14 @@ export default function App() {
   const [modalTab, setModalTab] = useState<'sync' | 'account' | 'history'>('sync');
   const [accountSession, setAccountSession] = useState<AccountSession | null>(null);
   const [accountSessionLoaded, setAccountSessionLoaded] = useState(false);
+  const [myFriendCode, setMyFriendCode] = useState<string>(() => {
+    try {
+      return localStorage.getItem('tradesync_my_friend_code_v1') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [serverFriends, setServerFriends] = useState<ServerFriendRecord[]>([]);
   const [passwordSetupOpen, setPasswordSetupOpen] = useState(false);
   const [passwordPromptDismissed, setPasswordPromptDismissed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -1010,6 +1025,105 @@ export default function App() {
     state.roomConfig.authSecret,
   ]);
 
+  const refreshServerFriends = useCallback(
+    async (pushOwnToo = false) => {
+      const curr = stateRef.current;
+      if (!curr.activeProfile) return;
+      const serverUrl = curr.settings.customBackendUrl;
+      const legacyRoomCode = curr.roomConfig.roomCode;
+
+      if (pushOwnToo) {
+        const snap = buildMySnapshot(curr);
+        if (snap) {
+          const pushRes = await pushMyFriendSnapshot({
+            session: accountSession,
+            username: curr.activeProfile.username,
+            profileId: curr.activeProfile.id,
+            snapshot: snap,
+            legacyRoomCode,
+            serverUrl,
+          });
+          if (pushRes.myFriendCode) {
+            setMyFriendCode(pushRes.myFriendCode);
+            try {
+              localStorage.setItem('tradesync_my_friend_code_v1', pushRes.myFriendCode);
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+
+      const res = await fetchFriendsState({
+        session: accountSession,
+        username: curr.activeProfile.username,
+        profileId: curr.activeProfile.id,
+        legacyRoomCode,
+        serverUrl,
+      });
+      if (!res) return;
+
+      if (res.myFriendCode) {
+        setMyFriendCode(res.myFriendCode);
+        try {
+          localStorage.setItem('tradesync_my_friend_code_v1', res.myFriendCode);
+        } catch {
+          // ignore
+        }
+      }
+      setServerFriends(res.friends);
+
+      // Merge all synced friends' snapshots directly into remoteMembers so ALL friends are live at once
+      const syncedFromFriends: Record<string, MemberSnapshot> = {};
+      for (const f of res.friends) {
+        if (f.snapshot && f.snapshot.profile && f.snapshot.hundo && f.snapshot.shiny) {
+          syncedFromFriends[f.profileId || f.normalizedUsername] = {
+            ...f.snapshot,
+            lastOnlineAt: Math.max(f.snapshot.lastOnlineAt ?? 0, f.lastOnlineAt ?? 0),
+          };
+        }
+      }
+      if (Object.keys(syncedFromFriends).length > 0) {
+        setState((prev) => ({
+          ...prev,
+          remoteMembers: {
+            ...prev.remoteMembers,
+            ...syncedFromFriends,
+          },
+        }));
+      }
+    },
+    [accountSession, buildMySnapshot]
+  );
+
+  // Sync real server Friends on startup, foreground resume, online reconnect & 20s foreground-only poll
+  useEffect(() => {
+    if (!hydrated || !state.activeProfile) return;
+    void refreshServerFriends(true);
+
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshServerFriends(true);
+      }
+    };
+    const onOnline = () => {
+      void refreshServerFriends(true);
+    };
+    const timer = setInterval(() => {
+      if (!document.hidden) {
+        void refreshServerFriends(false);
+      }
+    }, 20_000);
+
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('online', onOnline);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [hydrated, state.activeProfile?.id, accountSession?.sessionToken, refreshServerFriends]);
+
   const pushUpdate = useCallback(
     (updater: (prev: PersistedAppState) => PersistedAppState, logSummary: string, logCat: ActivityLogEntry['category']) => {
       setState((prev) => {
@@ -1038,10 +1152,20 @@ export default function App() {
             setState((curr) => ({ ...curr, pendingSync: !ok && curr.roomConfig.mode !== 'offline' }));
           });
         }
+        if (snap && finalState.activeProfile) {
+          void pushMyFriendSnapshot({
+            session: accountSession,
+            username: finalState.activeProfile.username,
+            profileId: finalState.activeProfile.id,
+            snapshot: snap,
+            legacyRoomCode: finalState.roomConfig.roomCode,
+            serverUrl: finalState.settings.customBackendUrl,
+          });
+        }
         return finalState;
       });
     },
-    [buildMySnapshot]
+    [accountSession, buildMySnapshot]
   );
 
   // Automatic one-way migration: promote every member from an existing legacy room into Direct Friends
@@ -1984,6 +2108,8 @@ export default function App() {
             open={roomMenuOpen}
             roomConfig={state.roomConfig}
             savedRooms={savedRooms}
+            myFriendCode={myFriendCode}
+            serverFriends={serverFriends}
             directFriends={state.directFriends ?? []}
             activeProfile={state.activeProfile}
             remoteMembers={state.remoteMembers}
@@ -1996,30 +2122,68 @@ export default function App() {
             }}
             onRenameRoom={handleRenameRoom}
             onDeleteRoom={handleDeleteSavedRoom}
-            onAddDirectFriend={(friend) => {
-              setState((prev) => {
-                const existing = prev.directFriends ?? [];
-                if (
-                  existing.some(
-                    (f) =>
-                      f.id === friend.id ||
-                      normalizeRoomCode(f.roomCode) === normalizeRoomCode(friend.roomCode)
-                  )
-                ) {
-                  return prev;
-                }
-                return { ...prev, directFriends: [friend, ...existing] };
+            onAddFriendByQuery={async (query) => {
+              const res = await addFriendByQuery({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                query,
+                serverUrl: state.settings.customBackendUrl,
               });
+              if (!res.ok || !res.friend) {
+                return { ok: false, message: res.message };
+              }
+              await refreshServerFriends(false);
+              return {
+                ok: true,
+                message: `¡${res.friend.username} añadido a tus Amigos!`,
+              };
             }}
-            onRemoveDirectFriend={(friendId) => {
-              setState((prev) => ({
-                ...prev,
-                directFriends: (prev.directFriends ?? []).filter((f) => f.id !== friendId),
-              }));
+            onRemoveFriend={async (targetNormalizedUsername, friendId) => {
+              await removeServerFriend({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                targetNormalizedUsername,
+                serverUrl: state.settings.customBackendUrl,
+              });
+              setServerFriends((prev) =>
+                prev.filter((f) => f.normalizedUsername !== targetNormalizedUsername)
+              );
+              setState((prev) => {
+                const nextRemotes = { ...prev.remoteMembers };
+                for (const [k, snap] of Object.entries(nextRemotes)) {
+                  if (
+                    snap.profile.username.trim().toLowerCase() === targetNormalizedUsername ||
+                    k === friendId
+                  ) {
+                    delete nextRemotes[k];
+                  }
+                }
+                return {
+                  ...prev,
+                  remoteMembers: nextRemotes,
+                  directFriends: (prev.directFriends ?? []).filter(
+                    (f) =>
+                      f.id !== friendId &&
+                      f.username.trim().toLowerCase() !== targetNormalizedUsername
+                  ),
+                };
+              });
+              if (
+                viewingRemote &&
+                viewingRemote.profile.username.trim().toLowerCase() === targetNormalizedUsername
+              ) {
+                setSelectedOwnerId('me');
+              }
+              showToast('Amigo eliminado de tu lista');
             }}
             onSelectMemberToView={(memberId) => {
               setSelectedOwnerId(memberId);
               setUnreadRemoteCount(0);
+              if (memberId !== 'me' && state.remoteMembers[memberId]) {
+                showToast(`Viendo lista de ${state.remoteMembers[memberId].profile.username}`);
+              }
             }}
             onClose={() => setRoomMenuOpen(false)}
             onToast={showToast}
@@ -2173,21 +2337,27 @@ export default function App() {
                 )}
               </div>
 
-              {/* Direct Friends Switcher + Secondary Group Events selector */}
+              {/* Direct Friends Switcher with crystal-clear active state & honest pending feedback */}
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
                 <button
                   type="button"
-                  onClick={() => setSelectedOwnerId('me')}
+                  onClick={() => {
+                    if (selectedOwnerId !== 'me') {
+                      setSelectedOwnerId('me');
+                      showToast(`Volviendo a tu lista (${state.activeProfile!.username})`);
+                    }
+                  }}
                   className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
                     selectedOwnerId === 'me'
                       ? 'segmented-active border-transparent shadow-xs'
-                      : 'bg-zinc-100 text-zinc-700 border-transparent'
+                      : 'bg-zinc-100 text-zinc-600 border-zinc-200/70 opacity-80'
                   }`}
                 >
                   Mi lista ({state.activeProfile.username})
                 </button>
                 {remoteList.map(([id, snap]) => {
                   const pres = getFriendPresenceInfo(snap);
+                  const isViewingThis = selectedOwnerId === id;
                   return (
                     <button
                       key={id}
@@ -2195,44 +2365,69 @@ export default function App() {
                       onClick={() => {
                         setSelectedOwnerId(id);
                         setUnreadRemoteCount(0);
+                        showToast(`Viendo lista de ${snap.profile.username} (solo lectura)`);
                       }}
                       title={pres.label}
                       className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 transition ${
-                        selectedOwnerId === id
-                          ? 'bg-emerald-600 text-white border-emerald-600'
+                        isViewingThis
+                          ? 'bg-emerald-600 text-white border-emerald-400 shadow-sm ring-2 ring-emerald-500/35'
                           : 'bg-zinc-100 text-zinc-900 border-zinc-200'
                       }`}
                     >
                       <span
                         className={`w-2 h-2 rounded-full ${
-                          pres.isOnline ? 'bg-emerald-400' : 'bg-zinc-400'
+                          isViewingThis
+                            ? 'bg-white'
+                            : pres.isOnline
+                              ? 'bg-emerald-400'
+                              : 'bg-zinc-400'
                         }`}
                       />
                       {snap.profile.username}
                     </button>
                   );
                 })}
-                {(state.directFriends ?? [])
-                  .filter(
-                    (df) =>
-                      !remoteList.some(
-                        ([, s]) => s.profile.id === df.id || s.profile.username === df.username
-                      )
-                  )
-                  .map((df) => (
-                    <button
-                      key={`df-${df.id}`}
-                      type="button"
-                      onClick={() => {
-                        handleSelectOrCreateRoom(df.roomCode, `Amigo · ${df.username}`);
-                        showToast(`Abriendo lista de ${df.username}...`);
-                      }}
-                      className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border bg-sky-500/12 text-sky-400 border-sky-500/30 flex items-center gap-1"
-                    >
-                      <Users className="w-3 h-3 shrink-0" />
-                      {df.username}
-                    </button>
-                  ))}
+                {[
+                  ...serverFriends
+                    .filter(
+                      (sf) =>
+                        !remoteList.some(
+                          ([, s]) =>
+                            s.profile.id === sf.profileId ||
+                            s.profile.username.trim().toLowerCase() === sf.username.trim().toLowerCase()
+                        )
+                    )
+                    .map((sf) => ({ id: sf.normalizedUsername, username: sf.username })),
+                  ...(state.directFriends ?? [])
+                    .filter(
+                      (df) =>
+                        !remoteList.some(
+                          ([, s]) =>
+                            s.profile.id === df.id ||
+                            s.profile.username.trim().toLowerCase() === df.username.trim().toLowerCase()
+                        ) &&
+                        !serverFriends.some(
+                          (sf) => sf.username.trim().toLowerCase() === df.username.trim().toLowerCase()
+                        )
+                    )
+                    .map((df) => ({ id: df.id, username: df.username })),
+                ].map((pendingFriend) => (
+                  <button
+                    key={`pending-${pendingFriend.id}`}
+                    type="button"
+                    onClick={() => {
+                      void refreshServerFriends(true);
+                      showToast(
+                        `${pendingFriend.username} aún no ha actualizado la app al servidor nuevo. Su lista aparecerá aquí automáticamente en cuanto la abra.`
+                      );
+                    }}
+                    className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border bg-amber-500/12 text-amber-400 border-amber-500/35 flex items-center gap-1.5"
+                    title="Pendiente de actualizar TradeSync PG"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                    {pendingFriend.username}
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={() => setRoomMenuOpen(true)}
@@ -2242,6 +2437,21 @@ export default function App() {
                   <ChevronDown className="w-3 h-3" />
                 </button>
               </div>
+
+              {viewingRemote && (
+                <div className="px-3 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-xs flex items-center justify-between gap-2">
+                  <span className="font-bold text-emerald-400 truncate">
+                    Viendo lista de {viewingRemote.profile.username} (solo lectura)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOwnerId('me')}
+                    className="shrink-0 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10.5px] font-extrabold"
+                  >
+                    Volver a mi lista
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Compact Daily & Seasonal Pokémon GO Bonuses Banner */}
@@ -3427,6 +3637,7 @@ export default function App() {
             open={modalOpen}
         initialTab={modalTab}
         profile={state.activeProfile}
+        myFriendCode={myFriendCode}
         roomConfig={state.roomConfig}
         savedRooms={savedRooms}
         connectionState={connectionState}
@@ -3466,12 +3677,13 @@ export default function App() {
         onSelectOrCreateRoom={handleSelectOrCreateRoom}
         onDeleteSavedRoom={handleDeleteSavedRoom}
         onForceSyncNow={() => {
+          void refreshServerFriends(true);
           const snap = buildMySnapshot(state);
           if (snap && syncClientRef.current) {
             void syncClientRef.current.pushSnapshot(snap);
             void syncClientRef.current.fetchOnce();
-            showToast('Sincronizando con la sala...');
           }
+          showToast('Sincronizando tus listas y amigos...');
         }}
         onUpdateSettings={(next) => {
           setState((prev) => {

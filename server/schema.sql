@@ -76,3 +76,27 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(normalized_username);
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_exp ON auth_sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS user_friend_profiles (
+  normalized_username TEXT PRIMARY KEY,
+  display_username TEXT NOT NULL,
+  profile_id TEXT NOT NULL,
+  friend_code TEXT NOT NULL UNIQUE,
+  pogo_friend_code TEXT NOT NULL DEFAULT '',
+  legacy_room_code TEXT NOT NULL DEFAULT '',
+  snapshot_json TEXT,
+  snapshot_updated_at INTEGER NOT NULL DEFAULT 0,
+  last_online_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_ufp_friend_code ON user_friend_profiles(friend_code);
+CREATE INDEX IF NOT EXISTS idx_ufp_pogo_code ON user_friend_profiles(pogo_friend_code);
+CREATE INDEX IF NOT EXISTS idx_ufp_legacy_room ON user_friend_profiles(legacy_room_code);
+
+CREATE TABLE IF NOT EXISTS friendships (
+  user_a TEXT NOT NULL,
+  user_b TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_a, user_b)
+);
+CREATE INDEX IF NOT EXISTS idx_friendships_a ON friendships(user_a);
+CREATE INDEX IF NOT EXISTS idx_friendships_b ON friendships(user_b);

@@ -5,9 +5,6 @@ import {
   Sparkles,
   UserCheck,
   ChevronRight,
-  RefreshCw,
-  Users,
-  PlusCircle,
   ClipboardPaste,
   FilePlus2,
   Lock,
@@ -26,8 +23,7 @@ import {
   createProfileId,
   parseAndValidateBackup,
 } from '../services/storageService';
-import { decodeRoomInviteCode } from '../sync/syncEngine';
-import { generateFriendlyRoomCode, normalizeRoomCode } from '../sync/roomCrypto';
+import { generateFriendlyRoomCode } from '../sync/roomCrypto';
 import { parsePogoFilter } from '../engine/pogoFilterEngine';
 import { APP_INFO } from '../config/appInfo';
 import {
@@ -71,11 +67,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [city, setCity] = useState('');
   const [trainerLevel, setTrainerLevel] = useState('40');
   const [team, setTeam] = useState<TrainerTeam>('mystic');
-  const [roomAction, setRoomAction] = useState<'create' | 'join'>('create');
-  const [roomNameInput, setRoomNameInput] = useState('');
-  const [generatedCode, setGeneratedCode] = useState(() => generateFriendlyRoomCode());
-  const [maxMembers, setMaxMembers] = useState<number>(0);
-  const [joinCodeInput, setJoinCodeInput] = useState('');
   const [listMode, setListMode] = useState<'empty' | 'paste'>('empty');
   const [initialHundoCode, setInitialHundoCode] = useState('');
   const [showBackupInput, setShowBackupInput] = useState(false);
@@ -169,26 +160,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       return;
     }
 
-    let chosenRoom: SyncRoomConfig;
-    if (roomAction === 'create') {
-      const code = normalizeRoomCode(generatedCode) || generateFriendlyRoomCode();
-      chosenRoom = {
-        mode: 'custom',
-        endpointUrl: '',
-        roomCode: code,
-        roomName: roomNameInput.trim() || code,
-        maxMembers,
-        authSecret: '',
-        pollIntervalMs: 8000,
-      };
-    } else {
-      const decoded = decodeRoomInviteCode(joinCodeInput);
-      if (!decoded.ok) {
-        setError(decoded.error);
-        return;
-      }
-      chosenRoom = decoded.config;
-    }
+    const personalCode = generateFriendlyRoomCode();
+    const chosenRoom: SyncRoomConfig = {
+      mode: 'custom',
+      endpointUrl: '',
+      roomCode: personalCode,
+      roomName: trimmed,
+      maxMembers: 0,
+      authSecret: '',
+      pollIntervalMs: 8000,
+    };
 
     let initialList: InitialListChoice = { kind: 'empty' };
     if (listMode === 'paste') {
@@ -584,97 +565,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               )}
             </div>
 
-            {/* Room Setup */}
-            <div className="pt-2 border-t border-zinc-200/80 space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRoomAction('create')}
-                  className={`py-2 px-2.5 rounded-2xl text-xs font-bold border flex items-center justify-center gap-1.5 transition ${
-                    roomAction === 'create'
-                      ? 'team-pill-active'
-                      : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
-                  }`}
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  Crear sala nueva
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRoomAction('join')}
-                  className={`py-2 px-2.5 rounded-2xl text-xs font-bold border flex items-center justify-center gap-1.5 transition ${
-                    roomAction === 'join'
-                      ? 'team-pill-active'
-                      : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  Unirme a una sala
-                </button>
-              </div>
-
-              {roomAction === 'create' ? (
-                <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200/80 space-y-2">
-                  <input
-                    type="text"
-                    value={roomNameInput}
-                    onChange={(e) => setRoomNameInput(e.target.value)}
-                    placeholder="Nombre de la sala (ej: Grupo Intercambios)"
-                    className="w-full px-3 py-1.5 rounded-xl bg-white border border-zinc-200/80 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none"
-                  />
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="create-room-code" className="text-[11px] text-zinc-500">
-                      Código de sala:
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setGeneratedCode(generateFriendlyRoomCode())}
-                      className="text-[11px] team-text flex items-center gap-1 font-bold"
-                    >
-                      <RefreshCw className="w-3 h-3" /> Aleatorio
-                    </button>
-                  </div>
-                  <input
-                    id="create-room-code"
-                    type="text"
-                    value={generatedCode}
-                    onChange={(e) => setGeneratedCode(e.target.value.toUpperCase())}
-                    placeholder="Ej: PIKA-7K4M"
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200/80 text-center font-mono text-base font-black tracking-widest team-text uppercase focus:outline-none"
-                  />
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500">
-                    <span>Límite de miembros:</span>
-                    <select
-                      aria-label="Límite de miembros"
-                      value={maxMembers}
-                      onChange={(e) => setMaxMembers(Number(e.target.value))}
-                      className="px-2 py-1 rounded-lg bg-white border border-zinc-200/80 text-xs font-bold text-zinc-900"
-                    >
-                      <option value={0}>Sin límite</option>
-                      <option value={2}>2 jugadores</option>
-                      <option value={4}>4 jugadores</option>
-                      <option value={8}>8 jugadores</option>
-                      <option value={16}>16 jugadores</option>
-                    </select>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <label htmlFor="join-room-code" className="text-[11px] text-zinc-700 font-bold">
-                    Escribe el código de la sala:
-                  </label>
-                  <input
-                    id="join-room-code"
-                    type="text"
-                    value={joinCodeInput}
-                    onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Ej: PIKA-7K4M"
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-center font-mono text-base font-bold tracking-widest uppercase text-zinc-900 focus:outline-none"
-                  />
-                </div>
-              )}
-            </div>
-
             {error && (
               <div className="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-500 font-semibold">
                 {error}
@@ -689,9 +579,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <Shield className="w-4 h-4" />
               {busy
                 ? 'Creando cuenta...'
-                : roomAction === 'create'
-                  ? `Crear sala y entrar${username.trim() ? ` como ${username.trim()}` : ''}`
-                  : `Unirme y entrar${username.trim() ? ` como ${username.trim()}` : ''}`}
+                : `Crear cuenta y entrar${username.trim() ? ` como ${username.trim()}` : ''}`}
             </button>
           </form>
         )}

@@ -14,9 +14,7 @@ import {
   Copy,
   Plus,
   Lock,
-  Sparkles,
   ArrowDownCircle,
-  Trash2,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -30,7 +28,6 @@ import type {
   TrainerTeam,
 } from '../types/appTypes';
 import { type ConnectionState } from '../sync/syncEngine';
-import { generateFriendlyRoomCode, normalizeRoomCode } from '../sync/roomCrypto';
 import {
   copyTextToClipboard,
   parseAndValidateBackup,
@@ -67,6 +64,7 @@ interface SyncAndAccountModalProps {
   open: boolean;
   initialTab: 'sync' | 'account' | 'history';
   profile: TrainerProfile;
+  myFriendCode?: string;
   roomConfig: SyncRoomConfig;
   savedRooms: SavedRoomEntry[];
   connectionState: ConnectionState;
@@ -104,8 +102,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   open,
   initialTab,
   profile,
-  roomConfig,
-  savedRooms,
+  myFriendCode = '',
   connectionState,
   connectionMessage,
   settings,
@@ -124,8 +121,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   onCheckUpdate,
   onInstallUpdate,
   onClose,
-  onSelectOrCreateRoom,
-  onDeleteSavedRoom,
   onForceSyncNow,
   onUpdateSettings,
   onUpdateProfile,
@@ -137,8 +132,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   onToast,
 }) => {
   const [tab, setTab] = useState<'sync' | 'account' | 'history'>(initialTab);
-  const [joinCodeInput, setJoinCodeInput] = useState('');
-  const [joinLabelInput, setJoinLabelInput] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [telemetryCount, setTelemetryCount] = useState(0);
   const [sendingTelemetry, setSendingTelemetry] = useState(false);
@@ -185,37 +178,18 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
 
   const theme = TEAM_THEMES[profile.team];
 
-  const handleCreateNewRoom = () => {
-    const newCode = generateFriendlyRoomCode();
-    onSelectOrCreateRoom(newCode, `Sala ${savedRooms.length + 1}`);
-    onToast(`Nueva sala creada: ${newCode}`);
-  };
-
-  const handleJoinOrCreateByCode = (e: React.FormEvent) => {
-    e.preventDefault();
-    const norm = normalizeRoomCode(joinCodeInput);
-    if (norm.length < 4) {
-      onToast('El código de sala debe tener al menos 4 caracteres (ej: PIKA-7K4M).');
-      return;
-    }
-    onSelectOrCreateRoom(norm, joinLabelInput.trim() || norm);
-    setJoinCodeInput('');
-    setJoinLabelInput('');
-    onToast(`Conectado a la sala ${norm}`);
-  };
-
   const handleCopyCode = async (code: string) => {
     await copyTextToClipboard(code);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 1800);
-    onToast(`Código ${code} copiado`);
+    onToast(`Código de amigo ${code} copiado`);
   };
 
   const handleShareCode = async (code: string) => {
-    const text = `Únete a mi sala de PoGO Trade Sync con el código: ${code}`;
+    const text = `Agrégame como amigo en TradeSync PG con mi código: ${code} (o buscando @${profile.username})`;
     await copyTextToClipboard(code);
-    await shareTextNative('Sala PoGO Trade Sync', text);
-    onToast('Código listo para enviar por WhatsApp');
+    await shareTextNative('Código de amigo TradeSync PG', text);
+    onToast('Código listo para enviar');
   };
 
   const handleExportBackupFile = async () => {
@@ -291,7 +265,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
       >
         <div className={`p-4 border-b ${theme.headerBorder} ${theme.headerBg} flex items-center justify-between`}>
           <div>
-            <h2 className="text-sm font-bold">Salas y Cuenta</h2>
+            <h2 className="text-sm font-bold">Ajustes y Cuenta</h2>
             <p className="text-xs text-slate-300">
               {profile.username} · Nv. {profile.trainerLevel ?? 40} · {theme.label} · {connectionMessage}
             </p>
@@ -315,7 +289,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 : 'border-transparent text-slate-400'
             }`}
           >
-            <Wifi className="w-3.5 h-3.5" /> Mis Salas ({savedRooms.length})
+            <Wifi className="w-3.5 h-3.5" /> Amigos y Sync
           </button>
           <button
             type="button"
@@ -344,12 +318,12 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
         <div className="p-4 overflow-y-auto space-y-4">
           {tab === 'sync' && (
             <>
-              {/* Active Room Card */}
+              {/* Personal Friend Code & Sync Card (zero rooms!) */}
               <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-700/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-emerald-400" />
-                    Sala activa (cifrada por internet)
+                    Sincronización de Amigos
                   </span>
                   <div className="flex items-center gap-1.5">
                     <span
@@ -374,25 +348,24 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                   </div>
                 </div>
 
-                <div className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                  {roomConfig.roomName && roomConfig.roomName !== roomConfig.roomCode && (
-                    <div className="text-xs font-extrabold text-slate-200 mb-0.5">
-                      {roomConfig.roomName}
-                    </div>
-                  )}
-                  <div className={`font-mono text-2xl font-black tracking-widest select-all ${theme.accentText}`}>
-                    {roomConfig.roomCode}
+                <div className="py-3 px-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Tu Código de Amigo
+                  </div>
+                  <div className={`font-mono text-2xl font-black tracking-widest select-all mt-0.5 ${theme.accentText}`}>
+                    {myFriendCode || 'Conectando...'}
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Pásale este código a tu amigo para sincronizar en tiempo real por Wi-Fi o datos.
+                    Compártelo (o tu nick <strong>@{profile.username}</strong>) para que te añadan en <strong>Mis Amigos</strong> y ver vuestras listas en vivo.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => handleCopyCode(roomConfig.roomCode)}
-                    className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                    onClick={() => myFriendCode && handleCopyCode(myFriendCode)}
+                    disabled={!myFriendCode}
+                    className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     {copiedCode ? (
                       <Check className="w-4 h-4 text-emerald-400" />
@@ -403,128 +376,19 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleShareCode(roomConfig.roomCode)}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${theme.primaryBtn}`}
+                    onClick={() => myFriendCode && handleShareCode(myFriendCode)}
+                    disabled={!myFriendCode}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 ${theme.primaryBtn}`}
                   >
                     <Share2 className="w-4 h-4" />
-                    Enviar a mi amigo
-                  </button>
-                </div>
-              </div>
-
-              {/* All Saved Rooms List */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-200">
-                    Todas tus salas guardadas ({savedRooms.length})
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleCreateNewRoom}
-                    className="text-xs font-bold text-emerald-300 hover:text-emerald-200 flex items-center gap-1"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" /> Nueva sala
+                    Compartir código
                   </button>
                 </div>
 
-                <div className="space-y-1.5">
-                  {savedRooms.map((room) => {
-                    const isActive =
-                      normalizeRoomCode(room.code) === normalizeRoomCode(roomConfig.roomCode);
-                    return (
-                      <div
-                        key={room.code}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition ${
-                          isActive
-                            ? 'bg-emerald-950/35 border-emerald-500/55'
-                            : 'bg-slate-950/70 border-slate-800'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!isActive) {
-                              onSelectOrCreateRoom(room.code, room.label);
-                              onToast(`Cambiado a sala ${room.code}`);
-                            }
-                          }}
-                          className="flex-1 text-left min-w-0"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-slate-100 truncate">
-                              {room.label || room.code}
-                            </span>
-                            {room.label && room.label !== room.code && (
-                              <span className="font-mono text-[10px] text-slate-400 shrink-0">
-                                {room.code}
-                              </span>
-                            )}
-                            {isActive && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[9px] font-bold">
-                                Activa
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-400 truncate">{room.label}</div>
-                        </button>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleShareCode(room.code)}
-                            title="Compartir sala"
-                            className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300"
-                          >
-                            <Share2 className="w-3.5 h-3.5" />
-                          </button>
-                          {savedRooms.length > 1 && !isActive && (
-                            <button
-                              type="button"
-                              onClick={() => onDeleteSavedRoom(room.code)}
-                              title="Eliminar sala de la lista"
-                              className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950 text-slate-400 hover:text-rose-300"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Join or Create Custom Room Code */}
-              <form
-                onSubmit={handleJoinOrCreateByCode}
-                className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2.5"
-              >
-                <p className="text-xs font-bold text-slate-200">
-                  Añadir o unirme a otra sala por código
+                <p className="text-[11px] text-slate-400 text-center">
+                  Las salas quedan reservadas exclusivamente para <strong>Eventos → Competición 8h</strong>.
                 </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={joinCodeInput}
-                    onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Código (ej: PIKA-7K4M)"
-                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono uppercase tracking-wider focus:outline-none focus:border-cyan-400"
-                  />
-                  <input
-                    type="text"
-                    value={joinLabelInput}
-                    onChange={(e) => setJoinLabelInput(e.target.value)}
-                    placeholder="Nombre (ej: Sevilla)"
-                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs focus:outline-none focus:border-cyan-400"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
-                >
-                  Conectar y guardar sala
-                </button>
-              </form>
+              </div>
             </>
           )}
 

@@ -96,13 +96,13 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     fireEvent.change(screen.getByLabelText(/Contraseña privada/i), {
       target: { value: 'ClaveTest2026' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como EntrenadorTest/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como EntrenadorTest/i }));
     await waitFor(() => expect(screen.getByText(/Mi lista \(EntrenadorTest\)/i)).toBeInTheDocument());
 
     // Dismiss 1st-visit Home tutorial cleanly once lazy chunk resolves
     const dismissTutorialIfOpen = async () => {
       const closeBtn = await screen
-        .findByRole('button', { name: /Cerrar tutorial/i }, { timeout: 1500 })
+        .findByRole('button', { name: /Cerrar tutorial/i }, { timeout: 3000 })
         .catch(() => null);
       if (closeBtn) {
         fireEvent.click(closeBtn);

@@ -14,16 +14,16 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
 
     const usernameInput = screen.getByLabelText(/Nombre de entrenador/i);
     expect(usernameInput).toHaveValue('');
-    fireEvent.change(usernameInput, { target: { value: 'ElSirEscopeta' } });
+    fireEvent.change(usernameInput, { target: { value: 'TrainerCero' } });
     fireEvent.change(screen.getByLabelText(/Contraseña privada/i), {
       target: { value: 'ClaveTest2026' },
     });
 
     // Default initial list mode is "Empezar vacía" -> enters with 0 Pokémon
-    fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como ElSirEscopeta/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerCero/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Mi lista \(ElSirEscopeta\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Mi lista \(TrainerCero\)/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Código Pokémon GO \(0 Pokémon\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Tu lista está vacía \(0 Pokémon\)/i)).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     });
     expect(screen.getByText(/Detectados 5 Pokémon/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como TrainerUno/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerUno/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/Mi lista \(TrainerUno\)/i)).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     fireEvent.change(screen.getByPlaceholderText(/Pega aquí tu código actual/i), {
       target: { value: '026,//alola,122,//galar,152&!4*&!Taiga' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como TrainerGen/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerGen/i }));
     await waitFor(() => {
       expect(screen.getByText(/Mi lista \(TrainerGen\)/i)).toBeInTheDocument();
     });

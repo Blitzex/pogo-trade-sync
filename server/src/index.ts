@@ -150,6 +150,197 @@ function safeSegment(raw: string): string {
     .slice(0, 80);
 }
 
+function generateCleanFriendCode(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  const digits = Array.from(bytes, (b) => String(b % 10)).join('');
+  return `${digits.slice(0, 4)}-${digits.slice(4, 8)}`;
+}
+
+function normalizeFriendCodeInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 8) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 8)}`;
+  }
+  return '';
+}
+
+function canonicalFriendPair(a: string, b: string): [string, string] {
+  return a < b ? [a, b] : [b, a];
+}
+
+async function resolveFriendCaller(
+  request: Request,
+  env: Env
+): Promise<{ normalizedUsername: string; displayUsername: string; profileId: string } | null> {
+  const auth = await resolveAuthenticatedUser(request, env);
+  if (auth) {
+    const acc = await env.DB.prepare(
+      'SELECT display_username, profile_id FROM user_accounts WHERE normalized_username = ?'
+    )
+      .bind(auth.normalizedUsername)
+      .first<{ display_username: string; profile_id: string }>();
+    if (acc) {
+      return {
+        normalizedUsername: auth.normalizedUsername,
+        displayUsername: acc.display_username,
+        profileId: acc.profile_id,
+      };
+    }
+  }
+  // Fallback for users who updated before completing password setup
+  const hdrUser = (request.headers.get('X-Trainer-Username') || '').trim();
+  const hdrProfile = (request.headers.get('X-Trainer-Profile-Id') || '').trim();
+  const norm = normalizeUsername(hdrUser);
+  if (norm.length >= 2) {
+    return {
+      normalizedUsername: norm,
+      displayUsername: hdrUser.slice(0, 32),
+      profileId: (hdrProfile || `p-${norm}`).slice(0, 80),
+    };
+  }
+  return null;
+}
+
+async function ensureFriendProfile(
+  env: Env,
+  normalizedUsername: string,
+  displayUsername: string,
+  profileId: string,
+  legacyRoomCode = ''
+): Promise<{
+  normalized_username: string;
+  display_username: string;
+  profile_id: string;
+  friend_code: string;
+  pogo_friend_code: string;
+  legacy_room_code: string;
+}> {
+  const cleanLegacy = legacyRoomCode.trim() ? safeSegment(legacyRoomCode) : '';
+  const existing = await env.DB.prepare(
+    `SELECT normalized_username, display_username, profile_id, friend_code, pogo_friend_code, legacy_room_code
+     FROM user_friend_profiles WHERE normalized_username = ?`
+  )
+    .bind(normalizedUsername)
+    .first<{
+      normalized_username: string;
+      display_username: string;
+      profile_id: string;
+      friend_code: string;
+      pogo_friend_code: string;
+      legacy_room_code: string;
+    }>();
+
+  if (existing) {
+    if (cleanLegacy && !existing.legacy_room_code) {
+      await env.DB.prepare(
+        'UPDATE user_friend_profiles SET legacy_room_code = ?, display_username = ? WHERE normalized_username = ?'
+      )
+        .bind(cleanLegacy, displayUsername, normalizedUsername)
+        .run();
+      existing.legacy_room_code = cleanLegacy;
+    }
+    return existing;
+  }
+
+  let code = generateCleanFriendCode();
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const taken = await env.DB.prepare(
+      'SELECT friend_code FROM user_friend_profiles WHERE friend_code = ?'
+    )
+      .bind(code)
+      .first();
+    if (!taken) break;
+    code = generateCleanFriendCode();
+  }
+
+  await env.DB.prepare(
+    `INSERT INTO user_friend_profiles
+       (normalized_username, display_username, profile_id, friend_code, pogo_friend_code, legacy_room_code, last_online_at)
+     VALUES (?, ?, ?, ?, '', ?, ?)`
+  )
+    .bind(normalizedUsername, displayUsername, profileId, code, cleanLegacy, Date.now())
+    .run();
+
+  return {
+    normalized_username: normalizedUsername,
+    display_username: displayUsername,
+    profile_id: profileId,
+    friend_code: code,
+    pogo_friend_code: '',
+    legacy_room_code: cleanLegacy,
+  };
+}
+
+async function autoLinkLegacyRoomFriends(
+  env: Env,
+  myNorm: string,
+  legacyRoomCode: string
+): Promise<void> {
+  const cleanLegacy = legacyRoomCode.trim() ? safeSegment(legacyRoomCode) : '';
+  if (!cleanLegacy || cleanLegacy.length < 4) return;
+  const now = Date.now();
+
+  // 1. Link any other user already registered with this same legacy_room_code
+  const { results: peers } = await env.DB.prepare(
+    `SELECT normalized_username FROM user_friend_profiles
+     WHERE legacy_room_code = ? AND normalized_username != ?`
+  )
+    .bind(cleanLegacy, myNorm)
+    .all<{ normalized_username: string }>();
+
+  for (const peer of peers ?? []) {
+    const [a, b] = canonicalFriendPair(myNorm, peer.normalized_username);
+    await env.DB.prepare(
+      'INSERT OR IGNORE INTO friendships (user_a, user_b, created_at) VALUES (?, ?, ?)'
+    )
+      .bind(a, b, now)
+      .run();
+  }
+
+  // 2. Also inspect legacy room_members table in case a peer synced there on v3.1.4-v3.1.6
+  const { results: legacyRows } = await env.DB.prepare(
+    'SELECT member_id, payload_json, updated_at FROM room_members WHERE room_code = ?'
+  )
+    .bind(cleanLegacy)
+    .all<{ member_id: string; payload_json: string; updated_at: number }>();
+
+  for (const row of legacyRows ?? []) {
+    try {
+      const snap = JSON.parse(row.payload_json) as {
+        profile?: { id?: string; username?: string; friendCodes?: Array<{ code?: string }> };
+      };
+      const peerDisplay = snap?.profile?.username?.trim();
+      if (!peerDisplay) continue;
+      const peerNorm = normalizeUsername(peerDisplay);
+      if (peerNorm.length < 2 || peerNorm === myNorm) continue;
+      await ensureFriendProfile(
+        env,
+        peerNorm,
+        peerDisplay,
+        snap?.profile?.id || row.member_id,
+        cleanLegacy
+      );
+      await env.DB.prepare(
+        `UPDATE user_friend_profiles
+         SET snapshot_json = CASE WHEN snapshot_updated_at < ? THEN ? ELSE snapshot_json END,
+             snapshot_updated_at = MAX(snapshot_updated_at, ?)
+         WHERE normalized_username = ?`
+      )
+        .bind(row.updated_at, row.payload_json, row.updated_at, peerNorm)
+        .run();
+      const [a, b] = canonicalFriendPair(myNorm, peerNorm);
+      await env.DB.prepare(
+        'INSERT OR IGNORE INTO friendships (user_a, user_b, created_at) VALUES (?, ?, ?)'
+      )
+        .bind(a, b, now)
+        .run();
+    } catch {
+      // ignore malformed legacy row
+    }
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') {
@@ -782,6 +973,304 @@ export default {
       if (bugResolveMatch && request.method === 'POST') {
         const id = decodeURIComponent(bugResolveMatch[1]).slice(0, 80);
         await env.DB.prepare('UPDATE bug_reports SET resolved = 1 WHERE id = ?').bind(id).run();
+        return jsonResponse({ ok: true });
+      }
+
+      // 7b. Real Friends System (8-digit Friend Codes + Mutual Friendships + Live Snapshots, zero rooms!)
+      if (path === '/api/v1/friends/state' && request.method === 'GET') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+
+        const legacyRoom = url.searchParams.get('legacyRoom') || '';
+        const myProfile = await ensureFriendProfile(
+          env,
+          caller.normalizedUsername,
+          caller.displayUsername,
+          caller.profileId,
+          legacyRoom
+        );
+        const effectiveLegacy = legacyRoom || myProfile.legacy_room_code;
+        if (effectiveLegacy) {
+          await autoLinkLegacyRoomFriends(env, caller.normalizedUsername, effectiveLegacy);
+        }
+
+        const { results: links } = await env.DB.prepare(
+          `SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END AS friend_norm, created_at
+           FROM friendships
+           WHERE user_a = ? OR user_b = ?`
+        )
+          .bind(caller.normalizedUsername, caller.normalizedUsername, caller.normalizedUsername)
+          .all<{ friend_norm: string; created_at: number }>();
+
+        const friends: Array<{
+          normalizedUsername: string;
+          username: string;
+          profileId: string;
+          friendCode: string;
+          pogoFriendCode: string;
+          lastOnlineAt: number;
+          snapshotUpdatedAt: number;
+          snapshot: unknown | null;
+          addedAt: number;
+        }> = [];
+
+        for (const link of links ?? []) {
+          const row = await env.DB.prepare(
+            `SELECT normalized_username, display_username, profile_id, friend_code, pogo_friend_code,
+                    snapshot_json, snapshot_updated_at, last_online_at
+             FROM user_friend_profiles WHERE normalized_username = ?`
+          )
+            .bind(link.friend_norm)
+            .first<{
+              normalized_username: string;
+              display_username: string;
+              profile_id: string;
+              friend_code: string;
+              pogo_friend_code: string;
+              snapshot_json: string | null;
+              snapshot_updated_at: number;
+              last_online_at: number;
+            }>();
+          if (!row) continue;
+          let parsedSnap: unknown = null;
+          if (row.snapshot_json) {
+            try {
+              parsedSnap = JSON.parse(row.snapshot_json);
+            } catch {
+              parsedSnap = null;
+            }
+          }
+          friends.push({
+            normalizedUsername: row.normalized_username,
+            username: row.display_username,
+            profileId: row.profile_id,
+            friendCode: row.friend_code,
+            pogoFriendCode: row.pogo_friend_code,
+            lastOnlineAt: row.last_online_at,
+            snapshotUpdatedAt: row.snapshot_updated_at,
+            snapshot: parsedSnap,
+            addedAt: link.created_at,
+          });
+        }
+
+        return jsonResponse(
+          {
+            ok: true,
+            myFriendCode: myProfile.friend_code,
+            friends,
+          },
+          200,
+          { 'Cache-Control': 'no-store' }
+        );
+      }
+
+      if (path === '/api/v1/friends/my-snapshot' && request.method === 'PUT') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+
+        const body = (await request.json()) as {
+          snapshot?: {
+            profile?: { username?: string; friendCodes?: Array<{ code?: string }> };
+            updatedAt?: number;
+          };
+          legacyRoom?: string;
+        };
+        if (!body.snapshot || typeof body.snapshot !== 'object') {
+          return jsonResponse({ error: 'invalid_snapshot' }, 400);
+        }
+        const snapStr = JSON.stringify(body.snapshot);
+        if (snapStr.length > 900_000) {
+          return jsonResponse({ error: 'snapshot_too_large' }, 413);
+        }
+        const myProfile = await ensureFriendProfile(
+          env,
+          caller.normalizedUsername,
+          body.snapshot.profile?.username?.trim() || caller.displayUsername,
+          caller.profileId,
+          body.legacyRoom || ''
+        );
+        const pogoCodeDigits = (body.snapshot.profile?.friendCodes?.[0]?.code || '')
+          .replace(/\D/g, '')
+          .slice(0, 12);
+        const now = Date.now();
+        await env.DB.prepare(
+          `UPDATE user_friend_profiles
+           SET display_username = ?,
+               pogo_friend_code = ?,
+               snapshot_json = ?,
+               snapshot_updated_at = ?,
+               last_online_at = ?
+           WHERE normalized_username = ?`
+        )
+          .bind(
+            (body.snapshot.profile?.username?.trim() || caller.displayUsername).slice(0, 32),
+            pogoCodeDigits,
+            snapStr,
+            Number(body.snapshot.updatedAt) || now,
+            now,
+            caller.normalizedUsername
+          )
+          .run();
+
+        if (body.legacyRoom || myProfile.legacy_room_code) {
+          await autoLinkLegacyRoomFriends(
+            env,
+            caller.normalizedUsername,
+            body.legacyRoom || myProfile.legacy_room_code
+          );
+        }
+
+        return jsonResponse({ ok: true, myFriendCode: myProfile.friend_code, syncedAt: now });
+      }
+
+      if (path === '/api/v1/friends/add' && request.method === 'POST') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+
+        const body = (await request.json()) as { query?: string };
+        const rawQuery = (body.query || '').trim();
+        if (rawQuery.length < 2) {
+          return jsonResponse(
+            { ok: false, error: 'invalid_query', message: 'Introduce un código de amigo (XXXX-XXXX), @usuario o código de Pokémon GO.' },
+            400
+          );
+        }
+
+        await ensureFriendProfile(
+          env,
+          caller.normalizedUsername,
+          caller.displayUsername,
+          caller.profileId
+        );
+
+        const formattedCode = normalizeFriendCodeInput(rawQuery);
+        const digitsOnly = rawQuery.replace(/\D/g, '');
+        const normUserQuery = normalizeUsername(rawQuery.replace(/^@+/, ''));
+
+        let target = formattedCode
+          ? await env.DB.prepare(
+              `SELECT normalized_username, display_username, profile_id, friend_code, pogo_friend_code,
+                      snapshot_json, snapshot_updated_at, last_online_at
+               FROM user_friend_profiles WHERE friend_code = ?`
+            )
+              .bind(formattedCode)
+              .first<{
+                normalized_username: string;
+                display_username: string;
+                profile_id: string;
+                friend_code: string;
+                pogo_friend_code: string;
+                snapshot_json: string | null;
+                snapshot_updated_at: number;
+                last_online_at: number;
+              }>()
+          : null;
+
+        if (!target && digitsOnly.length === 12) {
+          target = await env.DB.prepare(
+            `SELECT normalized_username, display_username, profile_id, friend_code, pogo_friend_code,
+                    snapshot_json, snapshot_updated_at, last_online_at
+             FROM user_friend_profiles WHERE pogo_friend_code = ?`
+          )
+            .bind(digitsOnly)
+            .first();
+        }
+
+        if (!target && normUserQuery.length >= 2) {
+          target = await env.DB.prepare(
+            `SELECT normalized_username, display_username, profile_id, friend_code, pogo_friend_code,
+                    snapshot_json, snapshot_updated_at, last_online_at
+             FROM user_friend_profiles WHERE normalized_username = ?`
+          )
+            .bind(normUserQuery)
+            .first();
+        }
+
+        // Also check user_accounts in case the friend registered an account but hasn't opened Friends yet
+        if (!target && normUserQuery.length >= 2) {
+          const acc = await env.DB.prepare(
+            'SELECT normalized_username, display_username, profile_id FROM user_accounts WHERE normalized_username = ?'
+          )
+            .bind(normUserQuery)
+            .first<{ normalized_username: string; display_username: string; profile_id: string }>();
+          if (acc) {
+            const created = await ensureFriendProfile(
+              env,
+              acc.normalized_username,
+              acc.display_username,
+              acc.profile_id
+            );
+            target = {
+              ...created,
+              snapshot_json: null,
+              snapshot_updated_at: 0,
+              last_online_at: 0,
+            };
+          }
+        }
+
+        if (!target) {
+          return jsonResponse(
+            {
+              ok: false,
+              error: 'not_found',
+              message:
+                'No se encontró ningún entrenador con ese código o usuario. Comprueba que haya actualizado TradeSync PG.',
+            },
+            404
+          );
+        }
+
+        if (target.normalized_username === caller.normalizedUsername) {
+          return jsonResponse(
+            { ok: false, error: 'self_add', message: 'Ese es tu propio código de amigo.' },
+            400
+          );
+        }
+
+        const [a, b] = canonicalFriendPair(caller.normalizedUsername, target.normalized_username);
+        const now = Date.now();
+        await env.DB.prepare(
+          'INSERT OR IGNORE INTO friendships (user_a, user_b, created_at) VALUES (?, ?, ?)'
+        )
+          .bind(a, b, now)
+          .run();
+
+        let parsedSnap: unknown = null;
+        if (target.snapshot_json) {
+          try {
+            parsedSnap = JSON.parse(target.snapshot_json);
+          } catch {
+            parsedSnap = null;
+          }
+        }
+
+        return jsonResponse({
+          ok: true,
+          friend: {
+            normalizedUsername: target.normalized_username,
+            username: target.display_username,
+            profileId: target.profile_id,
+            friendCode: target.friend_code,
+            pogoFriendCode: target.pogo_friend_code,
+            lastOnlineAt: target.last_online_at,
+            snapshotUpdatedAt: target.snapshot_updated_at,
+            snapshot: parsedSnap,
+            addedAt: now,
+          },
+        });
+      }
+
+      const friendDelMatch = path.match(/^\/api\/v1\/friends\/([^/]+)$/);
+      if (friendDelMatch && request.method === 'DELETE') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        const targetNorm = normalizeUsername(decodeURIComponent(friendDelMatch[1]));
+        if (targetNorm.length < 2) return jsonResponse({ error: 'invalid_target' }, 400);
+        const [a, b] = canonicalFriendPair(caller.normalizedUsername, targetNorm);
+        await env.DB.prepare('DELETE FROM friendships WHERE user_a = ? AND user_b = ?')
+          .bind(a, b)
+          .run();
         return jsonResponse({ ok: true });
       }
 
