@@ -4,9 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
-### v3.1.4 (Migración obligatoria al servidor propio Cloudflare Workers + D1)
-- **Servidor dedicado de TradeSync PG (Cloudflare Workers + D1 en Europa):** reemplaza definitivamente los relays públicos antiguos para sincronización de amigos/salas, registro de perfiles, **Buscador de Amigos por Vivillon**, catálogo vivo de eventos/bonus y telemetría OCR diagnóstica, sin posibilidad de volver a los relays obsoletos.
-- **Salto directo y migración sin pérdidas:** cualquier instalación previa (`v3.1.3` o anterior) recibe el aviso automático para saltar directamente a `v3.1.4` conservando intactas todas sus listas, códigos, salas, amigos y preferencias, y con pausa automática del sondeo en segundo plano para ahorrar batería.
+### v3.1.5 (Cuentas privadas con usuario y contraseña)
+- **Inicio de sesión con cuenta propia:** acceso por usuario y contraseña con recuperación automática de listas y ajustes en cualquier dispositivo.
+- **Vinculación de perfiles existentes:** aviso integrado al actualizar para asignar contraseña a tu perfil actual sin perder datos, además de cambio de contraseña y copia manual desde Ajustes.
+
+### v3.1.4 (Migración al servidor propio)
+- **Nuevo servidor dedicado:** sincronización más rápida y estable para amigos, salas, buscador Vivillon, eventos y diagnóstico, conservando todos los datos al actualizar.
 
 ### v3.1.3 (Escáner 1 botón, Adaptador con regiones y '+', Shundos/0% regionales, Bucle Pumpkaboo y Eventos vivos)
 - **Botón único `Activar / Quitar` en IV y XXL:** unificados los antiguos botones separados de *Escaneo* / *OCR*; al pulsar `Activar` se inicia la burbuja y se pide el permiso de pantalla automáticamente solo si aún no está concedido.

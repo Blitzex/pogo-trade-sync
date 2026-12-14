@@ -16,6 +16,12 @@ import {
   getBackendProvider,
 } from '../services/backend/BackendRegistry';
 import { createInitialAppState, migratePersistedState } from '../services/storageService';
+import {
+  decryptVaultPayload,
+  deriveVaultKeyHex,
+  encryptVaultPayload,
+  isSessionLinkedToProfile,
+} from '../services/accountAuthService';
 
 describe('v3.1.3 — Unified Activar / Quitar scanner flow', () => {
   it('starts overlay and automatically requests screen-capture permission only when missing', async () => {
@@ -289,5 +295,36 @@ describe('v3.1.4 — Mandatory Cloudflare server migration (zero data loss, no r
     expect(provider.roomSync.mode).toBe('custom_server');
     expect(provider.vivillonDirectory.mode).toBe('custom_server');
     expect(provider.telemetry.mode).toBe('custom_server');
+  });
+});
+
+describe('v3.1.5 — Private Account E2EE Vault Crypto & Session Binding', () => {
+  it('encrypts and decrypts private vault strictly for the owning user + password', async () => {
+    const keyUserA = await deriveVaultKeyHex('MiClaveSegura#26', 'TrainerAlpha');
+    const keyWrongPass = await deriveVaultKeyHex('OtraClaveDistinta', 'TrainerAlpha');
+    const keyOtherUser = await deriveVaultKeyHex('MiClaveSegura#26', 'TrainerBeta');
+
+    const secretPayload = JSON.stringify({ hundoCount: 42, note: 'privado' });
+    const cipher = await encryptVaultPayload(secretPayload, keyUserA);
+
+    expect(cipher.startsWith('v1:')).toBe(true);
+    expect(cipher).not.toContain('privado');
+    expect(await decryptVaultPayload(cipher, keyUserA)).toBe(secretPayload);
+    expect(await decryptVaultPayload(cipher, keyWrongPass)).toBeNull();
+    expect(await decryptVaultPayload(cipher, keyOtherUser)).toBeNull();
+  });
+
+  it('matches linked sessions case-insensitively only to their bound username', () => {
+    const session = {
+      username: 'TrainerAlpha',
+      normalizedUsername: 'traineralpha',
+      profileId: 'p-1',
+      sessionToken: 'tok-123',
+      vaultKeyHex: 'ab'.repeat(32),
+      lastVaultSyncAt: 0,
+    };
+    expect(isSessionLinkedToProfile(session, 'traineralpha')).toBe(true);
+    expect(isSessionLinkedToProfile(session, 'TrainerBeta')).toBe(false);
+    expect(isSessionLinkedToProfile(null, 'TrainerAlpha')).toBe(false);
   });
 });

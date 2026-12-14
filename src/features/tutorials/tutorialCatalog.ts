@@ -529,14 +529,14 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
   {
     sectionId: 'settings',
     menuGroup: 'utilidades',
-    title: 'Temas Lujo/Honor, Avisos y Copias',
-    version: '3.1.3',
+    title: 'Cuenta privada, Temas y Copias',
+    version: '3.1.5',
     steps: [
       {
         id: 'settings-theme-updater',
-        sinceVersion: '3.1.3',
-        title: 'Temas Lujo/Honor, Telemetría JSONL y Copias',
-        body: 'Alterna entre los temas «Lujo» y «Honor», comprueba el estado de avisos de actualización, exporta el log técnico OCR (JSONL) en 1 toque o guarda copias de seguridad.',
+        sinceVersion: '3.1.5',
+        title: 'Cuenta con contraseña, Temas Lujo/Honor y Diagnóstico',
+        body: 'Vincula tu perfil con contraseña para guardar una copia privada en la nube, cambia tu contraseña cuando quieras, alterna entre los temas «Lujo» y «Honor» y gestiona actualizaciones o envíos de diagnóstico.',
         icon: 'profile',
       },
     ],

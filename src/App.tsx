@@ -107,6 +107,13 @@ import type {
 } from './types/appTypes';
 import { DEFAULT_COSTUMES, type CostumeItem, type CostumeStatus } from './data/costumes';
 import { LoginScreen, type InitialListChoice } from './components/LoginScreen';
+import {
+  isSessionLinkedToProfile,
+  loadAccountSession,
+  logoutAccountSession,
+  syncEncryptedVaultNow,
+  type AccountSession,
+} from './services/accountAuthService';
 import { PokedexGrid } from './components/PokedexGrid';
 import { VivillonPanel } from './components/VivillonPanel';
 import { TagsAndFiltersPanel } from './components/TagsAndFiltersPanel';
@@ -139,6 +146,11 @@ const UnknownCodeResolverModal = lazy(() =>
 );
 const SyncAndAccountModal = lazy(() =>
   import('./components/SyncAndAccountModal').then((m) => ({ default: m.SyncAndAccountModal }))
+);
+const AccountPasswordSetupModal = lazy(() =>
+  import('./components/AccountPasswordSetupModal').then((m) => ({
+    default: m.AccountPasswordSetupModal,
+  }))
 );
 const ProfileModal = lazy(() =>
   import('./features/profile/ProfileModal').then((m) => ({ default: m.ProfileModal }))
@@ -307,6 +319,10 @@ export default function App() {
   const [connectionMessage, setConnectionMessage] = useState('Modo local');
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState<'sync' | 'account' | 'history'>('sync');
+  const [accountSession, setAccountSession] = useState<AccountSession | null>(null);
+  const [accountSessionLoaded, setAccountSessionLoaded] = useState(false);
+  const [passwordSetupOpen, setPasswordSetupOpen] = useState(false);
+  const [passwordPromptDismissed, setPasswordPromptDismissed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [unreadRemoteCount, setUnreadRemoteCount] = useState(0);
   const [undoStack, setUndoStack] = useState<{ hundo: CategoryState; shiny: CategoryState }[]>([]);
@@ -589,6 +605,46 @@ export default function App() {
       void StatusBar.setBackgroundColor({ color: modeMeta.statusBarHex }).catch(() => {});
     }
   }, [state.activeProfile?.team, state.settings.themeMode]);
+
+  // Hydrate authenticated cloud account session once on startup
+  useEffect(() => {
+    void loadAccountSession().then((s) => {
+      setAccountSession(s);
+      setAccountSessionLoaded(true);
+    });
+  }, []);
+
+  // Prompt existing legacy users (updated from <= v3.1.4) to set a password & link their profile privately
+  useEffect(() => {
+    if (!hydrated || !accountSessionLoaded || !state.activeProfile || passwordPromptDismissed) {
+      return;
+    }
+    if (!isSessionLinkedToProfile(accountSession, state.activeProfile.username)) {
+      setPasswordSetupOpen(true);
+    }
+  }, [hydrated, accountSessionLoaded, state.activeProfile?.username, accountSession, passwordPromptDismissed]);
+
+  // Debounced auto-backup of encrypted private vault to the Cloudflare server (zero spam, 12s debounce)
+  useEffect(() => {
+    if (!hydrated || !state.activeProfile) return;
+    if (!isSessionLinkedToProfile(accountSession, state.activeProfile.username)) return;
+    const timer = setTimeout(() => {
+      const payload = buildBackupPayload(state);
+      void syncEncryptedVaultNow(payload, state.settings.customBackendUrl).then((res) => {
+        if (res.ok && res.syncedAt) {
+          setAccountSession((prev) => (prev ? { ...prev, lastVaultSyncAt: res.syncedAt! } : prev));
+        }
+      });
+    }, 12_000);
+    return () => clearTimeout(timer);
+  }, [
+    hydrated,
+    state.version,
+    state.activeProfile?.id,
+    state.roomConfig.roomCode,
+    state.settings.customBackendUrl,
+    accountSession?.sessionToken,
+  ]);
 
   // Initialize native notifications once logged in + background telemetry flush + Vivillon directory 24h heartbeat
   useEffect(() => {
@@ -897,8 +953,13 @@ export default function App() {
   const handleLogin = (
     profile: TrainerProfile,
     inviteRoom?: SyncRoomConfig,
-    initialList?: InitialListChoice
+    initialList?: InitialListChoice,
+    session?: AccountSession
   ) => {
+    if (session) {
+      setAccountSession(session);
+      setPasswordSetupOpen(false);
+    }
     setState((prev) => {
       const isReturningProfile = prev.savedProfiles.some((p) => p.id === profile.id);
       const savedProfiles = isReturningProfile
@@ -945,7 +1006,11 @@ export default function App() {
     showToast(`¡Bienvenido, ${profile.username}!`);
   };
 
-  const handleRestoreBackup = (payload: AccountBackupPayload) => {
+  const handleRestoreBackup = (payload: AccountBackupPayload, session?: AccountSession) => {
+    if (session) {
+      setAccountSession(session);
+      setPasswordSetupOpen(false);
+    }
     setState((prev) => {
       const savedProfiles = prev.savedProfiles.some((p) => p.id === payload.profile.id)
         ? prev.savedProfiles.map((p) => (p.id === payload.profile.id ? payload.profile : p))
@@ -956,11 +1021,27 @@ export default function App() {
         savedProfiles,
         myHundo: payload.hundo,
         myShiny: payload.shiny,
+        myShundos: payload.shundos ?? prev.myShundos ?? [],
+        myShundoForms: payload.shundoForms ?? prev.myShundoForms ?? {},
+        myNundos: payload.nundos ?? prev.myNundos ?? [],
+        myNundoForms: payload.nundoForms ?? prev.myNundoForms ?? {},
         myOffers: payload.offers ?? prev.myOffers ?? [],
         luckyTrades: payload.luckyTrades ?? prev.luckyTrades ?? [],
         showcaseCandidates: payload.showcaseCandidates ?? prev.showcaseCandidates ?? [],
+        savedRooms: payload.savedRooms ?? prev.savedRooms,
+        directFriends: payload.directFriends ?? prev.directFriends ?? [],
+        eventPlans: payload.eventPlans ?? prev.eventPlans ?? {},
+        playedEvents: payload.playedEvents ?? prev.playedEvents ?? [],
+        customEvents: payload.customEvents ?? prev.customEvents ?? [],
+        bagCleanerPresets: payload.bagCleanerPresets ?? prev.bagCleanerPresets ?? [],
         roomConfig: payload.roomConfig,
-        settings: payload.settings,
+        settings: {
+          ...prev.settings,
+          ...payload.settings,
+          backendMode: 'custom_server',
+          customBackendUrl:
+            payload.settings?.customBackendUrl?.trim() || prev.settings.customBackendUrl,
+        },
         version: prev.version + 1,
       };
     });
@@ -3143,6 +3224,27 @@ export default function App() {
         settings={state.settings}
         activityLog={state.activityLog}
         backupJsonString={backupJsonString}
+        currentBackupPayload={buildBackupPayload(state)}
+        accountSession={accountSession}
+        onOpenPasswordSetup={() => {
+          setPasswordPromptDismissed(false);
+          setPasswordSetupOpen(true);
+        }}
+        onSyncCloudVaultNow={async () => {
+          const res = await syncEncryptedVaultNow(
+            buildBackupPayload(state),
+            state.settings.customBackendUrl
+          );
+          if (res.ok && res.syncedAt) {
+            setAccountSession((prev) =>
+              prev ? { ...prev, lastVaultSyncAt: res.syncedAt! } : prev
+            );
+            showToast('Copia privada cifrada guardada en la nube.');
+          } else {
+            showToast('No se pudo subir ahora; tu copia local sigue a salvo.');
+          }
+        }}
+        onAccountSessionUpdated={(next) => setAccountSession(next)}
         appVersion={appVersion}
         availableUpdate={availableUpdate}
         checkingUpdate={checkingUpdate}
@@ -3242,10 +3344,38 @@ export default function App() {
         onLogout={() => {
           setModalOpen(false);
           setSelectedOwnerId('me');
+          setAccountSession(null);
+          void logoutAccountSession(state.settings.customBackendUrl);
           setState((prev) => ({ ...prev, activeProfile: null }));
         }}
         onToast={showToast}
       />
+        </Suspense>
+      )}
+
+      {/* Existing-user Password Setup Modal (links legacy local profile to private encrypted cloud account) */}
+      {passwordSetupOpen && state.activeProfile && (
+        <Suspense fallback={null}>
+          <AccountPasswordSetupModal
+            open={passwordSetupOpen}
+            profile={state.activeProfile}
+            currentBackup={buildBackupPayload(state)}
+            serverUrl={state.settings.customBackendUrl}
+            onSuccess={(session, restoredBackup) => {
+              setAccountSession(session);
+              setPasswordSetupOpen(false);
+              setPasswordPromptDismissed(true);
+              if (restoredBackup) {
+                handleRestoreBackup(restoredBackup, session);
+              } else {
+                showToast(`Cuenta @${session.username} protegida y cifrada en la nube.`);
+              }
+            }}
+            onDismissForNow={() => {
+              setPasswordSetupOpen(false);
+              setPasswordPromptDismissed(true);
+            }}
+          />
         </Suspense>
       )}
     </div>

@@ -15,6 +15,9 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     const usernameInput = screen.getByLabelText(/Nombre de entrenador/i);
     expect(usernameInput).toHaveValue('');
     fireEvent.change(usernameInput, { target: { value: 'ElSirEscopeta' } });
+    fireEvent.change(screen.getByLabelText(/Contraseña privada/i), {
+      target: { value: 'ClaveTest2026' },
+    });
 
     // Default initial list mode is "Empezar vacía" -> enters with 0 Pokémon
     fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como ElSirEscopeta/i }));
@@ -44,6 +47,9 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
 
     fireEvent.change(screen.getByLabelText(/Nombre de entrenador/i), {
       target: { value: 'TrainerUno' },
+    });
+    fireEvent.change(screen.getByLabelText(/Contraseña privada/i), {
+      target: { value: 'ClaveTest2026' },
     });
 
     // Choose "Pegar mi código" and paste custom code
@@ -107,6 +113,9 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
 
     fireEvent.change(screen.getByLabelText(/Nombre de entrenador/i), {
       target: { value: 'TrainerGen' },
+    });
+    fireEvent.change(screen.getByLabelText(/Contraseña privada/i), {
+      target: { value: 'ClaveTest2026' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Pegar mi código/i }));
     fireEvent.change(screen.getByPlaceholderText(/Pega aquí tu código actual/i), {

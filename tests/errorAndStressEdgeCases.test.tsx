@@ -93,6 +93,9 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     fireEvent.change(await screen.findByLabelText(/Nombre de entrenador/i), {
       target: { value: 'EntrenadorTest' },
     });
+    fireEvent.change(screen.getByLabelText(/Contraseña privada/i), {
+      target: { value: 'ClaveTest2026' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Crear sala y entrar como EntrenadorTest/i }));
     await waitFor(() => expect(screen.getByText(/Mi lista \(EntrenadorTest\)/i)).toBeInTheDocument());
 

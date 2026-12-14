@@ -54,8 +54,14 @@ import { TutorialsSettingsSection } from '../features/tutorials/TutorialsSetting
 import {
   clearDiagnosticTelemetry,
   exportDiagnosticTelemetryJsonl,
+  flushDiagnosticTelemetryNow,
   getDiagnosticTelemetryCount,
 } from '../services/telemetryService';
+import {
+  changeAccountPassword,
+  isSessionLinkedToProfile,
+  type AccountSession,
+} from '../services/accountAuthService';
 
 interface SyncAndAccountModalProps {
   open: boolean;
@@ -68,6 +74,11 @@ interface SyncAndAccountModalProps {
   settings: AppSettings;
   activityLog: ActivityLogEntry[];
   backupJsonString: string;
+  currentBackupPayload?: AccountBackupPayload;
+  accountSession?: AccountSession | null;
+  onOpenPasswordSetup?: () => void;
+  onSyncCloudVaultNow?: () => Promise<void>;
+  onAccountSessionUpdated?: (session: AccountSession) => void;
   appVersion: AppVersionInfo;
   availableUpdate: RemoteUpdateInfo | null;
   checkingUpdate: boolean;
@@ -100,6 +111,11 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   settings,
   activityLog,
   backupJsonString,
+  currentBackupPayload,
+  accountSession,
+  onOpenPasswordSetup,
+  onSyncCloudVaultNow,
+  onAccountSessionUpdated,
   appVersion,
   availableUpdate,
   checkingUpdate,
@@ -125,6 +141,12 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   const [joinLabelInput, setJoinLabelInput] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [telemetryCount, setTelemetryCount] = useState(0);
+  const [sendingTelemetry, setSendingTelemetry] = useState(false);
+  const [syncingVault, setSyncingVault] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [curPassInput, setCurPassInput] = useState('');
+  const [newPassInput, setNewPassInput] = useState('');
+  const [changingPass, setChangingPass] = useState(false);
   const [bgUpdaterStatus, setBgUpdaterStatus] = useState<BackgroundUpdaterStatus | null>(null);
   const [testingBgUpdater, setTestingBgUpdater] = useState(false);
 
@@ -936,9 +958,126 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 </div>
               </div>
 
+              {/* Private Account & Encrypted Cloud Vault */}
+              <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                {isSessionLinkedToProfile(accountSession ?? null, profile.username) ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-emerald-300 truncate">
+                          Cuenta privada protegida (@{profile.username})
+                        </p>
+                        <p className="text-[10.5px] text-slate-400">
+                          {accountSession?.lastVaultSyncAt
+                            ? `Copia cifrada en la nube · ${new Date(accountSession.lastVaultSyncAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+                            : 'Vinculada con contraseña y cifrado privado'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={syncingVault}
+                        onClick={async () => {
+                          if (!onSyncCloudVaultNow) return;
+                          setSyncingVault(true);
+                          try {
+                            await onSyncCloudVaultNow();
+                          } finally {
+                            setSyncingVault(false);
+                          }
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600/80 text-white text-[10.5px] font-bold shrink-0 disabled:opacity-50"
+                      >
+                        {syncingVault ? 'Guardando...' : 'Guardar nube'}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowChangePassword((v) => !v)}
+                      className="text-[11px] font-bold text-indigo-300 underline"
+                    >
+                      {showChangePassword ? 'Cancelar cambio de contraseña' : 'Cambiar contraseña'}
+                    </button>
+
+                    {showChangePassword && (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!currentBackupPayload) return;
+                          setChangingPass(true);
+                          try {
+                            const res = await changeAccountPassword({
+                              currentPassword: curPassInput,
+                              newPassword: newPassInput,
+                              currentBackup: currentBackupPayload,
+                              serverUrl: settings.customBackendUrl,
+                            });
+                            if (!res.ok || !res.session) {
+                              onToast(res.error || 'No se pudo cambiar la contraseña.');
+                              return;
+                            }
+                            onAccountSessionUpdated?.(res.session);
+                            setCurPassInput('');
+                            setNewPassInput('');
+                            setShowChangePassword(false);
+                            onToast('Contraseña actualizada y bóveda re-cifrada.');
+                          } finally {
+                            setChangingPass(false);
+                          }
+                        }}
+                        className="space-y-2 pt-1"
+                      >
+                        <input
+                          type="password"
+                          value={curPassInput}
+                          onChange={(e) => setCurPassInput(e.target.value)}
+                          placeholder="Contraseña actual"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs"
+                          required
+                        />
+                        <input
+                          type="password"
+                          value={newPassInput}
+                          onChange={(e) => setNewPassInput(e.target.value)}
+                          placeholder="Nueva contraseña (mín. 6 caracteres)"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs"
+                          required
+                        />
+                        <button
+                          type="submit"
+                          disabled={changingPass}
+                          className="w-full py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold disabled:opacity-50"
+                        >
+                          {changingPass ? 'Actualizando...' : 'Guardar nueva contraseña'}
+                        </button>
+                      </form>
+                    )}
+                  </>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-amber-300">
+                      Perfil local sin contraseña (@{profile.username})
+                    </p>
+                    <p className="text-[11px] text-slate-400 leading-snug">
+                      Asigna una contraseña para vincular tu perfil al servidor privado y guardar tus listas cifradas en la nube.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenPasswordSetup?.();
+                      }}
+                      className="w-full py-2 rounded-xl bg-amber-500 text-zinc-950 text-xs font-black"
+                    >
+                      Proteger mi cuenta con contraseña
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
                 <p className="text-xs font-bold text-emerald-300">
-                  Respaldo de cuenta (para cambiar de móvil sin perder nada)
+                  Respaldo local manual (.json)
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -1043,7 +1182,31 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     />
                     {ES_STRINGS.telemetry.enabledLabel}
                   </label>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={telemetryCount === 0 || sendingTelemetry}
+                      onClick={async () => {
+                        setSendingTelemetry(true);
+                        try {
+                          const res = await flushDiagnosticTelemetryNow({
+                            backendMode: settings.backendMode,
+                            customBackendUrl: settings.customBackendUrl,
+                          });
+                          if (res.flushed) {
+                            setTelemetryCount(0);
+                            onToast(`Enviados ${res.count} registros técnicos al servidor.`);
+                          } else {
+                            onToast('No se pudieron enviar ahora; siguen guardados en local.');
+                          }
+                        } finally {
+                          setSendingTelemetry(false);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600/85 disabled:opacity-40 text-[10.5px] font-bold text-white"
+                    >
+                      {sendingTelemetry ? 'Enviando...' : 'Enviar ahora'}
+                    </button>
                     <button
                       type="button"
                       disabled={telemetryCount === 0}

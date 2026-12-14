@@ -1,13 +1,12 @@
 {
-  "versionName": "3.1.4",
-  "versionCode": 30,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.4/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Migración automática y obligatoria al servidor dedicado de TradeSync PG (Cloudflare Workers + D1 en Europa): tus listas, amigos, salas y ajustes se conservan íntegros y los relays antiguos quedan retirados. Incluye sincronización más rápida y fiable, Buscador de Amigos Vivillon persistente, catálogo de eventos en vivo y envío automático de telemetría OCR.",
+  "versionName": "3.1.5",
+  "versionCode": 31,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.5/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Cuentas privadas con usuario y contraseña, vinculación guiada para perfiles existentes con copia automática en la nube y envío directo de diagnóstico desde Ajustes.",
   "highlights": [
-    "Nuevo servidor dedicado obligatorio (Cloudflare Workers + D1 en Europa): reemplaza definitivamente los relays antiguos sin posibilidad de volver al sistema obsoleto",
-    "Migración sin pérdida de datos: al actualizar desde v3.1.3 o anteriores conservas todas tus listas (100%, Shinies, Shundos, 0%, Disfraces, Vivillon, Unown), amigos, salas y códigos intactos",
-    "Sincronización más rápida y fiable con amigos/salas y presencia en línea real (con ahorro de batería automático en segundo plano)",
-    "Buscador de Amigos por Vivillon, catálogo de eventos/bonus oficiales en tiempo real y telemetría diagnóstica OCR conectados directamente al servidor propio"
+    "Cuentas privadas con usuario y contraseña: crea tu cuenta o inicia sesión en cualquier móvil recuperando todas tus listas y ajustes automáticamente",
+    "Aviso guiado para perfiles existentes: al abrir la app tras actualizar podrás poner tu contraseña y vincular tu perfil actual sin perder ningún dato",
+    "Ajustes de cuenta mejorados: guarda tu copia en la nube en 1 toque, cambia tu contraseña cuando quieras y envía el diagnóstico del escáner al instante"
   ],
-  "publishedAt": "2026-12-14T14:15:00Z"
+  "publishedAt": "2026-12-14T18:40:00Z"
 }

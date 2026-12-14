@@ -22,7 +22,105 @@ const CORS_HEADERS: Record<string, string> = {
 };
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_TELEMETRY_ROWS = 20_000;
+const PBKDF2_ITERATIONS = 100_000;
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function constantTimeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+async function hashPasswordPbkdf2(password: string, saltHex: string): Promise<string> {
+  const keyMat = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: hexToBytes(saltHex),
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    keyMat,
+    256
+  );
+  return bytesToHex(new Uint8Array(bits));
+}
+
+function generateRandomHex(byteLen = 16): string {
+  const buf = new Uint8Array(byteLen);
+  crypto.getRandomValues(buf);
+  return bytesToHex(buf);
+}
+
+function normalizeUsername(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_.-]/g, '')
+    .slice(0, 32);
+}
+
+async function createSessionForUser(env: Env, normalizedUsername: string): Promise<string> {
+  const rawToken = generateRandomHex(32);
+  const tokenHash = await sha256Hex(rawToken);
+  const now = Date.now();
+  await env.DB.prepare('DELETE FROM auth_sessions WHERE expires_at < ?').bind(now).run();
+  await env.DB.prepare(
+    'INSERT INTO auth_sessions (token_hash, normalized_username, expires_at, created_at) VALUES (?, ?, ?, ?)'
+  )
+    .bind(tokenHash, normalizedUsername, now + NINETY_DAYS_MS, now)
+    .run();
+  return rawToken;
+}
+
+async function resolveAuthenticatedUser(
+  request: Request,
+  env: Env
+): Promise<{ normalizedUsername: string; tokenHash: string } | null> {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const rawToken = auth.slice(7).trim();
+  if (!rawToken || rawToken.length < 32) return null;
+  const tokenHash = await sha256Hex(rawToken);
+  const row = await env.DB.prepare(
+    'SELECT normalized_username, expires_at FROM auth_sessions WHERE token_hash = ?'
+  )
+    .bind(tokenHash)
+    .first<{ normalized_username: string; expires_at: number }>();
+  if (!row || row.expires_at < Date.now()) return null;
+  return { normalizedUsername: row.normalized_username, tokenHash };
+}
 
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
@@ -68,6 +166,236 @@ export default {
           version: '1.0.0',
           timestamp: Date.now(),
         });
+      }
+
+      // 1b. Private User Accounts (Username + Password + E2EE Cloud Vault)
+      if (path === '/api/v1/auth/status' && request.method === 'GET') {
+        const q = normalizeUsername(url.searchParams.get('username') || '');
+        if (q.length < 2) return jsonResponse({ exists: false });
+        const row = await env.DB.prepare(
+          'SELECT display_username, created_at FROM user_accounts WHERE normalized_username = ?'
+        )
+          .bind(q)
+          .first<{ display_username: string; created_at: number }>();
+        return jsonResponse({
+          exists: Boolean(row),
+          displayUsername: row?.display_username ?? null,
+        });
+      }
+
+      if (path === '/api/v1/auth/register' && request.method === 'POST') {
+        const body = (await request.json()) as {
+          username?: string;
+          password?: string;
+          profileId?: string;
+          vaultCipher?: string;
+        };
+        const display = (body.username || '').trim().slice(0, 32);
+        const norm = normalizeUsername(display);
+        const password = body.password || '';
+        if (norm.length < 2) {
+          return jsonResponse({ error: 'invalid_username', message: 'El usuario debe tener al menos 2 caracteres.' }, 400);
+        }
+        if (password.length < 6 || password.length > 128) {
+          return jsonResponse({ error: 'invalid_password', message: 'La contraseña debe tener al menos 6 caracteres.' }, 400);
+        }
+        const existing = await env.DB.prepare(
+          'SELECT normalized_username FROM user_accounts WHERE normalized_username = ?'
+        )
+          .bind(norm)
+          .first();
+        if (existing) {
+          return jsonResponse(
+            {
+              error: 'username_taken',
+              message: 'Ese usuario ya está registrado. Inicia sesión con tu contraseña.',
+            },
+            409
+          );
+        }
+
+        const salt = generateRandomHex(16);
+        const hash = await hashPasswordPbkdf2(password, salt);
+        const now = Date.now();
+        const vaultCipher =
+          typeof body.vaultCipher === 'string' && body.vaultCipher.length <= 1_500_000
+            ? body.vaultCipher
+            : null;
+        const profileId = (body.profileId || `p-${norm}`).slice(0, 80);
+
+        await env.DB.prepare(
+          `INSERT INTO user_accounts
+             (normalized_username, display_username, password_hash, password_salt, profile_id, vault_cipher, vault_updated_at, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(norm, display, hash, salt, profileId, vaultCipher, vaultCipher ? now : 0, now)
+          .run();
+
+        const sessionToken = await createSessionForUser(env, norm);
+        return jsonResponse({
+          ok: true,
+          sessionToken,
+          username: display,
+          normalizedUsername: norm,
+          profileId,
+          vaultUpdatedAt: vaultCipher ? now : 0,
+        });
+      }
+
+      if (path === '/api/v1/auth/login' && request.method === 'POST') {
+        const body = (await request.json()) as { username?: string; password?: string };
+        const norm = normalizeUsername(body.username || '');
+        const password = body.password || '';
+        if (norm.length < 2 || password.length < 1) {
+          return jsonResponse({ error: 'invalid_credentials', message: 'Introduce tu usuario y contraseña.' }, 400);
+        }
+        const row = await env.DB.prepare(
+          `SELECT normalized_username, display_username, password_hash, password_salt, profile_id, vault_cipher, vault_updated_at
+           FROM user_accounts WHERE normalized_username = ?`
+        )
+          .bind(norm)
+          .first<{
+            normalized_username: string;
+            display_username: string;
+            password_hash: string;
+            password_salt: string;
+            profile_id: string;
+            vault_cipher: string | null;
+            vault_updated_at: number;
+          }>();
+
+        if (!row) {
+          return jsonResponse({ error: 'invalid_credentials', message: 'Usuario o contraseña incorrectos.' }, 401);
+        }
+
+        const candidateHash = await hashPasswordPbkdf2(password, row.password_salt);
+        if (!constantTimeEqualHex(candidateHash, row.password_hash)) {
+          return jsonResponse({ error: 'invalid_credentials', message: 'Usuario o contraseña incorrectos.' }, 401);
+        }
+
+        const sessionToken = await createSessionForUser(env, norm);
+        return jsonResponse({
+          ok: true,
+          sessionToken,
+          username: row.display_username,
+          normalizedUsername: row.normalized_username,
+          profileId: row.profile_id,
+          vaultCipher: row.vault_cipher,
+          vaultUpdatedAt: row.vault_updated_at,
+        });
+      }
+
+      if (path === '/api/v1/auth/me' && request.method === 'GET') {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (!auth) return jsonResponse({ error: 'unauthorized' }, 401);
+        const row = await env.DB.prepare(
+          'SELECT display_username, profile_id, vault_updated_at FROM user_accounts WHERE normalized_username = ?'
+        )
+          .bind(auth.normalizedUsername)
+          .first<{ display_username: string; profile_id: string; vault_updated_at: number }>();
+        if (!row) return jsonResponse({ error: 'unauthorized' }, 401);
+        return jsonResponse({
+          ok: true,
+          username: row.display_username,
+          normalizedUsername: auth.normalizedUsername,
+          profileId: row.profile_id,
+          vaultUpdatedAt: row.vault_updated_at,
+        });
+      }
+
+      if (path === '/api/v1/auth/vault' && request.method === 'GET') {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (!auth) return jsonResponse({ error: 'unauthorized' }, 401);
+        const row = await env.DB.prepare(
+          'SELECT vault_cipher, vault_updated_at FROM user_accounts WHERE normalized_username = ?'
+        )
+          .bind(auth.normalizedUsername)
+          .first<{ vault_cipher: string | null; vault_updated_at: number }>();
+        return jsonResponse({
+          ok: true,
+          vaultCipher: row?.vault_cipher ?? null,
+          vaultUpdatedAt: row?.vault_updated_at ?? 0,
+        });
+      }
+
+      if (path === '/api/v1/auth/vault' && request.method === 'PUT') {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (!auth) return jsonResponse({ error: 'unauthorized' }, 401);
+        const body = (await request.json()) as { vaultCipher?: string; updatedAt?: number };
+        if (typeof body.vaultCipher !== 'string' || body.vaultCipher.length === 0) {
+          return jsonResponse({ error: 'invalid_vault' }, 400);
+        }
+        if (body.vaultCipher.length > 1_500_000) {
+          return jsonResponse({ error: 'vault_too_large' }, 413);
+        }
+        const now = Number(body.updatedAt) || Date.now();
+        await env.DB.prepare(
+          'UPDATE user_accounts SET vault_cipher = ?, vault_updated_at = ? WHERE normalized_username = ?'
+        )
+          .bind(body.vaultCipher, now, auth.normalizedUsername)
+          .run();
+        return jsonResponse({ ok: true, vaultUpdatedAt: now });
+      }
+
+      if (path === '/api/v1/auth/change-password' && request.method === 'POST') {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (!auth) return jsonResponse({ error: 'unauthorized' }, 401);
+        const body = (await request.json()) as {
+          currentPassword?: string;
+          newPassword?: string;
+          newVaultCipher?: string;
+        };
+        const currentPassword = body.currentPassword || '';
+        const newPassword = body.newPassword || '';
+        if (newPassword.length < 6 || newPassword.length > 128) {
+          return jsonResponse({ error: 'invalid_password', message: 'La nueva contraseña debe tener al menos 6 caracteres.' }, 400);
+        }
+        const row = await env.DB.prepare(
+          'SELECT password_hash, password_salt FROM user_accounts WHERE normalized_username = ?'
+        )
+          .bind(auth.normalizedUsername)
+          .first<{ password_hash: string; password_salt: string }>();
+        if (!row) return jsonResponse({ error: 'unauthorized' }, 401);
+
+        const curHash = await hashPasswordPbkdf2(currentPassword, row.password_salt);
+        if (!constantTimeEqualHex(curHash, row.password_hash)) {
+          return jsonResponse({ error: 'wrong_password', message: 'La contraseña actual no es correcta.' }, 401);
+        }
+
+        const nextSalt = generateRandomHex(16);
+        const nextHash = await hashPasswordPbkdf2(newPassword, nextSalt);
+        const now = Date.now();
+
+        if (typeof body.newVaultCipher === 'string' && body.newVaultCipher.length <= 1_500_000) {
+          await env.DB.prepare(
+            'UPDATE user_accounts SET password_hash = ?, password_salt = ?, vault_cipher = ?, vault_updated_at = ? WHERE normalized_username = ?'
+          )
+            .bind(nextHash, nextSalt, body.newVaultCipher, now, auth.normalizedUsername)
+            .run();
+        } else {
+          await env.DB.prepare(
+            'UPDATE user_accounts SET password_hash = ?, password_salt = ? WHERE normalized_username = ?'
+          )
+            .bind(nextHash, nextSalt, auth.normalizedUsername)
+            .run();
+        }
+
+        // Rotate sessions so old tokens are invalidated
+        await env.DB.prepare('DELETE FROM auth_sessions WHERE normalized_username = ?')
+          .bind(auth.normalizedUsername)
+          .run();
+        const sessionToken = await createSessionForUser(env, auth.normalizedUsername);
+        return jsonResponse({ ok: true, sessionToken });
+      }
+
+      if (path === '/api/v1/auth/logout' && request.method === 'POST') {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (auth) {
+          await env.DB.prepare('DELETE FROM auth_sessions WHERE token_hash = ?')
+            .bind(auth.tokenHash)
+            .run();
+        }
+        return jsonResponse({ ok: true });
       }
 
       // 2. Room / Friends Sync (matches RoomSyncClient REST format)

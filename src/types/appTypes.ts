@@ -322,9 +322,19 @@ export interface AccountBackupPayload {
   profile: TrainerProfile;
   hundo: CategoryState;
   shiny: CategoryState;
+  shundos?: number[];
+  shundoForms?: Record<number, string[]>;
+  nundos?: number[];
+  nundoForms?: Record<number, string[]>;
   offers?: TradeOfferEntry[];
   luckyTrades?: LuckyTradeEntry[];
   showcaseCandidates?: SavedShowcaseCandidate[];
+  savedRooms?: SavedRoomEntry[];
+  directFriends?: DirectFriendEntry[];
+  eventPlans?: Record<string, Record<string, EventTargetMark>>;
+  playedEvents?: PlayedEventRecord[];
+  customEvents?: CustomEventPlan[];
+  bagCleanerPresets?: BagCleanerPreset[];
   roomConfig: SyncRoomConfig;
   settings: AppSettings;
 }
