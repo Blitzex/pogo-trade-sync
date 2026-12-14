@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.1.6 (Solo Amigos, mejoras OCR reales y sincronización más ligera)
+- **Solo Amigos por Código de Amigo:** retiradas las salas del menú principal con migración automática de conexiones existentes a Amigos directos (salas reservadas únicamente a *Eventos → Competición 8h*).
+- **Escáner OCR reforzado:** corregidos los fallos detectados en escaneos reales (saludo del líder, lectura de `PC` con artefactos, frases pegadas en valoración, Pumpkaboo con botón *Evolucionar* y filtrado estricto de columnas de altura/peso).
+- **Sincronización y rendimiento:** recuperación automática de la copia más reciente al cambiar de móvil, refresco inmediato al volver a la app y limpieza de código heredado.
+
 ### v3.1.5 (Cuentas privadas con usuario y contraseña)
 - **Inicio de sesión con cuenta propia:** acceso por usuario y contraseña con recuperación automática de listas y ajustes en cualquier dispositivo.
 - **Vinculación de perfiles existentes:** aviso integrado al actualizar para asignar contraseña a tu perfil actual sin perder datos, además de cambio de contraseña y copia manual desde Ajustes.

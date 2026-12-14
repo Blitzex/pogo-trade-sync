@@ -144,7 +144,7 @@ public final class PokemonScreenOcr {
     }
 
     private static final Pattern CP_PATTERN =
-        Pattern.compile("\\b(?:PC|CP)\\s*([0-9OoIl|Ss]{2,4})\\b", Pattern.CASE_INSENSITIVE);
+        Pattern.compile("(?:^|[^\\p{L}0-9])[tTlI]?(?:P[CÇČ]|CP)\\s*([0-9OoIl|Ss]{2,4})\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern WEIGHT_PATTERN =
         Pattern.compile("([0-9OoIl|]{1,4}(?:[.,][0-9OoIl|]{1,3})?)\\s*(?:kg|kq|k9)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEADING_DOT_WEIGHT =
@@ -189,8 +189,13 @@ public final class PokemonScreenOcr {
     // "Este Bewear fue capturado el...", "Tu Bewear es...", "Este Litwick fue atrapado el...", "This Litwick was caught..."
     private static final Pattern SPEECH_SPECIES_ES =
         Pattern.compile("\\b(?:este|esta|tu|el|la|un|una|ese|esa)\\s+([\\p{L}0-9\\-.'’♂♀]+(?:\\s+[\\p{L}0-9\\-.'’]+)?)", Pattern.CASE_INSENSITIVE);
+    // Handles ML Kit dropping spaces in Spanish leader bubbles, e.g. "EsteLycansosifue atrapado el..."
+    private static final Pattern SPEECH_MERGED_ES =
+        Pattern.compile("\\b(?:este|esta|tu)([\\p{L}]{4,22}?)(?:fue|es|ha|era)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern SPEECH_SPECIES_EN =
         Pattern.compile("\\b(?:this|your)\\s+([\\p{L}0-9\\-.'’♂♀]+(?:\\s+[\\p{L}0-9\\-.'’]+)?)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LEADER_GREETING_PATTERN =
+        Pattern.compile("(?:¡?hola,|vamos a echar un vistazo|let['’]s take a look|check out your)", Pattern.CASE_INSENSITIVE);
     private static final Pattern APPRAISAL_HINT_PATTERN =
         Pattern.compile("\\b(?:capturado|atrapado|eclosion|intercambi|caught|hatched|traded|alrededor|encuentro)\\b", Pattern.CASE_INSENSITIVE);
 
@@ -301,6 +306,7 @@ public final class PokemonScreenOcr {
         ShowcaseCalculator.SpeciesSize fallbackSpecies = null;
         ShowcaseCalculator.SpeciesSize candyBaseSpecies = null;
         boolean sawCandyLabel = false;
+        boolean sawEvolveButton = false;
         List<String> detectedTypes = new ArrayList<>();
         String rawNicknameLine = null;
         boolean weatherBoostDetected = false;
@@ -324,17 +330,11 @@ public final class PokemonScreenOcr {
                 ? ((float) box.centerX() / (float) screenWidth)
                 : 0.5f;
 
-            // Detect CP / PC near the top half (both summary screen & encounter screen)
+            // Detect CP / PC near the top half (both summary screen & encounter screen, tolerating "tpC877" / "PČ1205")
             if (foundCp == null && yFrac > 0.03f && yFrac < 0.36f) {
-                Matcher cpm = CP_PATTERN.matcher(trimmed);
-                if (cpm.find()) {
-                    try {
-                        String normCp = normalizeOcrDigits(cpm.group(1));
-                        int val = Integer.parseInt(normCp);
-                        if (val >= 10 && val <= 9999) {
-                            foundCp = val;
-                        }
-                    } catch (NumberFormatException ignored) {}
+                Integer parsedCp = parseCpFromLine(trimmed);
+                if (parsedCp != null) {
+                    foundCp = parsedCp;
                 }
             }
 
@@ -380,8 +380,14 @@ public final class PokemonScreenOcr {
                 weatherBoostDetected = true;
             }
 
-            // Detect Weight (kg), including sub-1 kg weights (0.01–0.99 kg: Minior Core, Gastly, Kartana)
-            if (foundWeight == null && !weightOccluded && yFrac > 0.25f && yFrac < 0.82f) {
+            // Track whether the EVOLUCIONAR / EVOLVE button is visible (prevents misclassifying a base Pokémon like Pumpkaboo as final evolution Gourgeist)
+            if (yFrac >= 0.56f && yFrac <= 0.90f
+                && (upper.contains("EVOLUCION") || upper.equals("EVOLVE") || upper.startsWith("EVOLVE "))) {
+                sawEvolveButton = true;
+            }
+
+            // Detect Weight (kg) strictly in the left stats column, including sub-1 kg weights (Minior Core, Gastly, Kartana)
+            if (foundWeight == null && !weightOccluded && yFrac > 0.30f && yFrac < 0.78f && (box == null || xFrac <= 0.54f)) {
                 Matcher ldw = LEADING_DOT_WEIGHT.matcher(trimmed);
                 if (ldw.find()) {
                     String numToken = "0" + normalizeOcrDigits(ldw.group(1));
@@ -406,8 +412,8 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Detect Height (m), including exact integers like "2m" (Duraludon) and clipped decimals like ",49m"
-            if (foundHeight == null && !heightOccluded && yFrac > 0.25f && yFrac < 0.82f) {
+            // Detect Height (m) strictly in the right stats column (prevents stray move/button numbers like "2.00m" overriding real height)
+            if (foundHeight == null && !heightOccluded && yFrac > 0.30f && yFrac < 0.78f && (box == null || xFrac >= 0.46f)) {
                 Matcher dm = LEADING_DOT_HEIGHT.matcher(trimmed);
                 Matcher hm = HEIGHT_PATTERN.matcher(trimmed);
                 if (dm.find() && !hm.find()) {
@@ -470,8 +476,9 @@ public final class PokemonScreenOcr {
                 if (speechSpecies != null) continue;
             }
 
-            // Ignore obvious UI labels (including Mega Energy lines like "MEGAENERGÍA X RAICHU" on a renamed Pikachu!)
-            if (upper.contains("PESO") || upper.contains("ALTURA") || upper.contains("WEIGHT")
+            // Ignore obvious UI labels & leader greetings (prevents trainer name in "¡Hola, X!" from matching a species like Blitzle)
+            if (LEADER_GREETING_PATTERN.matcher(trimmed).find()
+                || upper.contains("PESO") || upper.contains("ALTURA") || upper.contains("WEIGHT")
                 || upper.contains("HEIGHT") || upper.contains("POLVO")
                 || upper.contains("ESTELAR") || upper.contains("STARDUST")
                 || upper.contains("MEGAENERG") || upper.contains("MEGA ENERG")
@@ -484,6 +491,8 @@ public final class PokemonScreenOcr {
                 || upper.contains("COMBATE") || upper.contains("ENTRENADOR")
                 || upper.contains("INTERCAMBIO") || upper.contains("TARJETA")
                 || upper.contains("GRANDE") || upper.contains("PEQUEÑ")
+                || upper.contains("CON SUERTE") || upper.contains("LUCKY POK")
+                || upper.contains("HA APARE") || upper.contains("POKÉMON OSCURO")
                 || upper.startsWith("PC") || upper.startsWith("CP")
                 || upper.equals("PS") || upper.equals("HP")
                 || upper.equals("XXL") || upper.equals("XXS")) {
@@ -522,9 +531,15 @@ public final class PokemonScreenOcr {
 
         if (finalSpecies == null && candyBaseSpecies != null) {
             speciesFromCandyHint = true;
-            finalSpecies = ShowcaseCalculator.inferFamilyStageByMeasurements(
-                candyBaseSpecies, foundHeight, foundWeight, foundXxlBadge, detectedTypes
-            );
+            // If the EVOLUCIONAR button is visible on a 2-stage line (e.g. Pumpkaboo -> Gourgeist),
+            // never upgrade the base species to its final evolution!
+            if (sawEvolveButton) {
+                finalSpecies = candyBaseSpecies;
+            } else {
+                finalSpecies = ShowcaseCalculator.inferFamilyStageByMeasurements(
+                    candyBaseSpecies, foundHeight, foundWeight, foundXxlBadge, detectedTypes
+                );
+            }
         }
 
         // Auto-refine regional/alternate forms (e.g. Raticate + SINIESTRO/NORMAL -> Raticate de Alola 25.5kg)
@@ -591,6 +606,19 @@ public final class PokemonScreenOcr {
         );
     }
 
+    public static Integer parseCpFromLine(String rawLine) {
+        if (rawLine == null || rawLine.trim().isEmpty()) return null;
+        Matcher cpm = CP_PATTERN.matcher(rawLine.trim());
+        if (cpm.find()) {
+            try {
+                String normCp = normalizeOcrDigits(cpm.group(1));
+                int val = Integer.parseInt(normCp);
+                if (val >= 10 && val <= 9999) return val;
+            } catch (NumberFormatException ignored) {}
+        }
+        return null;
+    }
+
     public static ShowcaseCalculator.SpeciesSize matchFromSpeechBubble(String line) {
         return matchFromSpeechBubbleInCatalog(line, null, null, null);
     }
@@ -602,11 +630,38 @@ public final class PokemonScreenOcr {
         java.util.Map<String, ShowcaseCalculator.SpeciesSize> byNorm
     ) {
         if (line == null || line.trim().isEmpty()) return null;
+        // Never parse trainer greeting bubbles ("¡Hola, <trainer>! Vamos a echar un vistazo...") as species!
+        if (LEADER_GREETING_PATTERN.matcher(line).find()) return null;
+
         Matcher mEs = SPEECH_SPECIES_ES.matcher(line);
         while (mEs.find()) {
             String candidate = mEs.group(1);
             ShowcaseCalculator.SpeciesSize found = matchFirstTokensInCatalog(candidate, allSpecies, byLenDesc, byNorm);
             if (found != null) return found;
+        }
+        Matcher mMerged = SPEECH_MERGED_ES.matcher(line);
+        while (mMerged.find()) {
+            String candidate = mMerged.group(1);
+            ShowcaseCalculator.SpeciesSize found = matchFirstTokensInCatalog(candidate, allSpecies, byLenDesc, byNorm);
+            if (found != null) return found;
+            // Relaxed 3-edit prefix match for severely glitched merged leader tokens (e.g. "EsteLycansosifue" -> Lycanroc)
+            if (candidate != null && candidate.length() >= 7) {
+                String normCand = ShowcaseCalculator.normalizeOcrConfusions(ShowcaseCalculator.normalize(candidate));
+                List<ShowcaseCalculator.SpeciesSize> pool = allSpecies != null ? allSpecies : ShowcaseCalculator.getAllSpecies();
+                ShowcaseCalculator.SpeciesSize best = null;
+                int bestDist = 4;
+                for (ShowcaseCalculator.SpeciesSize sp : pool) {
+                    if (sp.normalized.length() >= 6 && normCand.length() >= 6
+                        && sp.normalized.substring(0, 3).equals(normCand.substring(0, 3))) {
+                        int d = ShowcaseCalculator.levenshteinDistance(normCand, sp.normalized);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            best = sp;
+                        }
+                    }
+                }
+                if (best != null && bestDist <= 3) return best;
+            }
         }
         Matcher mEn = SPEECH_SPECIES_EN.matcher(line);
         while (mEn.find()) {

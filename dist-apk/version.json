@@ -1,12 +1,12 @@
 {
-  "versionName": "3.1.5",
-  "versionCode": 31,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.5/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Cuentas privadas con usuario y contraseña, vinculación guiada para perfiles existentes con copia automática en la nube y envío directo de diagnóstico desde Ajustes.",
+  "versionName": "3.1.6",
+  "versionCode": 32,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.6/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Gestión 100 % centrada en Amigos (salas reservadas solo para Competición 8h con migración automática de conexiones previas), sincronización automática de copia en la nube entre dispositivos y 5 correcciones reales de precisión en el escáner OCR.",
   "highlights": [
-    "Cuentas privadas con usuario y contraseña: crea tu cuenta o inicia sesión en cualquier móvil recuperando todas tus listas y ajustes automáticamente",
-    "Aviso guiado para perfiles existentes: al abrir la app tras actualizar podrás poner tu contraseña y vincular tu perfil actual sin perder ningún dato",
-    "Ajustes de cuenta mejorados: guarda tu copia en la nube en 1 toque, cambia tu contraseña cuando quieras y envía el diagnóstico del escáner al instante"
+    "Adiós salas en Inicio, todo por Amigos: tus conexiones anteriores pasan automáticamente a Amigos directos y ahora compartes o agregas entrenadores con tu Código de Amigo (las salas quedan solo para Eventos → Competición 8h)",
+    "Mejoras reales del escáner OCR: corregidos los falsos positivos por saludo del líder, lectura de PC con artefactos (tpC / PČ), textos pegados como EsteLycanrocfue, protección contra confundir Pumpkaboo con Gourgeist al verse Evolucionar y columna estricta de altura/peso",
+    "Sincronización más rápida y limpia: descarga automática de tu copia en la nube si editaste desde otro móvil, refresco instantáneo al volver a la app y reducción de tamaño eliminando código antiguo"
   ],
-  "publishedAt": "2026-12-14T18:40:00Z"
+  "publishedAt": "2026-12-14T19:20:00Z"
 }

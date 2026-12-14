@@ -572,6 +572,10 @@ public final class ShowcaseCalculator {
      * Supports exact names, nicknames starting with species name ("Kyurem¹⁰⁰✓✓"),
      * truncated nicknames ("Garchom¹⁰⁰✓✓"), and ML Kit fuzzy matching (e.g. "Bevvear" / "Bcwear" -> Bewear).
      */
+    public static List<SpeciesSize> getAllSpecies() {
+        return ALL_SPECIES;
+    }
+
     public static SpeciesSize matchOcrNameLine(String rawLine) {
         return matchOcrNameFromCatalog(rawLine, ALL_SPECIES, BY_NAME_LEN_DESC, BY_NORM);
     }

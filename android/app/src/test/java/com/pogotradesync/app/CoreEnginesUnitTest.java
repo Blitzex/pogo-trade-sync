@@ -294,4 +294,42 @@ public class CoreEnginesUnitTest {
         assertTrue("Expected ~1050-1120 pts, got " + score.exactPoints,
             score.exactPoints >= 1050 && score.exactPoints <= 1120);
     }
+
+    @Test
+    public void testTelemetryAuditOcrFixesV316() {
+        // 1. CP OCR confusions ("tpC877", "PČ1205") must parse cleanly
+        assertEquals(Integer.valueOf(877), PokemonScreenOcr.parseCpFromLine("tpC877"));
+        assertEquals(Integer.valueOf(1205), PokemonScreenOcr.parseCpFromLine("PČ1205"));
+        assertEquals(Integer.valueOf(1500), PokemonScreenOcr.parseCpFromLine("PC 1500"));
+
+        // 2. Team leader greeting with a trainer name similar to Blitzle must NEVER match Blitzle
+        ShowcaseCalculator.SpeciesSize blitzle =
+            new ShowcaseCalculator.SpeciesSize(522, "", "Blitzle", 0.8, 29.8, 1.75, "electric", "");
+        ShowcaseCalculator.SpeciesSize lycanroc =
+            new ShowcaseCalculator.SpeciesSize(745, "midnight", "Lycanroc", 1.1, 25.0, 1.75, "rock", "");
+        java.util.List<ShowcaseCalculator.SpeciesSize> catalog = java.util.Arrays.asList(blitzle, lycanroc);
+        java.util.Map<String, ShowcaseCalculator.SpeciesSize> byNorm = new java.util.HashMap<>();
+        byNorm.put("blitzle", blitzle);
+        byNorm.put("lycanroc", lycanroc);
+
+        assertNull(
+            PokemonScreenOcr.matchFromSpeechBubbleInCatalog(
+                "¡Hola, Blitzal! Vamos a echar un vistazo a tu XXL",
+                catalog,
+                catalog,
+                byNorm
+            )
+        );
+
+        // 3. Merged glitched Spanish appraisal phrase ("EsteLycansosifue atrapado...") must match Lycanroc
+        ShowcaseCalculator.SpeciesSize merged =
+            PokemonScreenOcr.matchFromSpeechBubbleInCatalog(
+                "EsteLycansosifue atrapado el 10/01/2024",
+                catalog,
+                catalog,
+                byNorm
+            );
+        assertNotNull(merged);
+        assertEquals(745, merged.dexId);
+    }
 }
