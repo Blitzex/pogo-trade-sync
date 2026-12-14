@@ -18,7 +18,7 @@ export interface Env {
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Trainer-Username, X-Trainer-Profile-Id',
   'Access-Control-Expose-Headers': 'X-Server-Time',
 };
 
