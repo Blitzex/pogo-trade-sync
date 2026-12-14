@@ -1,12 +1,12 @@
 {
-  "versionName": "3.1.6",
-  "versionCode": 32,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.6/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Gestión 100 % centrada en Amigos (salas reservadas solo para Competición 8h con migración automática de conexiones previas), sincronización automática de copia en la nube entre dispositivos y 5 correcciones reales de precisión en el escáner OCR.",
+  "versionName": "3.1.7",
+  "versionCode": 33,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.7/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Sistema real de Amigos con Código de Amigo único de 8 dígitos (XXXX-XXXX), búsqueda por código, @usuario o código de Pokémon GO, sincronización simultánea de todos tus amigos con indicador claro al cambiar de lista y retirada total de residuos de salas fuera de Competición 8h.",
   "highlights": [
-    "Adiós salas en Inicio, todo por Amigos: tus conexiones anteriores pasan automáticamente a Amigos directos y ahora compartes o agregas entrenadores con tu Código de Amigo (las salas quedan solo para Eventos → Competición 8h)",
-    "Mejoras reales del escáner OCR: corregidos los falsos positivos por saludo del líder, lectura de PC con artefactos (tpC / PČ), textos pegados como EsteLycanrocfue, protección contra confundir Pumpkaboo con Gourgeist al verse Evolucionar y columna estricta de altura/peso",
-    "Sincronización más rápida y limpia: descarga automática de tu copia en la nube si editaste desde otro móvil, refresco instantáneo al volver a la app y reducción de tamaño eliminando código antiguo"
+    "Código de Amigo real de 8 dígitos (XXXX-XXXX): cada entrenador tiene su código propio en el servidor (adiós a los códigos de sala truncados) y puede agregar amigos por código, @usuario o código de Pokémon GO",
+    "Cambio de lista con feedback real: resalte verde claro + barra «Viendo lista de … / Volver a mi lista» cuando el amigo está sincronizado, y aviso honesto en ámbar si aún no ha actualizado",
+    "Limpieza total de residuos de salas: eliminadas de Ajustes y de Crear cuenta (reservadas exclusivamente para Eventos → Competición 8h) manteniendo el enlace automático al actualizar"
   ],
-  "publishedAt": "2026-12-14T19:20:00Z"
+  "publishedAt": "2026-12-14T20:30:00Z"
 }

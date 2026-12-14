@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.1.7 (Amigos reales con Código de 8 dígitos y cero residuos de salas)
+- **Código de Amigo propio (`XXXX-XXXX`):** cada entrenador dispone de un código único de 8 dígitos y puede agregar amigos por código, `@usuario` o código de Pokémon GO con sincronización simultánea de listas y enlace automático al actualizar.
+- **Feedback claro al cambiar de lista:** pastilla destacada en verde y barra superior para volver a tu lista cuando ves a un amigo, y aviso claro si un amigo aún está pendiente de actualizar.
+- **Retirada total de residuos de salas:** eliminadas las referencias antiguas de *Ajustes* y *Crear cuenta* (las salas quedan únicamente en *Eventos → Competición 8h*).
+
 ### v3.1.6 (Solo Amigos, mejoras OCR reales y sincronización más ligera)
 - **Solo Amigos por Código de Amigo:** retiradas las salas del menú principal con migración automática de conexiones existentes a Amigos directos (salas reservadas únicamente a *Eventos → Competición 8h*).
 - **Escáner OCR reforzado:** corregidos los fallos detectados en escaneos reales (saludo del líder, lectura de `PC` con artefactos, frases pegadas en valoración, Pumpkaboo con botón *Evolucionar* y filtrado estricto de columnas de altura/peso).
