@@ -19,6 +19,12 @@ def main() -> int:
     parser.add_argument("--errors-only", action="store_true", help="Fetch only failed OCR scans")
     parser.add_argument("--limit", type=int, default=200, help="Max entries to fetch (1-500)")
     parser.add_argument("--save", default="", help="Optional output path relative to repo root")
+    parser.add_argument(
+        "--purge-up-to",
+        type=int,
+        default=0,
+        help="Delete already-analyzed telemetry entries with id <= N on the server",
+    )
     args = parser.parse_args()
 
     if not args.url or not args.token:
@@ -26,20 +32,31 @@ def main() -> int:
         return 1
 
     base = args.url.rstrip("/")
+    headers = {
+        "Authorization": f"Bearer {args.token}",
+        "User-Agent": "TradeSyncPG-CLI/1.0",
+        "Accept": "application/json",
+    }
+
+    if args.purge_up_to > 0:
+        del_req = urllib.request.Request(
+            f"{base}/api/v1/admin/telemetry?upToId={args.purge_up_to}",
+            method="DELETE",
+            headers=headers,
+        )
+        with urllib.request.urlopen(del_req, timeout=15) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        print(f"Eliminados {result.get('deleted', 0)} registros analizados (id <= {args.purge_up_to}).")
+        return 0
+
     query = f"?limit={args.limit}" + ("&onlyErrors=1" if args.errors_only else "")
-    req = urllib.request.Request(
-        f"{base}/api/v1/admin/telemetry{query}",
-        headers={
-            "Authorization": f"Bearer {args.token}",
-            "User-Agent": "TradeSyncPG-CLI/1.0",
-            "Accept": "application/json",
-        },
-    )
+    req = urllib.request.Request(f"{base}/api/v1/admin/telemetry{query}", headers=headers)
     with urllib.request.urlopen(req, timeout=15) as resp:
         data = json.loads(resp.read().decode("utf-8"))
 
     items = data.get("items", [])
-    print(f"Recibidos {len(items)} registros de telemetría.")
+    max_id = max((int(r.get("id") or 0) for r in items), default=0)
+    print(f"Recibidos {len(items)} registros de telemetría (max_id={max_id}).")
 
     modes = Counter()
     errors_by_species = Counter()

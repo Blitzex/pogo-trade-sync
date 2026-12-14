@@ -729,6 +729,25 @@ export default {
         return jsonResponse({ count: results?.length ?? 0, items: results ?? [] });
       }
 
+      if (path === '/api/v1/admin/telemetry' && request.method === 'DELETE') {
+        if (!isAuthorizedAdmin(request, env)) {
+          return jsonResponse({ error: 'unauthorized' }, 401);
+        }
+        const upToIdRaw = url.searchParams.get('upToId');
+        if (upToIdRaw) {
+          const upToId = Number(upToIdRaw);
+          if (!Number.isInteger(upToId) || upToId <= 0) {
+            return jsonResponse({ error: 'invalid_upToId' }, 400);
+          }
+          const res = await env.DB.prepare('DELETE FROM telemetry_events WHERE id <= ?')
+            .bind(upToId)
+            .run();
+          return jsonResponse({ ok: true, deleted: res.meta?.changes ?? 0, upToId });
+        }
+        const res = await env.DB.prepare('DELETE FROM telemetry_events').run();
+        return jsonResponse({ ok: true, deleted: res.meta?.changes ?? 0 });
+      }
+
       // 7. Bug Reports
       if (path === '/api/v1/bugs' && request.method === 'POST') {
         const body = (await request.json()) as { id?: string; createdAt?: number };

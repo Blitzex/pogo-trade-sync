@@ -37,7 +37,7 @@ Before every APK build, verify:
 - `React.memo`, `useMemo`, `useCallback`, `React.lazy` code-splitting, debounced storage/network writes, and `content-visibility: auto` on large grids.
 
 ## 6. Mandatory Full Test Suite & Telemetry/Scanner Audit Gate
-- **Pre-Release Scanner & Telemetry Audit (Mandatory):** Before preparing or compiling **every** new TradeSync PG release, run `python3 scripts/pull_telemetry.py` to pull and analyze **all** accumulated scanner telemetry logs (IV, XXL, Captura β, PvP, nickname vs. calculated discrepancies, and OCR failures) and open bug reports from the server, fixing any detected recurring OCR/scanner inaccuracies or edge cases before cutting the release.
+- **Pre-Release Scanner & Telemetry Audit (Mandatory):** Before preparing or compiling **every** new TradeSync PG release, run `python3 scripts/pull_telemetry.py` to pull and analyze **all** accumulated scanner telemetry logs (IV, XXL, Captura β, PvP, nickname vs. calculated discrepancies, and OCR failures) and open bug reports from the server, fix any detected recurring OCR/scanner inaccuracies or edge cases before cutting the release, and **delete the already-analyzed records** via `python3 scripts/pull_telemetry.py --purge-up-to <max_id>` so future audits only inspect fresh scans.
 - Run both `npm test` (Vitest) and `./gradlew testSideloadDebugUnitTest` (or `./gradlew testDebugUnitTest`) covering all engines, migrations, UI flows, and Android calculators.
 - **Never compile or publish an APK if any test fails.**
 
