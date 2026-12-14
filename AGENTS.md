@@ -56,6 +56,7 @@ Before every APK build, verify:
 ## 10. Dedicated Server & Private Accounts (Active Since v3.1.4)
 - Public Nostr relays are **permanently retired** and must never be reintroduced. All room sync, profiles, Vivillon directory, live catalogs, telemetry, and bug reports run exclusively on the dedicated Cloudflare Workers + D1 backend via `CustomServerBackendProvider`.
 - Every trainer profile is secured by an authenticated username + password account (`accountAuthService.ts`) with an end-to-end AES-256-GCM encrypted cloud vault. Keep internal server URLs, endpoints, database schemas, and crypto implementation details **out of `README.md` and public GitHub Release notes**.
+- **Mandatory Client ↔ Server Synchronization:** Any client change that introduces or alters endpoints, custom HTTP headers (`Access-Control-Allow-Headers` / `Access-Control-Expose-Headers`), D1 schema tables, or JSON contracts **must** be updated, deployed (`wrangler d1 execute` + `wrangler deploy`), and live-verified (including a real `OPTIONS` CORS preflight check from `Origin: https://localhost`) in the exact same turn before finishing or compiling an APK.
 - For every future version after `v3.0.0`, before compiling the APK, explicitly ask the developer (`Blitzex`) which new features should be enabled for all users and which should stay behind Developer Mode Feature Flags for staging tests.
 
 ## 11. Pending Roadmap Milestones (Reserved — Do Not Implement Without Explicit Order)
