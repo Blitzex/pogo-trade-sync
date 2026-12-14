@@ -29,7 +29,11 @@ def main() -> int:
     query = f"?limit={args.limit}" + ("&onlyErrors=1" if args.errors_only else "")
     req = urllib.request.Request(
         f"{base}/api/v1/admin/telemetry{query}",
-        headers={"Authorization": f"Bearer {args.token}"},
+        headers={
+            "Authorization": f"Bearer {args.token}",
+            "User-Agent": "TradeSyncPG-CLI/1.0",
+            "Accept": "application/json",
+        },
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
         data = json.loads(resp.read().decode("utf-8"))

@@ -15,6 +15,7 @@ import { generateFriendlyRoomCode } from '../sync/roomCrypto';
 import { DEFAULT_UPDATE_SOURCE } from './updaterService';
 import { createDefaultCompetitionState } from '../data/competitionTemplates';
 import { DEFAULT_IV_RENAME_RULES } from '../engine/ivRenameEngine';
+import { DEFAULT_TRADESYNC_SERVER_URL } from './backend/BackendRegistry';
 import { APP_INFO } from '../config/appInfo';
 
 const STORAGE_KEY = 'pogo_trade_sync_state_v1';
@@ -194,8 +195,8 @@ export function createInitialAppState(): PersistedAppState {
       autoAppendProtectedTags: false,
       updateSourceUrl: DEFAULT_UPDATE_SOURCE,
       ivRenameRules: DEFAULT_IV_RENAME_RULES,
-      backendMode: 'relay',
-      customBackendUrl: '',
+      backendMode: 'custom_server',
+      customBackendUrl: DEFAULT_TRADESYNC_SERVER_URL,
       telemetryOptOut: false,
       themeMode: 'dark',
       homeStatCards: ['hundo', 'shiny'],
@@ -224,7 +225,12 @@ export function migratePersistedState(parsed: Partial<PersistedAppState>): Persi
       ...DEFAULT_IV_RENAME_RULES,
       ...(parsed.settings?.ivRenameRules ?? {}),
     },
-    backendMode: parsed.settings?.backendMode ?? 'relay',
+    backendMode:
+      parsed.settings?.backendMode === 'relay' && !parsed.settings?.customBackendUrl?.trim()
+        ? 'custom_server'
+        : parsed.settings?.backendMode ?? 'custom_server',
+    customBackendUrl:
+      parsed.settings?.customBackendUrl?.trim() || DEFAULT_TRADESYNC_SERVER_URL,
     featureFlags: {
       showDeveloperCredits:
         parsed.settings?.featureFlags?.showDeveloperCredits ?? APP_INFO.showDeveloperCredits,

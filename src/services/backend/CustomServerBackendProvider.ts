@@ -7,10 +7,12 @@ import type {
   ProfileCheckResult,
   ProfileClaimRecord,
 } from './BackendTypes';
+import { RelayBackendProvider } from './RelayBackendProvider';
 
 /**
- * Base HTTP/WebSocket adapter ready to plug into a future self-hosted TradeSync PG backend
- * using the exact same JSON schemas and AES-GCM encrypted payloads as RelayBackendProvider.
+ * HTTP/D1 adapter for TradeSync PG's Cloudflare Workers backend.
+ * Uses dual-sync for rooms (primary Cloudflare D1 + silent encrypted relay mirror)
+ * so friends still on older APKs stay seamlessly synchronized during upgrades!
  */
 export function createCustomServerBackendProvider(baseUrl: string): BackendProviderBundle {
   const cleanBase = baseUrl.trim().replace(/\/+$/, '');
@@ -23,12 +25,71 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
         const adaptedConfig: SyncRoomConfig = cleanBase
           ? { ...config, mode: 'custom', endpointUrl: cleanBase }
           : config;
-        const client = new RoomSyncClient(adaptedConfig, memberId, callbacks, initialKnownMembers);
+
+        const mergedMembers: Record<string, MemberSnapshot> = { ...initialKnownMembers };
+        const mergeAndEmit = (incoming: Record<string, MemberSnapshot>) => {
+          let changed = false;
+          for (const [id, snap] of Object.entries(incoming)) {
+            const prev = mergedMembers[id];
+            if (!prev || (snap.updatedAt ?? 0) >= (prev.updatedAt ?? 0)) {
+              mergedMembers[id] = snap;
+              changed = true;
+            }
+          }
+          if (changed) {
+            callbacks.onMembersSnapshot({ ...mergedMembers });
+          }
+        };
+
+        const primary = new RoomSyncClient(
+          adaptedConfig,
+          memberId,
+          {
+            onStatusChange: callbacks.onStatusChange,
+            onMembersSnapshot: mergeAndEmit,
+            onRemoteUpdate: callbacks.onRemoteUpdate,
+            onOwnCloudSnapshot: callbacks.onOwnCloudSnapshot,
+          },
+          initialKnownMembers
+        );
+
+        // Silent backward-compatible relay mirror for friends on older APKs (<= v3.1.3)
+        const shouldMirrorRelay = config.mode === 'instant' && Boolean(config.roomCode?.trim());
+        const relayMirror = shouldMirrorRelay
+          ? RelayBackendProvider.roomSync.connect(
+              config,
+              memberId,
+              {
+                onStatusChange: () => {
+                  // Primary Cloudflare Worker drives the visible connection status
+                },
+                onMembersSnapshot: mergeAndEmit,
+                onRemoteUpdate: callbacks.onRemoteUpdate,
+              },
+              initialKnownMembers
+            )
+          : null;
+
         return {
-          start: () => client.start(),
-          stop: () => client.stop(),
-          pushSnapshot: (snap: MemberSnapshot) => client.pushSnapshot(snap),
-          forceRefresh: () => void client.fetchOnce(),
+          start: () => {
+            primary.start();
+            relayMirror?.start();
+          },
+          stop: () => {
+            primary.stop();
+            relayMirror?.stop();
+          },
+          pushSnapshot: async (snap: MemberSnapshot) => {
+            const [primaryOk] = await Promise.all([
+              primary.pushSnapshot(snap).catch(() => false),
+              relayMirror ? relayMirror.pushSnapshot(snap).catch(() => false) : Promise.resolve(false),
+            ]);
+            return primaryOk;
+          },
+          forceRefresh: () => {
+            void primary.fetchOnce();
+            relayMirror?.forceRefresh();
+          },
         };
       },
     },
@@ -117,14 +178,19 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
     dataCatalog: {
       mode: 'custom_server',
       async fetchManifest(): Promise<DataCatalogManifest | null> {
-        if (!cleanBase) return null;
-        try {
-          const res = await fetch(`${cleanBase}/api/v1/catalog/manifest.json`);
-          if (!res.ok) return null;
-          return (await res.json()) as DataCatalogManifest;
-        } catch {
-          return null;
+        if (cleanBase) {
+          try {
+            const res = await fetch(`${cleanBase}/api/v1/catalog/manifest.json`, {
+              cache: 'no-store',
+            });
+            if (res.ok) {
+              return (await res.json()) as DataCatalogManifest;
+            }
+          } catch {
+            // Fall through to GitHub raw catalog mirror below
+          }
         }
+        return RelayBackendProvider.dataCatalog.fetchManifest();
       },
     },
     vivillonDirectory: {

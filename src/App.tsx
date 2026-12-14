@@ -51,7 +51,7 @@ import {
   markTutorialCompleted,
   resolveTutorialForSection,
 } from './features/tutorials/tutorialEngine';
-import { getBackendProvider } from './services/backend/BackendRegistry';
+import { getBackendProvider, setActiveBackendSettings } from './services/backend/BackendRegistry';
 import { maybeFlushDiagnosticTelemetry } from './services/telemetryService';
 import {
   consumeOverlayDeepLink,
@@ -592,6 +592,7 @@ export default function App() {
 
   // Initialize native notifications once logged in + background telemetry flush + Vivillon directory 24h heartbeat
   useEffect(() => {
+    setActiveBackendSettings(state.settings.backendMode, state.settings.customBackendUrl);
     if (!hydrated || !state.activeProfile) return;
     if (state.settings.notificationsEnabled) {
       void initNotifications();

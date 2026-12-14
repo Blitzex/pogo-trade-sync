@@ -10,4 +10,4 @@ CATALOG_FALLBACK_URL = "https://raw.githubusercontent.com/Blitzex/pogo-trade-syn
 [[d1_databases]]
 binding = "DB"
 database_name = "tradesync-pg-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "195ee867-1c67-401a-8bed-b37c79c86b6c"
