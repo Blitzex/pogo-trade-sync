@@ -111,6 +111,7 @@ import {
   isSessionLinkedToProfile,
   loadAccountSession,
   logoutAccountSession,
+  pullNewerEncryptedVaultIfAvailable,
   syncEncryptedVaultNow,
   type AccountSession,
 } from './services/accountAuthService';
@@ -343,6 +344,7 @@ export default function App() {
   const syncClientRef = useRef<RoomSyncClient | null>(null);
   const lastAutoUpdateCheckRef = useRef<number>(0);
   const notifiedUpdateVersionRef = useRef<string | null>(null);
+  const cloudVaultPulledTokenRef = useRef<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -623,6 +625,34 @@ export default function App() {
       setPasswordSetupOpen(true);
     }
   }, [hydrated, accountSessionLoaded, state.activeProfile?.username, accountSession, passwordPromptDismissed]);
+
+  // Pull a newer encrypted cloud vault automatically on startup if updated from another device
+  useEffect(() => {
+    if (!hydrated || !accountSessionLoaded || !state.activeProfile || !accountSession) return;
+    if (!isSessionLinkedToProfile(accountSession, state.activeProfile.username)) return;
+    if (cloudVaultPulledTokenRef.current === accountSession.sessionToken) return;
+    cloudVaultPulledTokenRef.current = accountSession.sessionToken;
+
+    const current = stateRef.current;
+    const localLatestAt = Math.max(
+      current.myHundo.updatedAt || 0,
+      current.myShiny.updatedAt || 0,
+      current.competition?.updatedAt || 0,
+      accountSession.lastVaultSyncAt || 0
+    );
+    void pullNewerEncryptedVaultIfAvailable(
+      localLatestAt,
+      current.settings.customBackendUrl
+    ).then((res) => {
+      if (!res) return;
+      const updatedSession: AccountSession = {
+        ...accountSession,
+        lastVaultSyncAt: res.vaultUpdatedAt,
+      };
+      handleRestoreBackup(res.backup, updatedSession, '☁️ Listas actualizadas desde tu copia en la nube');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, accountSessionLoaded, state.activeProfile?.username, accountSession?.sessionToken]);
 
   // Debounced auto-backup of encrypted private vault to the Cloudflare server (zero spam, 12s debounce)
   useEffect(() => {
@@ -1006,7 +1036,11 @@ export default function App() {
     showToast(`¡Bienvenido, ${profile.username}!`);
   };
 
-  const handleRestoreBackup = (payload: AccountBackupPayload, session?: AccountSession) => {
+  const handleRestoreBackup = (
+    payload: AccountBackupPayload,
+    session?: AccountSession,
+    customToast?: string
+  ) => {
     if (session) {
       setAccountSession(session);
       setPasswordSetupOpen(false);
@@ -1045,7 +1079,7 @@ export default function App() {
         version: prev.version + 1,
       };
     });
-    showToast(`Cuenta de ${payload.profile.username} restaurada correctamente`);
+    showToast(customToast ?? `Cuenta de ${payload.profile.username} restaurada correctamente`);
   };
 
   const remoteList = useMemo(

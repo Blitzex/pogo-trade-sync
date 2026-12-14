@@ -8,6 +8,9 @@ import type { ConnectionState, RemoteUpdateEvent } from '../../sync/syncEngine';
 import type { EventTemplate } from '../../features/events/eventsCatalog';
 import type { DailyBonusScheduleOverride } from '../../features/bonuses/dailyBonusEngine';
 
+/** Reserved developer handle protected across profile registration */
+export const RESERVED_DEVELOPER_HANDLE = 'blitzex';
+
 export interface ProfileClaimRecord {
   normalizedName: string;
   displayName: string;

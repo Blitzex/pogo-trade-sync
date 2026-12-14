@@ -19,6 +19,7 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Expose-Headers': 'X-Server-Time',
 };
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -127,6 +128,7 @@ function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string,
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
+      'X-Server-Time': String(Date.now()),
       ...CORS_HEADERS,
       ...extraHeaders,
     },

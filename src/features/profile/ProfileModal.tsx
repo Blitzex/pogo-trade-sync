@@ -7,7 +7,6 @@ import {
   Plus,
   Trash2,
   QrCode,
-  KeyRound,
   ShieldCheck,
   User,
   Bug,
@@ -50,7 +49,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   );
   const [qrCodeIdx, setQrCodeIdx] = useState<number | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [showRecovery, setShowRecovery] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -379,41 +377,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             )}
           </div>
 
-          {/* Cryptographic Recovery Key */}
-          {profile.recoveryKey && (
-            <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200/70 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-zinc-700 flex items-center gap-1">
-                  <KeyRound className="w-3.5 h-3.5 team-text" />
-                  Clave de recuperación del nick
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowRecovery((v) => !v)}
-                  className="text-[11px] font-bold team-text"
-                >
-                  {showRecovery ? 'Ocultar' : 'Mostrar'}
-                </button>
-              </div>
-              {showRecovery && (
-                <div className="space-y-1.5">
-                  <div className="p-2 rounded-xl bg-white text-[10px] font-mono break-all text-zinc-800">
-                    {profile.recoveryKey}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await copyTextToClipboard(profile.recoveryKey ?? '');
-                      onToast('Clave de recuperación copiada. Guárdala en lugar seguro.');
-                    }}
-                    className="w-full py-1.5 rounded-xl bg-zinc-200 text-xs font-bold text-zinc-800"
-                  >
-                    Copiar clave de recuperación
-                  </button>
-                </div>
-              )}
+          {/* Account privacy notice (replaces obsolete legacy hex recovery key) */}
+          <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200/70 flex items-center gap-2.5">
+            <ShieldCheck className="w-4 h-4 team-text shrink-0" />
+            <div className="text-[11px] text-zinc-600 leading-snug">
+              Tu perfil está protegido con tu usuario y contraseña. Puedes cambiar tu contraseña o guardar una copia en la nube desde <strong>Ajustes → Cuenta</strong>.
             </div>
-          )}
+          </div>
         </div>
 
         <div className="p-4 border-t border-zinc-200/80 flex gap-2">

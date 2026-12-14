@@ -56,7 +56,7 @@ export const APP_INFO: AppInfoConfig = {
   legalNotice: ES_STRINGS.legal.notice,
   privacyPolicy: [
     'Procesamiento 100% local de captura y OCR: cuando activas el escáner flotante, las capturas de pantalla se analizan únicamente en la memoria de tu móvil (ML Kit offline) y se destruyen inmediatamente tras leer los valores. Nunca se suben ni almacenan imágenes en ningún servidor.',
-    'Sincronización cifrada de extremo a extremo: los datos que compartes en una sala o con tus amigos directos se cifran con AES-GCM antes de enviarse por los relays.',
+    'Cuenta privada y bóveda cifrada: tu perfil y copia en la nube se vinculan a tu usuario y contraseña y se cifran de extremo a extremo con AES-256-GCM en tu dispositivo antes de guardarse en el servidor privado de TradeSync PG.',
     ES_STRINGS.legal.telemetryPrivacy,
     'Buscador de Amigos por Vivillon sin ubicación: si activas aparecer en el buscador, solo se publica tu nick, motivo de Vivillon, código de amigo y resumen de intercambios. Nunca se solicita ni publica ubicación ni país.',
     'Sin rastreadores ni publicidad: la app no incluye SDKs de analítica comercial ni venta de datos. Puedes exportar o borrar todos tus datos locales en cualquier momento desde Ajustes.',

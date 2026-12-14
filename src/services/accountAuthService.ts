@@ -461,3 +461,41 @@ export async function logoutAccountSession(serverUrl?: string): Promise<void> {
     // ignore network failures on logout
   }
 }
+
+/**
+ * Checks if the user's encrypted cloud vault on the server is newer than the local device
+ * (e.g. edited from another phone/tablet) and decrypts it automatically on startup.
+ */
+export async function pullNewerEncryptedVaultIfAvailable(
+  localLastSyncedAt: number,
+  serverUrl?: string
+): Promise<{ backup: AccountBackupPayload; vaultUpdatedAt: number } | null> {
+  if (isTestEnv()) return null;
+  const session = await loadAccountSession();
+  if (!session) return null;
+  try {
+    const res = await fetch(`${getApiBase(serverUrl)}/api/v1/auth/vault`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${session.sessionToken}` },
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      vaultCipher?: string | null;
+      vaultUpdatedAt?: number;
+    };
+    const remoteAt = Number(data.vaultUpdatedAt) || 0;
+    if (!data.ok || !data.vaultCipher || remoteAt <= Math.max(localLastSyncedAt, session.lastVaultSyncAt)) {
+      return null;
+    }
+    const plain = await decryptVaultPayload(data.vaultCipher, session.vaultKeyHex);
+    if (!plain) return null;
+    const parsed = parseAndValidateBackup(plain);
+    if (!parsed.ok) return null;
+    await saveAccountSession({ ...session, lastVaultSyncAt: remoteAt });
+    return { backup: parsed.payload, vaultUpdatedAt: remoteAt };
+  } catch {
+    return null;
+  }
+}

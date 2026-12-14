@@ -35,7 +35,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
   reporterName,
   currentScreen,
   appVersion,
-  backendMode = 'relay',
+  backendMode = 'custom_server',
   customBackendUrl = '',
   onClose,
   onToast,

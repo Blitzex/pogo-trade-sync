@@ -1,13 +1,13 @@
 import { RoomSyncClient } from '../../sync/syncEngine';
 import { normalizeProfileName } from '../storageService';
 import type { BugReportItem, MemberSnapshot, SyncRoomConfig } from '../../types/appTypes';
-import type {
-  BackendProviderBundle,
-  DataCatalogManifest,
-  ProfileCheckResult,
-  ProfileClaimRecord,
+import {
+  RESERVED_DEVELOPER_HANDLE,
+  type BackendProviderBundle,
+  type DataCatalogManifest,
+  type ProfileCheckResult,
+  type ProfileClaimRecord,
 } from './BackendTypes';
-import { RESERVED_DEVELOPER_HANDLE } from './RelayBackendProvider';
 
 const STATIC_CATALOG_FALLBACK_URL =
   'https://raw.githubusercontent.com/Blitzex/pogo-trade-sync/main/dist-apk/data-version.json';

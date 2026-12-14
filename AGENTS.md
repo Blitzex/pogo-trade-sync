@@ -52,12 +52,14 @@ Before every APK build, verify:
 ## 9. Mandatory Tutorial & Delta Synchronization Rule
 - Any UI change, relocated control, or new feature shipped in future releases **must** update the corresponding section tutorial in `src/features/tutorials/tutorialCatalog.ts`, bump that section's `version`, and register the new/modified step with `sinceVersion` so existing users receive a concise delta notice instead of repeating the full tutorial.
 
-## 10. Post-v3.0 Feature Rollout Rule
+## 10. Dedicated Server & Private Accounts (Active Since v3.1.4)
+- Public Nostr relays are **permanently retired** and must never be reintroduced. All room sync, profiles, Vivillon directory, live catalogs, telemetry, and bug reports run exclusively on the dedicated Cloudflare Workers + D1 backend via `CustomServerBackendProvider`.
+- Every trainer profile is secured by an authenticated username + password account (`accountAuthService.ts`) with an end-to-end AES-256-GCM encrypted cloud vault. Keep internal server URLs, endpoints, database schemas, and crypto implementation details **out of `README.md` and public GitHub Release notes**.
 - For every future version after `v3.0.0`, before compiling the APK, explicitly ask the developer (`Blitzex`) which new features should be enabled for all users and which should stay behind Developer Mode Feature Flags for staging tests.
 
 ## 11. Pending Roadmap Milestones (Reserved — Do Not Implement Without Explicit Order)
 - **v3.5.0 — iPhone / iOS Compatibility (Reserved — Do Not Implement Now):**
-  - Installable Safari PWA support + `@capacitor/ios` target sharing the exact same relays, profiles, friends, and encrypted rooms.
+  - Installable Safari PWA support + `@capacitor/ios` target sharing the exact same dedicated backend, accounts, friends, and encrypted rooms.
   - **Strict platform isolation (`isIOS`):** Android remains 100% intact with zero feature cuts. On iOS, adapt IV/XXL scanning via screenshot/Share Sheet import and serve **iOS-specific tutorials** matching the iOS UI.
 - **v4.0.0 — Full Internationalization & Custom Original Sprites (Reserved — Do Not Implement Now):**
   - Complete multi-language i18n covering as many locales as possible, always verifying official Pokémon GO translations (species names, forms, Vivillon patterns, and native search-code keywords) building upon the central `src/i18n/es.ts` dictionary.

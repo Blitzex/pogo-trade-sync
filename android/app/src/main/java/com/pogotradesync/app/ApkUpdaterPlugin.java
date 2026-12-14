@@ -19,6 +19,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -28,6 +29,23 @@ public class ApkUpdaterPlugin extends Plugin {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final AtomicBoolean downloading = new AtomicBoolean(false);
+
+    public static boolean isTrustedUpdateHost(String urlStr) {
+        if (urlStr == null) return false;
+        String trimmed = urlStr.trim();
+        if (!trimmed.toLowerCase(Locale.ROOT).startsWith("https://")) return false;
+        try {
+            URL url = new URL(trimmed);
+            String host = url.getHost() != null ? url.getHost().toLowerCase(Locale.ROOT) : "";
+            return host.equals("github.com")
+                || host.equals("raw.githubusercontent.com")
+                || host.equals("objects.githubusercontent.com")
+                || host.equals("release-assets.githubusercontent.com")
+                || host.endsWith(".githubusercontent.com");
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
     public static void cleanUpdateCache(Context ctx) {
         if (ctx == null) return;
@@ -153,8 +171,8 @@ public class ApkUpdaterPlugin extends Plugin {
             return;
         }
         final String cleanUrl = apkUrl.trim();
-        if (!cleanUrl.startsWith("https://") && !cleanUrl.startsWith("http://")) {
-            call.reject("La URL debe empezar por https:// o http://");
+        if (!isTrustedUpdateHost(cleanUrl)) {
+            call.reject("Solo se permiten actualizaciones HTTPS desde los servidores oficiales de GitHub.");
             return;
         }
 
@@ -192,10 +210,14 @@ public class ApkUpdaterPlugin extends Plugin {
                 if (!safeName.endsWith(".apk")) safeName = safeName + ".apk";
                 File apkFile = new File(updatesDir, safeName);
 
-                // Follow up to 6 redirects (GitHub Releases CDN / Drive / etc.)
+                // Follow up to 6 HTTPS redirects strictly within trusted GitHub hosts
                 String currentUrl = cleanUrl;
                 int redirects = 0;
                 while (redirects < 6) {
+                    if (!isTrustedUpdateHost(currentUrl)) {
+                        call.reject("Redirección bloqueada hacia un dominio no autorizado.");
+                        return;
+                    }
                     URL url = new URL(currentUrl);
                     conn = (HttpURLConnection) url.openConnection();
                     conn.setInstanceFollowRedirects(false);
@@ -272,6 +294,19 @@ public class ApkUpdaterPlugin extends Plugin {
                         call.reject("El enlace no devolvió una APK válida (puede ser una página HTML o enlace privado).");
                         return;
                     }
+                }
+
+                // Verify downloaded APK packageName matches this exact application
+                PackageInfo archiveInfo = getContext()
+                    .getPackageManager()
+                    .getPackageArchiveInfo(apkFile.getAbsolutePath(), 0);
+                if (archiveInfo == null
+                    || archiveInfo.packageName == null
+                    || !archiveInfo.packageName.equals(getContext().getPackageName())) {
+                    //noinspection ResultOfMethodCallIgnored
+                    apkFile.delete();
+                    call.reject("La APK descargada no corresponde al identificador oficial de TradeSync PG.");
+                    return;
                 }
 
                 Uri contentUri = FileProvider.getUriForFile(

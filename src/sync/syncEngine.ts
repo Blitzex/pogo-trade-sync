@@ -5,8 +5,8 @@ import {
   migrateCategoryState,
 } from '../services/storageService';
 import type { MemberSnapshot, SyncRoomConfig } from '../types/appTypes';
-import { InstantRoomSyncClient, DEFAULT_INSTANT_RELAYS } from './instantRoomSync';
 import { normalizeRoomCode } from './roomCrypto';
+import { DEFAULT_TRADESYNC_SERVER_URL } from '../services/backend/BackendRegistry';
 
 export type ConnectionState = 'offline' | 'connecting' | 'live' | 'polling' | 'error';
 
@@ -270,10 +270,10 @@ export class RoomSyncClient {
   private config: SyncRoomConfig;
   private myMemberId: string;
   private callbacks: SyncClientCallbacks;
-  private instantClient: InstantRoomSyncClient | null = null;
   private eventSource: EventSource | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private visibilityListener: (() => void) | null = null;
   private knownMembers: Record<string, MemberSnapshot> = {};
   private lastNotifiedKey = new Map<string, string>();
   private queuedSnapshot: MemberSnapshot | null = null;
@@ -288,7 +288,15 @@ export class RoomSyncClient {
     callbacks: SyncClientCallbacks,
     initialKnownMembers: Record<string, MemberSnapshot> = {}
   ) {
-    this.config = config;
+    // Seamlessly upgrade any legacy `instant` room config to the dedicated HTTPS server
+    this.config =
+      config.mode === 'instant'
+        ? {
+            ...config,
+            mode: 'custom',
+            endpointUrl: config.endpointUrl?.trim() || DEFAULT_TRADESYNC_SERVER_URL,
+          }
+        : config;
     this.myMemberId = sanitizePathSegment(myMemberId);
     this.callbacks = callbacks;
     const normalizedInit: Record<string, MemberSnapshot> = {};
@@ -300,12 +308,6 @@ export class RoomSyncClient {
       }
     }
     this.knownMembers = normalizedInit;
-  }
-
-  private getEffectiveRoomKey(): string {
-    const code = this.config.roomCode.trim();
-    const pwd = this.config.roomPassword?.trim();
-    return pwd ? `${code}::${pwd}` : code;
   }
 
   private checkRoomCapacity(membersMap: Record<string, MemberSnapshot>): boolean {
@@ -371,32 +373,6 @@ export class RoomSyncClient {
       return;
     }
 
-    if (this.config.mode === 'instant') {
-      this.instantClient = new InstantRoomSyncClient(
-        this.getEffectiveRoomKey(),
-        this.myMemberId,
-        {
-          onStatusChange: (st, msg) => {
-            if (!this.roomFullBlocked) this.callbacks.onStatusChange(st, msg);
-          },
-          onSnapshotReceived: (memberId, snapshot, isOwnEcho) => {
-            if (isOwnEcho) {
-              this.callbacks.onOwnCloudSnapshot?.(snapshot);
-              return;
-            }
-            this.handleSingleMemberUpdate(memberId, snapshot);
-          },
-        },
-        this.config.customRelays ?? DEFAULT_INSTANT_RELAYS
-      );
-      void this.instantClient.start();
-      // After initial burst window (1.8s), treat subsequent incoming updates as live notifications
-      setTimeout(() => {
-        this.hasInitialLoad = true;
-      }, 1800);
-      return;
-    }
-
     if (!this.config.endpointUrl.trim()) {
       this.callbacks.onStatusChange('offline', 'Falta URL de servidor');
       return;
@@ -408,6 +384,16 @@ export class RoomSyncClient {
       this.connectSSE();
     }
     this.startFallbackPolling();
+
+    // Instant refresh the moment the trainer switches back from Pokémon GO to TradeSync PG
+    if (typeof document !== 'undefined' && !this.visibilityListener) {
+      this.visibilityListener = () => {
+        if (!this.disposed && !document.hidden) {
+          void this.fetchOnce();
+        }
+      };
+      document.addEventListener('visibilitychange', this.visibilityListener);
+    }
   }
 
   private isStatelessRestBackend(): boolean {
@@ -417,13 +403,13 @@ export class RoomSyncClient {
 
   public stop(): void {
     this.disposed = true;
+    if (this.visibilityListener && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityListener);
+      this.visibilityListener = null;
+    }
     if (this.memberEmitTimer) {
       clearTimeout(this.memberEmitTimer);
       this.memberEmitTimer = null;
-    }
-    if (this.instantClient) {
-      this.instantClient.stop();
-      this.instantClient = null;
     }
     if (this.eventSource) {
       this.eventSource.close();
@@ -441,11 +427,6 @@ export class RoomSyncClient {
 
   public async pushSnapshot(snapshot: MemberSnapshot): Promise<boolean> {
     if (this.config.mode === 'offline' || this.roomFullBlocked) return false;
-
-    if (this.config.mode === 'instant' && this.instantClient) {
-      return this.instantClient.pushSnapshot(snapshot);
-    }
-
     if (!this.config.endpointUrl.trim()) return false;
 
     const url = buildRoomUrl(this.config, this.myMemberId);
@@ -475,12 +456,6 @@ export class RoomSyncClient {
 
   public async fetchOnce(): Promise<Record<string, MemberSnapshot> | null> {
     if (this.config.mode === 'offline') return null;
-
-    if (this.config.mode === 'instant' && this.instantClient) {
-      this.instantClient.requestRefresh();
-      return this.knownMembers;
-    }
-
     if (!this.config.endpointUrl.trim()) return null;
     const url = buildRoomUrl(this.config);
     try {
@@ -614,17 +589,6 @@ export class RoomSyncClient {
       summary: diff.summary,
       category: diff.category,
     });
-  }
-
-  private handleSingleMemberUpdate(id: string, rawSnapshot: MemberSnapshot): void {
-    const snapshot = normalizeRemoteSnapshot(rawSnapshot);
-    const prev = this.knownMembers[id];
-    if (!isSnapshotStrictlyNewer(prev, snapshot)) return;
-
-    this.knownMembers = { ...this.knownMembers, [id]: snapshot };
-    this.checkRoomCapacity(this.knownMembers);
-    this.maybeEmitNotification(id, prev, snapshot);
-    this.emitRemoteMembers();
   }
 
   private handleIncomingMembers(incoming: Record<string, MemberSnapshot>): void {

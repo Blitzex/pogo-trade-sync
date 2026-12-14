@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   decryptRoomPayload,
   deriveRoomSecrets,
@@ -6,157 +6,77 @@ import {
   generateFriendlyRoomCode,
   normalizeRoomCode,
 } from '../src/sync/roomCrypto';
-import { InstantRoomSyncClient } from '../src/sync/instantRoomSync';
-import {
-  createHundoStateFromCode,
-  createDefaultShinyState,
-} from '../src/services/storageService';
-import type { MemberSnapshot } from '../src/types/appTypes';
+import { RoomSyncClient } from '../src/sync/syncEngine';
 
-describe('Zero-Config Instant Room Crypto & End-to-End Live Relay Sync', () => {
-  const cleanups: (() => void)[] = [];
-
-  afterEach(() => {
-    for (const fn of cleanups) fn();
-    cleanups.length = 0;
-  });
-
+describe('Room Code Generation, AES-256-GCM Crypto & Dedicated Server Sync', () => {
   it('generates clean typo-free room codes and encrypts/decrypts payloads with AES-256-GCM', async () => {
     const code = generateFriendlyRoomCode();
     expect(code).toMatch(/^[A-Z]+-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/);
     expect(normalizeRoomCode(`  ${code.toLowerCase()}  `)).toBe(code);
 
-    const secretsA = await deriveRoomSecrets(code, 'blitzex');
-    const secretsSameRoomFriend = await deriveRoomSecrets(code, 'elsirescopeta');
+    const secretsA = await deriveRoomSecrets(code, 'trainer-a');
+    const secretsSameRoomFriend = await deriveRoomSecrets(code, 'trainer-b');
     const secretsWrongRoom = await deriveRoomSecrets('OTRA-9999', 'intruso');
 
-    // Same room derives same AES key & room tag, but different member signing keys
     expect(secretsA.roomTag).toBe(secretsSameRoomFriend.roomTag);
     expect(Array.from(secretsA.aesKeyBytes)).toEqual(Array.from(secretsSameRoomFriend.aesKeyBytes));
     expect(Array.from(secretsA.memberSecretKey)).not.toEqual(
       Array.from(secretsSameRoomFriend.memberSecretKey)
     );
 
-    const secretJson = JSON.stringify({ pokemon: [26, 83, 664], note: 'secreto-madrid' });
+    const secretJson = JSON.stringify({ pokemon: [26, 83, 664], note: 'privado' });
     const encrypted = await encryptRoomPayload(secretJson, secretsA.aesKeyBytes);
 
-    // Ciphertext hides plaintext completely
     expect(encrypted.startsWith('v1:')).toBe(true);
-    expect(encrypted).not.toContain('secreto-madrid');
+    expect(encrypted).not.toContain('privado');
 
-    // Friend in same room decrypts cleanly
     const decrypted = await decryptRoomPayload(encrypted, secretsSameRoomFriend.aesKeyBytes);
     expect(decrypted).toBe(secretJson);
 
-    // Wrong room cannot decrypt
     const wrongDecrypt = await decryptRoomPayload(encrypted, secretsWrongRoom.aesKeyBytes);
     expect(wrongDecrypt).toBeNull();
   });
 
-  it('syncs Blitzex (Madrid) and ElSirEscopeta (Sevilla) in real time over live encrypted relays with ZERO external setup', async () => {
-    const roomCode = generateFriendlyRoomCode();
-    const relays = ['wss://relay.damus.io', 'wss://nos.lol'];
+  it('automatically routes legacy instant room configs to the dedicated server and refreshes on foreground return', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    });
+    vi.stubGlobal('fetch', fetchMock);
 
-    let sevillaSawBlitzex: MemberSnapshot | null = null;
-    let madridSawSevilla: MemberSnapshot | null = null;
-    let madridConnected = false;
-    let sevillaConnected = false;
-
-    const madrid = new InstantRoomSyncClient(
-      roomCode,
-      'blitzex',
+    const statuses: string[] = [];
+    const client = new RoomSyncClient(
       {
-        onStatusChange: (st) => {
-          if (st === 'live') madridConnected = true;
-        },
-        onSnapshotReceived: (memberId, snap, isOwn) => {
-          if (!isOwn && memberId === 'elsirescopeta') {
-            madridSawSevilla = snap;
-          }
-        },
+        mode: 'instant',
+        endpointUrl: '',
+        roomCode: 'PIKA-7K4M',
+        authSecret: '',
+        pollIntervalMs: 60_000,
       },
-      relays
+      'trainer-a',
+      {
+        onStatusChange: (st) => statuses.push(st),
+        onMembersSnapshot: () => {},
+        onRemoteUpdate: () => {},
+      }
     );
 
-    const sevilla = new InstantRoomSyncClient(
-      roomCode,
-      'elsirescopeta',
-      {
-        onStatusChange: (st) => {
-          if (st === 'live') sevillaConnected = true;
-        },
-        onSnapshotReceived: (memberId, snap, isOwn) => {
-          if (!isOwn && memberId === 'blitzex') {
-            sevillaSawBlitzex = snap;
-          }
-        },
-      },
-      relays
+    client.start();
+    await new Promise((r) => setTimeout(r, 30));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      'tradesync-pg-api.tradesync-pg-server.workers.dev/rooms/pika-7k4m/members.json'
     );
+    expect(statuses).toContain('live');
 
-    cleanups.push(() => madrid.stop(), () => sevilla.stop());
+    // Simulate returning from Pokémon GO to foreground -> immediate refresh
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2);
 
-    await Promise.all([madrid.start(), sevilla.start()]);
-
-    // Wait for WebSocket connection on both devices
-    await new Promise<void>((resolve, reject) => {
-      const deadline = Date.now() + 8000;
-      const timer = setInterval(() => {
-        if (madridConnected && sevillaConnected) {
-          clearInterval(timer);
-          resolve();
-        } else if (Date.now() > deadline) {
-          clearInterval(timer);
-          reject(new Error('Timed out connecting to live relays'));
-        }
-      }, 100);
-    });
-
-    // Madrid publishes his list
-    const blitzexSnap: MemberSnapshot = {
-      profile: { id: 'blitzex', username: 'Blitzex', city: 'Madrid', team: 'mystic', createdAt: Date.now() },
-      hundo: createHundoStateFromCode('025,026,133,664,665,666'),
-      shiny: createDefaultShinyState(),
-      updatedAt: Date.now(),
-      version: 2,
-    };
-    blitzexSnap.hundo.costumeStatuses['snorlax-chaqueta'] = 'obtained';
-    expect(await madrid.pushSnapshot(blitzexSnap)).toBe(true);
-
-    // Sevilla publishes his list with Floral Vivillon excluded
-    const escopetaSnap: MemberSnapshot = {
-      profile: { id: 'elsirescopeta', username: 'ElSirEscopeta', city: 'Sevilla', team: 'valor', createdAt: Date.now() },
-      hundo: createHundoStateFromCode('025,026,133,664,665,666'),
-      shiny: createDefaultShinyState(),
-      updatedAt: Date.now(),
-      version: 2,
-    };
-    escopetaSnap.hundo.filter.excludedVivillon['meadow'] = 'Floral';
-    expect(await sevilla.pushSnapshot(escopetaSnap)).toBe(true);
-
-    // Verify both devices receive each other's encrypted updates in real time!
-    await new Promise<void>((resolve, reject) => {
-      const deadline = Date.now() + 8000;
-      const timer = setInterval(() => {
-        if (sevillaSawBlitzex && madridSawSevilla) {
-          clearInterval(timer);
-          resolve();
-        } else if (Date.now() > deadline) {
-          clearInterval(timer);
-          reject(
-            new Error(
-              `Timed out waiting for live cross-device sync (sevillaSawBlitzex=${Boolean(
-                sevillaSawBlitzex
-              )}, madridSawSevilla=${Boolean(madridSawSevilla)})`
-            )
-          );
-        }
-      }, 100);
-    });
-
-    expect(sevillaSawBlitzex!.profile.username).toBe('Blitzex');
-    expect(sevillaSawBlitzex!.hundo.costumeStatuses['snorlax-chaqueta']).toBe('obtained');
-    expect(madridSawSevilla!.profile.username).toBe('ElSirEscopeta');
-    expect(madridSawSevilla!.hundo.filter.excludedVivillon['meadow']).toBe('Floral');
-  }, 20000);
+    client.stop();
+    vi.unstubAllGlobals();
+  });
 });

@@ -16,13 +16,6 @@ export default defineConfig({
           if (id.includes('node_modules/lucide-react')) {
             return 'vendor-icons';
           }
-          if (
-            id.includes('node_modules/nostr-tools') ||
-            id.includes('node_modules/@noble') ||
-            id.includes('node_modules/@scure')
-          ) {
-            return 'vendor-sync';
-          }
           if (id.includes('/src/data/costumes.ts')) {
             return 'data-costumes';
           }
