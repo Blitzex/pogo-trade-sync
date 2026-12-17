@@ -26,6 +26,7 @@ import {
 import { generateFriendlyRoomCode } from '../sync/roomCrypto';
 import { parsePogoFilter } from '../engine/pogoFilterEngine';
 import { APP_INFO } from '../config/appInfo';
+import { IosInstallBanner } from './IosInstallBanner';
 import {
   isSessionLinkedToProfile,
   loadAccountSessionSync,
@@ -252,6 +253,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             Cienes, Shinies, PvP, Exhibiciones XXL y tus listas privadas sincronizadas con tu cuenta.
           </p>
         </div>
+
+        <IosInstallBanner />
 
         {/* Saved local profiles: resume immediately if authenticated, otherwise require password */}
         {savedProfiles.length > 0 && (

@@ -2,12 +2,12 @@
   "versionName": "3.1.8",
   "versionCode": 34,
   "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.8/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Adaptación completa al nuevo menú de valoración de IV de Pokémon GO (1 a 7+ líneas), Exhibiciones de Mejor Compañero calibradas al punto por especie y forma (incluyendo Dialga/Palkia Origen), exigencia de ficha limpia en modo XXL al empezar por IV, selector rápido de forma Normal/Origen/Kyurem y recorte inteligente del espacio en motes XXL de 12 caracteres.",
+  "releaseNotes": "Adaptación completa al nuevo menú de valoración de IV de Pokémon GO (1 a 7+ líneas), Exhibiciones de Mejor Compañero calibradas al punto por especie y forma (incluyendo Dialga/Palkia Origen), exigencia de ficha limpia en modo XXL al empezar por IV, selector rápido Normal/Origen/Kyurem, límite de 12 caracteres en motes XXL, compatibilidad iPhone (PWA Safari) y botón discreto de compartir para Android e iPhone.",
   "highlights": [
-    "Nuevo menú de valoración IV (1 a 7+ líneas): detección vertical dinámica de barras y texto del líder + pausa anti-animación para evitar lecturas parciales",
+    "Nuevo menú de valoración IV (1 a 7+ líneas): detección vertical dinámica de barras y texto del líder + pausa anti-animación",
     "Modo XXL blindado: si empiezas desde valoración (líder en pantalla) exige siempre la ficha limpia para altura y peso sin dígitos tapados",
-    "Mejor Compañero exacto y formas corregidas: puntuación relativa por especie/forma (sin Wailord), weightStdDev oficial en Dialga/Palkia Origen, Dialga/Palkia/Mewtwo normales sin falsos Origen/Acorazado y selector rápido Normal | Origen",
-    "Límite de 12 caracteres en motes XXL: si el rango supera 12 caracteres (ej. XXL 1067-1119), quita el espacio automáticamente (XXL1067-1119)"
+    "Mejor Compañero exacto y formas corregidas: puntuación relativa por especie/forma (sin Wailord), weightStdDev oficial en Dialga/Palkia Origen, selector Normal | Origen y recorte automático a 12 caracteres (XXL1067-1119)",
+    "Compatible con iPhone (PWA Safari) y botón discreto de Compartir en cabecera y Ajustes para enviar Android, iPhone o Ambos (con tu Código de Amigo)"
   ],
-  "publishedAt": "2026-12-17T00:35:00Z"
+  "publishedAt": "2026-12-17T00:42:00Z"
 }

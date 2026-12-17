@@ -93,6 +93,7 @@ interface SyncAndAccountModalProps {
   onRestoreBackup: (payload: AccountBackupPayload) => void;
   onImportCustomFilter: (category: 'hundo' | 'shiny', rawCode: string) => void;
   onResetTutorials?: () => void;
+  onOpenShareApp?: () => void;
   onResetCurrentLists: () => void;
   onLogout: () => void;
   onToast: (msg: string) => void;
@@ -127,6 +128,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   onRestoreBackup,
   onImportCustomFilter,
   onResetTutorials,
+  onOpenShareApp,
   onResetCurrentLists,
   onLogout,
   onToast,
@@ -1000,7 +1002,11 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 <button
                   type="button"
                   onClick={async () => {
-                    const shareBody = `${ES_STRINGS.app.shareText}\n${APP_INFO.releasesUrl}`;
+                    if (onOpenShareApp) {
+                      onOpenShareApp();
+                      return;
+                    }
+                    const shareBody = `${ES_STRINGS.app.shareText}\nAndroid: ${APP_INFO.latestReleaseUrl}\niPhone (Safari): ${APP_INFO.iosPwaUrl}`;
                     await shareTextNative(ES_STRINGS.app.shareTitle, shareBody);
                     onToast(ES_STRINGS.app.shareSuccess);
                   }}

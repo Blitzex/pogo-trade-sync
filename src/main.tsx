@@ -15,3 +15,22 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>
 );
+
+// Register offline-first PWA Service Worker strictly for web/iOS Safari installs (never inside Android Capacitor)
+const isProdBuild = Boolean(
+  typeof import.meta !== 'undefined' &&
+    (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD
+);
+
+if (
+  typeof window !== 'undefined' &&
+  !Capacitor.isNativePlatform() &&
+  'serviceWorker' in navigator &&
+  isProdBuild
+) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+      // ignore registration errors on unsupported origins
+    });
+  });
+}

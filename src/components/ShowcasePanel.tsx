@@ -22,6 +22,7 @@ import {
 } from '../engine/showcaseTop5Engine';
 import { ES_STRINGS } from '../i18n/es';
 import { copyTextToClipboard } from '../services/storageService';
+import { isIOSPlatform } from '../services/updaterService';
 import {
   getOverlayStatus,
   syncOverlayConfig,
@@ -233,7 +234,20 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Floating Overlay Pill Bar */}
+      {/* Floating Overlay Pill Bar (Android only; honest manual-mode hint on iPhone/iOS) */}
+      {isIOSPlatform() ? (
+        <div className="soft-card rounded-3xl p-3.5 flex items-start gap-2.5">
+          <div className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <Layers className="w-4 h-4" />
+          </div>
+          <div className="min-w-0 text-xs space-y-0.5">
+            <div className="font-extrabold text-zinc-900">Calculadora XXL y Top 5 (Modo iPhone)</div>
+            <div className="text-[11px] text-zinc-500 leading-snug">
+              Introduce altura, peso e IVs abajo para calcular puntos de Exhibición Por Tipo o Mejor Compañero. La burbuja flotante sobre Pokémon GO es exclusiva de Android.
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="soft-card rounded-3xl p-3.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -274,6 +288,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           </button>
         </div>
       </div>
+      )}
 
       {/* Main White Card */}
       <div className="soft-card rounded-3xl p-4 space-y-3.5">

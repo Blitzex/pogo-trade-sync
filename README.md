@@ -4,11 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
-### v3.1.8 (Nuevo menú de valoración IV, Mejor Compañero exacto, Formas Origen y XXL 12 caracteres)
+### v3.1.8 (Nuevo menú IV, Mejor Compañero exacto, Formas Origen, iPhone PWA y Compartir)
 - **Nuevo menú de valoración de IV (1 a 7+ líneas):** el escáner localiza dinámicamente las barras de IV y el texto del líder aunque el nuevo mensaje único desplace la tarjeta hacia arriba, y espera a que termine la animación de las barras para evitar lecturas parciales.
 - **Modo XXL más fiable en 2 pasos:** al empezar un escaneo XXL desde la valoración (con el líder visible), exige siempre la ficha limpia del Pokémon para leer altura y peso sin cifras tapadas, e ignora capturas accidentales sobre el listado de bolsa.
 - **Exhibiciones de Mejor Compañero calibradas al punto:** ajustadas a la puntuación relativa por especie y forma (con `weightStdDev` exacto del Game Master en Dialga y Palkia Origen).
 - **Formas del mismo tipo y límite de 12 caracteres:** Dialga, Palkia y Mewtwo normales ya no se marcan erróneamente como Origen/Acorazado, el selector rápido incluye la forma Normal junto a Origen/Negro/Blanco, y los rangos XXL > 12 caracteres quitan el espacio automáticamente (`XXL1067-1119`).
+- **Compatible con iPhone (PWA Safari) y botón discreto de Compartir:** instalable en iOS desde Safari (`https://blitzex.github.io/pogo-trade-sync/` → Compartir → *Añadir a pantalla de inicio*) con aviso guiado solo en iPhone, y botón discreto en cabecera y Ajustes para compartir para **Android, iPhone o Ambos** (opcionalmente incluyendo tu Código de Amigo).
 
 ### v3.1.7 (Amigos reales con Código de 8 dígitos y cero residuos de salas)
 - **Código de Amigo propio (`XXXX-XXXX`):** cada entrenador dispone de un código único de 8 dígitos y puede agregar amigos por código, `@usuario` o código de Pokémon GO con sincronización simultánea de listas y enlace automático al actualizar.

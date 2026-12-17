@@ -15,6 +15,8 @@ export interface AppInfoConfig {
   releaseDate: string;
   repoSlug: string;
   releasesUrl: string;
+  latestReleaseUrl: string;
+  iosPwaUrl: string;
   /** Controlled by Developer Mode Feature Flags — stays hidden by default in v3.0 */
   showDeveloperCredits: boolean;
   developer: {
@@ -34,6 +36,8 @@ export const APP_INFO: AppInfoConfig = {
   releaseDate: '2026-12-17',
   repoSlug: 'Blitzex/pogo-trade-sync',
   releasesUrl: 'https://github.com/Blitzex/pogo-trade-sync/releases',
+  latestReleaseUrl: 'https://github.com/Blitzex/pogo-trade-sync/releases/latest',
+  iosPwaUrl: 'https://blitzex.github.io/pogo-trade-sync/',
   showDeveloperCredits: false,
   developer: {
     name: 'Blitzex',

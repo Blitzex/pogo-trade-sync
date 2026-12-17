@@ -68,6 +68,39 @@ export const FALLBACK_APP_VERSION: AppVersionInfo = {
   packageName: 'com.pogotradesync.app',
 };
 
+export function isIOSPlatform(): boolean {
+  if (Capacitor.getPlatform() === 'ios') return true;
+  if (typeof navigator !== 'undefined') {
+    if (/iPad|iPhone|iPod/.test(navigator.userAgent)) return true;
+    // Modern iPadOS reports MacIntel with multi-touch screen
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+  }
+  return false;
+}
+
+export function isStandalonePwa(): boolean {
+  if (Capacitor.isNativePlatform()) return true;
+  if (typeof window === 'undefined') return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  if (nav.standalone === true) return true;
+  return Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+}
+
+export async function refreshPwaServiceWorker(): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return false;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return false;
+    await reg.update();
+    if (reg.waiting) {
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getBackgroundUpdaterStatus(): Promise<BackgroundUpdaterStatus | null> {
   if (!Capacitor.isNativePlatform()) return null;
   try {
@@ -328,6 +361,14 @@ export async function downloadAndInstallApk(
   apkUrl: string,
   onProgress?: (event: DownloadProgressEvent) => void
 ): Promise<{ ok: boolean; status?: string; message: string }> {
+  if (isIOSPlatform()) {
+    await refreshPwaServiceWorker();
+    return {
+      ok: true,
+      status: 'ios_pwa_refresh',
+      message: 'En iPhone la app se actualiza automáticamente desde Safari al recargar.',
+    };
+  }
   if (!Capacitor.isNativePlatform()) {
     // Browser preview fallback: open download URL in new tab
     if (typeof window !== 'undefined') {

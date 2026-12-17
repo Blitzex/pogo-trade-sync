@@ -37,8 +37,11 @@ import {
   Award,
   Sun,
   Moon,
+  Share2,
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
+import { IosInstallBanner } from './components/IosInstallBanner';
+import { ShareAppModal } from './components/ShareAppModal';
 import { ES_STRINGS } from './i18n/es';
 import { isDeveloperAccount } from './features/devTools/DeveloperModePanel';
 import { recordDiagnosticLog } from './services/loggerService';
@@ -344,6 +347,7 @@ export default function App() {
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [appInfoOpen, setAppInfoOpen] = useState(false);
+  const [shareAppModalOpen, setShareAppModalOpen] = useState(false);
   const [bugReportOpen, setBugReportOpen] = useState(false);
   const [devModeOpen, setDevModeOpen] = useState(false);
   const [radialMenuOpen, setRadialMenuOpen] = useState(false);
@@ -433,6 +437,10 @@ export default function App() {
         setBugReportOpen(false);
         return true;
       }
+      if (shareAppModalOpen) {
+        setShareAppModalOpen(false);
+        return true;
+      }
       if (appInfoOpen) {
         setAppInfoOpen(false);
         return true;
@@ -477,6 +485,7 @@ export default function App() {
     roomMenuOpen,
     devModeOpen,
     bugReportOpen,
+    shareAppModalOpen,
     appInfoOpen,
     profileModalOpen,
     modalOpen,
@@ -1938,7 +1947,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setRoomMenuOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-zinc-100 border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-900 min-w-0 flex-1 max-w-[46%]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-zinc-100 border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-900 min-w-0 flex-1 max-w-[40%]"
             >
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
@@ -2009,10 +2018,20 @@ export default function App() {
               type="button"
               onClick={() => setProfileModalOpen(true)}
               title="Mi perfil de entrenador y código QR"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 max-w-[94px]"
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 max-w-[82px]"
             >
               <UserCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">@{state.activeProfile.username}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShareAppModalOpen(true)}
+              title="Compartir app (Android e iPhone)"
+              aria-label="Compartir app"
+              className="p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+            >
+              <Share2 className="w-3.5 h-3.5" />
             </button>
 
             <button
@@ -2220,6 +2239,7 @@ export default function App() {
 
       {/* Main Content */}
       <main className="max-w-2xl mx-auto px-4 py-4 space-y-4">
+        <IosInstallBanner />
         {availableUpdate && (
           <div className="px-4 py-3 rounded-3xl team-pill-active border text-xs flex items-center justify-between gap-2 shadow-xs">
             <button
@@ -3751,6 +3771,10 @@ export default function App() {
             tutorialProgress: {},
           }))
         }
+        onOpenShareApp={() => {
+          setModalOpen(false);
+          setShareAppModalOpen(true);
+        }}
         onResetCurrentLists={() => {
           pushUpdate(
             (prev) => ({
@@ -3774,6 +3798,15 @@ export default function App() {
       />
         </Suspense>
       )}
+
+      {/* Share TradeSync PG Modal (Android APK / iPhone Safari PWA / Both + optional Friend Code) */}
+      <ShareAppModal
+        open={shareAppModalOpen}
+        myFriendCode={myFriendCode}
+        myUsername={state.activeProfile?.username}
+        onToast={showToast}
+        onClose={() => setShareAppModalOpen(false)}
+      />
 
       {/* Existing-user Password Setup Modal (links legacy local profile to private encrypted cloud account) */}
       {passwordSetupOpen && state.activeProfile && (
