@@ -10,6 +10,7 @@ export interface PokemonSizeData {
   xxlMultiplier: number;
   type1: PokemonTypeId;
   type2?: PokemonTypeId;
+  weightStdDev?: number;
 }
 
 interface RawSize {

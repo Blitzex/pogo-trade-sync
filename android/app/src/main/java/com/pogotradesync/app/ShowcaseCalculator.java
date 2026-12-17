@@ -29,9 +29,10 @@ public final class ShowcaseCalculator {
         public final double xxlMultiplier;
         public final String type1;
         public final String type2;
+        public final double weightStdDev;
 
         public SpeciesSize(int dexId, String name, double heightM, double weightKg, double xxlMultiplier) {
-            this(dexId, "", name, heightM, weightKg, xxlMultiplier, "", "");
+            this(dexId, "", name, heightM, weightKg, xxlMultiplier, "", "", 0.0);
         }
 
         public SpeciesSize(
@@ -43,7 +44,7 @@ public final class ShowcaseCalculator {
             String type1,
             String type2
         ) {
-            this(dexId, "", name, heightM, weightKg, xxlMultiplier, type1, type2);
+            this(dexId, "", name, heightM, weightKg, xxlMultiplier, type1, type2, 0.0);
         }
 
         public SpeciesSize(
@@ -56,6 +57,20 @@ public final class ShowcaseCalculator {
             String type1,
             String type2
         ) {
+            this(dexId, formId, name, heightM, weightKg, xxlMultiplier, type1, type2, 0.0);
+        }
+
+        public SpeciesSize(
+            int dexId,
+            String formId,
+            String name,
+            double heightM,
+            double weightKg,
+            double xxlMultiplier,
+            String type1,
+            String type2,
+            double weightStdDev
+        ) {
             this.dexId = dexId;
             this.formId = formId != null ? formId.trim().toLowerCase(Locale.ROOT) : "";
             this.name = name;
@@ -65,6 +80,7 @@ public final class ShowcaseCalculator {
             this.xxlMultiplier = xxlMultiplier > 0 ? xxlMultiplier : 1.75;
             this.type1 = type1 != null ? type1.trim().toLowerCase(Locale.ROOT) : "";
             this.type2 = type2 != null ? type2.trim().toLowerCase(Locale.ROOT) : "";
+            this.weightStdDev = weightStdDev > 0 ? weightStdDev : 0.0;
         }
     }
 
@@ -139,18 +155,20 @@ public final class ShowcaseCalculator {
                 double h = Double.parseDouble(parts[2].trim());
                 double w = Double.parseDouble(parts[3].trim());
                 double mult = Double.parseDouble(parts[4].trim());
-                SpeciesSize sp = new SpeciesSize(dexId, name, h, w, mult);
+                String t1 = parts.length > 5 ? parts[5].trim() : "";
+                String t2 = parts.length > 6 ? parts[6].trim() : "";
+                SpeciesSize sp = new SpeciesSize(dexId, name, h, w, mult, t1, t2);
                 ALL_SPECIES.add(sp);
                 BY_DEX.put(dexId, sp);
                 BY_NORM.put(sp.normalized, sp);
             }
-            // Load optional regional/alternate form sizes (e.g. Exeggutor Alola, Pumpkaboo sizes)
+            // Load optional regional/alternate form sizes (e.g. Exeggutor Alola, Pumpkaboo sizes, Dialga/Palkia Origin)
             try (BufferedReader fbr = new BufferedReader(
                 new InputStreamReader(context.getAssets().open("pokemon_form_variants.tsv"), StandardCharsets.UTF_8)
             )) {
                 String fline = fbr.readLine(); // skip header
                 while ((fline = fbr.readLine()) != null) {
-                    String[] p = fline.split("\t");
+                    String[] p = fline.split("\t", -1);
                     if (p.length < 9) continue;
                     int dexId = Integer.parseInt(p[0].trim());
                     String formId = p[1].trim().toLowerCase(Locale.ROOT);
@@ -160,7 +178,13 @@ public final class ShowcaseCalculator {
                     double mult = Double.parseDouble(p[8].trim());
                     String t1 = p.length > 9 ? p[9].trim() : "";
                     String t2 = p.length > 10 ? p[10].trim() : "";
-                    SpeciesSize formSp = new SpeciesSize(dexId, formId, label, h, w, mult, t1, t2);
+                    double wStd = 0.0;
+                    if (p.length > 11 && !p[11].trim().isEmpty()) {
+                        try {
+                            wStd = Double.parseDouble(p[11].trim());
+                        } catch (NumberFormatException ignored) {}
+                    }
+                    SpeciesSize formSp = new SpeciesSize(dexId, formId, label, h, w, mult, t1, t2, wStd);
                     BY_DEX_FORM.put(dexId + ":" + formId, formSp);
                     BY_NORM.put(formSp.normalized, formSp);
                     ALL_VARIANTS.add(formSp);
@@ -202,7 +226,7 @@ public final class ShowcaseCalculator {
 
     /**
      * Returns true if this species has multiple forms that share the same elemental types
-     * but differ in official height/weight (e.g. Pumpkaboo, Gourgeist, Lycanroc, Giratina).
+     * but differ in official height/weight/xxlMultiplier (e.g. Pumpkaboo, Gourgeist, Lycanroc, Dialga, Palkia, Giratina, Kyurem).
      */
     public static boolean hasSameTypeSizeVariants(int dexId) {
         if (dexId == 710 || dexId == 711 || dexId == 745) return true;
@@ -210,11 +234,56 @@ public final class ShowcaseCalculator {
         SpeciesSize base = BY_DEX.get(dexId);
         if (variants == null || variants.isEmpty() || base == null) return false;
         for (SpeciesSize v : variants) {
-            if (Math.abs(v.heightM - base.heightM) > 0.05 || Math.abs(v.weightKg - base.weightKg) > 0.5) {
+            if (!sameTypePair(base, v)) continue;
+            if (Math.abs(v.heightM - base.heightM) > 0.05
+                || Math.abs(v.weightKg - base.weightKg) > 0.5
+                || Math.abs(v.xxlMultiplier - base.xxlMultiplier) > 0.02) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean sameTypePair(SpeciesSize a, SpeciesSize b) {
+        if (a == null || b == null) return false;
+        if (a.type1.isEmpty() || b.type1.isEmpty()) return true;
+        java.util.Set<String> sa = new java.util.HashSet<>();
+        sa.add(a.type1);
+        if (!a.type2.isEmpty()) sa.add(a.type2);
+        java.util.Set<String> sb = new java.util.HashSet<>();
+        sb.add(b.type1);
+        if (!b.type2.isEmpty()) sb.add(b.type2);
+        return sa.equals(sb);
+    }
+
+    /**
+     * Returns the full list of selectable form options for the quick XXL overlay selector,
+     * including the base form first when variants only enumerate alternate forms (e.g. Dialga -> [Dialga, Dialga Origen],
+     * Kyurem -> [Kyurem, Kyurem Negro, Kyurem Blanco]).
+     */
+    public static List<SpeciesSize> getFormSelectorOptions(int dexId) {
+        List<SpeciesSize> out = new ArrayList<>();
+        SpeciesSize base = BY_DEX.get(dexId);
+        List<SpeciesSize> variants = BY_DEX_VARIANTS.get(dexId);
+        if (variants == null || variants.isEmpty()) {
+            if (base != null) out.add(base);
+            return out;
+        }
+        // Pumpkaboo (#710), Gourgeist (#711), Lycanroc (#745) enumerate all forms explicitly in variants
+        boolean explicitAllForms = (dexId == 710 || dexId == 711 || dexId == 745);
+        if (!explicitAllForms && base != null) {
+            out.add(base);
+        }
+        for (SpeciesSize v : variants) {
+            if (explicitAllForms || base == null || (sameTypePair(base, v) && (
+                Math.abs(v.heightM - base.heightM) > 0.05
+                    || Math.abs(v.weightKg - base.weightKg) > 0.5
+                    || Math.abs(v.xxlMultiplier - base.xxlMultiplier) > 0.02
+            ))) {
+                out.add(v);
+            }
+        }
+        return out;
     }
 
     /**
@@ -407,10 +476,19 @@ public final class ShowcaseCalculator {
 
     public static String formatAutoCopyLabel(ScoreResult res) {
         if (res == null || res.exactPoints <= 0) return "";
+        String candidate;
         if (isWideUncertainRange(res)) {
-            return "XXL " + res.minPoints + "-" + res.maxPoints;
+            candidate = "XXL " + res.minPoints + "-" + res.maxPoints;
+            if (candidate.length() > 12) {
+                candidate = "XXL" + res.minPoints + "-" + res.maxPoints;
+            }
+            return candidate;
         }
-        return "XXL " + res.exactPoints;
+        candidate = "XXL " + res.exactPoints;
+        if (candidate.length() > 12) {
+            candidate = "XXL" + res.exactPoints;
+        }
+        return candidate;
     }
 
     /**
@@ -442,7 +520,19 @@ public final class ShowcaseCalculator {
         }
         if (seen.isEmpty()) return species;
 
-        // Pass 1: exact type-set match against a regional/alternate variant
+        // If the current/base species ALREADY has the exact detected elemental types (e.g. Dialga Steel/Dragon,
+        // Palkia Water/Dragon, Mewtwo Psychic, Giratina Ghost/Dragon), NEVER force-switch to an alternate form
+        // like Origin or Armored just because it shares the same types!
+        if (!species.type1.isEmpty()) {
+            java.util.Set<String> baseTypes = new java.util.HashSet<>();
+            baseTypes.add(species.type1);
+            if (!species.type2.isEmpty()) baseTypes.add(species.type2);
+            if (baseTypes.equals(seen)) {
+                return species;
+            }
+        }
+
+        // Pass 1: exact type-set match against a regional/alternate variant whose typing uniquely differs from base
         SpeciesSize exactMatch = null;
         int exactCount = 0;
         for (SpeciesSize v : variants) {
@@ -701,7 +791,12 @@ public final class ShowcaseCalculator {
         double w = Math.max(0.0, weightKg);
 
         double hPts = baseH > 0 ? (800.0 * (h / baseH)) / mult : 0.0;
-        double wPts = baseW > 0 ? (150.0 * (w / baseW)) / (mult + 0.5) : 0.0;
+        // Exact Pokémon GO server weight max: baseW * mult + 4 * weightStdDev.
+        // For normal Pokémon weightStdDev == baseW / 8, so this equals baseW * (mult + 0.5) identically.
+        // For Origin Dialga (85.375) and Origin Palkia (42.0), uses the exact Game Master weightStdDev.
+        double wStd = baseline.weightStdDev > 0 ? baseline.weightStdDev : (baseW / 8.0);
+        double wMax = baseW * mult + 4.0 * wStd;
+        double wPts = wMax > 0 ? (150.0 * w) / wMax : 0.0;
         double ivPts = (50.0 * (clampIv(atk) + clampIv(def) + clampIv(sta))) / 45.0;
         double bonus = isXxl ? 178.0 : 0.0;
 
@@ -732,7 +827,9 @@ public final class ShowcaseCalculator {
         boolean isXxl,
         boolean buddyMode
     ) {
-        SpeciesSize baseline = buddyMode ? getByDex(321) : species;
+        // Verified against 41/41 real Pokémon GO Best Buddy showcase scores:
+        // Best Buddy showcases score RELATIVE to each Pokémon's own species & form (NOT Wailord).
+        SpeciesSize baseline = species;
         if (baseline == null || heightM <= 0.0 || weightKg <= 0.0) {
             return new ScoreResult(0, 0, 0, 0, 0, 0, 0, "—", species, baseline);
         }

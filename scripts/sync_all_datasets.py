@@ -264,8 +264,33 @@ def load_combat_tsv(path: Path) -> Dict[int, Tuple[str, int, int, int, float]]:
     return records
 
 
-def load_showcase_tsv(path: Path) -> Dict[int, Tuple[str, float, float, float]]:
-    records: Dict[int, Tuple[str, float, float, float]] = {}
+# Verified Game Master weightStdDev anomalies (where server weightStdDev != pokedexWeightKg / 8)
+KNOWN_FORM_WEIGHT_STD_DEV: Dict[Tuple[int, str], float] = {
+    (483, "origin"): 85.375,  # Dialga Origin (inherits Altered's 683/8 instead of 850/8)
+    (484, "origin"): 42.0,    # Palkia Origin (inherits Altered's 336/8 instead of 660/8)
+}
+
+def load_showcase_types_from_ts(path: Path) -> Dict[int, Tuple[str, str]]:
+    """Reads fallback (type1, type2) map for all 1,025 base species from src/data/showcaseSizes.ts."""
+    out: Dict[int, Tuple[str, str]] = {}
+    if not path.exists():
+        return out
+    src = path.read_text(encoding="utf-8")
+    m = re.search(r"const RAW_SIZES:\s*Record<number,\s*RawSize>\s*=\s*(\{.*?\});", src, re.DOTALL)
+    if not m:
+        return out
+    try:
+        raw = json.loads(m.group(1))
+        for k, v in raw.items():
+            if isinstance(v, dict):
+                out[int(k)] = (str(v.get("t1") or ""), str(v.get("t2") or ""))
+    except Exception:
+        pass
+    return out
+
+
+def load_showcase_tsv(path: Path) -> Dict[int, Tuple[str, float, float, float, str, str]]:
+    records: Dict[int, Tuple[str, float, float, float, str, str]] = {}
     if not path.exists():
         return records
     with path.open("r", encoding="utf-8") as f:
@@ -280,7 +305,9 @@ def load_showcase_tsv(path: Path) -> Dict[int, Tuple[str, float, float, float]]:
                 h = float(parts[2].strip())
                 w = float(parts[3].strip())
                 mult = float(parts[4].strip())
-                records[dex] = (name, h, w, mult)
+                t1 = parts[5].strip() if len(parts) > 5 else ""
+                t2 = parts[6].strip() if len(parts) > 6 else ""
+                records[dex] = (name, h, w, mult, t1, t2)
             except ValueError:
                 continue
     return records
@@ -288,14 +315,14 @@ def load_showcase_tsv(path: Path) -> Dict[int, Tuple[str, float, float, float]]:
 
 def extract_gm_templates(gm: list) -> Tuple[
     Dict[int, Tuple[int, int, int]],
-    Dict[int, Tuple[float, float, float]],
-    Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str]],
+    Dict[int, Tuple[float, float, float, str, str]],
+    Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str, float]],
 ]:
     """
     Extracts from PokeMiners Game Master:
       1. Base species combat stats: dex -> (atk, def, sta)
-      2. Base species showcase sizes & EXACT xxlMultiplier: dex -> (heightM, weightKg, xxlMult)
-      3. Form templates: (dex, suffix) -> (atk, def, sta, heightM, weightKg, xxlMult, type1, type2)
+      2. Base species showcase sizes & EXACT xxlMultiplier + types: dex -> (heightM, weightKg, xxlMult, type1, type2)
+      3. Form templates: (dex, suffix) -> (atk, def, sta, heightM, weightKg, xxlMult, type1, type2, weightStdDev)
     """
     # Map templateId (without EXTENDED_) -> xxlUpperBound
     xxl_upper_by_tid: Dict[str, float] = {}
@@ -311,8 +338,8 @@ def extract_gm_templates(gm: list) -> Tuple[
             xxl_upper_by_tid[tid[len("EXTENDED_"):]] = float(ss["xxlUpperBound"])
 
     base_stats: Dict[int, Tuple[int, int, int]] = {}
-    base_sizes: Dict[int, Tuple[float, float, float]] = {}
-    form_templates: Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str]] = {}
+    base_sizes: Dict[int, Tuple[float, float, float, str, str]] = {}
+    form_templates: Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str, float]] = {}
 
     pat = re.compile(r"^V(\d{4})_POKEMON_([A-Z0-9_]+)$")
     for entry in gm:
@@ -331,8 +358,15 @@ def extract_gm_templates(gm: list) -> Tuple[
         sta = st.get("baseStamina")
         h = ps.get("pokedexHeightM")
         w = ps.get("pokedexWeightKg")
+        w_std_raw = ps.get("weightStdDev")
         t1 = gm_type_to_id(ps.get("type"))
         t2 = gm_type_to_id(ps.get("type2"))
+
+        # Record weightStdDev explicitly whenever it diverges from the standard weight/8
+        w_std = 0.0
+        if isinstance(w, (int, float)) and w > 0 and isinstance(w_std_raw, (int, float)) and w_std_raw > 0:
+            if abs(float(w_std_raw) - (float(w) / 8.0)) > 0.05:
+                w_std = round(float(w_std_raw), 4)
 
         # Exact xxlMultiplier = xxlUpperBound / pokedexHeightM (e.g. 1.55, 1.75, 2.0)
         xxl_upper = xxl_upper_by_tid.get(tid)
@@ -357,7 +391,7 @@ def extract_gm_templates(gm: list) -> Tuple[
             if all(isinstance(v, int) and v > 0 for v in (atk, df, sta)):
                 base_stats[dex] = (atk, df, sta)
             if isinstance(h, (int, float)) and h > 0 and isinstance(w, (int, float)) and w > 0:
-                base_sizes[dex] = (round(float(h), 4), round(float(w), 4), mult)
+                base_sizes[dex] = (round(float(h), 4), round(float(w), 4), mult, t1, t2)
         elif isinstance(form_name, str):
             pid = str(ps.get("pokemonId", ""))
             suffix = form_name
@@ -379,6 +413,7 @@ def extract_gm_templates(gm: list) -> Tuple[
                     mult,
                     t1,
                     t2,
+                    w_std,
                 )
 
     return base_stats, base_sizes, form_templates
@@ -386,9 +421,10 @@ def extract_gm_templates(gm: list) -> Tuple[
 
 def enrich_form_variants(
     base_list: List[FormVariantRow],
-    form_templates: Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str]],
-) -> List[FormVariantRow]:
+    form_templates: Dict[Tuple[int, str], Tuple[int, int, int, float, float, float, str, str, float]],
+) -> Tuple[List[FormVariantRow], Dict[Tuple[int, str], float]]:
     enriched: List[FormVariantRow] = []
+    w_std_map: Dict[Tuple[int, str], float] = dict(KNOWN_FORM_WEIGHT_STD_DEV)
     updated = 0
     for row in base_list:
         dex, fid, label, atk, df, sta, h, w, mult, t1, t2 = row
@@ -398,7 +434,9 @@ def enrich_form_variants(
                 matched = form_templates[(dex, suffix)]
                 break
         if matched:
-            m_atk, m_df, m_sta, m_h, m_w, m_mult, m_t1, m_t2 = matched
+            m_atk, m_df, m_sta, m_h, m_w, m_mult, m_t1, m_t2, m_wstd = matched
+            if m_wstd > 0:
+                w_std_map[(dex, fid)] = m_wstd
             new_row = (
                 dex,
                 fid,
@@ -418,7 +456,7 @@ def enrich_form_variants(
         else:
             enriched.append(row)
     print(f"[sync_all_datasets] Enriched {updated}/{len(enriched)} alternate/regional form variants from Game Master.")
-    return enriched
+    return enriched, w_std_map
 
 
 def write_combat_tsv_atomically(
@@ -440,23 +478,23 @@ def write_combat_tsv_atomically(
 
 
 def write_showcase_tsv_atomically(
-    records: Dict[int, Tuple[str, float, float, float]],
+    records: Dict[int, Tuple[str, float, float, float, str, str]],
     target: Path,
     staging_dir: Path,
 ) -> None:
     if len(records) < 1025:
         raise ValueError(f"showcase_sizes.tsv incomplete: {len(records)} species")
     staged = staging_dir / "showcase_sizes.tsv"
-    lines = ["dex\tname\theight\tweight\txxl_mult\n"]
+    lines = ["dex\tname\theight\tweight\txxl_mult\ttype1\ttype2\n"]
     for dex in sorted(records.keys()):
-        name, h, w, mult = records[dex]
-        lines.append(f"{dex}\t{name}\t{h:g}\t{w:g}\t{mult:g}\n")
+        name, h, w, mult, t1, t2 = records[dex]
+        lines.append(f"{dex}\t{name}\t{h:g}\t{w:g}\t{mult:g}\t{t1}\t{t2}\n")
     staged.write_text("".join(lines), encoding="utf-8")
     target.write_text(staged.read_text(encoding="utf-8"), encoding="utf-8")
 
 
 def update_showcase_ts_module(
-    showcase_records: Dict[int, Tuple[str, float, float, float]],
+    showcase_records: Dict[int, Tuple[str, float, float, float, str, str]],
     target: Path,
     staging_dir: Path,
 ) -> int:
@@ -470,7 +508,7 @@ def update_showcase_ts_module(
         return 0
     raw_sizes = json.loads(m.group(1))
     updated = 0
-    for dex, (_name, h, w, mult) in showcase_records.items():
+    for dex, (_name, h, w, mult, _t1, _t2) in showcase_records.items():
         key = str(dex)
         entry = raw_sizes.get(key)
         if not entry:
@@ -504,15 +542,18 @@ def update_showcase_ts_module(
 
 def write_form_variants_tsv(
     variants: List[FormVariantRow],
+    w_std_map: Dict[Tuple[int, str], float],
     target: Path,
     staging_dir: Path,
 ) -> None:
     staged = staging_dir / "pokemon_form_variants.tsv"
-    lines = ["dexId\tformId\tlabelEs\tatk\tdef\tsta\theightM\tweightKg\txxlMultiplier\ttype1\ttype2\n"]
+    lines = ["dexId\tformId\tlabelEs\tatk\tdef\tsta\theightM\tweightKg\txxlMultiplier\ttype1\ttype2\tweightStdDev\n"]
     for row in variants:
         dex, fid, label, atk, df, sta, h, w, mult, t1, t2 = row
+        wstd = w_std_map.get((dex, fid), 0.0)
+        wstd_str = f"{wstd:g}" if wstd > 0 else ""
         lines.append(
-            f"{dex}\t{fid}\t{label}\t{atk}\t{df}\t{sta}\t{h:g}\t{w:g}\t{mult:g}\t{t1}\t{t2}\n"
+            f"{dex}\t{fid}\t{label}\t{atk}\t{df}\t{sta}\t{h:g}\t{w:g}\t{mult:g}\t{t1}\t{t2}\t{wstd_str}\n"
         )
     staged.write_text("".join(lines), encoding="utf-8")
     target.write_text(staged.read_text(encoding="utf-8"), encoding="utf-8")
@@ -521,6 +562,7 @@ def write_form_variants_tsv(
 def write_combat_ts_module(
     records: Dict[int, Tuple[str, int, int, int, float]],
     variants: List[FormVariantRow],
+    w_std_map: Dict[Tuple[int, str], float],
     target: Path,
     staging_dir: Path,
 ) -> None:
@@ -534,10 +576,12 @@ def write_combat_ts_module(
     for dex, fid, label, atk, df, sta, h, w, mult, t1, t2 in variants:
         safe_label = label.replace("'", "\\'")
         t2_part = f", type2: '{t2}'" if t2 else ""
+        wstd = w_std_map.get((dex, fid), 0.0)
+        wstd_part = f", weightStdDev: {wstd:g}" if wstd > 0 else ""
         forms_js.append(
             f"  {{ dexId: {dex}, formId: '{fid}', label: '{safe_label}', "
             f"baseAtk: {atk}, baseDef: {df}, baseSta: {sta}, heightM: {h:g}, weightKg: {w:g}, "
-            f"xxlMultiplier: {mult:g}, type1: '{t1}'{t2_part} }},"
+            f"xxlMultiplier: {mult:g}, type1: '{t1}'{t2_part}{wstd_part} }},"
         )
 
     content = (
@@ -562,6 +606,7 @@ def write_combat_ts_module(
         "  xxlMultiplier: number;\n"
         "  type1?: string;\n"
         "  type2?: string;\n"
+        "  weightStdDev?: number;\n"
         "}\n\n"
         "const RAW_COMBAT_STATS: readonly (readonly [number, number, number, number, number])[] = [\n"
         + "\n".join(rows_js)
@@ -621,7 +666,15 @@ def main() -> int:
             print("[sync_all_datasets] ERROR: Missing base showcase_sizes.tsv", file=sys.stderr)
             return 1
 
+        # Seed base species elemental types from showcaseSizes.ts so Android ALWAYS knows base types offline
+        fallback_types = load_showcase_types_from_ts(SHOWCASE_TS_OUT)
+        for dex, (name, h, w, mult, t1, t2) in list(showcase_records.items()):
+            if not t1 and dex in fallback_types:
+                ft1, ft2 = fallback_types[dex]
+                showcase_records[dex] = (name, h, w, mult, ft1, ft2)
+
         form_variants: List[FormVariantRow] = list(CURATED_FORM_VARIANTS)
+        w_std_map: Dict[Tuple[int, str], float] = dict(KNOWN_FORM_WEIGHT_STD_DEV)
 
         gm = try_fetch_gamemaster(staging)
         if gm:
@@ -635,17 +688,19 @@ def main() -> int:
                         updated_stats += 1
 
             updated_mults = 0
-            for dex, (h, w, mult) in gm_sizes.items():
+            for dex, (h, w, mult, gm_t1, gm_t2) in gm_sizes.items():
                 if dex in showcase_records:
-                    name, old_h, old_w, old_mult = showcase_records[dex]
-                    if (h, w, mult) != (old_h, old_w, old_mult):
-                        showcase_records[dex] = (name, h, w, mult)
+                    name, old_h, old_w, old_mult, old_t1, old_t2 = showcase_records[dex]
+                    next_t1 = gm_t1 or old_t1
+                    next_t2 = gm_t2 if gm_t1 else old_t2
+                    if (h, w, mult, next_t1, next_t2) != (old_h, old_w, old_mult, old_t1, old_t2):
+                        showcase_records[dex] = (name, h, w, mult, next_t1, next_t2)
                         updated_mults += 1
 
-            form_variants = enrich_form_variants(form_variants, gm_forms)
+            form_variants, w_std_map = enrich_form_variants(form_variants, gm_forms)
             print(
                 f"[sync_all_datasets] Game Master sync updated {updated_stats} combat stats "
-                f"and {updated_mults} showcase size/xxlMultiplier records."
+                f"and {updated_mults} showcase size/xxlMultiplier/type records."
             )
 
         # Ensure all missing species (e.g. #902 Basculegion) are present
@@ -667,8 +722,8 @@ def main() -> int:
         # Enforce Minior (#774) Core Form dimensions (0.3m / 0.3kg) for appraisal & XXL showcases.
         # Meteor Form (40kg) is never appraised in Pokémon storage.
         if 774 in showcase_records:
-            m_name, _mh, _mw, _mmult = showcase_records[774]
-            showcase_records[774] = (m_name, 0.3, 0.3, 1.75)
+            m_name, _mh, _mw, _mmult, m_t1, m_t2 = showcase_records[774]
+            showcase_records[774] = (m_name, 0.3, 0.3, 1.75, m_t1 or "rock", m_t2 or "flying")
             print("[sync_all_datasets] Enforced Minior (#774) Core Form base size (0.3m / 0.3kg).")
 
         # Validate complete coverage 1..1025
@@ -681,8 +736,8 @@ def main() -> int:
         write_combat_tsv_atomically(combat_records, COMBAT_TSV, staging)
         write_showcase_tsv_atomically(showcase_records, SHOWCASE_TSV, staging)
         ts_size_updates = update_showcase_ts_module(showcase_records, SHOWCASE_TS_OUT, staging)
-        write_form_variants_tsv(form_variants, FORM_VARIANTS_TSV, staging)
-        write_combat_ts_module(combat_records, form_variants, COMBAT_TS_OUT, staging)
+        write_form_variants_tsv(form_variants, w_std_map, FORM_VARIANTS_TSV, staging)
+        write_combat_ts_module(combat_records, form_variants, w_std_map, COMBAT_TS_OUT, staging)
         print(f"[sync_all_datasets] Updated {ts_size_updates} entries in showcaseSizes.ts.")
 
         # Write dist-apk/data-version.json manifest for offline-first DataCatalogService

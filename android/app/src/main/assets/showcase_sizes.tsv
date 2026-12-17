@@ -1,1026 +1,1026 @@
-dex	name	height	weight	xxl_mult
-1	Bulbasaur	0.7	6.9	1.75
-2	Ivysaur	1	13	1.75
-3	Venusaur	2	100	1.75
-4	Charmander	0.6	8.5	1.75
-5	Charmeleon	1.1	19	1.75
-6	Charizard	1.7	90.5	1.75
-7	Squirtle	0.5	9	1.75
-8	Wartortle	1	22.5	1.75
-9	Blastoise	1.6	85.5	1.75
-10	Caterpie	0.3	2.9	1.75
-11	Metapod	0.7	9.9	1.75
-12	Butterfree	1.1	32	1.75
-13	Weedle	0.3	3.2	1.75
-14	Kakuna	0.6	10	1.75
-15	Beedrill	1	29.5	1.75
-16	Pidgey	0.3	1.8	1.75
-17	Pidgeotto	1.1	30	1.75
-18	Pidgeot	1.5	39.5	1.75
-19	Rattata	0.3	3.5	1.75
-20	Raticate	0.7	18.5	1.75
-21	Spearow	0.3	2	1.75
-22	Fearow	1.2	38	1.75
-23	Ekans	2	6.9	1.75
-24	Arbok	3.5	65	1.75
-25	Pikachu	0.4	6	1.75
-26	Raichu	0.8	30	1.75
-27	Sandshrew	0.6	12	1.75
-28	Sandslash	1	29.5	1.75
-29	Nidoran♀	0.4	7	1.75
-30	Nidorina	0.8	20	1.75
-31	Nidoqueen	1.3	60	2
-32	Nidoran♂	0.5	9	1.75
-33	Nidorino	0.9	19.5	1.75
-34	Nidoking	1.4	62	2
-35	Clefairy	0.6	7.5	1.75
-36	Clefable	1.3	40	1.75
-37	Vulpix	0.6	9.9	1.75
-38	Ninetales	1.1	19.9	2
-39	Jigglypuff	0.5	5.5	1.75
-40	Wigglytuff	1	12	1.75
-41	Zubat	0.8	7.5	1.75
-42	Golbat	1.6	55	1.75
-43	Oddish	0.5	5.4	1.55
-44	Gloom	0.8	8.6	1.55
-45	Vileplume	1.2	18.6	2
-46	Paras	0.3	5.4	1.75
-47	Parasect	1	29.5	1.75
-48	Venonat	1	30	1.55
-49	Venomoth	1.5	12.5	1.55
-50	Diglett	0.2	0.8	2
-51	Dugtrio	0.7	33.3	1.75
-52	Meowth	0.4	4.2	1.75
-53	Persian	1	32	1.75
-54	Psyduck	0.8	19.6	1.75
-55	Golduck	1.7	76.6	1.55
-56	Mankey	0.5	28	1.75
-57	Primeape	1	32	1.75
-58	Growlithe	0.7	19	1.75
-59	Arcanine	1.9	155	1.75
-60	Poliwag	0.6	12.4	1.75
-61	Poliwhirl	1	20	1.75
-62	Poliwrath	1.3	54	1.75
-63	Abra	0.9	19.5	1.75
-64	Kadabra	1.3	56.5	1.75
-65	Alakazam	1.5	48	1.75
-66	Machop	0.8	19.5	1.75
-67	Machoke	1.5	70.5	1.75
-68	Machamp	1.6	130	1.75
-69	Bellsprout	0.7	4	1.55
-70	Weepinbell	1	6.4	2
-71	Victreebel	1.7	15.5	2
-72	Tentacool	0.9	45.5	2
-73	Tentacruel	1.6	55	2
-74	Geodude	0.4	20	1.75
-75	Graveler	1	105	1.75
-76	Golem	1.4	300	1.75
-77	Ponyta	1	30	1.75
-78	Rapidash	1.7	95	1.55
-79	Slowpoke	1.2	36	1.75
-80	Slowbro	1.6	78.5	1.75
-81	Magnemite	0.3	6	2
-82	Magneton	1	60	2
-83	Farfetch’d	0.8	15	1.75
-84	Doduo	1.4	39.2	1.55
-85	Dodrio	1.8	85.2	1.55
-86	Seel	1.1	90	1.75
-87	Dewgong	1.7	120	1.75
-88	Grimer	0.9	30	2
-89	Muk	1.2	30	2
-90	Shellder	0.3	4	1.75
-91	Cloyster	1.5	132.5	1.75
-92	Gastly	1.3	0.1	2
-93	Haunter	1.6	0.1	2
-94	Gengar	1.5	40.5	2
-95	Onix	8.8	210	1.75
-96	Drowzee	1	32.4	1.75
-97	Hypno	1.6	75.6	1.55
-98	Krabby	0.4	6.5	1.75
-99	Kingler	1.3	60	2
-100	Voltorb	0.5	10.4	2
-101	Electrode	1.2	66.6	2
-102	Exeggcute	0.4	2.5	2
-103	Exeggutor	2	120	2
-104	Cubone	0.4	6.5	1.75
-105	Marowak	1	45	1.75
-106	Hitmonlee	1.5	49.8	1.55
-107	Hitmonchan	1.4	50.2	1.55
-108	Lickitung	1.2	65.5	1.75
-109	Koffing	0.6	1	2
-110	Weezing	1.2	9.5	2
-111	Rhyhorn	1	115	1.75
-112	Rhydon	1.9	120	1.75
-113	Chansey	1.1	34.6	1.75
-114	Tangela	1	35	2
-115	Kangaskhan	2.2	80	1.75
-116	Horsea	0.4	8	1.75
-117	Seadra	1.2	25	2
-118	Goldeen	0.6	15	2
-119	Seaking	1.3	39	2
-120	Staryu	0.8	34.5	1.75
-121	Starmie	1.1	80	1.75
-122	Mr. Mime	1.3	54.5	1.55
-123	Scyther	1.5	56	1.75
-124	Jynx	1.4	40.6	1.55
-125	Electabuzz	1.1	30	1.75
-126	Magmar	1.3	44.5	1.75
-127	Pinsir	1.5	55	1.75
-128	Tauros	1.4	88.4	1.75
-129	Magikarp	0.9	10	2
-130	Gyarados	6.5	235	2
-131	Lapras	2.5	220	1.75
-132	Ditto	0.3	4	2
-133	Eevee	0.3	6.5	1.75
-134	Vaporeon	1	29	1.55
-135	Jolteon	0.8	24.5	1.55
-136	Flareon	0.9	25	1.55
-137	Porygon	0.8	36.5	2
-138	Omanyte	0.4	7.5	2
-139	Omastar	1	35	2
-140	Kabuto	0.5	11.5	2
-141	Kabutops	1.3	40.5	2
-142	Aerodactyl	1.8	59	2
-143	Snorlax	2.1	460	1.75
-144	Articuno	1.7	55.4	1.75
-145	Zapdos	1.6	52.6	1.75
-146	Moltres	2	60	1.75
-147	Dratini	1.8	3.3	1.75
-148	Dragonair	4	16.5	1.75
-149	Dragonite	2.2	210	1.75
-150	Mewtwo	2	122	1.75
-151	Mew	0.4	4	1.75
-152	Chikorita	0.89	6.4	1.55
-153	Bayleef	1.19	15.8	1.55
-154	Meganium	1.8	100.5	1.55
-155	Cyndaquil	0.51	7.9	1.75
-156	Quilava	0.89	19	1.75
-157	Typhlosion	1.7	79.5	1.75
-158	Totodile	0.61	9.5	1.55
-159	Croconaw	1.09	25	1.55
-160	Feraligatr	2.31	88.8	1.55
-161	Sentret	0.79	6	1.75
-162	Furret	1.8	32.5	1.55
-163	Hoothoot	0.71	21.2	1.75
-164	Noctowl	1.6	40.8	1.75
-165	Ledyba	0.99	10.8	1.75
-166	Ledian	1.4	35.6	1.75
-167	Spinarak	0.51	8.5	1.75
-168	Ariados	1.09	33.5	1.75
-169	Crobat	1.8	75	1.75
-170	Chinchou	0.51	12	2
-171	Lanturn	1.19	22.5	2
-172	Pichu	0.3	2	1.75
-173	Cleffa	0.3	3	1.75
-174	Igglybuff	0.3	1	1.75
-175	Togepi	0.3	1.5	1.75
-176	Togetic	0.61	3.2	1.75
-177	Natu	0.2	2	1.75
-178	Xatu	1.5	15	1.75
-179	Mareep	0.61	7.8	1.75
-180	Flaaffy	0.79	13.3	1.75
-181	Ampharos	1.4	61.5	1.75
-182	Bellossom	0.41	5.8	2
-183	Marill	0.41	8.5	1.75
-184	Azumarill	0.79	28.5	1.75
-185	Sudowoodo	1.19	38	2
-186	Politoed	1.09	33.9	1.75
-187	Hoppip	0.41	0.5	1.75
-188	Skiploom	0.61	1	1.75
-189	Jumpluff	0.79	3	1.75
-190	Aipom	0.79	11.5	1.75
-191	Sunkern	0.3	1.8	2
-192	Sunflora	0.79	8.5	2
-193	Yanma	1.19	38	1.75
-194	Wooper	0.41	8.5	1.75
-195	Quagsire	1.4	75	1.55
-196	Espeon	0.89	26.5	1.55
-197	Umbreon	0.99	27	1.55
-198	Murkrow	0.51	2.1	2
-199	Slowking	2.01	79.5	1.55
-200	Misdreavus	0.71	1	1.75
-201	Unown	0.51	5	1.75
-202	Wobbuffet	1.3	28.5	1.75
-203	Girafarig	1.5	41.5	1.75
-204	Pineco	0.61	7.2	1.75
-205	Forretress	1.19	125.8	1.75
-206	Dunsparce	1.5	14	1.75
-207	Gligar	1.09	64.8	1.75
-208	Steelix	9.19	400	1.75
-209	Snubbull	0.61	7.8	1.75
-210	Granbull	1.4	48.7	1.75
-211	Qwilfish	0.51	3.9	1.75
-212	Scizor	2.01	125	1.55
-213	Shuckle	0.61	20.5	1.75
-214	Heracross	1.5	54	1.75
-215	Sneasel	0.89	28	1.75
-216	Teddiursa	0.61	8.8	1.75
-217	Ursaring	1.8	125.8	1.75
-218	Slugma	0.71	35	1.75
-219	Magcargo	0.79	55	1.75
-220	Swinub	0.41	6.5	1.75
-221	Piloswine	1.09	55.8	1.75
-222	Corsola	0.61	5	2
-223	Remoraid	0.61	12	1.75
-224	Octillery	0.89	28.5	2
-225	Delibird	0.89	16	1.75
-226	Mantine	2.11	220	2
-227	Skarmory	1.7	50.5	2
-228	Houndour	0.61	10.8	1.75
-229	Houndoom	1.4	35	1.75
-230	Kingdra	1.8	152	1.75
-231	Phanpy	0.51	33.5	2
-232	Donphan	1.09	120	2
-233	Porygon2	0.61	32.5	2
-234	Stantler	1.4	71.2	1.75
-235	Smeargle	1.19	58	1.75
-236	Tyrogue	0.71	21	1.75
-237	Hitmontop	1.4	48	1.75
-238	Smoochum	0.41	6	1.75
-239	Elekid	0.61	23.5	1.75
-240	Magby	0.71	21.4	1.75
-241	Miltank	1.19	75.5	1.75
-242	Blissey	1.5	46.8	1.75
-243	Raikou	1.91	178	1.75
-244	Entei	2.11	198	1.75
-245	Suicune	2.01	187	1.75
-246	Larvitar	0.61	72	1.75
-247	Pupitar	1.19	152	1.75
-248	Tyranitar	2.01	202	2
-249	Lugia	5.21	216	1.75
-250	Ho-Oh	3.81	199	1.75
-251	Celebi	0.61	5	1.75
-252	Treecko	0.51	5	1.55
-253	Grovyle	0.89	21.6	1.55
-254	Sceptile	1.7	52.2	1.55
-255	Torchic	0.41	2.5	1.55
-256	Combusken	0.89	19.5	1.55
-257	Blaziken	1.91	52	1.55
-258	Mudkip	0.41	7.6	1.55
-259	Marshtomp	0.71	28	1.55
-260	Swampert	1.5	81.9	1.55
-261	Poochyena	0.51	13.6	1.75
-262	Mightyena	0.99	37	1.75
-263	Zigzagoon	0.4	17.5	1.75
-264	Linoone	0.5	32.5	1.75
-265	Wurmple	0.3	3.6	1.75
-266	Silcoon	0.61	10	1.75
-267	Beautifly	0.99	28.4	1.75
-268	Cascoon	0.71	11.5	1.75
-269	Dustox	1.19	31.6	1.75
-270	Lotad	0.51	2.6	2
-271	Lombre	1.19	32.5	1.75
-272	Ludicolo	1.5	55	1.75
-273	Seedot	0.51	4	1.75
-274	Nuzleaf	0.99	28	1.75
-275	Shiftry	1.3	59.6	1.75
-276	Taillow	0.3	2.3	2
-277	Swellow	0.71	19.8	2
-278	Wingull	0.61	9.5	1.75
-279	Pelipper	1.19	28	1.75
-280	Ralts	0.41	6.6	1.75
-281	Kirlia	0.79	20.2	1.75
-282	Gardevoir	1.6	48.4	1.55
-283	Surskit	0.51	1.7	1.75
-284	Masquerain	0.79	3.6	1.75
-285	Shroomish	0.41	4.5	1.75
-286	Breloom	1.19	39.2	1.75
-287	Slakoth	0.79	24	1.75
-288	Vigoroth	1.4	46.5	1.55
-289	Slaking	2.01	130.5	1.55
-290	Nincada	0.51	5.5	1.75
-291	Ninjask	0.79	12	1.75
-292	Shedinja	0.79	1.2	1.75
-293	Whismur	0.61	16.3	1.75
-294	Loudred	0.99	40.5	1.75
-295	Exploud	1.5	84	1.55
-296	Makuhita	0.99	86.4	1.75
-297	Hariyama	2.31	253.8	1.55
-298	Azurill	0.2	2	1.75
-299	Nosepass	0.99	97	2
-300	Skitty	0.61	11	1.55
-301	Delcatty	1.09	32.6	1.55
-302	Sableye	0.51	11	1.75
-303	Mawile	0.61	11.5	1.75
-304	Aron	0.41	60	2
-305	Lairon	0.89	120	2
-306	Aggron	2.11	360	2
-307	Meditite	0.61	11.2	1.55
-308	Medicham	1.3	31.5	1.55
-309	Electrike	0.61	15.2	1.75
-310	Manectric	1.5	40.2	1.55
-311	Plusle	0.41	4.2	1.75
-312	Minun	0.41	4.2	1.75
-313	Volbeat	0.71	17.7	1.75
-314	Illumise	0.61	17.7	1.75
-315	Roselia	0.3	2	1.75
-316	Gulpin	0.41	10.3	2
-317	Swalot	1.7	80	2
-318	Carvanha	0.79	20.8	2
-319	Sharpedo	1.8	88.8	2
-320	Wailmer	2.01	130	2
-321	Wailord	14.5	398	2
-322	Numel	0.71	24	1.55
-323	Camerupt	1.91	220	1.55
-324	Torkoal	0.51	80.4	1.75
-325	Spoink	0.71	30.6	1.55
-326	Grumpig	0.89	71.5	1.75
-327	Spinda	1.09	5	1.55
-328	Trapinch	0.71	15	1.75
-329	Vibrava	1.09	15.3	1.75
-330	Flygon	2.01	82	2
-331	Cacnea	0.41	51.3	2
-332	Cacturne	1.3	77.4	2
-333	Swablu	0.41	1.2	1.75
-334	Altaria	1.09	20.6	1.75
-335	Zangoose	1.3	40.3	1.75
-336	Seviper	2.69	52.5	1.55
-337	Lunatone	0.99	168	2
-338	Solrock	1.19	154	2
-339	Barboach	0.41	1.9	2
-340	Whiscash	0.89	23.6	2
-341	Corphish	0.61	11.5	1.75
-342	Crawdaunt	1.09	32.8	1.75
-343	Baltoy	0.51	21.5	1.75
-344	Claydol	1.5	108	1.75
-345	Lileep	0.99	23.8	2
-346	Cradily	1.5	60.4	2
-347	Anorith	0.71	12.5	1.75
-348	Armaldo	1.5	68.2	2
-349	Feebas	0.61	7.4	2
-350	Milotic	6.2	162	2
-351	Castform	0.3	0.8	1.75
-352	Kecleon	0.99	22	1.55
-353	Shuppet	0.61	2.3	1.75
-354	Banette	1.09	12.5	1.75
-355	Duskull	0.79	15	1.75
-356	Dusclops	1.6	30.6	1.55
-357	Tropius	2.01	100	2
-358	Chimecho	0.61	1	1.55
-359	Absol	1.2	47	1.75
-360	Wynaut	0.61	14	1.75
-361	Snorunt	0.71	16.8	1.75
-362	Glalie	1.5	256.5	1.75
-363	Spheal	0.79	39.5	1.75
-364	Sealeo	1.09	87.6	1.75
-365	Walrein	1.4	150.6	1.75
-366	Clamperl	0.41	52.5	2
-367	Huntail	1.7	27	2
-368	Gorebyss	1.8	22.6	2
-369	Relicanth	0.99	23.4	2
-370	Luvdisc	0.61	8.7	2
-371	Bagon	0.61	42.1	1.75
-372	Shelgon	1.09	110.5	1.75
-373	Salamence	1.5	102.6	2
-374	Beldum	0.61	95.2	2
-375	Metang	1.19	202.5	2
-376	Metagross	1.6	550	2
-377	Regirock	1.7	230	1.55
-378	Regice	1.8	175	1.55
-379	Registeel	1.91	205	1.55
-380	Latias	1.4	40	1.55
-381	Latios	2.01	60	1.55
-382	Kyogre	4.5	352	1.55
-383	Groudon	3.51	950	1.55
-384	Rayquaza	7.01	206.5	1.55
-385	Jirachi	0.3	1.1	1.55
-386	Deoxys	1.7	60.8	1.55
-387	Turtwig	0.4	10.2	1.55
-388	Grotle	1.1	97	1.55
-389	Torterra	2.2	310	1.55
-390	Chimchar	0.5	6.2	1.75
-391	Monferno	0.9	22	1.75
-392	Infernape	1.2	55	1.75
-393	Piplup	0.4	5.2	1.75
-394	Prinplup	0.8	23	1.75
-395	Empoleon	1.7	84.5	1.75
-396	Starly	0.3	2	1.75
-397	Staravia	0.6	15.5	1.75
-398	Staraptor	1.2	24.9	1.75
-399	Bidoof	0.5	20	1.75
-400	Bibarel	1	31.5	1.75
-401	Kricketot	0.3	2.2	1.75
-402	Kricketune	1	25.5	1.55
-403	Shinx	0.5	9.5	1.75
-404	Luxio	0.9	30.5	1.75
-405	Luxray	1.4	42	1.75
-406	Budew	0.2	1.2	1.75
-407	Roserade	0.9	14.5	1.75
-408	Cranidos	0.9	31.5	2
-409	Rampardos	1.6	102.5	2
-410	Shieldon	0.5	57	2
-411	Bastiodon	1.3	149.5	2
-412	Burmy	0.2	3.4	1.75
-413	Wormadam	0.5	6.5	1.75
-414	Mothim	0.9	23.3	1.75
-415	Combee	0.3	5.5	1.75
-416	Vespiquen	1.2	38.5	1.75
-417	Pachirisu	0.4	3.9	1.75
-418	Buizel	0.7	29.5	1.75
-419	Floatzel	1.1	33.5	1.75
-420	Cherubi	0.4	3.3	2
-421	Cherrim	0.5	9.3	2
-422	Shellos	0.3	6.3	1.75
-423	Gastrodon	0.9	29.9	1.75
-424	Ambipom	1.2	20.3	1.55
-425	Drifloon	0.4	1.2	2
-426	Drifblim	1.2	15	2
-427	Buneary	0.4	5.5	1.75
-428	Lopunny	1.2	33.3	1.55
-429	Mismagius	0.9	4.4	2
-430	Honchkrow	0.9	27.3	2
-431	Glameow	0.5	3.9	1.75
-432	Purugly	1	43.8	1.55
-433	Chingling	0.2	0.6	1.75
-434	Stunky	0.4	19.2	1.75
-435	Skuntank	1	38	1.55
-436	Bronzor	0.5	60.5	1.75
-437	Bronzong	1.3	187	1.75
-438	Bonsly	0.5	15	1.75
-439	Mime Jr.	0.6	13	1.75
-440	Happiny	0.6	24.4	1.75
-441	Chatot	0.5	1.9	1.75
-442	Spiritomb	1	108	2
-443	Gible	0.7	20.5	2
-444	Gabite	1.4	56	2
-445	Garchomp	1.9	95	2
-446	Munchlax	0.6	105	1.75
-447	Riolu	0.7	20.2	1.75
-448	Lucario	1.2	54	1.75
-449	Hippopotas	0.8	49.5	1.75
-450	Hippowdon	2	300	1.55
-451	Skorupi	0.8	12	1.75
-452	Drapion	1.3	61.5	1.55
-453	Croagunk	0.7	23	1.75
-454	Toxicroak	1.3	44.4	1.55
-455	Carnivine	1.4	27	2
-456	Finneon	0.4	7	2
-457	Lumineon	1.2	24	2
-458	Mantyke	1	65	2
-459	Snover	1	50.5	1.75
-460	Abomasnow	2.2	135.5	1.75
-461	Weavile	1.1	34	1.55
-462	Magnezone	1.2	180	1.75
-463	Lickilicky	1.7	140	1.55
-464	Rhyperior	2.4	282.8	1.55
-465	Tangrowth	2	128.6	1.75
-466	Electivire	1.8	138.6	1.55
-467	Magmortar	1.6	68	1.75
-468	Togekiss	1.5	38	1.75
-469	Yanmega	1.9	51.5	1.55
-470	Leafeon	1	25.5	1.55
-471	Glaceon	0.8	25.9	1.55
-472	Gliscor	2	42.5	1.55
-473	Mamoswine	2.5	291	1.75
-474	Porygon-Z	0.9	34	2
-475	Gallade	1.6	52	1.55
-476	Probopass	1.4	340	1.75
-477	Dusknoir	2.2	106.6	1.75
-478	Froslass	1.3	26.6	1.55
-479	Rotom	0.3	0.3	1.75
-480	Uxie	0.3	0.3	1.75
-481	Mesprit	0.3	0.3	1.75
-482	Azelf	0.3	0.3	1.75
-483	Dialga	5.4	683	1.55
-484	Palkia	4.2	336	1.55
-485	Heatran	1.7	430	1.55
-486	Regigigas	3.7	420	1.55
-487	Giratina	4.5	750	1.55
-488	Cresselia	1.5	85.6	1.55
-489	Phione	0.4	3.1	1.55
-490	Manaphy	0.3	1.4	1.55
-491	Darkrai	1.5	50.5	1.55
-492	Shaymin	0.2	2.1	1.55
-493	Arceus	3.2	320	1.55
-494	Victini	0.4	4	1.55
-495	Snivy	0.6	8.1	1.55
-496	Servine	0.8	16	1.55
-497	Serperior	3.3	63	1.55
-498	Tepig	0.5	9.9	1.55
-499	Pignite	1	55.5	1.55
-500	Emboar	1.6	150	1.55
-501	Oshawott	0.5	5.9	1.55
-502	Dewott	0.8	24.5	1.55
-503	Samurott	1.5	94.6	1.55
-504	Patrat	0.5	11.6	1.55
-505	Watchog	1.1	27	1.55
-506	Lillipup	0.4	4.1	1.75
-507	Herdier	0.9	14.7	1.75
-508	Stoutland	1.2	61	1.55
-509	Purrloin	0.4	10.1	1.75
-510	Liepard	1.1	37.5	1.55
-511	Pansage	0.6	10.5	1.75
-512	Simisage	1.1	30.5	1.75
-513	Pansear	0.6	11	1.75
-514	Simisear	1	28	1.75
-515	Panpour	0.6	13.5	1.75
-516	Simipour	1	29	1.75
-517	Munna	0.6	23.3	1.75
-518	Musharna	1.1	60.5	1.55
-519	Pidove	0.3	2.1	1.75
-520	Tranquill	0.6	15	1.75
-521	Unfezant	1.2	29	1.75
-522	Blitzle	0.8	29.8	1.75
-523	Zebstrika	1.6	79.5	1.75
-524	Roggenrola	0.4	18	1.75
-525	Boldore	0.9	102	2
-526	Gigalith	1.7	260	2
-527	Woobat	0.4	2.1	1.75
-528	Swoobat	0.9	10.5	1.75
-529	Drilbur	0.3	8.5	1.75
-530	Excadrill	0.7	40.4	1.75
-531	Audino	1.1	31	1.55
-532	Timburr	0.6	12.5	1.75
-533	Gurdurr	1.2	40	1.55
-534	Conkeldurr	1.4	87	1.55
-535	Tympole	0.5	4.5	1.55
-536	Palpitoad	0.8	17	1.55
-537	Seismitoad	1.5	62	1.55
-538	Throh	1.3	55.5	1.55
-539	Sawk	1.4	51	1.55
-540	Sewaddle	0.3	2.5	1.75
-541	Swadloon	0.5	7.3	1.75
-542	Leavanny	1.2	20.5	1.55
-543	Venipede	0.4	5.3	1.75
-544	Whirlipede	1.2	58.5	1.55
-545	Scolipede	2.5	200.5	1.55
-546	Cottonee	0.3	0.6	1.75
-547	Whimsicott	0.7	6.6	1.75
-548	Petilil	0.5	6.6	2
-549	Lilligant	1.1	16.3	1.55
-550	Basculin	1	18	2
-551	Sandile	0.7	15.2	1.75
-552	Krokorok	1	33.4	1.75
-553	Krookodile	1.5	96.3	1.75
-554	Darumaka	0.6	37.5	1.55
-555	Darmanitan	1.3	92.9	1.55
-556	Maractus	1	28	2
-557	Dwebble	0.3	14.5	1.75
-558	Crustle	1.4	200	1.75
-559	Scraggy	0.6	11.8	1.75
-560	Scrafty	1.1	30	1.75
-561	Sigilyph	1.4	14	1.75
-562	Yamask	0.5	1.5	1.75
-563	Cofagrigus	1.7	76.5	1.55
-564	Tirtouga	0.7	16.5	2
-565	Carracosta	1.2	81	2
-566	Archen	0.5	9.5	2
-567	Archeops	1.4	32	2
-568	Trubbish	0.6	31	1.55
-569	Garbodor	1.9	107.3	1.55
-570	Zorua	0.7	12.5	1.75
-571	Zoroark	1.6	81.1	1.55
-572	Minccino	0.4	5.8	1.75
-573	Cinccino	0.5	7.5	1.75
-574	Gothita	0.4	5.8	1.75
-575	Gothorita	0.7	18	1.75
-576	Gothitelle	1.5	44	1.55
-577	Solosis	0.3	1	1.75
-578	Duosion	0.6	8	1.75
-579	Reuniclus	1	20.1	1.75
-580	Ducklett	0.5	5.5	1.75
-581	Swanna	1.3	24.2	1.75
-582	Vanillite	0.4	5.7	1.75
-583	Vanillish	1.1	41	1.55
-584	Vanilluxe	1.3	57.5	1.55
-585	Deerling	0.6	19.5	1.75
-586	Sawsbuck	1.9	92.5	1.55
-587	Emolga	0.4	5	1.75
-588	Karrablast	0.5	5.9	1.75
-589	Escavalier	1	33	1.55
-590	Foongus	0.2	1	2
-591	Amoonguss	0.6	10.5	1.55
-592	Frillish	1.2	33	1.55
-593	Jellicent	2.2	135	1.55
-594	Alomomola	1.2	31.6	2
-595	Joltik	0.1	0.6	1.55
-596	Galvantula	0.8	14.3	1.55
-597	Ferroseed	0.6	18.8	2
-598	Ferrothorn	1	110	2
-599	Klink	0.3	21	2
-600	Klang	0.6	51	2
-601	Klinklang	0.6	81	2
-602	Tynamo	0.2	0.3	2
-603	Eelektrik	1.2	22	2
-604	Eelektross	2.1	80.5	2
-605	Elgyem	0.5	9	1.75
-606	Beheeyem	1	34.5	1.75
-607	Litwick	0.3	3.1	1.75
-608	Lampent	0.6	13	2
-609	Chandelure	1	34.3	2
-610	Axew	0.6	18	1.75
-611	Fraxure	1	36	2
-612	Haxorus	1.8	105.5	2
-613	Cubchoo	0.5	8.5	1.55
-614	Beartic	2.6	260	1.55
-615	Cryogonal	1.1	148	2
-616	Shelmet	0.4	7.7	1.75
-617	Accelgor	0.8	25.3	1.75
-618	Stunfisk	0.7	11	1.75
-619	Mienfoo	0.9	20	1.75
-620	Mienshao	1.4	35.5	1.55
-621	Druddigon	1.6	139	2
-622	Golett	1	92	2
-623	Golurk	2.8	330	2
-624	Pawniard	0.5	10.2	1.75
-625	Bisharp	1.6	70	1.55
-626	Bouffalant	1.6	94.6	1.55
-627	Rufflet	0.5	10.5	1.75
-628	Braviary	1.5	41	1.75
-629	Vullaby	0.5	9	1.75
-630	Mandibuzz	1.2	39.5	2
-631	Heatmor	1.4	58	1.75
-632	Durant	0.3	33	1.75
-633	Deino	0.8	17.3	1.75
-634	Zweilous	1.4	50	1.75
-635	Hydreigon	1.8	160	1.75
-636	Larvesta	1.1	28.8	1.75
-637	Volcarona	1.6	46	1.75
-638	Cobalion	2.1	250	1.55
-639	Terrakion	1.9	260	1.55
-640	Virizion	2	200	1.55
-641	Tornadus	1.5	63	1.55
-642	Thundurus	1.5	61	1.55
-643	Reshiram	3.2	330	1.55
-644	Zekrom	2.9	345	1.55
-645	Landorus	1.5	68	1.55
-646	Kyurem	3	325	1.55
-647	Keldeo	1.4	48.5	1.55
-648	Meloetta	0.6	6.5	1.55
-649	Genesect	1.5	82.5	1.55
-650	Chespin	0.4	9	1.75
-651	Quilladin	0.7	29	1.75
-652	Chesnaught	1.6	90	1.75
-653	Fennekin	0.4	9.4	1.75
-654	Braixen	1	14.5	1.75
-655	Delphox	1.5	39	1.75
-656	Froakie	0.3	7	1.75
-657	Frogadier	0.6	10.9	1.75
-658	Greninja	1.5	40	1.75
-659	Bunnelby	0.4	5	1.75
-660	Diggersby	1	42.4	1.75
-661	Fletchling	0.3	1.7	1.75
-662	Fletchinder	0.7	16	1.75
-663	Talonflame	1.2	24.5	2
-664	Scatterbug	0.3	2.5	1.75
-665	Spewpa	0.3	8.4	1.75
-666	Vivillon	1.2	17	1.75
-667	Litleo	0.6	13.5	1.75
-668	Pyroar	1.5	81.5	1.55
-669	Flabébé	0.1	0.1	1.75
-670	Floette	0.2	0.9	1.75
-671	Florges	1.1	10	1.75
-672	Skiddo	0.9	31	1.75
-673	Gogoat	1.7	91	1.55
-674	Pancham	0.6	8	1.75
-675	Pangoro	2.1	136	1.55
-676	Furfrou	1.2	28	1.55
-677	Espurr	0.3	3.5	1.75
-678	Meowstic	0.6	8.5	1.75
-679	Honedge	0.8	2	1.75
-680	Doublade	0.8	4.5	1.75
-681	Aegislash	1.7	53	1.75
-682	Spritzee	0.2	0.5	1.75
-683	Aromatisse	0.8	15.5	1.75
-684	Swirlix	0.4	3.5	1.75
-685	Slurpuff	0.8	5	1.75
-686	Inkay	0.4	3.5	2
-687	Malamar	1.5	47	2
-688	Binacle	0.5	31	1.75
-689	Barbaracle	1.3	96	1.55
-690	Skrelp	0.5	7.3	1.75
-691	Dragalge	1.8	81.5	1.75
-692	Clauncher	0.5	8.3	1.75
-693	Clawitzer	1.3	35.3	1.75
-694	Helioptile	0.5	6	1.75
-695	Heliolisk	1	21	1.75
-696	Tyrunt	0.8	26	2
-697	Tyrantrum	2.5	270	2
-698	Amaura	1.3	25.2	2
-699	Aurorus	2.7	225	2
-700	Sylveon	1	23.5	1.55
-701	Hawlucha	0.8	21.5	1.75
-702	Dedenne	0.2	2.2	1.75
-703	Carbink	0.3	5.7	2
-704	Goomy	0.3	2.8	1.75
-705	Sliggoo	0.8	17.5	1.75
-706	Goodra	2	150.5	1.55
-707	Klefki	0.2	3	1.75
-708	Phantump	0.4	7	1.75
-709	Trevenant	1.5	71	2
-710	Pumpkaboo	0.3	3.5	1.3333
-711	Gourgeist	0.7	9.5	1.2857
-712	Bergmite	1	99.5	1.55
-713	Avalugg	2	505	1.55
-714	Noibat	0.5	8	1.75
-715	Noivern	1.5	85	1.55
-716	Xerneas	3	215	1.55
-717	Yveltal	5.8	203	1.55
-718	Zygarde	5	305	1.55
-719	Diancie	0.7	8.8	1.55
-720	Hoopa	0.5	9	1.55
-721	Volcanion	1.7	195	1.55
-722	Rowlet	0.3	1.5	1.55
-723	Dartrix	0.7	16	1.55
-724	Decidueye	1.6	36.6	1.55
-725	Litten	0.4	4.3	1.55
-726	Torracat	0.7	25	1.55
-727	Incineroar	1.8	83	1.55
-728	Popplio	0.4	7.5	1.55
-729	Brionne	0.6	17.5	1.55
-730	Primarina	1.8	44	1.55
-731	Pikipek	0.3	1.2	1.75
-732	Trumbeak	0.6	14.8	1.75
-733	Toucannon	1.1	26	1.75
-734	Yungoos	0.4	6	1.75
-735	Gumshoos	0.7	14.2	1.75
-736	Grubbin	0.4	4.4	1.75
-737	Charjabug	0.5	10.5	1.75
-738	Vikavolt	1.5	45	1.75
-739	Crabrawler	0.6	7	1.75
-740	Crabominable	1.7	180	1.55
-741	Oricorio	0.6	3.4	1.75
-742	Cutiefly	0.1	0.2	1.75
-743	Ribombee	0.2	0.5	1.75
-744	Rockruff	0.5	9.2	1.75
-745	Lycanroc	0.8	25	1.75
-746	Wishiwashi	0.2	0.3	2
-747	Mareanie	0.4	8	1.75
-748	Toxapex	0.7	14.5	1.75
-749	Mudbray	1	110	1.55
-750	Mudsdale	2.5	920	1.55
-751	Dewpider	0.3	4	1.75
-752	Araquanid	1.8	82	1.75
-753	Fomantis	0.3	1.5	2
-754	Lurantis	0.9	18.5	2
-755	Morelull	0.2	1.5	2
-756	Shiinotic	1	11.5	2
-757	Salandit	0.6	4.8	1.75
-758	Salazzle	1.2	22.2	1.55
-759	Stufful	0.5	6.8	1.75
-760	Bewear	2.1	135	1.55
-761	Bounsweet	0.3	3.2	2
-762	Steenee	0.7	8.2	2
-763	Tsareena	1.2	21.4	1.55
-764	Comfey	0.1	0.3	2
-765	Oranguru	1.5	76	1.55
-766	Passimian	2	82.8	1.55
-767	Wimpod	0.5	12	1.75
-768	Golisopod	2	108	1.55
-769	Sandygast	0.5	70	2
-770	Palossand	1.3	250	2
-771	Pyukumuku	0.3	1.2	1.75
-772	Código Cero	1.9	120.5	1.55
-773	Silvally	2.3	100.5	1.55
-774	Minior	0.3	0.3	1.75
-775	Komala	0.4	19.9	1.75
-776	Turtonator	2	212	1.55
-777	Togedemaru	0.3	3.3	1.75
-778	Mimikyu	0.2	0.7	1.75
-779	Bruxish	0.9	19	2
-780	Drampa	3	185	1.55
-781	Dhelmise	3.9	210	2
-782	Jangmo-o	0.6	29.7	1.75
-783	Hakamo-o	1.2	47	1.75
-784	Kommo-o	1.6	78.2	1.75
-785	Tapu Koko	1.8	20.5	1.55
-786	Tapu Lele	1.2	18.6	1.55
-787	Tapu Bulu	1.9	45.5	1.55
-788	Tapu Fini	1.3	21.2	1.55
-789	Cosmog	0.2	0.1	1.55
-790	Cosmoem	0.1	999.9	1.55
-791	Solgaleo	3.4	230	1.55
-792	Lunala	4	120	1.55
-793	Nihilego	1.2	55.5	1.55
-794	Buzzwole	2.4	333.6	1.55
-795	Pheromosa	1.8	25	1.55
-796	Xurkitree	3.8	100	1.55
-797	Celesteela	9.2	999.9	1.55
-798	Kartana	0.3	0.1	1.55
-799	Guzzlord	5.5	888	1.55
-800	Necrozma	2.4	230	1.55
-801	Magearna	1	80.5	1.55
-802	Marshadow	0.7	22.2	1.55
-803	Poipole	0.6	1.8	1.55
-804	Naganadel	3.6	150	1.55
-805	Stakataka	5.5	820	1.55
-806	Blacephalon	1.8	13	1.55
-807	Zeraora	1.5	44.5	1.55
-808	Meltan	0.2	8	1.75
-809	Melmetal	2.5	800	1.55
-810	Grookey	0.3	5	1.55
-811	Thwackey	0.7	14	1.55
-812	Rillaboom	2.1	90	1.55
-813	Scorbunny	0.3	4.5	1.75
-814	Raboot	0.6	9	1.75
-815	Cinderace	1.4	33	1.75
-816	Sobble	0.3	4	1.55
-817	Drizzile	0.7	11.5	1.55
-818	Inteleon	1.9	45.2	1.55
-819	Skwovet	0.3	2.5	1.75
-820	Greedent	0.6	6	1.75
-821	Rookidee	0.2	1.8	1.75
-822	Corvisquire	0.8	16	1.75
-823	Corviknight	2.2	75	1.55
-824	Blipbug	0.4	8	1.75
-825	Dottler	0.4	19.5	1.75
-826	Orbeetle	0.4	40.8	2
-827	Nickit	0.6	8.9	1.75
-828	Thievul	1.2	19.9	1.75
-829	Gossifleur	0.4	2.2	2
-830	Eldegoss	0.5	2.5	2
-831	Wooloo	0.6	6	1.75
-832	Dubwool	1.3	43	1.55
-833	Chewtle	0.3	8.5	1.75
-834	Drednaw	1	115.5	1.75
-835	Yamper	0.3	13.5	1.75
-836	Boltund	1	34	1.75
-837	Rolycoly	0.3	12	1.75
-838	Carkol	1.1	78	1.75
-839	Coalossal	2.8	310.5	1.55
-840	Applin	0.2	0.5	1.75
-841	Flapple	0.3	1	1.75
-842	Appletun	0.4	13	1.75
-843	Silicobra	2.2	7.6	1.55
-844	Sandaconda	3.8	65.5	1.55
-845	Cramorant	0.8	18	1.75
-846	Arrokuda	0.5	1	2
-847	Barraskewda	1.3	30	2
-848	Toxel	0.4	11	1.75
-849	Toxtricity	1.6	40	1.55
-850	Sizzlipede	0.7	1	1.75
-851	Centiskorch	3	120	1.55
-852	Clobbopus	0.6	4	1.75
-853	Grapploct	1.6	39	1.55
-854	Sinistea	0.1	0.2	1.75
-855	Polteageist	0.2	0.4	1.75
-856	Hatenna	0.4	3.4	1.75
-857	Hattrem	0.6	4.8	1.75
-858	Hatterene	2.1	5.1	1.55
-859	Impidimp	0.4	5.5	1.75
-860	Morgrem	0.8	12.5	1.75
-861	Grimmsnarl	1.5	61	1.55
-862	Obstagoon	1.6	46	1.55
-863	Perrserker	0.8	28	1.75
-864	Cursola	1	0.4	1.75
-865	Sirfetch’d	0.8	117	1.75
-866	Mr. Rime	1.5	58.2	1.55
-867	Runerigus	1.6	66.6	1.55
-868	Milcery	0.2	0.3	2
-869	Alcremie	0.3	0.5	2
-870	Falinks	3	62	1.55
-871	Pincurchin	0.3	1	1.75
-872	Snom	0.3	3.8	1.75
-873	Frosmoth	1.3	42	1.75
-874	Stonjourner	2.5	520	2
-875	Eiscue	1.4	89	1.55
-876	Indeedee	0.9	28	1.75
-877	Morpeko	0.3	3	1.75
-878	Cufant	1.2	100	1.75
-879	Copperajah	1.2	100	1.75
-880	Dracozolt	1.8	190	1.55
-881	Arctozolt	2.3	150	1.55
-882	Dracovish	2.3	215	1.55
-883	Arctovish	2	175	1.55
-884	Duraludon	1.8	40	1.75
-885	Dreepy	0.5	2	1.75
-886	Drakloak	1.4	11	1.75
-887	Dragapult	3	50	1.75
-888	Zacian	2.8	110	1.55
-889	Zamazenta	2.9	210	1.55
-890	Eternatus	20	950	1.55
-891	Kubfu	0.6	12	1.55
-892	Urshifu	1.9	105	1.55
-893	Zarude	1.8	70	1.55
-894	Regieleki	1.2	145	1.55
-895	Regidrago	2.1	200	1.55
-896	Glastrier	2.2	800	1.55
-897	Spectrier	2	44.5	1.55
-898	Calyrex	1.1	7.7	1.55
-899	Wyrdeer	1.8	95.1	1.55
-900	Kleavor	1.8	89	1.55
-901	Ursaluna	2.4	290	1.55
-902	Basculegion	1	20	1.75
-903	Sneasler	1.3	43	1.55
-904	Overqwil	2.5	60.5	1.75
-905	Enamorus	1.6	48	1.55
-906	Sprigatito	0.4	4.1	1.55
-907	Floragato	0.9	12.2	1.55
-908	Meowscarada	1.5	31.2	1.55
-909	Fuecoco	0.4	9.8	1.55
-910	Crocalor	1	30.7	1.55
-911	Skeledirge	1.6	326.5	1.55
-912	Quaxly	0.5	6.1	1.55
-913	Quaxwell	1.2	21.5	1.55
-914	Quaquaval	1.8	61.9	1.55
-915	Lechonk	0.5	10.2	1.55
-916	Oinkologne	1	120	1.55
-917	Tarountula	0.3	4	1.75
-918	Spidops	1	16.5	1.75
-919	Nymble	0.2	1	1.75
-920	Lokix	1	17.5	1.75
-921	Pawmi	0.3	2.5	1.55
-922	Pawmo	0.4	6.5	1.55
-923	Pawmot	0.9	41	1.55
-924	Tandemaus	0.3	1.8	1.55
-925	Maushold	0.3	2.3	1.55
-926	Fidough	0.3	10.9	1.55
-927	Dachsbun	0.5	14.9	1.55
-928	Smoliv	0.3	6.5	1.75
-929	Dolliv	0.6	11.9	1.75
-930	Arboliva	1.4	48.2	1.75
-931	Squawkabilly	0.6	2.4	1.55
-932	Nacli	0.4	16	2
-933	Naclstack	0.6	105	2
-934	Garganacl	2.3	240	2
-935	Charcadet	0.6	10.5	1.55
-936	Armarouge	1.5	85	1.55
-937	Ceruledge	1.6	62	1.55
-938	Tadbulb	0.3	0.4	1.55
-939	Bellibolt	1.2	113	1.55
-940	Wattrel	0.4	3.6	1.75
-941	Kilowattrel	1.4	38.6	1.75
-942	Maschiff	0.5	16	1.55
-943	Mabosstiff	1.1	61	1.55
-944	Shroodle	0.2	0.7	1.55
-945	Grafaiai	0.7	27.2	1.55
-946	Bramblin	0.6	0.6	1.75
-947	Brambleghast	1.2	6	1.75
-948	Toedscool	0.9	33	1.55
-949	Toedscruel	1.9	58	1.55
-950	Klawf	1.3	79	2
-951	Capsakid	0.3	3	1.75
-952	Scovillain	0.9	15	1.75
-953	Rellor	0.2	1	1.75
-954	Rabsca	0.3	3.5	1.75
-955	Flittle	0.2	1.5	1.75
-956	Espathra	1.9	90	1.75
-957	Tinkatink	0.4	8.9	1.55
-958	Tinkatuff	0.7	59.1	1.55
-959	Tinkaton	0.7	112.8	1.55
-960	Wiglett	1.2	1.8	1.55
-961	Wugtrio	1.2	5.4	1.55
-962	Bombirdier	1.5	42.9	1.75
-963	Finizen	1.3	60.2	1.75
-964	Palafin	1.3	60.2	1.75
-965	Varoom	1	35	1.75
-966	Revavroom	1.8	120	1.75
-967	Cyclizar	1.6	63	1.55
-968	Orthworm	2.5	310	2
-969	Glimmet	0.7	8	1.75
-970	Glimmora	1.5	45	1.75
-971	Greavard	0.6	35	1.55
-972	Houndstone	2	15	1.55
-973	Flamigo	1.6	37	1.75
-974	Cetoddle	1.2	45	1.55
-975	Cetitan	4.5	700	1.55
-976	Veluza	2.5	90	1.75
-977	Dondozo	12	220	1.75
-978	Tatsugiri	0.3	8	1.75
-979	Annihilape	1.2	56	1.55
-980	Clodsire	1.8	223	1.55
-981	Farigiraf	3.2	160	2
-982	Dudunsparce	3.6	39.2	1.55
-983	Kingambit	2	120	1.55
-984	Colmilargo	2.2	320	2
-985	Colagrito	1.2	8	1.55
-986	Furioseta	1.2	21	1.55
-987	Melenaleteo	1.4	4	1.55
-988	Reptalada	3.2	92	1.55
-989	Pelarena	2.3	60	1.55
-990	Ferrodada	0.9	240	2
-991	Ferrosaco	0.6	11	1.55
-992	Ferropalmas	1.8	380.7	1.55
-993	Ferrocuello	1.3	111	2
-994	Ferropolilla	1.2	36	2
-995	Ferropúas	1.6	303	2
-996	Frigibax	0.5	17	1.75
-997	Arctibax	0.8	30	1.75
-998	Baxcalibur	2.1	210	1.75
-999	Gimmighoul	0.1	0.1	1.55
-1000	Gholdengo	1.2	30	1.55
-1001	Wo-Chien	1.5	74.2	1.55
-1002	Chien-Pao	1.9	152.2	1.55
-1003	Ting-Lu	2.7	669.7	1.55
-1004	Chi-Yu	0.4	4.9	1.55
-1005	Bramaluna	2	380	1.55
-1006	Ferropaladín	1.4	35	1.55
-1007	Koraidon	2.5	303	1.55
-1008	Miraidon	3.5	240	1.55
-1009	Ondulagua	3.5	280	1.55
-1010	Ferroverdor	1.5	125	1.55
-1011	Dipplin	0.4	4.4	1.55
-1012	Poltchageist	0.1	1.1	1.55
-1013	Sinistcha	0.2	2.2	1.55
-1014	Okidogi	1.8	92.2	1.55
-1015	Munkidori	1	12.2	1.55
-1016	Fezandipiti	1.4	30.1	1.55
-1017	Ogerpon	1.2	39.8	1.55
-1018	Archaludon	2	60	1.55
-1019	Hydrapple	1.8	93	1.55
-1020	Flamariete	3.5	590	1.55
-1021	Electrofuria	5.2	480	1.55
-1022	Ferromole	1.5	162.5	1.55
-1023	Ferrotesta	1.6	156	1.55
-1024	Terapagos	0.2	6.5	1.55
-1025	Pecharunt	0.3	0.3	1.55
+dex	name	height	weight	xxl_mult	type1	type2
+1	Bulbasaur	0.7	6.9	1.75	grass	poison
+2	Ivysaur	1	13	1.75	grass	poison
+3	Venusaur	2	100	1.75	grass	poison
+4	Charmander	0.6	8.5	1.75	fire	
+5	Charmeleon	1.1	19	1.75	fire	
+6	Charizard	1.7	90.5	1.75	fire	flying
+7	Squirtle	0.5	9	1.75	water	
+8	Wartortle	1	22.5	1.75	water	
+9	Blastoise	1.6	85.5	1.75	water	
+10	Caterpie	0.3	2.9	1.75	bug	
+11	Metapod	0.7	9.9	1.75	bug	
+12	Butterfree	1.1	32	1.75	bug	flying
+13	Weedle	0.3	3.2	1.75	bug	poison
+14	Kakuna	0.6	10	1.75	bug	poison
+15	Beedrill	1	29.5	1.75	bug	poison
+16	Pidgey	0.3	1.8	1.75	normal	flying
+17	Pidgeotto	1.1	30	1.75	normal	flying
+18	Pidgeot	1.5	39.5	1.75	normal	flying
+19	Rattata	0.3	3.5	1.75	normal	
+20	Raticate	0.7	18.5	1.75	normal	
+21	Spearow	0.3	2	1.75	normal	flying
+22	Fearow	1.2	38	1.75	normal	flying
+23	Ekans	2	6.9	1.75	poison	
+24	Arbok	3.5	65	1.75	poison	
+25	Pikachu	0.4	6	1.75	electric	
+26	Raichu	0.8	30	1.75	electric	
+27	Sandshrew	0.6	12	1.75	ground	
+28	Sandslash	1	29.5	1.75	ground	
+29	Nidoran♀	0.4	7	1.75	poison	
+30	Nidorina	0.8	20	1.75	poison	
+31	Nidoqueen	1.3	60	2	poison	ground
+32	Nidoran♂	0.5	9	1.75	poison	
+33	Nidorino	0.9	19.5	1.75	poison	
+34	Nidoking	1.4	62	2	poison	ground
+35	Clefairy	0.6	7.5	1.75	fairy	
+36	Clefable	1.3	40	1.75	fairy	
+37	Vulpix	0.6	9.9	1.75	fire	
+38	Ninetales	1.1	19.9	2	fire	
+39	Jigglypuff	0.5	5.5	1.75	normal	fairy
+40	Wigglytuff	1	12	1.75	normal	fairy
+41	Zubat	0.8	7.5	1.75	poison	flying
+42	Golbat	1.6	55	1.75	poison	flying
+43	Oddish	0.5	5.4	1.55	grass	poison
+44	Gloom	0.8	8.6	1.55	grass	poison
+45	Vileplume	1.2	18.6	2	grass	poison
+46	Paras	0.3	5.4	1.75	bug	grass
+47	Parasect	1	29.5	1.75	bug	grass
+48	Venonat	1	30	1.55	bug	poison
+49	Venomoth	1.5	12.5	1.55	bug	poison
+50	Diglett	0.2	0.8	2	ground	
+51	Dugtrio	0.7	33.3	1.75	ground	
+52	Meowth	0.4	4.2	1.75	normal	
+53	Persian	1	32	1.75	normal	
+54	Psyduck	0.8	19.6	1.75	water	
+55	Golduck	1.7	76.6	1.55	water	
+56	Mankey	0.5	28	1.75	fighting	
+57	Primeape	1	32	1.75	fighting	
+58	Growlithe	0.7	19	1.75	fire	
+59	Arcanine	1.9	155	1.75	fire	
+60	Poliwag	0.6	12.4	1.75	water	
+61	Poliwhirl	1	20	1.75	water	
+62	Poliwrath	1.3	54	1.75	water	fighting
+63	Abra	0.9	19.5	1.75	psychic	
+64	Kadabra	1.3	56.5	1.75	psychic	
+65	Alakazam	1.5	48	1.75	psychic	
+66	Machop	0.8	19.5	1.75	fighting	
+67	Machoke	1.5	70.5	1.75	fighting	
+68	Machamp	1.6	130	1.75	fighting	
+69	Bellsprout	0.7	4	1.55	grass	poison
+70	Weepinbell	1	6.4	2	grass	poison
+71	Victreebel	1.7	15.5	2	grass	poison
+72	Tentacool	0.9	45.5	2	water	poison
+73	Tentacruel	1.6	55	2	water	poison
+74	Geodude	0.4	20	1.75	rock	ground
+75	Graveler	1	105	1.75	rock	ground
+76	Golem	1.4	300	1.75	rock	ground
+77	Ponyta	1	30	1.75	fire	
+78	Rapidash	1.7	95	1.55	fire	
+79	Slowpoke	1.2	36	1.75	water	psychic
+80	Slowbro	1.6	78.5	1.75	water	psychic
+81	Magnemite	0.3	6	2	electric	steel
+82	Magneton	1	60	2	electric	steel
+83	Farfetch’d	0.8	15	1.75	normal	flying
+84	Doduo	1.4	39.2	1.55	normal	flying
+85	Dodrio	1.8	85.2	1.55	normal	flying
+86	Seel	1.1	90	1.75	water	
+87	Dewgong	1.7	120	1.75	water	ice
+88	Grimer	0.9	30	2	poison	
+89	Muk	1.2	30	2	poison	
+90	Shellder	0.3	4	1.75	water	
+91	Cloyster	1.5	132.5	1.75	water	ice
+92	Gastly	1.3	0.1	2	ghost	poison
+93	Haunter	1.6	0.1	2	ghost	poison
+94	Gengar	1.5	40.5	2	ghost	poison
+95	Onix	8.8	210	1.75	rock	ground
+96	Drowzee	1	32.4	1.75	psychic	
+97	Hypno	1.6	75.6	1.55	psychic	
+98	Krabby	0.4	6.5	1.75	water	
+99	Kingler	1.3	60	2	water	
+100	Voltorb	0.5	10.4	2	electric	
+101	Electrode	1.2	66.6	2	electric	
+102	Exeggcute	0.4	2.5	2	grass	psychic
+103	Exeggutor	2	120	2	grass	psychic
+104	Cubone	0.4	6.5	1.75	ground	
+105	Marowak	1	45	1.75	ground	
+106	Hitmonlee	1.5	49.8	1.55	fighting	
+107	Hitmonchan	1.4	50.2	1.55	fighting	
+108	Lickitung	1.2	65.5	1.75	normal	
+109	Koffing	0.6	1	2	poison	
+110	Weezing	1.2	9.5	2	poison	
+111	Rhyhorn	1	115	1.75	ground	rock
+112	Rhydon	1.9	120	1.75	ground	rock
+113	Chansey	1.1	34.6	1.75	normal	
+114	Tangela	1	35	2	grass	
+115	Kangaskhan	2.2	80	1.75	normal	
+116	Horsea	0.4	8	1.75	water	
+117	Seadra	1.2	25	2	water	
+118	Goldeen	0.6	15	2	water	
+119	Seaking	1.3	39	2	water	
+120	Staryu	0.8	34.5	1.75	water	
+121	Starmie	1.1	80	1.75	water	psychic
+122	Mr. Mime	1.3	54.5	1.55	psychic	fairy
+123	Scyther	1.5	56	1.75	bug	flying
+124	Jynx	1.4	40.6	1.55	ice	psychic
+125	Electabuzz	1.1	30	1.75	electric	
+126	Magmar	1.3	44.5	1.75	fire	
+127	Pinsir	1.5	55	1.75	bug	
+128	Tauros	1.4	88.4	1.75	normal	
+129	Magikarp	0.9	10	2	water	
+130	Gyarados	6.5	235	2	water	flying
+131	Lapras	2.5	220	1.75	water	ice
+132	Ditto	0.3	4	2	normal	
+133	Eevee	0.3	6.5	1.75	normal	
+134	Vaporeon	1	29	1.55	water	
+135	Jolteon	0.8	24.5	1.55	electric	
+136	Flareon	0.9	25	1.55	fire	
+137	Porygon	0.8	36.5	2	normal	
+138	Omanyte	0.4	7.5	2	rock	water
+139	Omastar	1	35	2	rock	water
+140	Kabuto	0.5	11.5	2	rock	water
+141	Kabutops	1.3	40.5	2	rock	water
+142	Aerodactyl	1.8	59	2	rock	flying
+143	Snorlax	2.1	460	1.75	normal	
+144	Articuno	1.7	55.4	1.75	ice	flying
+145	Zapdos	1.6	52.6	1.75	electric	flying
+146	Moltres	2	60	1.75	fire	flying
+147	Dratini	1.8	3.3	1.75	dragon	
+148	Dragonair	4	16.5	1.75	dragon	
+149	Dragonite	2.2	210	1.75	dragon	flying
+150	Mewtwo	2	122	1.75	psychic	
+151	Mew	0.4	4	1.75	psychic	
+152	Chikorita	0.89	6.4	1.55	grass	
+153	Bayleef	1.19	15.8	1.55	grass	
+154	Meganium	1.8	100.5	1.55	grass	
+155	Cyndaquil	0.51	7.9	1.75	fire	
+156	Quilava	0.89	19	1.75	fire	
+157	Typhlosion	1.7	79.5	1.75	fire	
+158	Totodile	0.61	9.5	1.55	water	
+159	Croconaw	1.09	25	1.55	water	
+160	Feraligatr	2.31	88.8	1.55	water	
+161	Sentret	0.79	6	1.75	normal	
+162	Furret	1.8	32.5	1.55	normal	
+163	Hoothoot	0.71	21.2	1.75	normal	flying
+164	Noctowl	1.6	40.8	1.75	normal	flying
+165	Ledyba	0.99	10.8	1.75	bug	flying
+166	Ledian	1.4	35.6	1.75	bug	flying
+167	Spinarak	0.51	8.5	1.75	bug	poison
+168	Ariados	1.09	33.5	1.75	bug	poison
+169	Crobat	1.8	75	1.75	poison	flying
+170	Chinchou	0.51	12	2	water	electric
+171	Lanturn	1.19	22.5	2	water	electric
+172	Pichu	0.3	2	1.75	electric	
+173	Cleffa	0.3	3	1.75	fairy	
+174	Igglybuff	0.3	1	1.75	normal	fairy
+175	Togepi	0.3	1.5	1.75	fairy	
+176	Togetic	0.61	3.2	1.75	fairy	flying
+177	Natu	0.2	2	1.75	psychic	flying
+178	Xatu	1.5	15	1.75	psychic	flying
+179	Mareep	0.61	7.8	1.75	electric	
+180	Flaaffy	0.79	13.3	1.75	electric	
+181	Ampharos	1.4	61.5	1.75	electric	
+182	Bellossom	0.41	5.8	2	grass	
+183	Marill	0.41	8.5	1.75	water	fairy
+184	Azumarill	0.79	28.5	1.75	water	fairy
+185	Sudowoodo	1.19	38	2	rock	
+186	Politoed	1.09	33.9	1.75	water	
+187	Hoppip	0.41	0.5	1.75	grass	flying
+188	Skiploom	0.61	1	1.75	grass	flying
+189	Jumpluff	0.79	3	1.75	grass	flying
+190	Aipom	0.79	11.5	1.75	normal	
+191	Sunkern	0.3	1.8	2	grass	
+192	Sunflora	0.79	8.5	2	grass	
+193	Yanma	1.19	38	1.75	bug	flying
+194	Wooper	0.41	8.5	1.75	water	ground
+195	Quagsire	1.4	75	1.55	water	ground
+196	Espeon	0.89	26.5	1.55	psychic	
+197	Umbreon	0.99	27	1.55	dark	
+198	Murkrow	0.51	2.1	2	dark	flying
+199	Slowking	2.01	79.5	1.55	water	psychic
+200	Misdreavus	0.71	1	1.75	ghost	
+201	Unown	0.51	5	1.75	psychic	
+202	Wobbuffet	1.3	28.5	1.75	psychic	
+203	Girafarig	1.5	41.5	1.75	normal	psychic
+204	Pineco	0.61	7.2	1.75	bug	
+205	Forretress	1.19	125.8	1.75	bug	steel
+206	Dunsparce	1.5	14	1.75	normal	
+207	Gligar	1.09	64.8	1.75	ground	flying
+208	Steelix	9.19	400	1.75	steel	ground
+209	Snubbull	0.61	7.8	1.75	fairy	
+210	Granbull	1.4	48.7	1.75	fairy	
+211	Qwilfish	0.51	3.9	1.75	water	poison
+212	Scizor	2.01	125	1.55	bug	steel
+213	Shuckle	0.61	20.5	1.75	bug	rock
+214	Heracross	1.5	54	1.75	bug	fighting
+215	Sneasel	0.89	28	1.75	dark	ice
+216	Teddiursa	0.61	8.8	1.75	normal	
+217	Ursaring	1.8	125.8	1.75	normal	
+218	Slugma	0.71	35	1.75	fire	
+219	Magcargo	0.79	55	1.75	fire	rock
+220	Swinub	0.41	6.5	1.75	ice	ground
+221	Piloswine	1.09	55.8	1.75	ice	ground
+222	Corsola	0.61	5	2	water	rock
+223	Remoraid	0.61	12	1.75	water	
+224	Octillery	0.89	28.5	2	water	
+225	Delibird	0.89	16	1.75	ice	flying
+226	Mantine	2.11	220	2	water	flying
+227	Skarmory	1.7	50.5	2	steel	flying
+228	Houndour	0.61	10.8	1.75	dark	fire
+229	Houndoom	1.4	35	1.75	dark	fire
+230	Kingdra	1.8	152	1.75	water	dragon
+231	Phanpy	0.51	33.5	2	ground	
+232	Donphan	1.09	120	2	ground	
+233	Porygon2	0.61	32.5	2	normal	
+234	Stantler	1.4	71.2	1.75	normal	
+235	Smeargle	1.19	58	1.75	normal	
+236	Tyrogue	0.71	21	1.75	fighting	
+237	Hitmontop	1.4	48	1.75	fighting	
+238	Smoochum	0.41	6	1.75	ice	psychic
+239	Elekid	0.61	23.5	1.75	electric	
+240	Magby	0.71	21.4	1.75	fire	
+241	Miltank	1.19	75.5	1.75	normal	
+242	Blissey	1.5	46.8	1.75	normal	
+243	Raikou	1.91	178	1.75	electric	
+244	Entei	2.11	198	1.75	fire	
+245	Suicune	2.01	187	1.75	water	
+246	Larvitar	0.61	72	1.75	rock	ground
+247	Pupitar	1.19	152	1.75	rock	ground
+248	Tyranitar	2.01	202	2	rock	dark
+249	Lugia	5.21	216	1.75	psychic	flying
+250	Ho-Oh	3.81	199	1.75	fire	flying
+251	Celebi	0.61	5	1.75	psychic	grass
+252	Treecko	0.51	5	1.55	grass	
+253	Grovyle	0.89	21.6	1.55	grass	
+254	Sceptile	1.7	52.2	1.55	grass	
+255	Torchic	0.41	2.5	1.55	fire	
+256	Combusken	0.89	19.5	1.55	fire	fighting
+257	Blaziken	1.91	52	1.55	fire	fighting
+258	Mudkip	0.41	7.6	1.55	water	
+259	Marshtomp	0.71	28	1.55	water	ground
+260	Swampert	1.5	81.9	1.55	water	ground
+261	Poochyena	0.51	13.6	1.75	dark	
+262	Mightyena	0.99	37	1.75	dark	
+263	Zigzagoon	0.4	17.5	1.75	normal	
+264	Linoone	0.5	32.5	1.75	normal	
+265	Wurmple	0.3	3.6	1.75	bug	
+266	Silcoon	0.61	10	1.75	bug	
+267	Beautifly	0.99	28.4	1.75	bug	flying
+268	Cascoon	0.71	11.5	1.75	bug	
+269	Dustox	1.19	31.6	1.75	bug	poison
+270	Lotad	0.51	2.6	2	water	grass
+271	Lombre	1.19	32.5	1.75	water	grass
+272	Ludicolo	1.5	55	1.75	water	grass
+273	Seedot	0.51	4	1.75	grass	
+274	Nuzleaf	0.99	28	1.75	grass	dark
+275	Shiftry	1.3	59.6	1.75	grass	dark
+276	Taillow	0.3	2.3	2	normal	flying
+277	Swellow	0.71	19.8	2	normal	flying
+278	Wingull	0.61	9.5	1.75	water	flying
+279	Pelipper	1.19	28	1.75	water	flying
+280	Ralts	0.41	6.6	1.75	psychic	fairy
+281	Kirlia	0.79	20.2	1.75	psychic	fairy
+282	Gardevoir	1.6	48.4	1.55	psychic	fairy
+283	Surskit	0.51	1.7	1.75	bug	water
+284	Masquerain	0.79	3.6	1.75	bug	flying
+285	Shroomish	0.41	4.5	1.75	grass	
+286	Breloom	1.19	39.2	1.75	grass	fighting
+287	Slakoth	0.79	24	1.75	normal	
+288	Vigoroth	1.4	46.5	1.55	normal	
+289	Slaking	2.01	130.5	1.55	normal	
+290	Nincada	0.51	5.5	1.75	bug	ground
+291	Ninjask	0.79	12	1.75	bug	flying
+292	Shedinja	0.79	1.2	1.75	bug	ghost
+293	Whismur	0.61	16.3	1.75	normal	
+294	Loudred	0.99	40.5	1.75	normal	
+295	Exploud	1.5	84	1.55	normal	
+296	Makuhita	0.99	86.4	1.75	fighting	
+297	Hariyama	2.31	253.8	1.55	fighting	
+298	Azurill	0.2	2	1.75	normal	fairy
+299	Nosepass	0.99	97	2	rock	
+300	Skitty	0.61	11	1.55	normal	
+301	Delcatty	1.09	32.6	1.55	normal	
+302	Sableye	0.51	11	1.75	dark	ghost
+303	Mawile	0.61	11.5	1.75	steel	fairy
+304	Aron	0.41	60	2	steel	rock
+305	Lairon	0.89	120	2	steel	rock
+306	Aggron	2.11	360	2	steel	rock
+307	Meditite	0.61	11.2	1.55	fighting	psychic
+308	Medicham	1.3	31.5	1.55	fighting	psychic
+309	Electrike	0.61	15.2	1.75	electric	
+310	Manectric	1.5	40.2	1.55	electric	
+311	Plusle	0.41	4.2	1.75	electric	
+312	Minun	0.41	4.2	1.75	electric	
+313	Volbeat	0.71	17.7	1.75	bug	
+314	Illumise	0.61	17.7	1.75	bug	
+315	Roselia	0.3	2	1.75	grass	poison
+316	Gulpin	0.41	10.3	2	poison	
+317	Swalot	1.7	80	2	poison	
+318	Carvanha	0.79	20.8	2	water	dark
+319	Sharpedo	1.8	88.8	2	water	dark
+320	Wailmer	2.01	130	2	water	
+321	Wailord	14.5	398	2	water	
+322	Numel	0.71	24	1.55	fire	ground
+323	Camerupt	1.91	220	1.55	fire	ground
+324	Torkoal	0.51	80.4	1.75	fire	
+325	Spoink	0.71	30.6	1.55	psychic	
+326	Grumpig	0.89	71.5	1.75	psychic	
+327	Spinda	1.09	5	1.55	normal	
+328	Trapinch	0.71	15	1.75	ground	
+329	Vibrava	1.09	15.3	1.75	ground	dragon
+330	Flygon	2.01	82	2	ground	dragon
+331	Cacnea	0.41	51.3	2	grass	
+332	Cacturne	1.3	77.4	2	grass	dark
+333	Swablu	0.41	1.2	1.75	normal	flying
+334	Altaria	1.09	20.6	1.75	dragon	flying
+335	Zangoose	1.3	40.3	1.75	normal	
+336	Seviper	2.69	52.5	1.55	poison	
+337	Lunatone	0.99	168	2	rock	psychic
+338	Solrock	1.19	154	2	rock	psychic
+339	Barboach	0.41	1.9	2	water	ground
+340	Whiscash	0.89	23.6	2	water	ground
+341	Corphish	0.61	11.5	1.75	water	
+342	Crawdaunt	1.09	32.8	1.75	water	dark
+343	Baltoy	0.51	21.5	1.75	ground	psychic
+344	Claydol	1.5	108	1.75	ground	psychic
+345	Lileep	0.99	23.8	2	rock	grass
+346	Cradily	1.5	60.4	2	rock	grass
+347	Anorith	0.71	12.5	1.75	rock	bug
+348	Armaldo	1.5	68.2	2	rock	bug
+349	Feebas	0.61	7.4	2	water	
+350	Milotic	6.2	162	2	water	
+351	Castform	0.3	0.8	1.75	normal	
+352	Kecleon	0.99	22	1.55	normal	
+353	Shuppet	0.61	2.3	1.75	ghost	
+354	Banette	1.09	12.5	1.75	ghost	
+355	Duskull	0.79	15	1.75	ghost	
+356	Dusclops	1.6	30.6	1.55	ghost	
+357	Tropius	2.01	100	2	grass	flying
+358	Chimecho	0.61	1	1.55	psychic	
+359	Absol	1.2	47	1.75	dark	
+360	Wynaut	0.61	14	1.75	psychic	
+361	Snorunt	0.71	16.8	1.75	ice	
+362	Glalie	1.5	256.5	1.75	ice	
+363	Spheal	0.79	39.5	1.75	ice	water
+364	Sealeo	1.09	87.6	1.75	ice	water
+365	Walrein	1.4	150.6	1.75	ice	water
+366	Clamperl	0.41	52.5	2	water	
+367	Huntail	1.7	27	2	water	
+368	Gorebyss	1.8	22.6	2	water	
+369	Relicanth	0.99	23.4	2	water	rock
+370	Luvdisc	0.61	8.7	2	water	
+371	Bagon	0.61	42.1	1.75	dragon	
+372	Shelgon	1.09	110.5	1.75	dragon	
+373	Salamence	1.5	102.6	2	dragon	flying
+374	Beldum	0.61	95.2	2	steel	psychic
+375	Metang	1.19	202.5	2	steel	psychic
+376	Metagross	1.6	550	2	steel	psychic
+377	Regirock	1.7	230	1.55	rock	
+378	Regice	1.8	175	1.55	ice	
+379	Registeel	1.91	205	1.55	steel	
+380	Latias	1.4	40	1.55	dragon	psychic
+381	Latios	2.01	60	1.55	dragon	psychic
+382	Kyogre	4.5	352	1.55	water	
+383	Groudon	3.51	950	1.55	ground	
+384	Rayquaza	7.01	206.5	1.55	dragon	flying
+385	Jirachi	0.3	1.1	1.55	steel	psychic
+386	Deoxys	1.7	60.8	1.55	psychic	
+387	Turtwig	0.4	10.2	1.55	grass	
+388	Grotle	1.1	97	1.55	grass	
+389	Torterra	2.2	310	1.55	grass	ground
+390	Chimchar	0.5	6.2	1.75	fire	
+391	Monferno	0.9	22	1.75	fire	fighting
+392	Infernape	1.2	55	1.75	fire	fighting
+393	Piplup	0.4	5.2	1.75	water	
+394	Prinplup	0.8	23	1.75	water	
+395	Empoleon	1.7	84.5	1.75	water	steel
+396	Starly	0.3	2	1.75	normal	flying
+397	Staravia	0.6	15.5	1.75	normal	flying
+398	Staraptor	1.2	24.9	1.75	normal	flying
+399	Bidoof	0.5	20	1.75	normal	
+400	Bibarel	1	31.5	1.75	normal	water
+401	Kricketot	0.3	2.2	1.75	bug	
+402	Kricketune	1	25.5	1.55	bug	
+403	Shinx	0.5	9.5	1.75	electric	
+404	Luxio	0.9	30.5	1.75	electric	
+405	Luxray	1.4	42	1.75	electric	
+406	Budew	0.2	1.2	1.75	grass	poison
+407	Roserade	0.9	14.5	1.75	grass	poison
+408	Cranidos	0.9	31.5	2	rock	
+409	Rampardos	1.6	102.5	2	rock	
+410	Shieldon	0.5	57	2	rock	steel
+411	Bastiodon	1.3	149.5	2	rock	steel
+412	Burmy	0.2	3.4	1.75	bug	
+413	Wormadam	0.5	6.5	1.75	bug	grass
+414	Mothim	0.9	23.3	1.75	bug	flying
+415	Combee	0.3	5.5	1.75	bug	flying
+416	Vespiquen	1.2	38.5	1.75	bug	flying
+417	Pachirisu	0.4	3.9	1.75	electric	
+418	Buizel	0.7	29.5	1.75	water	
+419	Floatzel	1.1	33.5	1.75	water	
+420	Cherubi	0.4	3.3	2	grass	
+421	Cherrim	0.5	9.3	2	grass	
+422	Shellos	0.3	6.3	1.75	water	
+423	Gastrodon	0.9	29.9	1.75	water	ground
+424	Ambipom	1.2	20.3	1.55	normal	
+425	Drifloon	0.4	1.2	2	ghost	flying
+426	Drifblim	1.2	15	2	ghost	flying
+427	Buneary	0.4	5.5	1.75	normal	
+428	Lopunny	1.2	33.3	1.55	normal	
+429	Mismagius	0.9	4.4	2	ghost	
+430	Honchkrow	0.9	27.3	2	dark	flying
+431	Glameow	0.5	3.9	1.75	normal	
+432	Purugly	1	43.8	1.55	normal	
+433	Chingling	0.2	0.6	1.75	psychic	
+434	Stunky	0.4	19.2	1.75	poison	dark
+435	Skuntank	1	38	1.55	poison	dark
+436	Bronzor	0.5	60.5	1.75	steel	psychic
+437	Bronzong	1.3	187	1.75	steel	psychic
+438	Bonsly	0.5	15	1.75	rock	
+439	Mime Jr.	0.6	13	1.75	psychic	fairy
+440	Happiny	0.6	24.4	1.75	normal	
+441	Chatot	0.5	1.9	1.75	normal	flying
+442	Spiritomb	1	108	2	ghost	dark
+443	Gible	0.7	20.5	2	dragon	ground
+444	Gabite	1.4	56	2	dragon	ground
+445	Garchomp	1.9	95	2	dragon	ground
+446	Munchlax	0.6	105	1.75	normal	
+447	Riolu	0.7	20.2	1.75	fighting	
+448	Lucario	1.2	54	1.75	fighting	steel
+449	Hippopotas	0.8	49.5	1.75	ground	
+450	Hippowdon	2	300	1.55	ground	
+451	Skorupi	0.8	12	1.75	poison	bug
+452	Drapion	1.3	61.5	1.55	poison	dark
+453	Croagunk	0.7	23	1.75	poison	fighting
+454	Toxicroak	1.3	44.4	1.55	poison	fighting
+455	Carnivine	1.4	27	2	grass	
+456	Finneon	0.4	7	2	water	
+457	Lumineon	1.2	24	2	water	
+458	Mantyke	1	65	2	water	flying
+459	Snover	1	50.5	1.75	grass	ice
+460	Abomasnow	2.2	135.5	1.75	grass	ice
+461	Weavile	1.1	34	1.55	dark	ice
+462	Magnezone	1.2	180	1.75	electric	steel
+463	Lickilicky	1.7	140	1.55	normal	
+464	Rhyperior	2.4	282.8	1.55	ground	rock
+465	Tangrowth	2	128.6	1.75	grass	
+466	Electivire	1.8	138.6	1.55	electric	
+467	Magmortar	1.6	68	1.75	fire	
+468	Togekiss	1.5	38	1.75	fairy	flying
+469	Yanmega	1.9	51.5	1.55	bug	flying
+470	Leafeon	1	25.5	1.55	grass	
+471	Glaceon	0.8	25.9	1.55	ice	
+472	Gliscor	2	42.5	1.55	ground	flying
+473	Mamoswine	2.5	291	1.75	ice	ground
+474	Porygon-Z	0.9	34	2	normal	
+475	Gallade	1.6	52	1.55	psychic	fighting
+476	Probopass	1.4	340	1.75	rock	steel
+477	Dusknoir	2.2	106.6	1.75	ghost	
+478	Froslass	1.3	26.6	1.55	ice	ghost
+479	Rotom	0.3	0.3	1.75	electric	ghost
+480	Uxie	0.3	0.3	1.75	psychic	
+481	Mesprit	0.3	0.3	1.75	psychic	
+482	Azelf	0.3	0.3	1.75	psychic	
+483	Dialga	5.4	683	1.55	steel	dragon
+484	Palkia	4.2	336	1.55	water	dragon
+485	Heatran	1.7	430	1.55	fire	steel
+486	Regigigas	3.7	420	1.55	normal	
+487	Giratina	4.5	750	1.55	ghost	dragon
+488	Cresselia	1.5	85.6	1.55	psychic	
+489	Phione	0.4	3.1	1.55	water	
+490	Manaphy	0.3	1.4	1.55	water	
+491	Darkrai	1.5	50.5	1.55	dark	
+492	Shaymin	0.2	2.1	1.55	grass	
+493	Arceus	3.2	320	1.55	normal	
+494	Victini	0.4	4	1.55	psychic	fire
+495	Snivy	0.6	8.1	1.55	grass	
+496	Servine	0.8	16	1.55	grass	
+497	Serperior	3.3	63	1.55	grass	
+498	Tepig	0.5	9.9	1.55	fire	
+499	Pignite	1	55.5	1.55	fire	fighting
+500	Emboar	1.6	150	1.55	fire	fighting
+501	Oshawott	0.5	5.9	1.55	water	
+502	Dewott	0.8	24.5	1.55	water	
+503	Samurott	1.5	94.6	1.55	water	
+504	Patrat	0.5	11.6	1.55	normal	
+505	Watchog	1.1	27	1.55	normal	
+506	Lillipup	0.4	4.1	1.75	normal	
+507	Herdier	0.9	14.7	1.75	normal	
+508	Stoutland	1.2	61	1.55	normal	
+509	Purrloin	0.4	10.1	1.75	dark	
+510	Liepard	1.1	37.5	1.55	dark	
+511	Pansage	0.6	10.5	1.75	grass	
+512	Simisage	1.1	30.5	1.75	grass	
+513	Pansear	0.6	11	1.75	fire	
+514	Simisear	1	28	1.75	fire	
+515	Panpour	0.6	13.5	1.75	water	
+516	Simipour	1	29	1.75	water	
+517	Munna	0.6	23.3	1.75	psychic	
+518	Musharna	1.1	60.5	1.55	psychic	
+519	Pidove	0.3	2.1	1.75	normal	flying
+520	Tranquill	0.6	15	1.75	normal	flying
+521	Unfezant	1.2	29	1.75	normal	flying
+522	Blitzle	0.8	29.8	1.75	electric	
+523	Zebstrika	1.6	79.5	1.75	electric	
+524	Roggenrola	0.4	18	1.75	rock	
+525	Boldore	0.9	102	2	rock	
+526	Gigalith	1.7	260	2	rock	
+527	Woobat	0.4	2.1	1.75	psychic	flying
+528	Swoobat	0.9	10.5	1.75	psychic	flying
+529	Drilbur	0.3	8.5	1.75	ground	
+530	Excadrill	0.7	40.4	1.75	ground	steel
+531	Audino	1.1	31	1.55	normal	
+532	Timburr	0.6	12.5	1.75	fighting	
+533	Gurdurr	1.2	40	1.55	fighting	
+534	Conkeldurr	1.4	87	1.55	fighting	
+535	Tympole	0.5	4.5	1.55	water	
+536	Palpitoad	0.8	17	1.55	water	ground
+537	Seismitoad	1.5	62	1.55	water	ground
+538	Throh	1.3	55.5	1.55	fighting	
+539	Sawk	1.4	51	1.55	fighting	
+540	Sewaddle	0.3	2.5	1.75	bug	grass
+541	Swadloon	0.5	7.3	1.75	bug	grass
+542	Leavanny	1.2	20.5	1.55	bug	grass
+543	Venipede	0.4	5.3	1.75	bug	poison
+544	Whirlipede	1.2	58.5	1.55	bug	poison
+545	Scolipede	2.5	200.5	1.55	bug	poison
+546	Cottonee	0.3	0.6	1.75	grass	fairy
+547	Whimsicott	0.7	6.6	1.75	grass	fairy
+548	Petilil	0.5	6.6	2	grass	
+549	Lilligant	1.1	16.3	1.55	grass	
+550	Basculin	1	18	2	water	
+551	Sandile	0.7	15.2	1.75	ground	dark
+552	Krokorok	1	33.4	1.75	ground	dark
+553	Krookodile	1.5	96.3	1.75	ground	dark
+554	Darumaka	0.6	37.5	1.55	fire	
+555	Darmanitan	1.3	92.9	1.55	fire	
+556	Maractus	1	28	2	grass	
+557	Dwebble	0.3	14.5	1.75	bug	rock
+558	Crustle	1.4	200	1.75	bug	rock
+559	Scraggy	0.6	11.8	1.75	dark	fighting
+560	Scrafty	1.1	30	1.75	dark	fighting
+561	Sigilyph	1.4	14	1.75	psychic	flying
+562	Yamask	0.5	1.5	1.75	ghost	
+563	Cofagrigus	1.7	76.5	1.55	ghost	
+564	Tirtouga	0.7	16.5	2	water	rock
+565	Carracosta	1.2	81	2	water	rock
+566	Archen	0.5	9.5	2	rock	flying
+567	Archeops	1.4	32	2	rock	flying
+568	Trubbish	0.6	31	1.55	poison	
+569	Garbodor	1.9	107.3	1.55	poison	
+570	Zorua	0.7	12.5	1.75	dark	
+571	Zoroark	1.6	81.1	1.55	dark	
+572	Minccino	0.4	5.8	1.75	normal	
+573	Cinccino	0.5	7.5	1.75	normal	
+574	Gothita	0.4	5.8	1.75	psychic	
+575	Gothorita	0.7	18	1.75	psychic	
+576	Gothitelle	1.5	44	1.55	psychic	
+577	Solosis	0.3	1	1.75	psychic	
+578	Duosion	0.6	8	1.75	psychic	
+579	Reuniclus	1	20.1	1.75	psychic	
+580	Ducklett	0.5	5.5	1.75	water	flying
+581	Swanna	1.3	24.2	1.75	water	flying
+582	Vanillite	0.4	5.7	1.75	ice	
+583	Vanillish	1.1	41	1.55	ice	
+584	Vanilluxe	1.3	57.5	1.55	ice	
+585	Deerling	0.6	19.5	1.75	normal	grass
+586	Sawsbuck	1.9	92.5	1.55	normal	grass
+587	Emolga	0.4	5	1.75	electric	flying
+588	Karrablast	0.5	5.9	1.75	bug	
+589	Escavalier	1	33	1.55	bug	steel
+590	Foongus	0.2	1	2	grass	poison
+591	Amoonguss	0.6	10.5	1.55	grass	poison
+592	Frillish	1.2	33	1.55	water	ghost
+593	Jellicent	2.2	135	1.55	water	ghost
+594	Alomomola	1.2	31.6	2	water	
+595	Joltik	0.1	0.6	1.55	bug	electric
+596	Galvantula	0.8	14.3	1.55	bug	electric
+597	Ferroseed	0.6	18.8	2	grass	steel
+598	Ferrothorn	1	110	2	grass	steel
+599	Klink	0.3	21	2	steel	
+600	Klang	0.6	51	2	steel	
+601	Klinklang	0.6	81	2	steel	
+602	Tynamo	0.2	0.3	2	electric	
+603	Eelektrik	1.2	22	2	electric	
+604	Eelektross	2.1	80.5	2	electric	
+605	Elgyem	0.5	9	1.75	psychic	
+606	Beheeyem	1	34.5	1.75	psychic	
+607	Litwick	0.3	3.1	1.75	ghost	fire
+608	Lampent	0.6	13	2	ghost	fire
+609	Chandelure	1	34.3	2	ghost	fire
+610	Axew	0.6	18	1.75	dragon	
+611	Fraxure	1	36	2	dragon	
+612	Haxorus	1.8	105.5	2	dragon	
+613	Cubchoo	0.5	8.5	1.55	ice	
+614	Beartic	2.6	260	1.55	ice	
+615	Cryogonal	1.1	148	2	ice	
+616	Shelmet	0.4	7.7	1.75	bug	
+617	Accelgor	0.8	25.3	1.75	bug	
+618	Stunfisk	0.7	11	1.75	ground	electric
+619	Mienfoo	0.9	20	1.75	fighting	
+620	Mienshao	1.4	35.5	1.55	fighting	
+621	Druddigon	1.6	139	2	dragon	
+622	Golett	1	92	2	ground	ghost
+623	Golurk	2.8	330	2	ground	ghost
+624	Pawniard	0.5	10.2	1.75	dark	steel
+625	Bisharp	1.6	70	1.55	dark	steel
+626	Bouffalant	1.6	94.6	1.55	normal	
+627	Rufflet	0.5	10.5	1.75	normal	flying
+628	Braviary	1.5	41	1.75	normal	flying
+629	Vullaby	0.5	9	1.75	dark	flying
+630	Mandibuzz	1.2	39.5	2	dark	flying
+631	Heatmor	1.4	58	1.75	fire	
+632	Durant	0.3	33	1.75	bug	steel
+633	Deino	0.8	17.3	1.75	dark	dragon
+634	Zweilous	1.4	50	1.75	dark	dragon
+635	Hydreigon	1.8	160	1.75	dark	dragon
+636	Larvesta	1.1	28.8	1.75	bug	fire
+637	Volcarona	1.6	46	1.75	bug	fire
+638	Cobalion	2.1	250	1.55	steel	fighting
+639	Terrakion	1.9	260	1.55	rock	fighting
+640	Virizion	2	200	1.55	grass	fighting
+641	Tornadus	1.5	63	1.55	flying	
+642	Thundurus	1.5	61	1.55	electric	flying
+643	Reshiram	3.2	330	1.55	dragon	fire
+644	Zekrom	2.9	345	1.55	dragon	electric
+645	Landorus	1.5	68	1.55	ground	flying
+646	Kyurem	3	325	1.55	dragon	ice
+647	Keldeo	1.4	48.5	1.55	water	fighting
+648	Meloetta	0.6	6.5	1.55	normal	psychic
+649	Genesect	1.5	82.5	1.55	bug	steel
+650	Chespin	0.4	9	1.75	grass	
+651	Quilladin	0.7	29	1.75	grass	
+652	Chesnaught	1.6	90	1.75	grass	fighting
+653	Fennekin	0.4	9.4	1.75	fire	
+654	Braixen	1	14.5	1.75	fire	
+655	Delphox	1.5	39	1.75	fire	psychic
+656	Froakie	0.3	7	1.75	water	
+657	Frogadier	0.6	10.9	1.75	water	
+658	Greninja	1.5	40	1.75	water	dark
+659	Bunnelby	0.4	5	1.75	normal	
+660	Diggersby	1	42.4	1.75	normal	ground
+661	Fletchling	0.3	1.7	1.75	normal	flying
+662	Fletchinder	0.7	16	1.75	fire	flying
+663	Talonflame	1.2	24.5	2	fire	flying
+664	Scatterbug	0.3	2.5	1.75	bug	
+665	Spewpa	0.3	8.4	1.75	bug	
+666	Vivillon	1.2	17	1.75	bug	flying
+667	Litleo	0.6	13.5	1.75	fire	normal
+668	Pyroar	1.5	81.5	1.55	fire	normal
+669	Flabébé	0.1	0.1	1.75	fairy	
+670	Floette	0.2	0.9	1.75	fairy	
+671	Florges	1.1	10	1.75	fairy	
+672	Skiddo	0.9	31	1.75	grass	
+673	Gogoat	1.7	91	1.55	grass	
+674	Pancham	0.6	8	1.75	fighting	
+675	Pangoro	2.1	136	1.55	fighting	dark
+676	Furfrou	1.2	28	1.55	normal	
+677	Espurr	0.3	3.5	1.75	psychic	
+678	Meowstic	0.6	8.5	1.75	psychic	
+679	Honedge	0.8	2	1.75	steel	ghost
+680	Doublade	0.8	4.5	1.75	steel	ghost
+681	Aegislash	1.7	53	1.75	steel	ghost
+682	Spritzee	0.2	0.5	1.75	fairy	
+683	Aromatisse	0.8	15.5	1.75	fairy	
+684	Swirlix	0.4	3.5	1.75	fairy	
+685	Slurpuff	0.8	5	1.75	fairy	
+686	Inkay	0.4	3.5	2	dark	psychic
+687	Malamar	1.5	47	2	dark	psychic
+688	Binacle	0.5	31	1.75	rock	water
+689	Barbaracle	1.3	96	1.55	rock	water
+690	Skrelp	0.5	7.3	1.75	poison	water
+691	Dragalge	1.8	81.5	1.75	poison	dragon
+692	Clauncher	0.5	8.3	1.75	water	
+693	Clawitzer	1.3	35.3	1.75	water	
+694	Helioptile	0.5	6	1.75	electric	normal
+695	Heliolisk	1	21	1.75	electric	normal
+696	Tyrunt	0.8	26	2	rock	dragon
+697	Tyrantrum	2.5	270	2	rock	dragon
+698	Amaura	1.3	25.2	2	rock	ice
+699	Aurorus	2.7	225	2	rock	ice
+700	Sylveon	1	23.5	1.55	fairy	
+701	Hawlucha	0.8	21.5	1.75	fighting	flying
+702	Dedenne	0.2	2.2	1.75	electric	fairy
+703	Carbink	0.3	5.7	2	rock	fairy
+704	Goomy	0.3	2.8	1.75	dragon	
+705	Sliggoo	0.8	17.5	1.75	dragon	
+706	Goodra	2	150.5	1.55	dragon	
+707	Klefki	0.2	3	1.75	steel	fairy
+708	Phantump	0.4	7	1.75	ghost	grass
+709	Trevenant	1.5	71	2	ghost	grass
+710	Pumpkaboo	0.3	3.5	1.3333	ghost	grass
+711	Gourgeist	0.7	9.5	1.2857	ghost	grass
+712	Bergmite	1	99.5	1.55	ice	
+713	Avalugg	2	505	1.55	ice	
+714	Noibat	0.5	8	1.75	flying	dragon
+715	Noivern	1.5	85	1.55	flying	dragon
+716	Xerneas	3	215	1.55	fairy	
+717	Yveltal	5.8	203	1.55	dark	flying
+718	Zygarde	5	305	1.55	dragon	ground
+719	Diancie	0.7	8.8	1.55	rock	fairy
+720	Hoopa	0.5	9	1.55	psychic	ghost
+721	Volcanion	1.7	195	1.55	fire	water
+722	Rowlet	0.3	1.5	1.55	grass	flying
+723	Dartrix	0.7	16	1.55	grass	flying
+724	Decidueye	1.6	36.6	1.55	grass	ghost
+725	Litten	0.4	4.3	1.55	fire	
+726	Torracat	0.7	25	1.55	fire	
+727	Incineroar	1.8	83	1.55	fire	dark
+728	Popplio	0.4	7.5	1.55	water	
+729	Brionne	0.6	17.5	1.55	water	
+730	Primarina	1.8	44	1.55	water	fairy
+731	Pikipek	0.3	1.2	1.75	normal	flying
+732	Trumbeak	0.6	14.8	1.75	normal	flying
+733	Toucannon	1.1	26	1.75	normal	flying
+734	Yungoos	0.4	6	1.75	normal	
+735	Gumshoos	0.7	14.2	1.75	normal	
+736	Grubbin	0.4	4.4	1.75	bug	
+737	Charjabug	0.5	10.5	1.75	bug	electric
+738	Vikavolt	1.5	45	1.75	bug	electric
+739	Crabrawler	0.6	7	1.75	fighting	
+740	Crabominable	1.7	180	1.55	fighting	ice
+741	Oricorio	0.6	3.4	1.75	fire	flying
+742	Cutiefly	0.1	0.2	1.75	bug	fairy
+743	Ribombee	0.2	0.5	1.75	bug	fairy
+744	Rockruff	0.5	9.2	1.75	rock	
+745	Lycanroc	0.8	25	1.75	rock	
+746	Wishiwashi	0.2	0.3	2	water	
+747	Mareanie	0.4	8	1.75	poison	water
+748	Toxapex	0.7	14.5	1.75	poison	water
+749	Mudbray	1	110	1.55	ground	
+750	Mudsdale	2.5	920	1.55	ground	
+751	Dewpider	0.3	4	1.75	water	bug
+752	Araquanid	1.8	82	1.75	water	bug
+753	Fomantis	0.3	1.5	2	grass	
+754	Lurantis	0.9	18.5	2	grass	
+755	Morelull	0.2	1.5	2	grass	fairy
+756	Shiinotic	1	11.5	2	grass	fairy
+757	Salandit	0.6	4.8	1.75	poison	fire
+758	Salazzle	1.2	22.2	1.55	poison	fire
+759	Stufful	0.5	6.8	1.75	normal	fighting
+760	Bewear	2.1	135	1.55	normal	fighting
+761	Bounsweet	0.3	3.2	2	grass	
+762	Steenee	0.7	8.2	2	grass	
+763	Tsareena	1.2	21.4	1.55	grass	
+764	Comfey	0.1	0.3	2	fairy	
+765	Oranguru	1.5	76	1.55	normal	psychic
+766	Passimian	2	82.8	1.55	fighting	
+767	Wimpod	0.5	12	1.75	bug	water
+768	Golisopod	2	108	1.55	bug	water
+769	Sandygast	0.5	70	2	ghost	ground
+770	Palossand	1.3	250	2	ghost	ground
+771	Pyukumuku	0.3	1.2	1.75	water	
+772	Código Cero	1.9	120.5	1.55	normal	
+773	Silvally	2.3	100.5	1.55	normal	
+774	Minior	0.3	0.3	1.75	rock	flying
+775	Komala	0.4	19.9	1.75	normal	
+776	Turtonator	2	212	1.55	fire	dragon
+777	Togedemaru	0.3	3.3	1.75	electric	steel
+778	Mimikyu	0.2	0.7	1.75	ghost	fairy
+779	Bruxish	0.9	19	2	water	psychic
+780	Drampa	3	185	1.55	normal	dragon
+781	Dhelmise	3.9	210	2	ghost	grass
+782	Jangmo-o	0.6	29.7	1.75	dragon	
+783	Hakamo-o	1.2	47	1.75	dragon	fighting
+784	Kommo-o	1.6	78.2	1.75	dragon	fighting
+785	Tapu Koko	1.8	20.5	1.55	electric	fairy
+786	Tapu Lele	1.2	18.6	1.55	psychic	fairy
+787	Tapu Bulu	1.9	45.5	1.55	grass	fairy
+788	Tapu Fini	1.3	21.2	1.55	water	fairy
+789	Cosmog	0.2	0.1	1.55	psychic	
+790	Cosmoem	0.1	999.9	1.55	psychic	
+791	Solgaleo	3.4	230	1.55	psychic	steel
+792	Lunala	4	120	1.55	psychic	ghost
+793	Nihilego	1.2	55.5	1.55	rock	poison
+794	Buzzwole	2.4	333.6	1.55	bug	fighting
+795	Pheromosa	1.8	25	1.55	bug	fighting
+796	Xurkitree	3.8	100	1.55	electric	
+797	Celesteela	9.2	999.9	1.55	steel	flying
+798	Kartana	0.3	0.1	1.55	grass	steel
+799	Guzzlord	5.5	888	1.55	dark	dragon
+800	Necrozma	2.4	230	1.55	psychic	
+801	Magearna	1	80.5	1.55	steel	fairy
+802	Marshadow	0.7	22.2	1.55	fighting	ghost
+803	Poipole	0.6	1.8	1.55	poison	
+804	Naganadel	3.6	150	1.55	poison	dragon
+805	Stakataka	5.5	820	1.55	rock	steel
+806	Blacephalon	1.8	13	1.55	fire	ghost
+807	Zeraora	1.5	44.5	1.55	electric	
+808	Meltan	0.2	8	1.75	steel	
+809	Melmetal	2.5	800	1.55	steel	
+810	Grookey	0.3	5	1.55	grass	
+811	Thwackey	0.7	14	1.55	grass	
+812	Rillaboom	2.1	90	1.55	grass	
+813	Scorbunny	0.3	4.5	1.75	fire	
+814	Raboot	0.6	9	1.75	fire	
+815	Cinderace	1.4	33	1.75	fire	
+816	Sobble	0.3	4	1.55	water	
+817	Drizzile	0.7	11.5	1.55	water	
+818	Inteleon	1.9	45.2	1.55	water	
+819	Skwovet	0.3	2.5	1.75	normal	
+820	Greedent	0.6	6	1.75	normal	
+821	Rookidee	0.2	1.8	1.75	flying	
+822	Corvisquire	0.8	16	1.75	flying	
+823	Corviknight	2.2	75	1.55	flying	steel
+824	Blipbug	0.4	8	1.75	bug	
+825	Dottler	0.4	19.5	1.75	bug	psychic
+826	Orbeetle	0.4	40.8	2	bug	psychic
+827	Nickit	0.6	8.9	1.75	dark	
+828	Thievul	1.2	19.9	1.75	dark	
+829	Gossifleur	0.4	2.2	2	grass	
+830	Eldegoss	0.5	2.5	2	grass	
+831	Wooloo	0.6	6	1.75	normal	
+832	Dubwool	1.3	43	1.55	normal	
+833	Chewtle	0.3	8.5	1.75	water	
+834	Drednaw	1	115.5	1.75	water	rock
+835	Yamper	0.3	13.5	1.75	electric	
+836	Boltund	1	34	1.75	electric	
+837	Rolycoly	0.3	12	1.75	rock	
+838	Carkol	1.1	78	1.75	rock	fire
+839	Coalossal	2.8	310.5	1.55	rock	fire
+840	Applin	0.2	0.5	1.75	grass	dragon
+841	Flapple	0.3	1	1.75	grass	dragon
+842	Appletun	0.4	13	1.75	grass	dragon
+843	Silicobra	2.2	7.6	1.55	ground	
+844	Sandaconda	3.8	65.5	1.55	ground	
+845	Cramorant	0.8	18	1.75	flying	water
+846	Arrokuda	0.5	1	2	water	
+847	Barraskewda	1.3	30	2	water	
+848	Toxel	0.4	11	1.75	electric	poison
+849	Toxtricity	1.6	40	1.55	electric	poison
+850	Sizzlipede	0.7	1	1.75	fire	bug
+851	Centiskorch	3	120	1.55	fire	bug
+852	Clobbopus	0.6	4	1.75	fighting	
+853	Grapploct	1.6	39	1.55	fighting	
+854	Sinistea	0.1	0.2	1.75	ghost	
+855	Polteageist	0.2	0.4	1.75	ghost	
+856	Hatenna	0.4	3.4	1.75	psychic	
+857	Hattrem	0.6	4.8	1.75	psychic	
+858	Hatterene	2.1	5.1	1.55	psychic	fairy
+859	Impidimp	0.4	5.5	1.75	dark	fairy
+860	Morgrem	0.8	12.5	1.75	dark	fairy
+861	Grimmsnarl	1.5	61	1.55	dark	fairy
+862	Obstagoon	1.6	46	1.55	dark	normal
+863	Perrserker	0.8	28	1.75	steel	
+864	Cursola	1	0.4	1.75	ghost	
+865	Sirfetch’d	0.8	117	1.75	fighting	
+866	Mr. Rime	1.5	58.2	1.55	ice	psychic
+867	Runerigus	1.6	66.6	1.55	ground	ghost
+868	Milcery	0.2	0.3	2	fairy	
+869	Alcremie	0.3	0.5	2	fairy	
+870	Falinks	3	62	1.55	fighting	
+871	Pincurchin	0.3	1	1.75	electric	
+872	Snom	0.3	3.8	1.75	ice	bug
+873	Frosmoth	1.3	42	1.75	ice	bug
+874	Stonjourner	2.5	520	2	rock	
+875	Eiscue	1.4	89	1.55	ice	
+876	Indeedee	0.9	28	1.75	psychic	normal
+877	Morpeko	0.3	3	1.75	electric	dark
+878	Cufant	1.2	100	1.75	steel	
+879	Copperajah	1.2	100	1.75	steel	
+880	Dracozolt	1.8	190	1.55	electric	dragon
+881	Arctozolt	2.3	150	1.55	electric	ice
+882	Dracovish	2.3	215	1.55	water	dragon
+883	Arctovish	2	175	1.55	water	ice
+884	Duraludon	1.8	40	1.75	steel	dragon
+885	Dreepy	0.5	2	1.75	dragon	ghost
+886	Drakloak	1.4	11	1.75	dragon	ghost
+887	Dragapult	3	50	1.75	dragon	ghost
+888	Zacian	2.8	110	1.55	fairy	steel
+889	Zamazenta	2.9	210	1.55	fighting	steel
+890	Eternatus	20	950	1.55	poison	dragon
+891	Kubfu	0.6	12	1.55	fighting	
+892	Urshifu	1.9	105	1.55	fighting	
+893	Zarude	1.8	70	1.55	dark	grass
+894	Regieleki	1.2	145	1.55	electric	
+895	Regidrago	2.1	200	1.55	dragon	
+896	Glastrier	2.2	800	1.55	ice	
+897	Spectrier	2	44.5	1.55	ghost	
+898	Calyrex	1.1	7.7	1.55	psychic	grass
+899	Wyrdeer	1.8	95.1	1.55	normal	psychic
+900	Kleavor	1.8	89	1.55	bug	rock
+901	Ursaluna	2.4	290	1.55	ground	normal
+902	Basculegion	1	20	1.75	water	ghost
+903	Sneasler	1.3	43	1.55	fighting	poison
+904	Overqwil	2.5	60.5	1.75	dark	poison
+905	Enamorus	1.6	48	1.55	fairy	flying
+906	Sprigatito	0.4	4.1	1.55	grass	
+907	Floragato	0.9	12.2	1.55	grass	
+908	Meowscarada	1.5	31.2	1.55	grass	dark
+909	Fuecoco	0.4	9.8	1.55	fire	
+910	Crocalor	1	30.7	1.55	fire	
+911	Skeledirge	1.6	326.5	1.55	fire	ghost
+912	Quaxly	0.5	6.1	1.55	water	
+913	Quaxwell	1.2	21.5	1.55	water	
+914	Quaquaval	1.8	61.9	1.55	water	fighting
+915	Lechonk	0.5	10.2	1.55	normal	
+916	Oinkologne	1	120	1.55	normal	
+917	Tarountula	0.3	4	1.75	bug	
+918	Spidops	1	16.5	1.75	bug	
+919	Nymble	0.2	1	1.75	bug	
+920	Lokix	1	17.5	1.75	bug	dark
+921	Pawmi	0.3	2.5	1.55	electric	
+922	Pawmo	0.4	6.5	1.55	electric	fighting
+923	Pawmot	0.9	41	1.55	electric	fighting
+924	Tandemaus	0.3	1.8	1.55	normal	
+925	Maushold	0.3	2.3	1.55	normal	
+926	Fidough	0.3	10.9	1.55	fairy	
+927	Dachsbun	0.5	14.9	1.55	fairy	
+928	Smoliv	0.3	6.5	1.75	grass	normal
+929	Dolliv	0.6	11.9	1.75	grass	normal
+930	Arboliva	1.4	48.2	1.75	grass	normal
+931	Squawkabilly	0.6	2.4	1.55	normal	flying
+932	Nacli	0.4	16	2	rock	
+933	Naclstack	0.6	105	2	rock	
+934	Garganacl	2.3	240	2	rock	
+935	Charcadet	0.6	10.5	1.55	fire	
+936	Armarouge	1.5	85	1.55	fire	psychic
+937	Ceruledge	1.6	62	1.55	fire	ghost
+938	Tadbulb	0.3	0.4	1.55	electric	
+939	Bellibolt	1.2	113	1.55	electric	
+940	Wattrel	0.4	3.6	1.75	electric	flying
+941	Kilowattrel	1.4	38.6	1.75	electric	flying
+942	Maschiff	0.5	16	1.55	dark	
+943	Mabosstiff	1.1	61	1.55	dark	
+944	Shroodle	0.2	0.7	1.55	poison	normal
+945	Grafaiai	0.7	27.2	1.55	poison	normal
+946	Bramblin	0.6	0.6	1.75	grass	ghost
+947	Brambleghast	1.2	6	1.75	grass	ghost
+948	Toedscool	0.9	33	1.55	ground	grass
+949	Toedscruel	1.9	58	1.55	ground	grass
+950	Klawf	1.3	79	2	rock	
+951	Capsakid	0.3	3	1.75	grass	
+952	Scovillain	0.9	15	1.75	grass	fire
+953	Rellor	0.2	1	1.75	bug	
+954	Rabsca	0.3	3.5	1.75	bug	psychic
+955	Flittle	0.2	1.5	1.75	psychic	
+956	Espathra	1.9	90	1.75	psychic	
+957	Tinkatink	0.4	8.9	1.55	fairy	steel
+958	Tinkatuff	0.7	59.1	1.55	fairy	steel
+959	Tinkaton	0.7	112.8	1.55	fairy	steel
+960	Wiglett	1.2	1.8	1.55	water	
+961	Wugtrio	1.2	5.4	1.55	water	
+962	Bombirdier	1.5	42.9	1.75	flying	dark
+963	Finizen	1.3	60.2	1.75	water	
+964	Palafin	1.3	60.2	1.75	water	
+965	Varoom	1	35	1.75	steel	poison
+966	Revavroom	1.8	120	1.75	steel	poison
+967	Cyclizar	1.6	63	1.55	dragon	normal
+968	Orthworm	2.5	310	2	steel	
+969	Glimmet	0.7	8	1.75	rock	poison
+970	Glimmora	1.5	45	1.75	rock	poison
+971	Greavard	0.6	35	1.55	ghost	
+972	Houndstone	2	15	1.55	ghost	
+973	Flamigo	1.6	37	1.75	flying	fighting
+974	Cetoddle	1.2	45	1.55	ice	
+975	Cetitan	4.5	700	1.55	ice	
+976	Veluza	2.5	90	1.75	water	psychic
+977	Dondozo	12	220	1.75	water	
+978	Tatsugiri	0.3	8	1.75	dragon	water
+979	Annihilape	1.2	56	1.55	fighting	ghost
+980	Clodsire	1.8	223	1.55	poison	ground
+981	Farigiraf	3.2	160	2	normal	psychic
+982	Dudunsparce	3.6	39.2	1.55	normal	
+983	Kingambit	2	120	1.55	dark	steel
+984	Colmilargo	2.2	320	2	ground	fighting
+985	Colagrito	1.2	8	1.55	fairy	psychic
+986	Furioseta	1.2	21	1.55	grass	dark
+987	Melenaleteo	1.4	4	1.55	ghost	fairy
+988	Reptalada	3.2	92	1.55	bug	fighting
+989	Pelarena	2.3	60	1.55	electric	ground
+990	Ferrodada	0.9	240	2	ground	steel
+991	Ferrosaco	0.6	11	1.55	ice	water
+992	Ferropalmas	1.8	380.7	1.55	fighting	electric
+993	Ferrocuello	1.3	111	2	dark	flying
+994	Ferropolilla	1.2	36	2	fire	poison
+995	Ferropúas	1.6	303	2	rock	electric
+996	Frigibax	0.5	17	1.75	dragon	ice
+997	Arctibax	0.8	30	1.75	dragon	ice
+998	Baxcalibur	2.1	210	1.75	dragon	ice
+999	Gimmighoul	0.1	0.1	1.55	ghost	
+1000	Gholdengo	1.2	30	1.55	steel	ghost
+1001	Wo-Chien	1.5	74.2	1.55	dark	grass
+1002	Chien-Pao	1.9	152.2	1.55	dark	ice
+1003	Ting-Lu	2.7	669.7	1.55	dark	ground
+1004	Chi-Yu	0.4	4.9	1.55	dark	fire
+1005	Bramaluna	2	380	1.55	dragon	dark
+1006	Ferropaladín	1.4	35	1.55	fairy	fighting
+1007	Koraidon	2.5	303	1.55	fighting	dragon
+1008	Miraidon	3.5	240	1.55	electric	dragon
+1009	Ondulagua	3.5	280	1.55	water	dragon
+1010	Ferroverdor	1.5	125	1.55	grass	psychic
+1011	Dipplin	0.4	4.4	1.55	grass	dragon
+1012	Poltchageist	0.1	1.1	1.55	grass	ghost
+1013	Sinistcha	0.2	2.2	1.55	grass	ghost
+1014	Okidogi	1.8	92.2	1.55	poison	fighting
+1015	Munkidori	1	12.2	1.55	poison	psychic
+1016	Fezandipiti	1.4	30.1	1.55	poison	fairy
+1017	Ogerpon	1.2	39.8	1.55	grass	
+1018	Archaludon	2	60	1.55	steel	dragon
+1019	Hydrapple	1.8	93	1.55	grass	dragon
+1020	Flamariete	3.5	590	1.55	fire	dragon
+1021	Electrofuria	5.2	480	1.55	electric	dragon
+1022	Ferromole	1.5	162.5	1.55	rock	psychic
+1023	Ferrotesta	1.6	156	1.55	steel	psychic
+1024	Terapagos	0.2	6.5	1.55	normal	
+1025	Pecharunt	0.3	0.3	1.55	poison	ghost

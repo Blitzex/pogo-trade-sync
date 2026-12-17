@@ -81,6 +81,7 @@ export function getEffectiveSpeciesSize(dexId: number, formId?: string): Pokemon
         heightM: variant.heightM,
         weightKg: variant.weightKg,
         xxlMultiplier: variant.xxlMultiplier || base.xxlMultiplier,
+        weightStdDev: variant.weightStdDev,
       };
     }
   }
@@ -93,9 +94,8 @@ function getBaselineForMode(
   typeFilter?: PokemonTypeId,
   formId?: string
 ): { dex: number; size: PokemonSizeData } {
-  if (mode === 'buddy') {
-    return { dex: 321, size: getPokemonSizeData(321) }; // Wailord
-  }
+  // Verified against real Pokémon GO Best Buddy showcase scores:
+  // Best Buddy showcases score RELATIVE to each Pokémon's own species & form (NOT Wailord).
   if (mode === 'type-legacy' && typeFilter) {
     const meta = POKEMON_TYPES_ES.find((t) => t.id === typeFilter);
     if (meta) {
@@ -122,7 +122,11 @@ function computeRawPoints(
   const w = Math.max(0, weightKg);
 
   const heightPts = baseH > 0 ? (800 * (h / baseH)) / mult : 0;
-  const weightPts = baseW > 0 ? (150 * (w / baseW)) / (mult + 0.5) : 0;
+  // Exact Pokémon GO server weight max: baseW * mult + 4 * weightStdDev.
+  // Equals baseW * (mult + 0.5) for normal Pokémon and handles Origin Dialga/Palkia accurately.
+  const wStd = baseline.weightStdDev && baseline.weightStdDev > 0 ? baseline.weightStdDev : baseW / 8;
+  const wMax = baseW * mult + 4 * wStd;
+  const weightPts = wMax > 0 ? (150 * w) / wMax : 0;
   const ivPts = (50 * (clampIv(atk) + clampIv(def) + clampIv(sta))) / 45;
   const bonus = isXxl ? 178 : 0;
 
@@ -212,9 +216,16 @@ export function hasSameTypeSizeVariants(dexId: number): boolean {
   const variants = getFormVariantsForDex(dexId);
   if (variants.length === 0) return false;
   const base = getPokemonSizeData(dexId);
-  return variants.some(
-    (v) => Math.abs(v.heightM - base.heightM) > 0.05 || Math.abs(v.weightKg - base.weightKg) > 0.5
-  );
+  return variants.some((v) => {
+    const sameTypes =
+      !v.type1 || (v.type1 === base.type1 && (v.type2 ?? '') === (base.type2 ?? ''));
+    if (!sameTypes) return false;
+    return (
+      Math.abs(v.heightM - base.heightM) > 0.05 ||
+      Math.abs(v.weightKg - base.weightKg) > 0.5 ||
+      Math.abs((v.xxlMultiplier || 1.75) - (base.xxlMultiplier || 1.75)) > 0.02
+    );
+  });
 }
 
 /**
@@ -281,9 +292,11 @@ export function formatShowcaseCopyLabel(
 ): string {
   if (score.exactPoints <= 0) return '';
   if (isWideShowcaseRange(score)) {
-    return `XXL ${score.minPoints}-${score.maxPoints}`;
+    const withSpace = `XXL ${score.minPoints}-${score.maxPoints}`;
+    return withSpace.length > 12 ? `XXL${score.minPoints}-${score.maxPoints}` : withSpace;
   }
-  return `XXL ${score.exactPoints}`;
+  const withSpace = `XXL ${score.exactPoints}`;
+  return withSpace.length > 12 ? `XXL${score.exactPoints}` : withSpace;
 }
 
 export interface TopShowcaseSpecies {

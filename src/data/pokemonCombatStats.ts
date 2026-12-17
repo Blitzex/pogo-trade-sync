@@ -21,6 +21,7 @@ export interface PokemonFormVariantStats {
   xxlMultiplier: number;
   type1?: string;
   type2?: string;
+  weightStdDev?: number;
 }
 
 const RAW_COMBAT_STATS: readonly (readonly [number, number, number, number, number])[] = [
@@ -1107,8 +1108,8 @@ export const POKEMON_FORM_VARIANTS: readonly PokemonFormVariantStats[] = [
   { dexId: 386, formId: 'attack', label: 'Deoxys Ataque', baseAtk: 414, baseDef: 46, baseSta: 137, heightM: 1.7, weightKg: 60.8, xxlMultiplier: 1.55, type1: 'psychic' },
   { dexId: 386, formId: 'defense', label: 'Deoxys Defensa', baseAtk: 144, baseDef: 330, baseSta: 137, heightM: 1.7, weightKg: 60.8, xxlMultiplier: 1.55, type1: 'psychic' },
   { dexId: 386, formId: 'speed', label: 'Deoxys Velocidad', baseAtk: 230, baseDef: 218, baseSta: 137, heightM: 1.7, weightKg: 60.8, xxlMultiplier: 1.55, type1: 'psychic' },
-  { dexId: 483, formId: 'origin', label: 'Dialga Origen', baseAtk: 270, baseDef: 225, baseSta: 205, heightM: 7, weightKg: 850, xxlMultiplier: 1.55, type1: 'steel', type2: 'dragon' },
-  { dexId: 484, formId: 'origin', label: 'Palkia Origen', baseAtk: 286, baseDef: 223, baseSta: 189, heightM: 6.3, weightKg: 660, xxlMultiplier: 1.55, type1: 'water', type2: 'dragon' },
+  { dexId: 483, formId: 'origin', label: 'Dialga Origen', baseAtk: 270, baseDef: 225, baseSta: 205, heightM: 7, weightKg: 850, xxlMultiplier: 1.55, type1: 'steel', type2: 'dragon', weightStdDev: 85.375 },
+  { dexId: 484, formId: 'origin', label: 'Palkia Origen', baseAtk: 286, baseDef: 223, baseSta: 189, heightM: 6.3, weightKg: 660, xxlMultiplier: 1.55, type1: 'water', type2: 'dragon', weightStdDev: 42 },
   { dexId: 487, formId: 'origin', label: 'Giratina Origen', baseAtk: 225, baseDef: 187, baseSta: 284, heightM: 6.9, weightKg: 650, xxlMultiplier: 1.55, type1: 'ghost', type2: 'dragon' },
   { dexId: 492, formId: 'sky', label: 'Shaymin Cielo', baseAtk: 261, baseDef: 166, baseSta: 225, heightM: 0.4, weightKg: 5.2, xxlMultiplier: 1.55, type1: 'grass', type2: 'flying' },
   { dexId: 503, formId: 'hisui', label: 'Samurott de Hisui', baseAtk: 218, baseDef: 152, baseSta: 207, heightM: 1.5, weightKg: 58.2, xxlMultiplier: 1.55, type1: 'water', type2: 'dark' },

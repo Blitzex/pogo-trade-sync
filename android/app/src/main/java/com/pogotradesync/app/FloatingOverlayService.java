@@ -105,6 +105,8 @@ public class FloatingOverlayService extends Service {
     private boolean xxlChainNeedsIv = false;
     private long xxlChainDeadlineMs = 0L;
     private boolean xxlChainTickInFlight = false;
+    private AppraisalScanner.ScanResult xxlChainPendingIv = null;
+    private int xxlChainIvConfirmAttempts = 0;
     private final Runnable xxlChainPollRunnable = this::runXxlChainPollTick;
 
     private MediaProjection mediaProjection;
@@ -755,6 +757,17 @@ public class FloatingOverlayService extends Service {
                 return;
             }
 
+            if (ocrRes.storageGridDetected && !ivFound) {
+                mainHandler.post(() ->
+                    openFloatingPanel(
+                        null,
+                        "Estás en el listado de Pokémon. Abre la ficha de un Pokémon antes de escanear.",
+                        true
+                    )
+                );
+                return;
+            }
+
             lastRawNickname = ocrRes.rawNicknameLine;
             if ("catch".equals(activeTab) && ocrRes.weatherBoostDetected) {
                 catchFixedLevel = 25;
@@ -843,32 +856,37 @@ public class FloatingOverlayService extends Service {
             }
 
             // Height & Weight resolution with bidirectional 2-step memory (Normal <-> Appraisal)
+            // Strict safety rule in XXL mode: NEVER trust height/weight/XXL read while the appraisal overlay
+            // (leader/IV card) is visible on screen — leader hair/badge frequently truncates leading digits!
+            // Always require a clean non-appraisal summary frame for height/weight/XXL.
+            final boolean isAppraisalFrame = ivFound || ocrRes.appraisalScreenDetected;
+            final boolean trustSizeOnThisFrame = !("xxl".equals(activeTab) && isAppraisalFrame);
             boolean reusedCleanHeight = false;
             boolean reusedCleanWeight = false;
 
-            if (ocrRes.heightM != null) {
+            if (trustSizeOnThisFrame && ocrRes.heightM != null) {
                 currentHeightM = ocrRes.heightM;
             } else if (sameAsLastClean && lastCleanHeightM > 0) {
                 currentHeightM = lastCleanHeightM;
                 reusedCleanHeight = true;
-            } else if (ocrRes.heightOccluded || ivFound || differentPokemon) {
+            } else if (!trustSizeOnThisFrame || ocrRes.heightOccluded || ivFound || differentPokemon) {
                 currentHeightM = 0.0;
             }
 
-            if (ocrRes.weightKg != null) {
+            if (trustSizeOnThisFrame && ocrRes.weightKg != null) {
                 currentWeightKg = ocrRes.weightKg;
             } else if (sameAsLastClean && lastCleanWeightKg > 0) {
                 currentWeightKg = lastCleanWeightKg;
                 reusedCleanWeight = true;
-            } else if (ocrRes.weightOccluded || ivFound || differentPokemon) {
+            } else if (!trustSizeOnThisFrame || ocrRes.weightOccluded || ivFound || differentPokemon) {
                 currentWeightKg = 0.0;
             }
 
-            // Explicit XXL badge rule: ONLY mark XXL if Pokémon GO's XXL badge was actually read,
+            // Explicit XXL badge rule: ONLY mark XXL if Pokémon GO's XXL badge was read on a clean summary screen,
             // or inherited from a clean normal-screen scan of the EXACT same Pokémon (CP/species).
-            if (ocrRes.xxlBadgeDetected) {
+            if (trustSizeOnThisFrame && ocrRes.xxlBadgeDetected) {
                 currentIsXxl = true;
-            } else if (sameAsLastClean && lastCleanHeightM > 0 && !ocrRes.otherSizeBadgeDetected && (ocrRes.heightOccluded || ivFound)) {
+            } else if (sameAsLastClean && lastCleanHeightM > 0 && (!trustSizeOnThisFrame || (!ocrRes.otherSizeBadgeDetected && (ocrRes.heightOccluded || ivFound)))) {
                 currentIsXxl = lastCleanIsXxl;
             } else {
                 currentIsXxl = false;
@@ -889,17 +907,24 @@ public class FloatingOverlayService extends Service {
 
             // Update clean cache so Normal Screen <-> Appraisal Screen link seamlessly even on renamed Pokémon
             // or when Pokémon GO's temporary "Tarjeta de capturas" banner hides the CP header!
+            // NEVER store height/weight/XXL into clean cache from an appraisal screen!
+            boolean hasCleanSizeNow = trustSizeOnThisFrame && ocrRes.heightM != null && !ocrRes.heightOccluded
+                && ocrRes.weightKg != null && !ocrRes.weightOccluded;
             if (scannedCp >= 10
                 || ocrRes.species != null
-                || (ocrRes.heightM != null && !ocrRes.heightOccluded && ocrRes.weightKg != null && !ocrRes.weightOccluded)
+                || hasCleanSizeNow
                 || ivFound) {
                 if (scannedCp >= 10) lastCleanCp = scannedCp;
                 if (ocrRes.species != null) lastCleanSpecies = ocrRes.species.name;
-                if (ocrRes.heightM != null && !ocrRes.heightOccluded) lastCleanHeightM = ocrRes.heightM;
-                if (ocrRes.weightKg != null && !ocrRes.weightOccluded) lastCleanWeightKg = ocrRes.weightKg;
-                if (ocrRes.heightM != null && !ocrRes.heightOccluded && ocrRes.weightKg != null && !ocrRes.weightOccluded) {
+                if (trustSizeOnThisFrame && ocrRes.heightM != null && !ocrRes.heightOccluded) {
+                    lastCleanHeightM = ocrRes.heightM;
+                }
+                if (trustSizeOnThisFrame && ocrRes.weightKg != null && !ocrRes.weightOccluded) {
+                    lastCleanWeightKg = ocrRes.weightKg;
+                }
+                if (hasCleanSizeNow) {
                     lastCleanIsXxl = ocrRes.xxlBadgeDetected;
-                } else if (ocrRes.xxlBadgeDetected) {
+                } else if (trustSizeOnThisFrame && ocrRes.xxlBadgeDetected) {
                     lastCleanIsXxl = true;
                 }
                 if (ivFound) {
@@ -1098,6 +1123,8 @@ public class FloatingOverlayService extends Service {
     private void stopXxlAutoChain(boolean keepBanner) {
         xxlChainActive = false;
         xxlChainTickInFlight = false;
+        xxlChainPendingIv = null;
+        xxlChainIvConfirmAttempts = 0;
         mainHandler.removeCallbacks(xxlChainPollRunnable);
         if (!keepBanner) {
             removeChainStatusBanner();
@@ -1155,12 +1182,33 @@ public class FloatingOverlayService extends Service {
         if (xxlChainNeedsIv && !ivFound) {
             // Appraisal bars not visible yet — recycle bitmap immediately and keep waiting lightly
             try { if (!bmp.isRecycled()) bmp.recycle(); } catch (Exception ignored) {}
+            xxlChainPendingIv = null;
+            xxlChainIvConfirmAttempts = 0;
             xxlChainTickInFlight = false;
             captureInProgress = false;
             if (xxlChainActive) {
                 mainHandler.postDelayed(xxlChainPollRunnable, CHAIN_POLL_INTERVAL_MS);
             }
             return;
+        }
+        if (xxlChainNeedsIv && ivFound) {
+            // Animation settle guard: Pokémon GO animates IV bars filling from 0 -> 15 over ~400ms.
+            // Never accept the very first frame while bars may still be growing (prevents 1/1/1 or 2/2/2 reads!).
+            boolean stable = xxlChainPendingIv != null
+                && xxlChainPendingIv.atk == ivRes.atk
+                && xxlChainPendingIv.def == ivRes.def
+                && xxlChainPendingIv.sta == ivRes.sta;
+            if (!stable && xxlChainIvConfirmAttempts < 2) {
+                xxlChainPendingIv = ivRes;
+                xxlChainIvConfirmAttempts++;
+                try { if (!bmp.isRecycled()) bmp.recycle(); } catch (Exception ignored) {}
+                xxlChainTickInFlight = false;
+                captureInProgress = false;
+                if (xxlChainActive) {
+                    mainHandler.postDelayed(xxlChainPollRunnable, 380L);
+                }
+                return;
+            }
         }
         if (!xxlChainNeedsIv && ivFound) {
             // Still on appraisal screen — wait for user to close appraisal back to summary card
@@ -2018,21 +2066,23 @@ public class FloatingOverlayService extends Service {
 
         root.addView(scoreBox);
 
-        // Quick form/size selector for same-type multi-form species (Pumpkaboo, Gourgeist, Lycanroc, etc.)
+        // Quick form/size selector for same-type multi-form species (Pumpkaboo, Gourgeist, Lycanroc, Dialga, Palkia, Giratina, Kyurem)
         ShowcaseCalculator.SpeciesSize activeSpForForms = ShowcaseCalculator.findForUserInput(currentSpecies);
         if (activeSpForForms != null && ShowcaseCalculator.hasSameTypeSizeVariants(activeSpForForms.dexId)) {
-            List<ShowcaseCalculator.SpeciesSize> variants = ShowcaseCalculator.getVariantsForDex(activeSpForForms.dexId);
-            if (!variants.isEmpty()) {
+            List<ShowcaseCalculator.SpeciesSize> formOptions = ShowcaseCalculator.getFormSelectorOptions(activeSpForForms.dexId);
+            if (formOptions.size() >= 2) {
                 LinearLayout formRow = new LinearLayout(this);
                 formRow.setOrientation(LinearLayout.HORIZONTAL);
                 formRow.setPadding(0, dp(6), 0, dp(2));
-                int shown = Math.min(4, variants.size());
+                int shown = Math.min(4, formOptions.size());
                 for (int i = 0; i < shown; i++) {
-                    final ShowcaseCalculator.SpeciesSize vSp = variants.get(i);
-                    String shortLabel = vSp.name;
-                    int spaceIdx = shortLabel.lastIndexOf(' ');
-                    if (spaceIdx > 0 && spaceIdx < shortLabel.length() - 1) {
-                        shortLabel = shortLabel.substring(spaceIdx + 1);
+                    final ShowcaseCalculator.SpeciesSize vSp = formOptions.get(i);
+                    String shortLabel = vSp.formId.isEmpty() ? "Normal" : vSp.name;
+                    if (!vSp.formId.isEmpty()) {
+                        int spaceIdx = shortLabel.lastIndexOf(' ');
+                        if (spaceIdx > 0 && spaceIdx < shortLabel.length() - 1) {
+                            shortLabel = shortLabel.substring(spaceIdx + 1);
+                        }
                     }
                     boolean selected = vSp.name.equalsIgnoreCase(activeSpForForms.name);
                     Button fBtn = new Button(this);

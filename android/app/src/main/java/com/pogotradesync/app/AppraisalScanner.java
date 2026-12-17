@@ -1,7 +1,6 @@
 package com.pogotradesync.app;
 
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -56,39 +55,51 @@ public final class AppraisalScanner {
 
     private AppraisalScanner() {}
 
+    private static int red(int px) {
+        return (px >> 16) & 0xFF;
+    }
+
+    private static int green(int px) {
+        return (px >> 8) & 0xFF;
+    }
+
+    private static int blue(int px) {
+        return px & 0xFF;
+    }
+
     private static boolean isWhite(int px) {
-        int r = Color.red(px);
-        int g = Color.green(px);
-        int b = Color.blue(px);
+        int r = red(px);
+        int g = green(px);
+        int b = blue(px);
         return r >= 235 && g >= 235 && b >= 235;
     }
 
     private static boolean isLightDivider(int px) {
-        int r = Color.red(px);
-        int g = Color.green(px);
-        int b = Color.blue(px);
+        int r = red(px);
+        int g = green(px);
+        int b = blue(px);
         return r >= 185 && g >= 145 && b >= 100;
     }
 
     private static boolean isOrangeBar(int px) {
-        int r = Color.red(px);
-        int g = Color.green(px);
-        int b = Color.blue(px);
+        int r = red(px);
+        int g = green(px);
+        int b = blue(px);
         return r >= 200 && g >= 100 && g <= 195 && b <= 115 && (r - b) >= 90;
     }
 
     private static boolean isFullRedBar(int px) {
-        int r = Color.red(px);
-        int g = Color.green(px);
-        int b = Color.blue(px);
+        int r = red(px);
+        int g = green(px);
+        int b = blue(px);
         return r >= 185 && g >= 70 && g <= 155 && b >= 75 && b <= 165
             && (r - g) >= 50 && (r - b) >= 45;
     }
 
     private static boolean isEmptyTrack(int px) {
-        int r = Color.red(px);
-        int g = Color.green(px);
-        int b = Color.blue(px);
+        int r = red(px);
+        int g = green(px);
+        int b = blue(px);
         int maxDiff = Math.max(Math.abs(r - g), Math.max(Math.abs(g - b), Math.abs(r - b)));
         return maxDiff <= 18 && r >= 185 && r <= 236;
     }
@@ -97,18 +108,44 @@ public final class AppraisalScanner {
         return isOrangeBar(px) || isFullRedBar(px) || isEmptyTrack(px);
     }
 
+    public interface PixelSource {
+        void getRow(int y, int[] outRow);
+        int getPixel(int x, int y);
+    }
+
     public static ScanResult scanAppraisalBitmap(Bitmap bmp) {
         if (bmp == null || bmp.getWidth() < 200 || bmp.getHeight() < 400) {
             return new ScanResult(false, 15, 15, 15);
         }
+        final int w = bmp.getWidth();
+        final int h = bmp.getHeight();
+        return scanPixelSource(w, h, new PixelSource() {
+            @Override
+            public void getRow(int y, int[] outRow) {
+                bmp.getPixels(outRow, 0, w, 0, y, w, 1);
+            }
 
-        int w = bmp.getWidth();
-        int h = bmp.getHeight();
+            @Override
+            public int getPixel(int x, int y) {
+                return bmp.getPixel(x, y);
+            }
+        });
+    }
 
-        int xMin = (int) (w * 0.04f);
-        int xMax = (int) (w * 0.58f);
-        int yMin = (int) (h * 0.55f);
-        int yMax = (int) (h * 0.92f);
+    /**
+     * Pure JVM-testable geometric + color IV bar scanner.
+     * Supports Pokémon GO's single-bubble appraisal layout (1 to 7+ lines) where the white IV card
+     * shifts dynamically upward across yFrac 0.44..0.96 depending on text length & nav bar height.
+     */
+    public static ScanResult scanPixelSource(int w, int h, PixelSource src) {
+        if (src == null || w < 200 || h < 400) {
+            return new ScanResult(false, 15, 15, 15);
+        }
+
+        int xMin = (int) (w * 0.03f);
+        int xMax = (int) (w * 0.60f);
+        int yMin = (int) (h * 0.44f);
+        int yMax = (int) (h * 0.96f);
 
         int maxGap = Math.max(6, (int) (w * 0.025f));
         int minSpan = (int) (w * 0.24f);
@@ -120,7 +157,7 @@ public final class AppraisalScanner {
         int[] rowBuf = new int[w];
 
         for (int y = yMin; y < yMax; y += stepY) {
-            bmp.getPixels(rowBuf, 0, w, 0, y, w, 1);
+            src.getRow(y, rowBuf);
             int x = xMin;
             while (x < xMax) {
                 if (!isBarPixel(rowBuf[x])) {
@@ -214,8 +251,8 @@ public final class AppraisalScanner {
             int sampleStep = Math.max(2, (e - s) / 40);
             for (int x = s; x <= e; x += sampleStep) {
                 samples++;
-                if (isWhite(bmp.getPixel(x, yAbove))) aboveWhite++;
-                if (isWhite(bmp.getPixel(x, yBelow))) belowWhite++;
+                if (isWhite(src.getPixel(x, yAbove))) aboveWhite++;
+                if (isWhite(src.getPixel(x, yBelow))) belowWhite++;
             }
 
             if (samples > 0 && aboveWhite >= samples * 0.65f && belowWhite >= samples * 0.65f) {
@@ -229,8 +266,8 @@ public final class AppraisalScanner {
 
         // Find 3 aligned bands with equal vertical spacing
         BarBand[] triple = null;
-        int minDy = (int) (h * 0.022f);
-        int maxDy = (int) (h * 0.09f);
+        int minDy = (int) (h * 0.018f);
+        int maxDy = (int) (h * 0.11f);
         int maxEdgeDiff = Math.max(8, (int) (w * 0.025f));
 
         outer:
@@ -272,7 +309,7 @@ public final class AppraisalScanner {
             for (int dy = -1; dy <= 1; dy++) {
                 int ry = Math.max(0, Math.min(h - 1, cy + dy));
                 for (int x = barLeft; x <= barRight; x++) {
-                    int px = bmp.getPixel(x, ry);
+                    int px = src.getPixel(x, ry);
                     boolean o = isOrangeBar(px);
                     boolean rd = isFullRedBar(px);
                     boolean e = isEmptyTrack(px);

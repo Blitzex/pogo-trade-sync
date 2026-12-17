@@ -332,4 +332,100 @@ public class CoreEnginesUnitTest {
         assertNotNull(merged);
         assertEquals(745, merged.dexId);
     }
+
+    @Test
+    public void testV318ShowcaseBestBuddyFormsAndDynamicAppraisal() {
+        // 1. 12-character nickname limit: strip space when 4-digit wide range exceeds 12 chars
+        ShowcaseCalculator.SpeciesSize joltik =
+            new ShowcaseCalculator.SpeciesSize(595, "", "Joltik", 0.1, 0.6, 1.55, "bug", "electric");
+        ShowcaseCalculator.ScoreResult wide4Digit = new ShowcaseCalculator.ScoreResult(
+            1067, 1093, 1119, 800, 150, 50, 178, "XXL", joltik, joltik
+        );
+        String label12 = ShowcaseCalculator.formatAutoCopyLabel(wide4Digit);
+        assertEquals("XXL1067-1119", label12);
+        assertTrue(label12.length() <= 12);
+
+        ShowcaseCalculator.ScoreResult wide3Digit = new ShowcaseCalculator.ScoreResult(
+            980, 1010, 1040, 720, 140, 50, 178, "XXL", joltik, joltik
+        );
+        assertEquals("XXL 980-1040", ShowcaseCalculator.formatAutoCopyLabel(wide3Digit));
+
+        // 2. Best Buddy mode scores relative to species (NOT Wailord) and uses exact weightStdDev on Origin Palkia
+        ShowcaseCalculator.SpeciesSize uxie =
+            new ShowcaseCalculator.SpeciesSize(480, "", "Uxie", 0.3, 0.3, 1.75, "psychic", "");
+        ShowcaseCalculator.ScoreResult uxieBuddy =
+            ShowcaseCalculator.calculate(uxie, 0.45, 0.41, 15, 15, 15, true, true, true);
+        assertTrue("Expected Uxie Best Buddy range to include 1009, got " + uxieBuddy.rangeText(),
+            uxieBuddy.minPoints <= 1009 && uxieBuddy.maxPoints >= 1009);
+
+        ShowcaseCalculator.SpeciesSize palkiaOrigin =
+            new ShowcaseCalculator.SpeciesSize(484, "origin", "Palkia Origen", 6.3, 660.0, 1.55, "water", "dragon", 42.0);
+        ShowcaseCalculator.ScoreResult palkiaScore =
+            ShowcaseCalculator.calculate(palkiaOrigin, 5.38, 458.09, 15, 15, 14, true, false, true);
+        assertTrue("Expected Palkia Origin range to include 548, got " + palkiaScore.rangeText(),
+            palkiaScore.minPoints <= 548 && palkiaScore.maxPoints >= 548);
+
+        // 3. Same-type alternate forms (Dialga/Dialga Origen, Mewtwo/Mewtwo Acorazado) must NOT override base species by types
+        ShowcaseCalculator.SpeciesSize dialgaBase =
+            new ShowcaseCalculator.SpeciesSize(483, "", "Dialga", 5.4, 683.0, 1.55, "steel", "dragon");
+        ShowcaseCalculator.SpeciesSize dialgaOrigin =
+            new ShowcaseCalculator.SpeciesSize(483, "origin", "Dialga Origen", 7.0, 850.0, 1.55, "steel", "dragon", 85.375);
+        ShowcaseCalculator.SpeciesSize refinedDialga = ShowcaseCalculator.refineByOcrTypesFromList(
+            dialgaBase,
+            java.util.Collections.singletonList(dialgaOrigin),
+            java.util.Arrays.asList("steel", "dragon")
+        );
+        assertEquals("Dialga", refinedDialga.name);
+        assertEquals("", refinedDialga.formId);
+
+        // 4. Dynamic vertical AppraisalScanner across 1-line (low), 5-line (mid) and 7-line (high) layouts
+        int[] cardTops = new int[] { 780, 680, 500 }; // yFrac 0.78, 0.68, 0.50 on 460x1024 screen
+        for (int topY : cardTops) {
+            final int w = 460;
+            final int h = 1024;
+            final int[] px = new int[w * h];
+            java.util.Arrays.fill(px, 0xFF202020);
+            // Draw white appraisal card (x 30..235, y topY..topY+170)
+            for (int y = topY; y < topY + 165; y++) {
+                for (int x = 30; x <= 235; x++) {
+                    px[y * w + x] = 0xFFFFFFFF;
+                }
+            }
+            // Draw 3 IV bars (Atk=15 red, Def=10 orange, Sta=0 grey) at topY+30, +72, +114
+            int[] ys = new int[] { topY + 30, topY + 72, topY + 114 };
+            int[] ivVals = new int[] { 15, 10, 0 };
+            for (int b = 0; b < 3; b++) {
+                int barLeft = 55;
+                int barRight = 212;
+                int fillEnd = barLeft + Math.round((barRight - barLeft) * (ivVals[b] / 15f));
+                int fillColor = ivVals[b] == 15 ? 0xFFE67878 : 0xFFEE9632;
+                for (int y = ys[b] - 4; y <= ys[b] + 4; y++) {
+                    for (int x = barLeft; x <= barRight; x++) {
+                        // Two tiny white segment dividers at 1/3 and 2/3
+                        if (Math.abs(x - 107) <= 1 || Math.abs(x - 160) <= 1) {
+                            px[y * w + x] = 0xFFFFFFFF;
+                        } else if (ivVals[b] > 0 && x <= fillEnd) {
+                            px[y * w + x] = fillColor;
+                        } else {
+                            px[y * w + x] = 0xFFDCDCDC;
+                        }
+                    }
+                }
+            }
+            AppraisalScanner.ScanResult sr = AppraisalScanner.scanPixelSource(w, h, new AppraisalScanner.PixelSource() {
+                @Override
+                public void getRow(int y, int[] outRow) {
+                    System.arraycopy(px, y * w, outRow, 0, w);
+                }
+                @Override
+                public int getPixel(int x, int y) {
+                    return px[y * w + x];
+                }
+            });
+            assertTrue("Should detect IV bars at topY=" + topY, sr.found);
+            assertEquals("Atk at topY=" + topY, 15, sr.atk);
+            assertTrue("Def ~10 at topY=" + topY + " got " + sr.def, Math.abs(sr.def - 10) <= 1);
+            assertEquals("Sta at topY=" + topY, 0, sr.sta);
+        }
+    }
 }

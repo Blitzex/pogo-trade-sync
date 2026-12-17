@@ -327,7 +327,7 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'showcase',
     menuGroup: 'valoracion',
     title: 'Exhibiciones XXL y Top 5',
-    version: '3.1.3',
+    version: '3.1.8',
     steps: [
       {
         id: 'xxl-top5',
@@ -339,9 +339,9 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
       },
       {
         id: 'xxl-type-buddy-only',
-        sinceVersion: '3.1.1',
-        title: 'Solo Por Tipo y Mejor Compañero',
-        body: 'Adaptado a la mecánica vigente del juego: elige entre exhibiciones Por tipo (puntuación normalizada) o Mejor Compañero.',
+        sinceVersion: '3.1.8',
+        title: 'Exhibiciones Por Tipo, Mejor Compañero y formas',
+        body: 'Tanto Por Tipo como Mejor Compañero puntúan respecto a cada especie y forma (con selector rápido en Dialga, Palkia, Giratina, Kyurem o Lycanroc). Además, en modo XXL el escáner exige siempre la ficha limpia si empiezas por valoración y ajusta el mote copiado al límite de 12 caracteres.',
         icon: 'xxl',
       },
     ],

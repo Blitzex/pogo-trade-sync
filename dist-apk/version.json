@@ -1,12 +1,13 @@
 {
-  "versionName": "3.1.7",
-  "versionCode": 33,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.7/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Sistema real de Amigos con Código de Amigo único de 8 dígitos (XXXX-XXXX), búsqueda por código, @usuario o código de Pokémon GO, sincronización simultánea de todos tus amigos con indicador claro al cambiar de lista y retirada total de residuos de salas fuera de Competición 8h.",
+  "versionName": "3.1.8",
+  "versionCode": 34,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.8/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Adaptación completa al nuevo menú de valoración de IV de Pokémon GO (1 a 7+ líneas), Exhibiciones de Mejor Compañero calibradas al punto por especie y forma (incluyendo Dialga/Palkia Origen), exigencia de ficha limpia en modo XXL al empezar por IV, selector rápido de forma Normal/Origen/Kyurem y recorte inteligente del espacio en motes XXL de 12 caracteres.",
   "highlights": [
-    "Código de Amigo real de 8 dígitos (XXXX-XXXX): cada entrenador tiene su código propio en el servidor (adiós a los códigos de sala truncados) y puede agregar amigos por código, @usuario o código de Pokémon GO",
-    "Cambio de lista con feedback real: resalte verde claro + barra «Viendo lista de … / Volver a mi lista» cuando el amigo está sincronizado, y aviso honesto en ámbar si aún no ha actualizado",
-    "Limpieza total de residuos de salas: eliminadas de Ajustes y de Crear cuenta (reservadas exclusivamente para Eventos → Competición 8h) manteniendo el enlace automático al actualizar"
+    "Nuevo menú de valoración IV (1 a 7+ líneas): detección vertical dinámica de barras y texto del líder + pausa anti-animación para evitar lecturas parciales",
+    "Modo XXL blindado: si empiezas desde valoración (líder en pantalla) exige siempre la ficha limpia para altura y peso sin dígitos tapados",
+    "Mejor Compañero exacto y formas corregidas: puntuación relativa por especie/forma (sin Wailord), weightStdDev oficial en Dialga/Palkia Origen, Dialga/Palkia/Mewtwo normales sin falsos Origen/Acorazado y selector rápido Normal | Origen",
+    "Límite de 12 caracteres en motes XXL: si el rango supera 12 caracteres (ej. XXL 1067-1119), quita el espacio automáticamente (XXL1067-1119)"
   ],
-  "publishedAt": "2026-12-14T20:30:00Z"
+  "publishedAt": "2026-12-17T00:35:00Z"
 }

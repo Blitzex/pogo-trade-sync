@@ -44,8 +44,8 @@ import type { SavedShowcaseCandidate } from '../src/types/appTypes';
 
 describe('TradeSync PG v3.1.0 Verification Suite', () => {
   it('updates legal notice to Scopely, Inc. and removes Niantic affiliation text', () => {
-    expect(APP_INFO.versionName).toBe('3.1.7');
-    expect(APP_INFO.versionCode).toBe(33);
+    expect(APP_INFO.versionName).toBe('3.1.8');
+    expect(APP_INFO.versionCode).toBe(34);
     expect(APP_INFO.legalNotice).toContain('Scopely, Inc.');
     expect(APP_INFO.legalNotice).toContain('The Pokémon Company');
     expect(APP_INFO.legalNotice.toLowerCase()).not.toContain('niantic');
@@ -104,13 +104,49 @@ describe('TradeSync PG v3.1.0 Verification Suite', () => {
     expect(score.exactPoints).toBeLessThan(1250);
   });
 
-  it('formats wide uncertain XXL ranges without averaging and tracks Top 5 per species', () => {
+  it('formats wide uncertain XXL ranges without averaging, enforces 12-char nickname limit, and tracks Top 5 per species', () => {
     expect(formatShowcaseCopyLabel({ exactPoints: 1010, minPoints: 980, maxPoints: 1040 })).toBe(
       'XXL 980-1040'
     );
+    // 13-char 4-digit range strips space so it fits Pokémon GO's 12-character nickname limit
+    expect(formatShowcaseCopyLabel({ exactPoints: 1093, minPoints: 1067, maxPoints: 1119 })).toBe(
+      'XXL1067-1119'
+    );
+    expect(
+      formatShowcaseCopyLabel({ exactPoints: 1093, minPoints: 1067, maxPoints: 1119 }).length
+    ).toBeLessThanOrEqual(12);
     expect(formatShowcaseCopyLabel({ exactPoints: 1092, minPoints: 1087, maxPoints: 1100 })).toBe(
       'XXL 1092'
     );
+
+    // Best Buddy showcase scores relative to species (not Wailord) and uses exact weightStdDev for Origin forms
+    const tinyBuddy = calculateShowcaseScore({
+      dexId: 480,
+      heightM: 0.45,
+      weightKg: 0.41,
+      atk: 15,
+      def: 15,
+      sta: 15,
+      isXxl: true,
+      mode: 'buddy',
+    });
+    expect(tinyBuddy.baselineDex).toBe(480);
+    expect(tinyBuddy.minPoints).toBeLessThanOrEqual(1009);
+    expect(tinyBuddy.maxPoints).toBeGreaterThanOrEqual(1009);
+
+    const originPalkia = calculateShowcaseScore({
+      dexId: 484,
+      formId: 'origin',
+      heightM: 5.38,
+      weightKg: 458.09,
+      atk: 15,
+      def: 15,
+      sta: 14,
+      isXxl: false,
+      mode: 'buddy',
+    });
+    expect(originPalkia.minPoints).toBeLessThanOrEqual(548);
+    expect(originPalkia.maxPoints).toBeGreaterThanOrEqual(548);
 
     let list: SavedShowcaseCandidate[] = [];
     for (const pts of [1020, 1080, 990, 1050, 1110]) {

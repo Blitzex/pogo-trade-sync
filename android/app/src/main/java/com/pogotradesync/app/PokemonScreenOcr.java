@@ -36,6 +36,8 @@ public final class PokemonScreenOcr {
         public final String rawNicknameLine;
         public final boolean weatherBoostDetected;
         public final String rawOcrExcerpt;
+        public final boolean appraisalScreenDetected;
+        public final boolean storageGridDetected;
 
         public OcrResult(
             ShowcaseCalculator.SpeciesSize species,
@@ -114,6 +116,44 @@ public final class PokemonScreenOcr {
             boolean weatherBoostDetected,
             String rawOcrExcerpt
         ) {
+            this(
+                species,
+                cp,
+                heightM,
+                weightKg,
+                xxlBadgeDetected,
+                otherSizeBadgeDetected,
+                heightOccluded,
+                occludedHeightRaw,
+                weightOccluded,
+                occludedWeightRaw,
+                detectedTypes,
+                rawNicknameLine,
+                weatherBoostDetected,
+                rawOcrExcerpt,
+                false,
+                false
+            );
+        }
+
+        public OcrResult(
+            ShowcaseCalculator.SpeciesSize species,
+            Integer cp,
+            Double heightM,
+            Double weightKg,
+            boolean xxlBadgeDetected,
+            boolean otherSizeBadgeDetected,
+            boolean heightOccluded,
+            String occludedHeightRaw,
+            boolean weightOccluded,
+            String occludedWeightRaw,
+            List<String> detectedTypes,
+            String rawNicknameLine,
+            boolean weatherBoostDetected,
+            String rawOcrExcerpt,
+            boolean appraisalScreenDetected,
+            boolean storageGridDetected
+        ) {
             this.species = species;
             this.cp = cp;
             this.heightM = heightM;
@@ -128,6 +168,8 @@ public final class PokemonScreenOcr {
             this.rawNicknameLine = rawNicknameLine;
             this.weatherBoostDetected = weatherBoostDetected;
             this.rawOcrExcerpt = rawOcrExcerpt != null ? rawOcrExcerpt : "";
+            this.appraisalScreenDetected = appraisalScreenDetected;
+            this.storageGridDetected = storageGridDetected;
         }
 
         public static OcrResult empty() {
@@ -307,6 +349,9 @@ public final class PokemonScreenOcr {
         ShowcaseCalculator.SpeciesSize candyBaseSpecies = null;
         boolean sawCandyLabel = false;
         boolean sawEvolveButton = false;
+        boolean sawAppraisalLabel = false;
+        boolean sawStorageHeader = false;
+        int cpLineCount = 0;
         List<String> detectedTypes = new ArrayList<>();
         String rawNicknameLine = null;
         boolean weatherBoostDetected = false;
@@ -316,6 +361,18 @@ public final class PokemonScreenOcr {
         for (Text.TextBlock block : visionText.getTextBlocks()) {
             allLines.addAll(block.getLines());
         }
+        // Sort lines top-to-bottom so the real Pokémon nickname (above HP bar) is always read before
+        // tag pills ("Cienes", "Lvl 50", "Cero") and "CARAMELOS <SPECIES>" stays in reading order.
+        java.util.Collections.sort(allLines, (a, b) -> {
+            Rect ra = a.getBoundingBox();
+            Rect rb = b.getBoundingBox();
+            int topA = ra != null ? ra.top : Integer.MAX_VALUE;
+            int topB = rb != null ? rb.top : Integer.MAX_VALUE;
+            if (topA != topB) return Integer.compare(topA, topB);
+            int leftA = ra != null ? ra.left : Integer.MAX_VALUE;
+            int leftB = rb != null ? rb.left : Integer.MAX_VALUE;
+            return Integer.compare(leftA, leftB);
+        });
 
         for (Text.Line line : allLines) {
             String text = line.getText();
@@ -329,6 +386,22 @@ public final class PokemonScreenOcr {
             float xFrac = (box != null && screenWidth > 0)
                 ? ((float) box.centerX() / (float) screenWidth)
                 : 0.5f;
+
+            // Track Pokémon storage grid screens ("ETIQUETAS" / "MOSTRAR CADENA EVOLUTIVA" / >=3 CP badges)
+            if (upper.contains("MOSTRAR CADENA EVOLUTIVA") || upper.contains("SHOW EVOLUTIONARY LINE")
+                || (yFrac < 0.22f && (upper.equals("ETIQUETAS") || upper.equals("TAGS")))) {
+                sawStorageHeader = true;
+            }
+            if (parseCpFromLine(trimmed) != null) {
+                cpLineCount++;
+            }
+
+            // Detect leader IV card labels (even if bars failed to scan or are mid-animation)
+            if (yFrac >= 0.44f && yFrac <= 0.94f && xFrac <= 0.56f
+                && (upper.equals("ATAQUE") || upper.equals("DEFENSA") || upper.equals("DEFERRSA")
+                    || upper.equals("ATTACK") || upper.equals("DEFENSE"))) {
+                sawAppraisalLabel = true;
+            }
 
             // Detect CP / PC near the top half (both summary screen & encounter screen, tolerating "tpC877" / "PČ1205")
             if (foundCp == null && yFrac > 0.03f && yFrac < 0.36f) {
@@ -467,13 +540,22 @@ public final class PokemonScreenOcr {
             }
 
             // Bottom appraisal speech bubble ("Este Bewear fue capturado...", "Tu Bewear es...", "This Litwick was caught...")
-            // Strictly require yFrac >= 0.78f (actual bottom white speech box) OR an explicit appraisal phrase!
-            // This prevents "CARAMELOS\nROCKRUFF" at y ~ 0.67 from ever being mistaken for a leader bubble.
-            if (speechSpecies == null
-                && ((yFrac >= 0.78f && trimmed.contains(" ") && trimmed.length() >= 12)
+            // Supports both short 1-line bubbles (~0.88) and tall 5-7+ line single-message bubbles (~0.70+)!
+            boolean isSummaryUiLine = upper.contains("MÁS PODER") || upper.contains("POLVO")
+                || upper.contains("ESTELAR") || upper.contains("CARAMELO")
+                || upper.contains("GIMNASIO") || upper.contains("NUEVO ATAQUE")
+                || upper.contains("POWER UP") || upper.contains("STARDUST");
+            if (speechSpecies == null && !isSummaryUiLine
+                && ((yFrac >= 0.70f && trimmed.contains(" ") && trimmed.length() >= 12)
                     || (yFrac >= 0.55f && APPRAISAL_HINT_PATTERN.matcher(trimmed).find()))) {
+                if (APPRAISAL_HINT_PATTERN.matcher(trimmed).find()) {
+                    sawAppraisalLabel = true;
+                }
                 speechSpecies = matchFromSpeechBubble(trimmed);
-                if (speechSpecies != null) continue;
+                if (speechSpecies != null) {
+                    sawAppraisalLabel = true;
+                    continue;
+                }
             }
 
             // Ignore obvious UI labels & leader greetings (prevents trainer name in "¡Hola, X!" from matching a species like Blitzle)
@@ -499,8 +581,9 @@ public final class PokemonScreenOcr {
                 continue;
             }
 
-            // Capture raw nickname line from the Pokémon summary title zone for internal telemetry comparison
-            if (rawNicknameLine == null && yFrac >= 0.33f && yFrac <= 0.50f
+            // Capture raw nickname line from the Pokémon summary title zone (above HP bar, yFrac 0.33..0.46)
+            // so Pokémon GO tag pills ("Cienes", "Lvl 50", "Cero") below the HP bar are never logged as nicknames.
+            if (rawNicknameLine == null && yFrac >= 0.33f && yFrac <= 0.46f
                 && trimmed.length() >= 2 && trimmed.length() <= 24
                 && !trimmed.matches("^\\d+\\s*/\\s*\\d+.*")) {
                 rawNicknameLine = trimmed;
@@ -588,6 +671,9 @@ public final class PokemonScreenOcr {
             foundHeight = null;
         }
 
+        boolean storageGridDetected = sawStorageHeader || cpLineCount >= 3;
+        boolean appraisalScreenDetected = sawAppraisalLabel || speechSpecies != null;
+
         return new OcrResult(
             finalSpecies,
             foundCp,
@@ -602,7 +688,9 @@ public final class PokemonScreenOcr {
             detectedTypes,
             rawNicknameLine,
             weatherBoostDetected,
-            ocrExcerpt.toString()
+            ocrExcerpt.toString(),
+            appraisalScreenDetected,
+            storageGridDetected
         );
     }
 
