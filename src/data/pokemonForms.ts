@@ -38,7 +38,7 @@ const POKEAPI_SPRITE_BASE =
  * plus gender/alternate forms that lack standalone PokeMiners icons (Darmanitan, Minior, etc.).
  * Every path below has been verified to return HTTP 200 for both normal and shiny variants.
  */
-export const POKEAPI_FORM_SPRITE_PATH: Readonly<Record<string, string>> = {
+export const POKEAPI_FORM_SPRITE_PATH: Record<string, string> = {
   // Regional forms — Alola (18)
   'f-19-alola': '10091',
   'f-20-alola': '10092',
@@ -254,9 +254,10 @@ if (alcremieInsertIdx >= 0) {
 
 export const POKEMON_FORM_GROUPS: PokemonFormGroup[] = BASE_FORM_GROUPS;
 
-export const FORM_GROUPS_BY_DEX: ReadonlyMap<number, PokemonFormGroup> = new Map(
+const FORM_GROUPS_MAP = new Map<number, PokemonFormGroup>(
   POKEMON_FORM_GROUPS.map((g) => [g.dexId, g])
 );
+export const FORM_GROUPS_BY_DEX: ReadonlyMap<number, PokemonFormGroup> = FORM_GROUPS_MAP;
 
 const FORM_TAG_ALIASES: Readonly<Record<string, string[]>> = {
   combate: ['paldea-combat', 'combat'],
@@ -425,4 +426,109 @@ export function classifyDexEntryRegionalStatus(
 export function isNoteForRegion(note: string, targetRegion: RegionName): boolean {
   const norm = normalizeToken(note.replace(/^\/+/, ''));
   return NOTE_TO_REGION_NAME[norm] === targetRegion;
+}
+
+export interface LiveRegionalFormAddition {
+  dexId: number;
+  pokemonName: string;
+  baseRegionTag: string;
+  regionTag: string;
+  label?: string;
+  variantId?: string;
+  iconFile?: string | null;
+  shinyIconFile?: string | null;
+  pokeapiSpriteId?: string;
+}
+
+/**
+ * Merges live-catalog regional & alternate form additions into POKEMON_FORM_GROUPS & FORM_GROUPS_BY_DEX.
+ * When Niantic/Scopely launches a new regional form for an existing Pokémon, it automatically appears
+ * under Formas -> Regionales and classifies properly under its destination region (+N reg.) in Pokédex!
+ */
+export function applyLiveFormGroupsPatch(
+  groupAdditions?: readonly PokemonFormGroup[],
+  regionalAdditions?: readonly LiveRegionalFormAddition[]
+): number {
+  let changes = 0;
+
+  if (Array.isArray(regionalAdditions)) {
+    for (const r of regionalAdditions) {
+      if (!r || !Number.isInteger(r.dexId) || r.dexId <= 0 || !r.regionTag?.trim()) continue;
+      const cleanTag = r.regionTag.trim().toLowerCase();
+      const variantId = r.variantId?.trim() || `f-${r.dexId}-${cleanTag}`;
+      const capRegion = cleanTag.charAt(0).toUpperCase() + cleanTag.slice(1);
+      const variant: PokemonFormVariant = {
+        id: variantId,
+        label: r.label?.trim() || `Forma de ${capRegion}`,
+        regionTag: cleanTag,
+        iconFile: r.iconFile ?? null,
+        shinyIconFile: r.shinyIconFile ?? null,
+      };
+      if (r.pokeapiSpriteId?.trim()) {
+        POKEAPI_FORM_SPRITE_PATH[variantId] = r.pokeapiSpriteId.trim();
+      }
+      const existing = FORM_GROUPS_MAP.get(r.dexId);
+      if (existing) {
+        if (!existing.variants.some((v) => v.id === variant.id)) {
+          existing.variants.push(variant);
+          changes++;
+        }
+      } else {
+        const baseTag = (r.baseRegionTag || 'normal').trim().toLowerCase();
+        const capBase = baseTag.charAt(0).toUpperCase() + baseTag.slice(1);
+        const created: PokemonFormGroup = {
+          dexId: r.dexId,
+          pokemonName: r.pokemonName?.trim() || `#${r.dexId}`,
+          kind: 'regional',
+          variants: [
+            {
+              id: `f-${r.dexId}-${baseTag}`,
+              label: `Normal (${capBase})`,
+              regionTag: baseTag,
+              iconFile: null,
+              shinyIconFile: null,
+            },
+            variant,
+          ],
+        };
+        POKEMON_FORM_GROUPS.push(created);
+        FORM_GROUPS_MAP.set(created.dexId, created);
+        changes++;
+      }
+    }
+  }
+
+  if (Array.isArray(groupAdditions)) {
+    for (const g of groupAdditions) {
+      if (!g || !Number.isInteger(g.dexId) || g.dexId <= 0 || !Array.isArray(g.variants)) continue;
+      const existing = FORM_GROUPS_MAP.get(g.dexId);
+      if (existing) {
+        for (const v of g.variants) {
+          if (v && v.id && !existing.variants.some((x) => x.id === v.id)) {
+            existing.variants.push({ ...v });
+            changes++;
+          }
+        }
+      } else {
+        const created: PokemonFormGroup = {
+          dexId: g.dexId,
+          pokemonName: g.pokemonName?.trim() || `#${g.dexId}`,
+          kind: g.kind === 'regional' ? 'regional' : 'form',
+          variants: g.variants
+            .filter((v: PokemonFormVariant) => Boolean(v && v.id))
+            .map((v: PokemonFormVariant) => ({ ...v })),
+        };
+        if (created.variants.length > 0) {
+          POKEMON_FORM_GROUPS.push(created);
+          FORM_GROUPS_MAP.set(created.dexId, created);
+          changes++;
+        }
+      }
+    }
+  }
+
+  if (changes > 0) {
+    POKEMON_FORM_GROUPS.sort((a, b) => a.dexId - b.dexId);
+  }
+  return changes;
 }

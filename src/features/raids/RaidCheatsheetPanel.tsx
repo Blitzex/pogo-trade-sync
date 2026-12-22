@@ -1,10 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, ShieldAlert, CloudSun, Flame } from 'lucide-react';
-import { POKEDEX, formatDexNumber } from '../../data/pokedex';
+import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import { TYPE_LABELS_ES, analyzeRaidBoss } from './raidEngine';
+import {
+  getLiveFeaturedRaidBosses,
+  subscribeDataCatalogUpdates,
+} from '../../services/dataCatalogService';
 
 const POPULAR_BOSSES = [150, 384, 383, 382, 483, 484, 487, 645, 646, 800, 888];
 
@@ -12,12 +16,23 @@ export const RaidCheatsheetPanel: React.FC = () => {
   const [dexId, setDexId] = useState<number>(384); // Rayquaza
   const [formId, setFormId] = useState<string>('');
   const [search, setSearch] = useState('');
+  const [catalogTick, setCatalogTick] = useState(0);
 
-  const formVariants = useMemo(() => getFormVariantsForDex(dexId), [dexId]);
-  const analysis = useMemo(
-    () => analyzeRaidBoss(dexId, formId || undefined),
-    [dexId, formId]
-  );
+  useEffect(() => subscribeDataCatalogUpdates(() => setCatalogTick((t) => t + 1)), []);
+
+  const liveRaidBosses = useMemo(() => {
+    void catalogTick;
+    return getLiveFeaturedRaidBosses();
+  }, [catalogTick]);
+
+  const formVariants = useMemo(() => {
+    void catalogTick;
+    return getFormVariantsForDex(dexId);
+  }, [dexId, catalogTick]);
+  const analysis = useMemo(() => {
+    void catalogTick;
+    return analyzeRaidBoss(dexId, formId || undefined);
+  }, [dexId, formId, catalogTick]);
 
   const searchResults = useMemo(() => {
     const q = normalizeToken(search);
@@ -78,10 +93,44 @@ export const RaidCheatsheetPanel: React.FC = () => {
           </div>
         )}
 
+        {/* Active Rotating Raid Bosses (auto-updated via DataCatalogService) */}
+        {liveRaidBosses.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-rose-500">
+              En incursiones ahora
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {liveRaidBosses.map((boss) => {
+                const sp = POKEDEX_BY_ID.get(boss.dexId);
+                const active = dexId === boss.dexId && (formId || '') === (boss.formId || '');
+                return (
+                  <button
+                    key={`${boss.dexId}-${boss.formId ?? ''}`}
+                    type="button"
+                    onClick={() => {
+                      setDexId(boss.dexId);
+                      setFormId(boss.formId ?? '');
+                      setSearch('');
+                    }}
+                    className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border ${
+                      active
+                        ? 'team-pill-active'
+                        : 'bg-rose-500/10 border-rose-500/30 text-rose-600'
+                    }`}
+                  >
+                    {boss.tier ? `${boss.tier} ` : ''}
+                    {boss.label || sp?.name || `#${boss.dexId}`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Quick Popular Legendaries */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {POPULAR_BOSSES.map((id) => {
-            const p = POKEDEX.find((x) => x.id === id);
+            const p = POKEDEX_BY_ID.get(id);
             return (
               <button
                 key={id}

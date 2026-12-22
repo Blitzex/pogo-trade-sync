@@ -43,7 +43,12 @@ import { APP_INFO } from './config/appInfo';
 import { IosInstallBanner } from './components/IosInstallBanner';
 import { ShareAppModal } from './components/ShareAppModal';
 import { ES_STRINGS } from './i18n/es';
-import { isDeveloperAccount } from './features/devTools/DeveloperModePanel';
+import { isDeveloperAccount } from './features/devTools/devAccountGuard';
+import {
+  hydrateCachedCatalogSync,
+  maybeAutoRefreshDataCatalog,
+  subscribeDataCatalogUpdates,
+} from './services/dataCatalogService';
 import { recordDiagnosticLog } from './services/loggerService';
 import { DailyBonusBanner } from './features/bonuses/DailyBonusBanner';
 import {
@@ -341,7 +346,16 @@ const SUBTAB_TO_TUTORIAL_ID: Partial<Record<BuiltinSubTab, string>> = {
 export default function App() {
   const [state, setState] = useState<PersistedAppState>(createInitialAppState);
   const [hydrated, setHydrated] = useState(false);
+  const [catalogTick, setCatalogTick] = useState(0);
   const [category, setCategory] = useState<FilterCategory>('hundo');
+
+  useEffect(() => {
+    hydrateCachedCatalogSync();
+    const unsub = subscribeDataCatalogUpdates(() => setCatalogTick((t) => t + 1));
+    void maybeAutoRefreshDataCatalog();
+    return unsub;
+  }, []);
+  void catalogTick;
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('me');
   const [subTab, setSubTab] = useState<SubTab>('home');
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Plus, Trash2, Layers, Power, Copy, Trophy, AlertTriangle } from 'lucide-react';
+import { Search, Plus, Trash2, Layers, Power, Copy, Trophy, AlertTriangle, ImageUp } from 'lucide-react';
 import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
 import { type PokemonTypeId } from '../data/showcaseSizes';
 import { getFormVariantsForDex } from '../data/pokemonCombatStats';
@@ -23,6 +23,7 @@ import {
 import { ES_STRINGS } from '../i18n/es';
 import { copyTextToClipboard } from '../services/storageService';
 import { isIOSPlatform } from '../services/updaterService';
+import { analyzeAppraisalScreenshotFile } from '../engine/screenshotScannerEngine';
 import {
   getOverlayStatus,
   syncOverlayConfig,
@@ -110,6 +111,30 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       });
     }
   }, [rules, selectedSpecies?.name, team, parsedHeight, parsedWeight, isXxl, overlayStatus.running]);
+
+  const [scanningShot, setScanningShot] = useState(false);
+
+  const handleScanIosXxlScreenshot = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setScanningShot(true);
+    try {
+      const scan = await analyzeAppraisalScreenshotFile(file);
+      if (scan.found) {
+        setAtk(scan.atk);
+        setDef(scan.def);
+        setSta(scan.sta);
+        onToast?.(`IVs leídos de captura: ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`);
+      } else {
+        onToast?.('No se detectaron las barras de valoración en esa captura.');
+      }
+    } catch {
+      onToast?.('No se pudo analizar la captura.');
+    } finally {
+      setScanningShot(false);
+    }
+  };
 
   const handleToggleXxlOverlay = async () => {
     const { status, message } = await toggleFloatingOverlayUnified(
@@ -234,18 +259,31 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Floating Overlay Pill Bar (Android only; honest manual-mode hint on iPhone/iOS) */}
+      {/* Floating Overlay Pill Bar (Android only; interactive screenshot IV reader on iPhone/iOS) */}
       {isIOSPlatform() ? (
-        <div className="soft-card rounded-3xl p-3.5 flex items-start gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 text-xs space-y-0.5">
-            <div className="font-extrabold text-zinc-900">Calculadora XXL y Top 5 (Modo iPhone)</div>
-            <div className="text-[11px] text-zinc-500 leading-snug">
-              Introduce altura, peso e IVs abajo para calcular puntos de Exhibición Por Tipo o Mejor Compañero. La burbuja flotante sobre Pokémon GO es exclusiva de Android.
+        <div className="soft-card rounded-3xl p-3.5 space-y-2.5">
+          <div className="flex items-start gap-2.5">
+            <div className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <ImageUp className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1 text-xs space-y-0.5">
+              <div className="font-extrabold text-zinc-900">Exhibiciones XXL y Top 5 (iPhone)</div>
+              <div className="text-[11px] text-zinc-500 leading-snug">
+                Importa la captura de valoración para rellenar tus IVs al instante y completa altura/peso abajo.
+              </div>
             </div>
           </div>
+          <label className="w-full py-2 px-3 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+            <ImageUp className="w-4 h-4" />
+            {scanningShot ? 'Leyendo barras IV...' : 'Leer IVs desde captura'}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleScanIosXxlScreenshot(e)}
+              className="hidden"
+              disabled={scanningShot}
+            />
+          </label>
         </div>
       ) : (
       <div className="soft-card rounded-3xl p-3.5 flex items-center justify-between gap-2">

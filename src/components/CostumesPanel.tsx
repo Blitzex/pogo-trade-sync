@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Plus, X, Trash2, CheckCircle2, Circle, Sparkles } from 'lucide-react';
 import {
   DEFAULT_COSTUMES,
@@ -9,6 +9,7 @@ import {
 import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type { FilterCategory } from '../engine/pogoFilterEngine';
+import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
 
 interface CostumesPanelProps {
   category: FilterCategory;
@@ -61,11 +62,14 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   const [newCostumeName, setNewCostumeName] = useState('');
   const [newEventHint, setNewEventHint] = useState('');
   const [selectedDex, setSelectedDex] = useState<number | null>(null);
+  const [catalogTick, setCatalogTick] = useState(0);
 
-  const allCostumes = useMemo(
-    () => [...customCostumes, ...DEFAULT_COSTUMES],
-    [customCostumes]
-  );
+  useEffect(() => subscribeDataCatalogUpdates(() => setCatalogTick((t) => t + 1)), []);
+
+  const allCostumes = useMemo(() => {
+    void catalogTick;
+    return [...customCostumes, ...DEFAULT_COSTUMES];
+  }, [customCostumes, catalogTick]);
 
   const counts = useMemo(() => {
     let missing = 0;

@@ -6,6 +6,7 @@ import {
   TUTORIAL_MENU_GROUPS,
   type TutorialMenuGroupId,
 } from './tutorialCatalog';
+import { filterTutorialStepsForPlatform } from './tutorialEngine';
 
 interface TutorialsSettingsSectionProps {
   onResetTutorials: () => void;
@@ -109,7 +110,7 @@ export const TutorialsSettingsSection: React.FC<TutorialsSettingsSectionProps> =
                         </button>
                         {isOpen && (
                           <div className="px-2.5 pb-2.5 pt-1.5 space-y-2 border-t border-zinc-200">
-                            {tut.steps.map((s) => (
+                            {filterTutorialStepsForPlatform(tut.steps).map((s) => (
                               <div key={s.id} className="space-y-0.5">
                                 <div className="text-[11px] font-extrabold text-zinc-900">
                                   {s.title}

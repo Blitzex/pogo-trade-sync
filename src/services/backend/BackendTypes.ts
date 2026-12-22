@@ -7,6 +7,11 @@ import type {
 import type { ConnectionState, RemoteUpdateEvent } from '../../sync/syncEngine';
 import type { EventTemplate } from '../../features/events/eventsCatalog';
 import type { DailyBonusScheduleOverride } from '../../features/bonuses/dailyBonusEngine';
+import type { CostumeItem } from '../../data/costumes';
+import type { PokemonSpecies } from '../../data/pokedex';
+import type { LiveRegionalFormAddition, PokemonFormGroup } from '../../data/pokemonForms';
+import type { PokemonCombatStats, PokemonFormVariantStats } from '../../data/pokemonCombatStats';
+import type { LiveShowcaseSizePatch } from '../../data/showcaseSizes';
 
 /** Reserved developer handle protected across profile registration */
 export const RESERVED_DEVELOPER_HANDLE = 'blitzex';
@@ -61,6 +66,13 @@ export interface BugReportProvider {
   markBugResolved(reportId: string): Promise<void>;
 }
 
+export interface LiveRaidBossEntry {
+  dexId: number;
+  formId?: string;
+  tier?: '5*' | 'mega' | 'shadow' | '3*' | '1*';
+  label?: string;
+}
+
 export interface DataCatalogManifest {
   catalogVersion: string;
   updatedAt: string;
@@ -73,6 +85,27 @@ export interface DataCatalogManifest {
   events?: EventTemplate[];
   /** Optional validated live seasonal/event bonus override for DailyBonusBanner */
   dailyBonuses?: DailyBonusScheduleOverride;
+  /** Optional newly released Pokédex species (#1026+) */
+  pokedexAdditions?: PokemonSpecies[];
+  /** Optional newly released regional forms on existing species (auto-updates Pokédex + Formas + Region counts) */
+  regionalFormAdditions?: LiveRegionalFormAddition[];
+  /** Optional new alternate/multi-form groups */
+  formGroupAdditions?: PokemonFormGroup[];
+  /** Optional newly released event costumes (auto-updates Disfraces) */
+  costumeAdditions?: CostumeItem[];
+  /** Optional new/updated base combat stats for PvP & Raids */
+  combatStatsAdditions?: PokemonCombatStats[];
+  /** Optional new/updated alternate form stats & XXL multipliers */
+  formStatsAdditions?: PokemonFormVariantStats[];
+  /** Optional new/updated showcase heights/weights/types */
+  showcaseSizeAdditions?: LiveShowcaseSizePatch[];
+  /** Optional currently active rotating Raid Bosses for Chuleta de Incursiones */
+  featuredRaidBosses?: LiveRaidBossEntry[];
+  /** Optional regional spawn location notes */
+  regionalLocations?: {
+    species?: Record<string, string>;
+    forms?: Record<string, string>;
+  };
 }
 
 export interface DataCatalogProvider {

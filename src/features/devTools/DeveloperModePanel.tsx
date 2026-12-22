@@ -26,12 +26,10 @@ interface DeveloperModePanelProps {
   onToast: (msg: string) => void;
 }
 
-const DEVELOPER_PIN = '2026';
+import { isDeveloperAccount } from './devAccountGuard';
+export { isDeveloperAccount };
 
-export function isDeveloperAccount(username?: string | null): boolean {
-  if (!username) return false;
-  return username.trim().toLowerCase().replace(/\s+/g, '') === 'blitzex';
-}
+const DEVELOPER_PIN = '2026';
 
 export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   open,

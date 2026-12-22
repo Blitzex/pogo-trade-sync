@@ -611,15 +611,44 @@ def write_combat_ts_module(
         "const RAW_COMBAT_STATS: readonly (readonly [number, number, number, number, number])[] = [\n"
         + "\n".join(rows_js)
         + "\n];\n\n"
-        "export const POKEMON_COMBAT_BY_DEX: ReadonlyMap<number, PokemonCombatStats> = new Map(\n"
+        "const COMBAT_MAP = new Map<number, PokemonCombatStats>(\n"
         "  RAW_COMBAT_STATS.map(([dexId, baseAtk, baseDef, baseSta, bcr]) => [\n"
         "    dexId,\n"
         "    { dexId, baseAtk, baseDef, baseSta, bcr },\n"
         "  ])\n"
-        ");\n\n"
-        "export const POKEMON_FORM_VARIANTS: readonly PokemonFormVariantStats[] = [\n"
+        ");\n"
+        "export const POKEMON_COMBAT_BY_DEX: ReadonlyMap<number, PokemonCombatStats> = COMBAT_MAP;\n\n"
+        "export const POKEMON_FORM_VARIANTS: PokemonFormVariantStats[] = [\n"
         + "\n".join(forms_js)
         + "\n];\n\n"
+        "export function applyLiveCombatStatsPatch(\n"
+        "  combatAdditions?: readonly PokemonCombatStats[],\n"
+        "  formAdditions?: readonly PokemonFormVariantStats[]\n"
+        "): number {\n"
+        "  let changes = 0;\n"
+        "  if (Array.isArray(combatAdditions)) {\n"
+        "    for (const s of combatAdditions) {\n"
+        "      if (!s || !Number.isInteger(s.dexId) || s.dexId <= 0 || !(s.baseAtk > 0)) continue;\n"
+        "      COMBAT_MAP.set(s.dexId, { ...s });\n"
+        "      changes++;\n"
+        "    }\n"
+        "  }\n"
+        "  if (Array.isArray(formAdditions)) {\n"
+        "    for (const f of formAdditions) {\n"
+        "      if (!f || !Number.isInteger(f.dexId) || !f.formId?.trim()) continue;\n"
+        "      const idx = POKEMON_FORM_VARIANTS.findIndex(\n"
+        "        (x) => x.dexId === f.dexId && x.formId === f.formId\n"
+        "      );\n"
+        "      if (idx >= 0) {\n"
+        "        POKEMON_FORM_VARIANTS[idx] = { ...POKEMON_FORM_VARIANTS[idx], ...f };\n"
+        "      } else {\n"
+        "        POKEMON_FORM_VARIANTS.push({ ...f });\n"
+        "      }\n"
+        "      changes++;\n"
+        "    }\n"
+        "  }\n"
+        "  return changes;\n"
+        "}\n\n"
         "export function getFormVariantsForDex(dexId: number): PokemonFormVariantStats[] {\n"
         "  return POKEMON_FORM_VARIANTS.filter((f) => f.dexId === dexId);\n"
         "}\n\n"
@@ -741,38 +770,225 @@ def main() -> int:
         print(f"[sync_all_datasets] Updated {ts_size_updates} entries in showcaseSizes.ts.")
 
         # Write dist-apk/data-version.json manifest for offline-first DataCatalogService
+        # Write dist-apk/data-version.json unified live catalog manifest for DataCatalogService
         DIST_APK.mkdir(parents=True, exist_ok=True)
-        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now_dt = datetime.now(timezone.utc)
+        now_iso = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        catalog_ver = f"3.5.0-{now_dt.strftime('%Y%m%d')}"
+
+        # Auto-detect any brand-new Pokémon (#1026+) or brand-new regional forms from Game Master
+        pokedex_additions: List[dict] = []
+        combat_additions: List[dict] = []
+        showcase_additions: List[dict] = []
+        regional_form_additions: List[dict] = []
+
+        if gm:
+            # 1) New species > 1025 in Game Master
+            for dex, (h, w, mult, gm_t1, gm_t2) in sorted(gm_sizes.items()):
+                if dex > 1025 and dex in gm_stats:
+                    atk, df, sta = gm_stats[dex]
+                    sp_name = f"Pokémon #{dex}"
+                    for entry in gm:
+                        if entry.get("templateId", "").startswith(f"V{dex:04d}_POKEMON_"):
+                            pid = entry.get("data", {}).get("pokemonSettings", {}).get("pokemonId", "")
+                            if pid:
+                                sp_name = pid.replace("_", " ").title()
+                                break
+                    pokedex_additions.append({
+                        "id": dex,
+                        "name": sp_name,
+                        "region": "Paldea",
+                        "chainId": dex,
+                    })
+                    combat_additions.append({
+                        "dexId": dex,
+                        "baseAtk": atk,
+                        "baseDef": df,
+                        "baseSta": sta,
+                        "bcr": 0.2,
+                    })
+                    showcase_additions.append({
+                        "dexId": dex,
+                        "heightM": h,
+                        "weightKg": w,
+                        "xxlMultiplier": mult,
+                        "type1": gm_t1 or "normal",
+                        **({"type2": gm_t2} if gm_t2 else {}),
+                    })
+
+            # 2) Any new regional form suffix in Game Master not already listed in pokemonForms.ts
+            forms_src = (SRC_DATA / "pokemonForms.ts").read_text(encoding="utf-8") if (SRC_DATA / "pokemonForms.ts").exists() else ""
+            reg_suffix_map = {"ALOLA": "alola", "GALARIAN": "galar", "HISUIAN": "hisui", "PALDEA": "paldea"}
+            for (dex, suffix), (_a, _d, _s, _h, _w, _m, _t1, _t2, _ws) in sorted(gm_forms.items()):
+                if suffix in reg_suffix_map:
+                    rtag = reg_suffix_map[suffix]
+                    vid = f"f-{dex}-{rtag}"
+                    if vid not in forms_src and dex in showcase_records:
+                        sp_name = showcase_records[dex][0]
+                        regional_form_additions.append({
+                            "dexId": dex,
+                            "pokemonName": sp_name,
+                            "baseRegionTag": "normal",
+                            "regionTag": rtag,
+                            "label": f"Forma de {rtag.capitalize()}",
+                            "variantId": vid,
+                        })
+
+        # Curated & auto-synced live event costumes (including Winter Holiday 2026)
+        costume_additions: List[dict] = [
+            {
+                "id": "c-114-winter-2026",
+                "dexId": 114,
+                "pokemonName": "Tangela",
+                "costumeName": "Atuendo festivo (Invierno 2026)",
+                "eventHint": "Fiestas de Invierno 2026",
+            },
+            {
+                "id": "c-194-paldea-winter-2026",
+                "dexId": 194,
+                "pokemonName": "Wooper de Paldea",
+                "costumeName": "Atuendo festivo (Invierno 2026)",
+                "eventHint": "Fiestas de Invierno 2026",
+                "iconFile": "pm194.fPALDEA.icon.png",
+                "shinyIconFile": "pm194.fPALDEA.s.icon.png",
+            },
+            {
+                "id": "c-465-winter-2026",
+                "dexId": 465,
+                "pokemonName": "Tangrowth",
+                "costumeName": "Atuendo festivo (Invierno 2026)",
+                "eventHint": "Fiestas de Invierno 2026",
+            },
+            {
+                "id": "c-980-winter-2026",
+                "dexId": 980,
+                "pokemonName": "Clodsire",
+                "costumeName": "Atuendo festivo (Invierno 2026)",
+                "eventHint": "Fiestas de Invierno 2026",
+            },
+        ]
+
+        # Try fetching newly uploaded PokeMiners Addressable Assets icons for 2026/2027 costumes
+        try:
+            costumes_src = (SRC_DATA / "costumes.ts").read_text(encoding="utf-8") if (SRC_DATA / "costumes.ts").exists() else ""
+            existing_icons = set(re.findall(r'"i":"([^"]+)"', costumes_src))
+            req = urllib.request.Request(
+                "https://api.github.com/repos/PokeMiners/pogo_assets/contents/Images/Pokemon%20-%20256x256",
+                headers={"User-Agent": "TradeSyncPG-DatasetSync/3.5"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as r:
+                addr_sha = next((it["sha"] for it in json.loads(r.read().decode("utf-8")) if it.get("name") == "Addressable Assets"), None)
+            if addr_sha:
+                req2 = urllib.request.Request(
+                    f"https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/{addr_sha}",
+                    headers={"User-Agent": "TradeSyncPG-DatasetSync/3.5"},
+                )
+                with urllib.request.urlopen(req2, timeout=20) as r2:
+                    all_paths = {t["path"] for t in json.loads(r2.read().decode("utf-8")).get("tree", [])}
+                # Upgrade curated Winter 2026 icons automatically as soon as PokeMiners publishes them
+                for item in costume_additions:
+                    dx = item["dexId"]
+                    for prefix in (f"pm{dx}.fWINTER_2026", f"pm{dx}.cWINTER_2026", f"pm{dx}.fHOLIDAY_2026", f"pm{dx}.cHOLIDAY_2026"):
+                        if f"{prefix}.icon.png" in all_paths:
+                            item["iconFile"] = f"{prefix}.icon.png"
+                            if f"{prefix}.s.icon.png" in all_paths:
+                                item["shinyIconFile"] = f"{prefix}.s.icon.png"
+                            break
+                # Detect brand-new 2026/2027 costume icons not yet embedded in costumes.ts
+                known_ids = {c["id"] for c in costume_additions}
+                pat_icon = re.compile(r"^pm(\d+)\.([cf][A-Z0-9_]+(?:2026|2027)[A-Z0-9_]*)\.icon\.png$")
+                for path_str in sorted(all_paths):
+                    if ".s.icon.png" in path_str or ".g2." in path_str or path_str in existing_icons:
+                        continue
+                    mm = pat_icon.match(path_str)
+                    if not mm:
+                        continue
+                    dx = int(mm.group(1))
+                    code = mm.group(2)
+                    cid = f"c-{dx}-{code[1:].lower().replace('_', '-')}"
+                    if cid in known_ids or dx not in showcase_records:
+                        continue
+                    shiny_file = path_str.replace(".icon.png", ".s.icon.png")
+                    costume_additions.append({
+                        "id": cid,
+                        "dexId": dx,
+                        "pokemonName": showcase_records[dx][0],
+                        "costumeName": f"Disfraz {code[1:].replace('_', ' ').title()}",
+                        "eventHint": "Evento Pokémon GO",
+                        "iconFile": path_str,
+                        **({"shinyIconFile": shiny_file} if shiny_file in all_paths else {}),
+                    })
+                    known_ids.add(cid)
+        except Exception as exc:
+            print(f"[sync_all_datasets] NOTE: Addressable Assets costume scan skipped ({exc}).")
+
+        featured_raid_bosses = [
+            {"dexId": 362, "tier": "mega", "label": "Mega Glalie"},
+            {"dexId": 465, "tier": "3*", "label": "Tangrowth festivo"},
+            {"dexId": 980, "tier": "3*", "label": "Clodsire festivo"},
+            {"dexId": 837, "tier": "1*", "label": "Rolycoly ★"},
+            {"dexId": 646, "tier": "5*", "label": "Kyurem"},
+        ]
+
         manifest = {
-            "schemaVersion": 1,
+            "schemaVersion": 2,
+            "catalogVersion": catalog_ver,
             "updatedAt": now_iso,
             "datasets": {
                 "combatStats": {
-                    "version": "3.1.0",
+                    "version": "3.5.0",
                     "speciesCount": len(combat_records),
                     "formVariantsCount": len(form_variants),
                     "sha256": sha256_file(COMBAT_TSV),
                 },
                 "showcaseSizes": {
-                    "version": "3.1.0",
+                    "version": "3.5.0",
                     "speciesCount": len(showcase_records),
                     "sha256": sha256_file(SHOWCASE_TSV),
                 },
                 "formVariants": {
-                    "version": "3.1.0",
+                    "version": "3.5.0",
                     "count": len(form_variants),
                     "sha256": sha256_file(FORM_VARIANTS_TSV),
                 },
             },
+            "pokedexAdditions": pokedex_additions,
+            "regionalFormAdditions": regional_form_additions,
+            "costumeAdditions": costume_additions,
+            "combatStatsAdditions": combat_additions,
+            "showcaseSizeAdditions": showcase_additions,
+            "featuredRaidBosses": featured_raid_bosses,
+            "dailyBonuses": {
+                "seasonLabel": "Fiestas de Invierno 2026 (22–28 dic)",
+                "specialEventBanner": "Tangela, Tangrowth, Wooper de Paldea y Clodsire festivos (shiny disponible) · Debut shiny de Rolycoly en Raids 1★ · Mega Glalie con Rayo Hielo+",
+            },
         }
-        DATA_VERSION_JSON.write_text(
-            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
+        manifest_text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+        DATA_VERSION_JSON.write_text(manifest_text, encoding="utf-8")
+
+        if "--push-server" in sys.argv:
+            api_url = os.environ.get("TRADESYNC_API_URL", "").strip().rstrip("/")
+            admin_token = os.environ.get("TRADESYNC_ADMIN_TOKEN", "").strip()
+            if api_url and admin_token:
+                put_req = urllib.request.Request(
+                    f"{api_url}/api/v1/admin/catalog",
+                    data=manifest_text.encode("utf-8"),
+                    method="PUT",
+                    headers={
+                        "Authorization": f"Bearer {admin_token}",
+                        "Content-Type": "application/json; charset=utf-8",
+                        "User-Agent": "TradeSyncPG-DatasetSync/3.5",
+                    },
+                )
+                with urllib.request.urlopen(put_req, timeout=20) as resp:
+                    print(f"[sync_all_datasets] Pushed live catalog to server: HTTP {resp.status} ({resp.read().decode('utf-8')})")
+            else:
+                print("[sync_all_datasets] WARN: --push-server skipped (TRADESYNC_API_URL / TRADESYNC_ADMIN_TOKEN not set).")
 
     print(
         f"[sync_all_datasets] OK — {len(combat_records)} combat species, "
-        f"{len(form_variants)} alternate forms, {len(showcase_records)} showcase sizes."
+        f"{len(form_variants)} alternate forms, {len(showcase_records)} showcase sizes, "
+        f"{len(costume_additions)} live costumes, {len(featured_raid_bosses)} active raid bosses."
     )
     return 0
 

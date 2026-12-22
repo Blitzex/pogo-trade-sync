@@ -581,10 +581,12 @@ public final class PokemonScreenOcr {
                 continue;
             }
 
-            // Capture raw nickname line from the Pokémon summary title zone (above HP bar, yFrac 0.33..0.46)
-            // so Pokémon GO tag pills ("Cienes", "Lvl 50", "Cero") below the HP bar are never logged as nicknames.
+            // Capture raw nickname line from the Pokémon summary title zone (above HP bar, yFrac 0.33..0.46, center column)
+            // so Pokémon GO tag pills ("Cienes", "Lvl 50") and orange catch-year badges ("2025") are never logged as nicknames.
             if (rawNicknameLine == null && yFrac >= 0.33f && yFrac <= 0.46f
+                && (box == null || xFrac <= 0.76f)
                 && trimmed.length() >= 2 && trimmed.length() <= 24
+                && !trimmed.matches("^\\d{4}$")
                 && !trimmed.matches("^\\d+\\s*/\\s*\\d+.*")) {
                 rawNicknameLine = trimmed;
             }

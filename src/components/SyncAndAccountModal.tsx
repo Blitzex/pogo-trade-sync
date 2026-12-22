@@ -49,6 +49,12 @@ import { APP_INFO } from '../config/appInfo';
 import { ES_STRINGS } from '../i18n/es';
 import { TutorialsSettingsSection } from '../features/tutorials/TutorialsSettingsSection';
 import {
+  getEmbeddedCatalogStatus,
+  loadCachedCatalogStatus,
+  refreshDataCatalog,
+  type CatalogStatus,
+} from '../services/dataCatalogService';
+import {
   clearDiagnosticTelemetry,
   exportDiagnosticTelemetryJsonl,
   flushDiagnosticTelemetryNow,
@@ -144,11 +150,14 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   const [changingPass, setChangingPass] = useState(false);
   const [bgUpdaterStatus, setBgUpdaterStatus] = useState<BackgroundUpdaterStatus | null>(null);
   const [testingBgUpdater, setTestingBgUpdater] = useState(false);
+  const [catalogStatus, setCatalogStatus] = useState<CatalogStatus>(() => getEmbeddedCatalogStatus());
+  const [refreshingCatalog, setRefreshingCatalog] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     void getDiagnosticTelemetryCount().then(setTelemetryCount);
     void getBackgroundUpdaterStatus().then(setBgUpdaterStatus);
+    void loadCachedCatalogStatus().then(setCatalogStatus);
   }, [open]);
 
   const [editUsername, setEditUsername] = useState(profile.username);
@@ -989,6 +998,34 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     Restaurar
                   </button>
                 </div>
+              </div>
+
+              {/* Unified Live Auto-Updating Data Catalog (Pokédex, Formas, Disfraces, Raids, Eventos) */}
+              <div className="bg-slate-950/70 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-emerald-300">Base de datos viva (auto-actualizable)</p>
+                  <p className="text-[11px] text-slate-400">
+                    {catalogStatus.speciesCount} Pokémon · {catalogStatus.formVariantsCount} formas · {catalogStatus.costumesCount} disfraces
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={refreshingCatalog}
+                  onClick={async () => {
+                    setRefreshingCatalog(true);
+                    try {
+                      const res = await refreshDataCatalog();
+                      setCatalogStatus(res.status);
+                      onToast(res.message);
+                    } finally {
+                      setRefreshingCatalog(false);
+                    }
+                  }}
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${refreshingCatalog ? 'animate-spin' : ''}`} />
+                  {refreshingCatalog ? 'Actualizando...' : 'Actualizar'}
+                </button>
               </div>
 
               {/* Share TradeSync PG via native Android share sheet */}

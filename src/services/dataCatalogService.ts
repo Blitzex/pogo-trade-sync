@@ -1,15 +1,26 @@
 import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
-import type { DataCatalogManifest } from './backend/BackendTypes';
+import type { DataCatalogManifest, LiveRaidBossEntry } from './backend/BackendTypes';
 import { getBackendProvider } from './backend/BackendRegistry';
 import type { EventTemplate } from '../features/events/eventsCatalog';
 import {
   saveCachedBonusOverride,
   type DailyBonusScheduleOverride,
 } from '../features/bonuses/dailyBonusEngine';
+import { POKEDEX, applyLivePokedexPatch } from '../data/pokedex';
+import { applyLiveFormGroupsPatch } from '../data/pokemonForms';
+import { DEFAULT_COSTUMES, applyLiveCostumesPatch } from '../data/costumes';
+import { POKEMON_FORM_VARIANTS, applyLiveCombatStatsPatch } from '../data/pokemonCombatStats';
+import { applyLiveShowcaseSizesPatch } from '../data/showcaseSizes';
+import { applyLiveRegionalLocationsPatch } from '../data/regionalLocations';
 
 const CACHE_KEY = 'tradesync_pg_catalog_cache_v1';
+const LAST_AUTO_REFRESH_KEY = 'tradesync_pg_catalog_last_refresh_v1';
+const AUTO_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const catalogListeners = new Set<() => void>();
+
+let liveFeaturedRaidBosses: LiveRaidBossEntry[] = [];
+let hydratedOnce = false;
 
 export function subscribeDataCatalogUpdates(listener: () => void): () => void {
   catalogListeners.add(listener);
@@ -39,6 +50,61 @@ function isValidEventTemplate(raw: unknown): raw is EventTemplate {
     typeof obj.dateRange === 'string' &&
     Array.isArray(obj.sections)
   );
+}
+
+function isValidRaidBossEntry(raw: unknown): raw is LiveRaidBossEntry {
+  if (!raw || typeof raw !== 'object') return false;
+  const obj = raw as Record<string, unknown>;
+  return typeof obj.dexId === 'number' && Number.isInteger(obj.dexId) && obj.dexId > 0;
+}
+
+/**
+ * Applies every live catalog layer (Pokédex, regional forms, alternate forms, costumes,
+ * combat stats, showcase sizes, regional locations, and active raid bosses) in-place
+ * across the running app without requiring an app reinstall.
+ */
+export function applyManifestToRuntimeCatalogs(manifest: DataCatalogManifest): number {
+  let totalChanges = 0;
+
+  const regionalTags = Array.isArray(manifest.regionalFormAdditions)
+    ? manifest.regionalFormAdditions
+        .filter((r) => r && Number.isInteger(r.dexId) && Boolean(r.regionTag))
+        .map((r) => ({ dexId: r.dexId, regionTag: r.regionTag }))
+    : undefined;
+
+  totalChanges += applyLivePokedexPatch(manifest.pokedexAdditions, regionalTags);
+  totalChanges += applyLiveFormGroupsPatch(
+    manifest.formGroupAdditions,
+    manifest.regionalFormAdditions
+  );
+  totalChanges += applyLiveCostumesPatch(manifest.costumeAdditions);
+  totalChanges += applyLiveCombatStatsPatch(
+    manifest.combatStatsAdditions,
+    manifest.formStatsAdditions
+  );
+  totalChanges += applyLiveShowcaseSizesPatch(manifest.showcaseSizeAdditions);
+  totalChanges += applyLiveRegionalLocationsPatch(manifest.regionalLocations);
+
+  if (Array.isArray(manifest.featuredRaidBosses)) {
+    const validBosses = manifest.featuredRaidBosses.filter(isValidRaidBossEntry);
+    if (validBosses.length > 0) {
+      liveFeaturedRaidBosses = validBosses;
+      totalChanges += validBosses.length;
+    }
+  }
+
+  if (manifest.dailyBonuses && typeof manifest.dailyBonuses === 'object') {
+    saveCachedBonusOverride(manifest.dailyBonuses);
+  }
+
+  return totalChanges;
+}
+
+export function getLiveFeaturedRaidBosses(): LiveRaidBossEntry[] {
+  if (!hydratedOnce) {
+    hydrateCachedCatalogSync();
+  }
+  return liveFeaturedRaidBosses;
 }
 
 /**
@@ -79,19 +145,43 @@ export function loadCachedRemoteEventsSync(): EventTemplate[] {
   }
 }
 
+/**
+ * Synchronously hydrates all cached live catalog additions on startup before first render.
+ */
+export function hydrateCachedCatalogSync(): boolean {
+  hydratedOnce = true;
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isValidManifest(parsed)) return false;
+    applyManifestToRuntimeCatalogs(parsed);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface CatalogStatus {
   source: 'cached_remote' | 'embedded';
   updatedAt: string;
   speciesCount: number;
   formVariantsCount: number;
+  costumesCount: number;
 }
 
-export const EMBEDDED_CATALOG_STATUS: CatalogStatus = {
-  source: 'embedded',
-  updatedAt: '2026-12-02T00:00:00Z',
-  speciesCount: 1025,
-  formVariantsCount: 35,
-};
+export function getEmbeddedCatalogStatus(): CatalogStatus {
+  return {
+    source: 'embedded',
+    updatedAt: '2026-12-23T00:00:00Z',
+    speciesCount: POKEDEX.length,
+    formVariantsCount: POKEMON_FORM_VARIANTS.length,
+    costumesCount: DEFAULT_COSTUMES.length,
+  };
+}
+
+export const EMBEDDED_CATALOG_STATUS: CatalogStatus = getEmbeddedCatalogStatus();
 
 function isValidManifest(raw: unknown): raw is DataCatalogManifest {
   if (!raw || typeof raw !== 'object') return false;
@@ -135,28 +225,30 @@ async function writeCacheRaw(val: string): Promise<void> {
 
 /**
  * Offline-first catalog loader:
- * 1. Tries to load last validated local cached manifest.
+ * 1. Tries to load last validated local cached manifest and apply it to runtime catalogs.
  * 2. Falls back cleanly to embedded APK datasets if absent or corrupt.
  */
 export async function loadCachedCatalogStatus(): Promise<CatalogStatus> {
   try {
     const raw = await readCacheRaw();
-    if (!raw) return EMBEDDED_CATALOG_STATUS;
+    if (!raw) return getEmbeddedCatalogStatus();
     const parsed = JSON.parse(raw) as unknown;
-    if (!isValidManifest(parsed)) return EMBEDDED_CATALOG_STATUS;
+    if (!isValidManifest(parsed)) return getEmbeddedCatalogStatus();
+    applyManifestToRuntimeCatalogs(parsed);
     return {
       source: 'cached_remote',
       updatedAt: parsed.updatedAt,
-      speciesCount: EMBEDDED_CATALOG_STATUS.speciesCount,
-      formVariantsCount: EMBEDDED_CATALOG_STATUS.formVariantsCount,
+      speciesCount: POKEDEX.length,
+      formVariantsCount: POKEMON_FORM_VARIANTS.length,
+      costumesCount: DEFAULT_COSTUMES.length,
     };
   } catch {
-    return EMBEDDED_CATALOG_STATUS;
+    return getEmbeddedCatalogStatus();
   }
 }
 
 /**
- * Attempts a non-blocking remote catalog check.
+ * Attempts a non-blocking remote catalog check across ALL app data layers.
  * Only overwrites local cache if the fetched manifest passes integrity validation;
  * otherwise preserves the previous valid cache or embedded APK datasets.
  */
@@ -188,7 +280,6 @@ export async function refreshDataCatalog(
       };
     }
 
-    // Sanitize optional events & dailyBonuses before saving
     const sanitizedManifest: DataCatalogManifest = {
       catalogVersion: manifest.catalogVersion,
       updatedAt: manifest.updatedAt,
@@ -200,11 +291,44 @@ export async function refreshDataCatalog(
         manifest.dailyBonuses && typeof manifest.dailyBonuses === 'object'
           ? (manifest.dailyBonuses as DailyBonusScheduleOverride)
           : undefined,
+      pokedexAdditions: Array.isArray(manifest.pokedexAdditions)
+        ? manifest.pokedexAdditions
+        : undefined,
+      regionalFormAdditions: Array.isArray(manifest.regionalFormAdditions)
+        ? manifest.regionalFormAdditions
+        : undefined,
+      formGroupAdditions: Array.isArray(manifest.formGroupAdditions)
+        ? manifest.formGroupAdditions
+        : undefined,
+      costumeAdditions: Array.isArray(manifest.costumeAdditions)
+        ? manifest.costumeAdditions
+        : undefined,
+      combatStatsAdditions: Array.isArray(manifest.combatStatsAdditions)
+        ? manifest.combatStatsAdditions
+        : undefined,
+      formStatsAdditions: Array.isArray(manifest.formStatsAdditions)
+        ? manifest.formStatsAdditions
+        : undefined,
+      showcaseSizeAdditions: Array.isArray(manifest.showcaseSizeAdditions)
+        ? manifest.showcaseSizeAdditions
+        : undefined,
+      featuredRaidBosses: Array.isArray(manifest.featuredRaidBosses)
+        ? manifest.featuredRaidBosses.filter(isValidRaidBossEntry)
+        : undefined,
+      regionalLocations:
+        manifest.regionalLocations && typeof manifest.regionalLocations === 'object'
+          ? manifest.regionalLocations
+          : undefined,
     };
 
+    applyManifestToRuntimeCatalogs(sanitizedManifest);
     await writeCacheRaw(JSON.stringify(sanitizedManifest));
-    if (sanitizedManifest.dailyBonuses) {
-      saveCachedBonusOverride(sanitizedManifest.dailyBonuses);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(LAST_AUTO_REFRESH_KEY, String(Date.now()));
+      }
+    } catch {
+      // ignore storage errors
     }
     notifyCatalogListeners();
 
@@ -213,10 +337,11 @@ export async function refreshDataCatalog(
       status: {
         source: 'cached_remote',
         updatedAt: sanitizedManifest.updatedAt,
-        speciesCount: EMBEDDED_CATALOG_STATUS.speciesCount,
-        formVariantsCount: EMBEDDED_CATALOG_STATUS.formVariantsCount,
+        speciesCount: POKEDEX.length,
+        formVariantsCount: POKEMON_FORM_VARIANTS.length,
+        costumesCount: DEFAULT_COSTUMES.length,
       },
-      message: `Catálogo actualizado (${sanitizedManifest.catalogVersion})`,
+      message: `Base de datos actualizada (${sanitizedManifest.catalogVersion})`,
     };
   } catch {
     return {
@@ -225,4 +350,20 @@ export async function refreshDataCatalog(
       message: 'Modo offline: usando base de datos local verificada.',
     };
   }
+}
+
+/**
+ * Throttled background refresh called once on app boot (max once every 6 hours unless forced).
+ */
+export async function maybeAutoRefreshDataCatalog(): Promise<void> {
+  hydrateCachedCatalogSync();
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const last = Number(localStorage.getItem(LAST_AUTO_REFRESH_KEY) || '0');
+      if (Date.now() - last < AUTO_REFRESH_INTERVAL_MS) return;
+    }
+  } catch {
+    // proceed
+  }
+  await refreshDataCatalog();
 }

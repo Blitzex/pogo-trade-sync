@@ -3,7 +3,7 @@
  * regional species (Pokédex) and regional-spawn forms (Oricorio, Furfrou, Flabébé, Shellos, etc.).
  */
 
-export const REGIONAL_SPECIES_LOCATIONS: Readonly<Record<number, string>> = {
+export const REGIONAL_SPECIES_LOCATIONS: Record<number, string> = {
   83: 'Kanto: Asia Oriental (Japón, Corea, Taiwán) · Galar: Huevos 7 km',
   115: 'Australia',
   122: 'Kanto: Europa · Galar: Eventos / Investigación',
@@ -58,7 +58,7 @@ export const REGIONAL_SPECIES_LOCATIONS: Readonly<Record<number, string>> = {
 /**
  * Specific spawn locations per form variant ID (matches IDs generated in pokemonForms.ts).
  */
-export const REGIONAL_FORM_LOCATIONS: Readonly<Record<string, string>> = {
+export const REGIONAL_FORM_LOCATIONS: Record<string, string> = {
   // Oricorio
   'f-741-apasionado': 'Europa, Oriente Medio y África',
   'f-741-animado': 'América',
@@ -131,4 +131,34 @@ export function getSpeciesLocationHint(dexId: number): string | undefined {
 
 export function getFormLocationHint(formId: string): string | undefined {
   return REGIONAL_FORM_LOCATIONS[formId];
+}
+
+export function applyLiveRegionalLocationsPatch(patch?: {
+  species?: Record<string, string>;
+  forms?: Record<string, string>;
+}): number {
+  if (!patch) return 0;
+  let changes = 0;
+  if (patch.species && typeof patch.species === 'object') {
+    for (const [k, v] of Object.entries(patch.species)) {
+      const dexId = Number(k);
+      if (Number.isInteger(dexId) && dexId > 0 && typeof v === 'string' && v.trim()) {
+        if (REGIONAL_SPECIES_LOCATIONS[dexId] !== v.trim()) {
+          REGIONAL_SPECIES_LOCATIONS[dexId] = v.trim();
+          changes++;
+        }
+      }
+    }
+  }
+  if (patch.forms && typeof patch.forms === 'object') {
+    for (const [k, v] of Object.entries(patch.forms)) {
+      if (k.trim() && typeof v === 'string' && v.trim()) {
+        if (REGIONAL_FORM_LOCATIONS[k.trim()] !== v.trim()) {
+          REGIONAL_FORM_LOCATIONS[k.trim()] = v.trim();
+          changes++;
+        }
+      }
+    }
+  }
+  return changes;
 }

@@ -1,13 +1,13 @@
 {
-  "versionName": "3.1.8",
-  "versionCode": 34,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.1.8/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Adaptación completa al nuevo menú de valoración de IV de Pokémon GO (1 a 7+ líneas), Exhibiciones de Mejor Compañero calibradas al punto por especie y forma (incluyendo Dialga/Palkia Origen), exigencia de ficha limpia en modo XXL al empezar por IV, selector rápido Normal/Origen/Kyurem, límite de 12 caracteres en motes XXL, compatibilidad iPhone (PWA Safari) y botón discreto de compartir para Android e iPhone.",
+  "versionName": "3.5.0",
+  "versionCode": 35,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.0/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Compatibilidad completa con iPhone/iOS (PWA Safari + @capacitor/ios, escaneo local de IVs por captura de pantalla y tutoriales específicos de iOS sin tocar Android), base de datos auto-actualizable en todos los apartados (Pokédex, formas regionales, disfraces, incursiones activas, tamaños XXL, eventos y bonus), disfraces de Fiestas de Invierno 2026 (Tangela, Tangrowth, Wooper de Paldea y Clodsire) y optimización de módulos.",
   "highlights": [
-    "Nuevo menú de valoración IV (1 a 7+ líneas): detección vertical dinámica de barras y texto del líder + pausa anti-animación",
-    "Modo XXL blindado: si empiezas desde valoración (líder en pantalla) exige siempre la ficha limpia para altura y peso sin dígitos tapados",
-    "Mejor Compañero exacto y formas corregidas: puntuación relativa por especie/forma (sin Wailord), weightStdDev oficial en Dialga/Palkia Origen, selector Normal | Origen y recorte automático a 12 caracteres (XXL1067-1119)",
-    "Compatible con iPhone (PWA Safari) y botón discreto de Compartir en cabecera y Ajustes para enviar Android, iPhone o Ambos (con tu Código de Amigo)"
+    "Compatibilidad completa iPhone / iOS: escáner local de IVs por captura de pantalla en IV y XXL, soporte @capacitor/ios, Web Share Target y tutoriales propios de iOS (Android 100 % intacto)",
+    "Base de datos viva auto-actualizable en todos los apartados: nuevas especies, formas regionales, disfraces, jefes de Incursión activos, tamaños XXL, eventos y bonus se actualizan solos (y desde Ajustes)",
+    "Disfraces Fiestas de Invierno 2026: añadidos Tangela, Tangrowth, Wooper de Paldea y Clodsire festivos + sincronización diaria automática del catálogo",
+    "Optimizaciones internas: carga diferida limpia y división de caché para Pokédex y Formas"
   ],
-  "publishedAt": "2026-12-17T00:42:00Z"
+  "publishedAt": "2026-12-23T00:00:00Z"
 }

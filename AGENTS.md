@@ -59,10 +59,11 @@ Before every APK build, verify:
 - **Mandatory Client ↔ Server Synchronization:** Any client change that introduces or alters endpoints, custom HTTP headers (`Access-Control-Allow-Headers` / `Access-Control-Expose-Headers`), D1 schema tables, or JSON contracts **must** be updated, deployed (`wrangler d1 execute` + `wrangler deploy`), and live-verified (including a real `OPTIONS` CORS preflight check from `Origin: https://localhost`) in the exact same turn before finishing or compiling an APK.
 - For every future version after `v3.0.0`, before compiling the APK, explicitly ask the developer (`Blitzex`) which new features should be enabled for all users and which should stay behind Developer Mode Feature Flags for staging tests.
 
-## 11. Pending Roadmap Milestones (Reserved — Do Not Implement Without Explicit Order)
-- **v3.5.0 — iPhone / iOS Compatibility (Reserved — Do Not Implement Now):**
-  - Installable Safari PWA support + `@capacitor/ios` target sharing the exact same dedicated backend, accounts, friends, and encrypted rooms.
-  - **Strict platform isolation (`isIOS`):** Android remains 100% intact with zero feature cuts. On iOS, adapt IV/XXL scanning via screenshot/Share Sheet import and serve **iOS-specific tutorials** matching the iOS UI.
+## 11. Roadmap Milestones
+- **v3.5.0 — iPhone / iOS Compatibility & Unified Live Catalog (Shipped):**
+  - Installable Safari PWA (`https://blitzex.github.io/pogo-trade-sync/`) + `@capacitor/ios` target sharing the exact same dedicated backend, accounts, friends, and encrypted rooms.
+  - **Strict platform isolation (`isIOSPlatform()`):** Android remains 100% intact with zero feature cuts. On iOS, IV/XXL scanning uses client-side Canvas screenshot import (`screenshotScannerEngine.ts`) + Web Share Target (`manifest.webmanifest`) and serves **iOS-specific tutorials** (`platform: 'ios'` in `tutorialCatalog.ts`).
+  - **Unified Auto-Updating Live Catalog (`DataCatalogService` v2):** Pokédex species, regional forms, alternate forms, costumes, combat stats, showcase sizes, rotating raid bosses, regional spawn hints, events, and daily bonuses auto-refresh offline-first without requiring an APK rebuild (backed by daily Cloudflare Worker cron `0 6 * * *` + `scripts/sync_all_datasets.py`).
 - **v4.0.0 — Full Internationalization & Custom Original Sprites (Reserved — Do Not Implement Now):**
   - Complete multi-language i18n covering as many locales as possible, always verifying official Pokémon GO translations (species names, forms, Vivillon patterns, and native search-code keywords) building upon the central `src/i18n/es.ts` dictionary.
   - Progressive generation and full application of 100% original copyright-free v4.0 creature avatars (continuing from `#051` onward across normal, shiny, regional/alternate forms, and costumes) wired through `CreatureAvatar.tsx`.

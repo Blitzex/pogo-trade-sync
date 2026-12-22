@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, X, CheckCircle2, Circle, Globe } from 'lucide-react';
 import {
   POKEMON_FORM_GROUPS,
@@ -11,6 +11,7 @@ import { getFormLocationHint, getSpeciesLocationHint } from '../data/regionalLoc
 import { formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
+import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
 
 interface FormsPanelProps {
   category: FilterCategory;
@@ -44,8 +45,12 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
     return hasMissing ? 'missing' : 'all';
   });
   const [selectedDex, setSelectedDex] = useState<number | null>(null);
+  const [catalogTick, setCatalogTick] = useState(0);
+
+  useEffect(() => subscribeDataCatalogUpdates(() => setCatalogTick((t) => t + 1)), []);
 
   const formTotals = useMemo(() => {
+    void catalogTick;
     let total = 0;
     let obtained = 0;
     for (const g of POKEMON_FORM_GROUPS) {
@@ -55,7 +60,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
       }
     }
     return { total, obtained, missing: total - obtained };
-  }, [formsObtained]);
+  }, [formsObtained, catalogTick]);
 
   const activeBuiltIns = useMemo(
     () => new Set(config.builtInFilters.map(normalizeToken)),

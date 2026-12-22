@@ -5,6 +5,9 @@ compatibility_date = "2025-05-01"
 [vars]
 CATALOG_FALLBACK_URL = "https://raw.githubusercontent.com/Blitzex/pogo-trade-sync/main/dist-apk/data-version.json"
 
+[triggers]
+crons = ["0 6 * * *"]
+
 # After running: npx wrangler d1 create tradesync-pg-db
 # paste the returned database_id below!
 [[d1_databases]]

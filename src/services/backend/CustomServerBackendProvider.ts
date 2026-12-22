@@ -170,6 +170,34 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
                   json.dailyBonuses && typeof json.dailyBonuses === 'object'
                     ? json.dailyBonuses
                     : undefined,
+                pokedexAdditions: Array.isArray(json.pokedexAdditions)
+                  ? json.pokedexAdditions
+                  : undefined,
+                regionalFormAdditions: Array.isArray(json.regionalFormAdditions)
+                  ? json.regionalFormAdditions
+                  : undefined,
+                formGroupAdditions: Array.isArray(json.formGroupAdditions)
+                  ? json.formGroupAdditions
+                  : undefined,
+                costumeAdditions: Array.isArray(json.costumeAdditions)
+                  ? json.costumeAdditions
+                  : undefined,
+                combatStatsAdditions: Array.isArray(json.combatStatsAdditions)
+                  ? json.combatStatsAdditions
+                  : undefined,
+                formStatsAdditions: Array.isArray(json.formStatsAdditions)
+                  ? json.formStatsAdditions
+                  : undefined,
+                showcaseSizeAdditions: Array.isArray(json.showcaseSizeAdditions)
+                  ? json.showcaseSizeAdditions
+                  : undefined,
+                featuredRaidBosses: Array.isArray(json.featuredRaidBosses)
+                  ? json.featuredRaidBosses
+                  : undefined,
+                regionalLocations:
+                  json.regionalLocations && typeof json.regionalLocations === 'object'
+                    ? json.regionalLocations
+                    : undefined,
               };
             }
           } catch {

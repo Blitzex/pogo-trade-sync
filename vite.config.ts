@@ -23,6 +23,12 @@ export default defineConfig({
           if (id.includes('/src/data/showcaseSizes.ts')) {
             return 'data-showcase';
           }
+          if (id.includes('/src/data/pokedex.ts')) {
+            return 'data-pokedex';
+          }
+          if (id.includes('/src/data/pokemonForms.ts')) {
+            return 'data-forms';
+          }
           return undefined;
         },
       },

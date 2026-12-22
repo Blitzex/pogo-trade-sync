@@ -1,22 +1,90 @@
 {
-  "schemaVersion": 1,
-  "updatedAt": "2026-12-17T00:28:41Z",
+  "schemaVersion": 2,
+  "catalogVersion": "3.5.0-20261222",
+  "updatedAt": "2026-12-22T23:14:05Z",
   "datasets": {
     "combatStats": {
-      "version": "3.1.0",
+      "version": "3.5.0",
       "speciesCount": 1025,
       "formVariantsCount": 89,
       "sha256": "e9e0b2a8b9107b16"
     },
     "showcaseSizes": {
-      "version": "3.1.0",
+      "version": "3.5.0",
       "speciesCount": 1025,
       "sha256": "ebd291cbd0741c33"
     },
     "formVariants": {
-      "version": "3.1.0",
+      "version": "3.5.0",
       "count": 89,
       "sha256": "bb2b5ae58bb4c935"
     }
+  },
+  "pokedexAdditions": [],
+  "regionalFormAdditions": [],
+  "costumeAdditions": [
+    {
+      "id": "c-114-winter-2026",
+      "dexId": 114,
+      "pokemonName": "Tangela",
+      "costumeName": "Atuendo festivo (Invierno 2026)",
+      "eventHint": "Fiestas de Invierno 2026"
+    },
+    {
+      "id": "c-194-paldea-winter-2026",
+      "dexId": 194,
+      "pokemonName": "Wooper de Paldea",
+      "costumeName": "Atuendo festivo (Invierno 2026)",
+      "eventHint": "Fiestas de Invierno 2026",
+      "iconFile": "pm194.fPALDEA.icon.png",
+      "shinyIconFile": "pm194.fPALDEA.s.icon.png"
+    },
+    {
+      "id": "c-465-winter-2026",
+      "dexId": 465,
+      "pokemonName": "Tangrowth",
+      "costumeName": "Atuendo festivo (Invierno 2026)",
+      "eventHint": "Fiestas de Invierno 2026"
+    },
+    {
+      "id": "c-980-winter-2026",
+      "dexId": 980,
+      "pokemonName": "Clodsire",
+      "costumeName": "Atuendo festivo (Invierno 2026)",
+      "eventHint": "Fiestas de Invierno 2026"
+    }
+  ],
+  "combatStatsAdditions": [],
+  "showcaseSizeAdditions": [],
+  "featuredRaidBosses": [
+    {
+      "dexId": 362,
+      "tier": "mega",
+      "label": "Mega Glalie"
+    },
+    {
+      "dexId": 465,
+      "tier": "3*",
+      "label": "Tangrowth festivo"
+    },
+    {
+      "dexId": 980,
+      "tier": "3*",
+      "label": "Clodsire festivo"
+    },
+    {
+      "dexId": 837,
+      "tier": "1*",
+      "label": "Rolycoly ★"
+    },
+    {
+      "dexId": 646,
+      "tier": "5*",
+      "label": "Kyurem"
+    }
+  ],
+  "dailyBonuses": {
+    "seasonLabel": "Fiestas de Invierno 2026 (22–28 dic)",
+    "specialEventBanner": "Tangela, Tangrowth, Wooper de Paldea y Clodsire festivos (shiny disponible) · Debut shiny de Rolycoly en Raids 1★ · Mega Glalie con Rayo Hielo+"
   }
 }

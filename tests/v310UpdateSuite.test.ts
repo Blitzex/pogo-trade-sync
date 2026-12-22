@@ -34,6 +34,7 @@ import {
   getSpecialTradesCapForDate,
 } from '../src/features/bonuses/dailyBonusEngine';
 import {
+  filterTutorialStepsForPlatform,
   markTutorialCompleted,
   resolveTutorialForSection,
 } from '../src/features/tutorials/tutorialEngine';
@@ -44,8 +45,8 @@ import type { SavedShowcaseCandidate } from '../src/types/appTypes';
 
 describe('TradeSync PG v3.1.0 Verification Suite', () => {
   it('updates legal notice to Scopely, Inc. and removes Niantic affiliation text', () => {
-    expect(APP_INFO.versionName).toBe('3.1.8');
-    expect(APP_INFO.versionCode).toBe(34);
+    expect(APP_INFO.versionName).toBe('3.5.0');
+    expect(APP_INFO.versionCode).toBe(35);
     expect(APP_INFO.legalNotice).toContain('Scopely, Inc.');
     expect(APP_INFO.legalNotice).toContain('The Pokémon Company');
     expect(APP_INFO.legalNotice.toLowerCase()).not.toContain('niantic');
@@ -313,7 +314,7 @@ describe('TradeSync PG v3.1.0 Verification Suite', () => {
     // 1st visit -> full tutorial
     const firstVisit = resolveTutorialForSection('home', {});
     expect(firstVisit?.mode).toBe('full');
-    expect(firstVisit?.steps.length).toBe(homeTut.steps.length);
+    expect(firstVisit?.steps.length).toBe(filterTutorialStepsForPlatform(homeTut.steps).length);
 
     // Completed current version -> nothing shown
     const completed = markTutorialCompleted({}, homeTut);

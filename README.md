@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.0 (Compatibilidad completa iPhone / iOS, Base de Datos Viva en todos los apartados y Optimizaciones)
+- **Compatibilidad completa con iPhone / iOS (`@capacitor/ios` + Safari PWA):** instalable desde Safari (`https://blitzex.github.io/pogo-trade-sync/`) compartiendo cuentas, amigos y listas; incluye **escaneo local de IVs por captura de pantalla** (en Escáner IV y Exhibiciones XXL, compatible con 1 a 7+ líneas), Web Share Target y **tutoriales específicos de iOS** manteniendo Android 100 % intacto.
+- **Base de datos auto-actualizable en todos los apartados:** Pokédex (nuevas especies y formas regionales automáticamente clasificadas en su región), Formas, Disfraces, Incursiones activas, Estadísticas/XXL, Eventos y Bonus diarios se refrescan automáticamente en segundo plano (y manualmente desde Ajustes) sin esperar a una nueva APK.
+- **Disfraces de Fiestas de Invierno 2026:** añadidos **Tangela, Tangrowth, Wooper de Paldea y Clodsire** con atuendo festivo + sincronización automática diaria del catálogo.
+- **Optimización de código y carga:** separado el módulo de herramientas de desarrollo en carga diferida real y divididos los datos de Pokédex y Formas en cachés independientes para acelerar la carga en móvil y Safari PWA.
+
 ### v3.1.8 (Nuevo menú IV, Mejor Compañero exacto, Formas Origen, iPhone PWA y Compartir)
 - **Nuevo menú de valoración de IV (1 a 7+ líneas):** el escáner localiza dinámicamente las barras de IV y el texto del líder aunque el nuevo mensaje único desplace la tarjeta hacia arriba, y espera a que termine la animación de las barras para evitar lecturas parciales.
 - **Modo XXL más fiable en 2 pasos:** al empezar un escaneo XXL desde la valoración (con el líder visible), exige siempre la ficha limpia del Pokémon para leer altura y peso sin cifras tapadas, e ignora capturas accidentales sobre el listado de bolsa.

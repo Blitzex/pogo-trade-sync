@@ -1052,14 +1052,15 @@ const RAW_COMBAT_STATS: readonly (readonly [number, number, number, number, numb
   [1025,164,248,186,0.02],
 ];
 
-export const POKEMON_COMBAT_BY_DEX: ReadonlyMap<number, PokemonCombatStats> = new Map(
+const COMBAT_MAP = new Map<number, PokemonCombatStats>(
   RAW_COMBAT_STATS.map(([dexId, baseAtk, baseDef, baseSta, bcr]) => [
     dexId,
     { dexId, baseAtk, baseDef, baseSta, bcr },
   ])
 );
+export const POKEMON_COMBAT_BY_DEX: ReadonlyMap<number, PokemonCombatStats> = COMBAT_MAP;
 
-export const POKEMON_FORM_VARIANTS: readonly PokemonFormVariantStats[] = [
+export const POKEMON_FORM_VARIANTS: PokemonFormVariantStats[] = [
   { dexId: 19, formId: 'alola', label: 'Rattata de Alola', baseAtk: 103, baseDef: 70, baseSta: 102, heightM: 0.3, weightKg: 3.8, xxlMultiplier: 1.75, type1: 'dark', type2: 'normal' },
   { dexId: 20, formId: 'alola', label: 'Raticate de Alola', baseAtk: 135, baseDef: 154, baseSta: 181, heightM: 0.7, weightKg: 25.5, xxlMultiplier: 1.75, type1: 'dark', type2: 'normal' },
   { dexId: 26, formId: 'alola', label: 'Raichu de Alola', baseAtk: 201, baseDef: 154, baseSta: 155, heightM: 0.7, weightKg: 21, xxlMultiplier: 1.75, type1: 'electric', type2: 'psychic' },
@@ -1150,6 +1151,35 @@ export const POKEMON_FORM_VARIANTS: readonly PokemonFormVariantStats[] = [
   { dexId: 905, formId: 'therian', label: 'Enamorus Tótem', baseAtk: 250, baseDef: 201, baseSta: 179, heightM: 1.6, weightKg: 48, xxlMultiplier: 1.55, type1: 'fairy', type2: 'flying' },
   { dexId: 980, formId: 'paldea', label: 'Clodsire', baseAtk: 123, baseDef: 151, baseSta: 277, heightM: 1.8, weightKg: 223, xxlMultiplier: 1.75, type1: 'poison', type2: 'ground' },
 ];
+
+export function applyLiveCombatStatsPatch(
+  combatAdditions?: readonly PokemonCombatStats[],
+  formAdditions?: readonly PokemonFormVariantStats[]
+): number {
+  let changes = 0;
+  if (Array.isArray(combatAdditions)) {
+    for (const s of combatAdditions) {
+      if (!s || !Number.isInteger(s.dexId) || s.dexId <= 0 || !(s.baseAtk > 0)) continue;
+      COMBAT_MAP.set(s.dexId, { ...s });
+      changes++;
+    }
+  }
+  if (Array.isArray(formAdditions)) {
+    for (const f of formAdditions) {
+      if (!f || !Number.isInteger(f.dexId) || !f.formId?.trim()) continue;
+      const idx = POKEMON_FORM_VARIANTS.findIndex(
+        (x) => x.dexId === f.dexId && x.formId === f.formId
+      );
+      if (idx >= 0) {
+        POKEMON_FORM_VARIANTS[idx] = { ...POKEMON_FORM_VARIANTS[idx], ...f };
+      } else {
+        POKEMON_FORM_VARIANTS.push({ ...f });
+      }
+      changes++;
+    }
+  }
+  return changes;
+}
 
 export function getFormVariantsForDex(dexId: number): PokemonFormVariantStats[] {
   return POKEMON_FORM_VARIANTS.filter((f) => f.dexId === dexId);

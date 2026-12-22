@@ -4,7 +4,7 @@
  * - Room / Friends Sync:         GET/PUT /rooms/:room/members[.json | /:memberId.json]
  * - Profile Ownership Registry:  GET/POST /api/v1/profiles[/:name]
  * - Vivillon Friend Directory:   GET/PUT/DELETE /api/v1/vivillon-directory[/:profileId]
- * - Live Events & Bonus Catalog: GET /api/v1/catalog/manifest.json | PUT /api/v1/admin/catalog
+ * - Live Events & Bonus Catalog: GET /api/v1/catalog/manifest.json | PUT /api/v1/admin/catalog | POST /api/v1/admin/catalog/sync (+ daily cron 0 6 * * *)
  * - Diagnostic OCR Telemetry:    POST /api/v1/telemetry/batch | GET /api/v1/admin/telemetry
  * - Bug Reports:                 GET/POST /api/v1/bugs | POST /api/v1/bugs/:id/resolve
  */
@@ -339,6 +339,285 @@ async function autoLinkLegacyRoomFriends(
       // ignore malformed legacy row
     }
   }
+}
+
+interface LiveCostumeAddition {
+  id: string;
+  dexId: number;
+  label: string;
+  event: string;
+  eventYear?: number;
+  iconFile: string;
+  shinyIconFile?: string;
+  shinyEligible: boolean;
+  evolvable?: boolean;
+}
+
+interface LivePokedexAddition {
+  dexId: number;
+  name: string;
+  region?: string;
+  regionalForms?: string[];
+}
+
+interface LiveCatalogManifest {
+  catalogVersion?: string;
+  updatedAt?: string;
+  pokedexAdditions?: LivePokedexAddition[];
+  costumeAdditions?: LiveCostumeAddition[];
+  [key: string]: unknown;
+}
+
+function formatCatalogStamp(d: Date): string {
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${yyyy}${mm}${dd}`;
+}
+
+function humanizeCostumeToken(token: string): { label: string; event: string; year?: number } {
+  const clean = token.replace(/^c/i, '').toUpperCase();
+  const yearMatch = clean.match(/(202[6-9]|203\d)/);
+  const year = yearMatch ? Number(yearMatch[1]) : undefined;
+  if (/WINTER|HOLIDAY|XMAS|FESTIVE/.test(clean)) {
+    return {
+      label: year ? `Atuendo festivo (${year})` : 'Atuendo festivo',
+      event: year ? `Fiestas de Invierno ${year}` : 'Fiestas de Invierno',
+      year,
+    };
+  }
+  if (/HALLOWEEN|SPOOKY/.test(clean)) {
+    return {
+      label: year ? `Disfraz de Halloween (${year})` : 'Disfraz de Halloween',
+      event: year ? `Halloween ${year}` : 'Halloween',
+      year,
+    };
+  }
+  if (/FASHION|STYLE/.test(clean)) {
+    return {
+      label: year ? `Semana de la Moda (${year})` : 'Semana de la Moda',
+      event: year ? `Semana de la Moda ${year}` : 'Semana de la Moda',
+      year,
+    };
+  }
+  if (/GOFEST|FEST/.test(clean)) {
+    return {
+      label: year ? `GO Fest (${year})` : 'GO Fest',
+      event: year ? `Pokémon GO Fest ${year}` : 'Pokémon GO Fest',
+      year,
+    };
+  }
+  if (/TOUR/.test(clean)) {
+    return {
+      label: year ? `Tour de GO (${year})` : 'Tour de GO',
+      event: year ? `Tour de Pokémon GO ${year}` : 'Tour de Pokémon GO',
+      year,
+    };
+  }
+  const readable = clean
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  return {
+    label: readable,
+    event: year ? `Evento ${year}` : 'Evento especial',
+    year,
+  };
+}
+
+/**
+ * Automatic daily catalog refresher (invoked by Cloudflare Cron `0 6 * * *` and admin sync endpoint).
+ * Non-destructively merges newly released PokeMiners 2026+ costume icons (and upgrades placeholders
+ * like Winter Holiday 2026 Tangela/Paldean Wooper as soon as official assets drop) plus any #1026+
+ * PokéAPI species into D1 `catalog_state`.
+ */
+async function syncLiveCatalogFromUpstream(env: Env): Promise<{
+  ok: boolean;
+  changed: boolean;
+  upgradedIcons: number;
+  addedCostumes: number;
+  addedSpecies: number;
+  catalogVersion: string;
+}> {
+  let manifest: LiveCatalogManifest | null = null;
+  const row = await env.DB.prepare('SELECT manifest_json FROM catalog_state WHERE id = ?')
+    .bind('live')
+    .first<{ manifest_json: string }>();
+  if (row?.manifest_json) {
+    try {
+      manifest = JSON.parse(row.manifest_json) as LiveCatalogManifest;
+    } catch {
+      manifest = null;
+    }
+  }
+  if (!manifest) {
+    const fallbackUrl =
+      env.CATALOG_FALLBACK_URL ||
+      'https://raw.githubusercontent.com/Blitzex/pogo-trade-sync/main/dist-apk/data-version.json';
+    const upstream = await fetch(fallbackUrl, {
+      headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' },
+    });
+    if (upstream.ok) {
+      manifest = (await upstream.json()) as LiveCatalogManifest;
+    }
+  }
+  if (!manifest || typeof manifest !== 'object') {
+    return { ok: false, changed: false, upgradedIcons: 0, addedCostumes: 0, addedSpecies: 0, catalogVersion: '' };
+  }
+
+  const costumes: LiveCostumeAddition[] = Array.isArray(manifest.costumeAdditions)
+    ? [...manifest.costumeAdditions]
+    : [];
+  const pokedexAdditions: LivePokedexAddition[] = Array.isArray(manifest.pokedexAdditions)
+    ? [...manifest.pokedexAdditions]
+    : [];
+
+  let upgradedIcons = 0;
+  let addedCostumes = 0;
+  let addedSpecies = 0;
+
+  // 1. Scan PokeMiners Addressable Assets tree for 2026+ costumes & icon upgrades
+  try {
+    const contentsRes = await fetch(
+      'https://api.github.com/repos/PokeMiners/pogo_assets/contents/Images/Pokemon%20-%20256x256',
+      { headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5', Accept: 'application/vnd.github+json' } }
+    );
+    if (contentsRes.ok) {
+      const dirEntries = (await contentsRes.json()) as Array<{ name?: string; sha?: string }>;
+      const addrDir = dirEntries.find((e) => e.name === 'Addressable Assets' && e.sha);
+      if (addrDir?.sha) {
+        const treeRes = await fetch(
+          `https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/${addrDir.sha}`,
+          { headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5', Accept: 'application/vnd.github+json' } }
+        );
+        if (treeRes.ok) {
+          const treeJson = (await treeRes.json()) as { tree?: Array<{ path?: string }> };
+          const grouped = new Map<
+            string,
+            { dexId: number; formToken: string; costumeToken: string; normal?: string; shiny?: string }
+          >();
+
+          for (const item of treeJson.tree ?? []) {
+            const p = item.path || '';
+            const m = p.match(/^pm(\d+)(?:\.f([A-Z0-9_]+))?\.c([A-Z0-9_]+)(\.s)?\.icon\.png$/);
+            if (!m) continue;
+            const dexId = Number(m[1]);
+            const formToken = m[2] || '';
+            const costumeToken = m[3];
+            const isShiny = Boolean(m[4]);
+            if (!/(202[6-9]|203\d)/.test(costumeToken)) continue;
+            const key = `${dexId}|${formToken}|${costumeToken}`;
+            const cur = grouped.get(key) ?? { dexId, formToken, costumeToken };
+            if (isShiny) cur.shiny = p;
+            else cur.normal = p;
+            grouped.set(key, cur);
+          }
+
+          const existingIconFiles = new Set(costumes.map((c) => c.iconFile));
+
+          for (const asset of grouped.values()) {
+            if (!asset.normal) continue;
+            const isWinter2026 = /WINTER_2026|HOLIDAY_2026|XMAS_2026/.test(asset.costumeToken);
+            // Upgrade placeholder Winter 2026 entries once PokeMiners uploads their icons
+            if (isWinter2026) {
+              const placeholder = costumes.find(
+                (c) =>
+                  c.dexId === asset.dexId &&
+                  c.id.includes('winter-2026') &&
+                  !c.iconFile.includes('.c')
+              );
+              if (placeholder) {
+                placeholder.iconFile = asset.normal;
+                if (asset.shiny) {
+                  placeholder.shinyIconFile = asset.shiny;
+                  placeholder.shinyEligible = true;
+                }
+                existingIconFiles.add(asset.normal);
+                upgradedIcons++;
+                continue;
+              }
+            }
+
+            if (existingIconFiles.has(asset.normal)) continue;
+            const slug = asset.costumeToken.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            const formSlug = asset.formToken ? `-${asset.formToken.toLowerCase()}` : '';
+            const id = `c-${asset.dexId}${formSlug}-${slug}`;
+            if (costumes.some((c) => c.id === id)) continue;
+
+            const info = humanizeCostumeToken(asset.costumeToken);
+            costumes.push({
+              id,
+              dexId: asset.dexId,
+              label: info.label,
+              event: info.event,
+              eventYear: info.year,
+              iconFile: asset.normal,
+              shinyIconFile: asset.shiny,
+              shinyEligible: Boolean(asset.shiny),
+              evolvable: false,
+            });
+            existingIconFiles.add(asset.normal);
+            addedCostumes++;
+          }
+        }
+      }
+    }
+  } catch {
+    // Non-fatal: keep existing costumes untouched if GitHub rate-limits
+  }
+
+  // 2. Check PokéAPI for brand-new official species #1026+
+  try {
+    const speciesRes = await fetch('https://pokeapi.co/api/v2/pokemon-species?limit=30&offset=1025', {
+      headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' },
+    });
+    if (speciesRes.ok) {
+      const data = (await speciesRes.json()) as { results?: Array<{ name?: string; url?: string }> };
+      const existingDex = new Set(pokedexAdditions.map((p) => p.dexId));
+      for (const entry of data.results ?? []) {
+        const idMatch = (entry.url || '').match(/\/(\d+)\/?$/);
+        const dexId = idMatch ? Number(idMatch[1]) : 0;
+        if (dexId <= 1025 || existingDex.has(dexId) || !entry.name) continue;
+        const displayName = entry.name
+          .split('-')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ');
+        pokedexAdditions.push({ dexId, name: displayName });
+        existingDex.add(dexId);
+        addedSpecies++;
+      }
+    }
+  } catch {
+    // Non-fatal: keep existing pokedexAdditions untouched
+  }
+
+  const changed = upgradedIcons > 0 || addedCostumes > 0 || addedSpecies > 0;
+  const now = new Date();
+  const baseVersion = (manifest.catalogVersion || '3.5.0').split('-')[0] || '3.5.0';
+  const nextVersion = changed ? `${baseVersion}-${formatCatalogStamp(now)}` : (manifest.catalogVersion || `${baseVersion}-${formatCatalogStamp(now)}`);
+
+  if (changed) {
+    manifest.catalogVersion = nextVersion;
+    manifest.updatedAt = now.toISOString();
+    manifest.costumeAdditions = costumes;
+    manifest.pokedexAdditions = pokedexAdditions;
+    await env.DB.prepare(
+      `INSERT INTO catalog_state (id, manifest_json, updated_at)
+       VALUES ('live', ?, ?)
+       ON CONFLICT(id) DO UPDATE SET manifest_json = excluded.manifest_json, updated_at = excluded.updated_at`
+    )
+      .bind(JSON.stringify(manifest), Date.now())
+      .run();
+  }
+
+  return {
+    ok: true,
+    changed,
+    upgradedIcons,
+    addedCostumes,
+    addedSpecies,
+    catalogVersion: nextVersion,
+  };
 }
 
 export default {
@@ -848,6 +1127,14 @@ export default {
         return jsonResponse({ ok: true, catalogVersion: parsed.catalogVersion });
       }
 
+      if (path === '/api/v1/admin/catalog/sync' && request.method === 'POST') {
+        if (!isAuthorizedAdmin(request, env)) {
+          return jsonResponse({ error: 'unauthorized' }, 401);
+        }
+        const summary = await syncLiveCatalogFromUpstream(env);
+        return jsonResponse(summary);
+      }
+
       // 6. Diagnostic Scanner Telemetry (JSONL text only — zero images, zero PII)
       if (path === '/api/v1/telemetry/batch' && request.method === 'POST') {
         const body = (await request.json()) as {
@@ -1281,5 +1568,9 @@ export default {
         500
       );
     }
+  },
+
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(syncLiveCatalogFromUpstream(env));
   },
 };

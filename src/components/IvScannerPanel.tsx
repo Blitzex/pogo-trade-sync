@@ -6,6 +6,7 @@ import {
   Power,
   ChevronDown,
   ChevronUp,
+  ImageUp,
 } from 'lucide-react';
 import {
   formatPokemonNickname,
@@ -20,6 +21,7 @@ import {
 } from '../services/floatingOverlayService';
 import { copyTextToClipboard } from '../services/storageService';
 import { isIOSPlatform } from '../services/updaterService';
+import { analyzeAppraisalScreenshotFile } from '../engine/screenshotScannerEngine';
 import { POKEDEX } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type { TrainerTeam } from '../types/appTypes';
@@ -92,6 +94,30 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
     setTimeout(() => setCopied(false), 1600);
   };
 
+  const [scanningShot, setScanningShot] = useState(false);
+
+  const handleScanIosScreenshot = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setScanningShot(true);
+    try {
+      const scan = await analyzeAppraisalScreenshotFile(file);
+      if (scan.found) {
+        setAtk(scan.atk);
+        setDef(scan.def);
+        setSta(scan.sta);
+        onToast(`Captura leída: IV ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`);
+      } else {
+        onToast('No se detectaron las 3 barras de valoración en la captura. Ábrela con el líder visible.');
+      }
+    } catch {
+      onToast('No se pudo analizar la imagen seleccionada.');
+    } finally {
+      setScanningShot(false);
+    }
+  };
+
   const handleToggleOverlay = async () => {
     const { status, message } = await toggleFloatingOverlayUnified(
       overlayStatus.running,
@@ -106,19 +132,31 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Floating Overlay Pill Bar */}
-      {/* Floating Overlay Unified Bar (Android only; honest manual-mode hint on iPhone/iOS) */}
+      {/* Floating Overlay Unified Bar (Android only; interactive screenshot IV scanner on iPhone/iOS) */}
       {isIOSPlatform() ? (
-        <div className="soft-card rounded-3xl p-3.5 flex items-start gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 text-xs space-y-0.5">
-            <div className="font-extrabold text-zinc-900">Calculadora IV y Mote (Modo iPhone)</div>
-            <div className="text-[11px] text-zinc-500 leading-snug">
-              En iOS puedes calcular IVs, PvP y copiar el mote en 1 toque desde aquí. La burbuja flotante sobre Pokémon GO es exclusiva de Android.
+        <div className="soft-card rounded-3xl p-3.5 space-y-2.5">
+          <div className="flex items-start gap-2.5">
+            <div className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <ImageUp className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1 text-xs space-y-0.5">
+              <div className="font-extrabold text-zinc-900">Escáner por captura (iPhone)</div>
+              <div className="text-[11px] text-zinc-500 leading-snug">
+                Importa una captura de valoración de Pokémon GO para leer las 3 barras de IV al instante (100% local en tu iPhone).
+              </div>
             </div>
           </div>
+          <label className="w-full py-2 px-3 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+            <ImageUp className="w-4 h-4" />
+            {scanningShot ? 'Analizando captura...' : 'Importar captura de valoración'}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleScanIosScreenshot(e)}
+              className="hidden"
+              disabled={scanningShot}
+            />
+          </label>
         </div>
       ) : (
       <div className="soft-card rounded-3xl p-3.5 flex items-center justify-between gap-2">

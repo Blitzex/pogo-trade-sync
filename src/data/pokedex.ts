@@ -49,11 +49,10 @@ export const POKEDEX: PokemonSpecies[] = RAW_POKEDEX.map((p) => ({
   formSuggestions: p.f,
 }));
 
-export const POKEDEX_BY_ID: ReadonlyMap<number, PokemonSpecies> = new Map(
-  POKEDEX.map((p) => [p.id, p])
-);
+const POKEDEX_MAP = new Map<number, PokemonSpecies>(POKEDEX.map((p) => [p.id, p]));
+export const POKEDEX_BY_ID: ReadonlyMap<number, PokemonSpecies> = POKEDEX_MAP;
 
-export const EVOLUTION_CHAINS: ReadonlyMap<number, number[]> = (() => {
+const EVOLUTION_CHAINS_MAP = (() => {
   const map = new Map<number, number[]>();
   for (const p of POKEDEX) {
     const list = map.get(p.chainId) ?? [];
@@ -62,6 +61,84 @@ export const EVOLUTION_CHAINS: ReadonlyMap<number, number[]> = (() => {
   }
   return map;
 })();
+export const EVOLUTION_CHAINS: ReadonlyMap<number, number[]> = EVOLUTION_CHAINS_MAP;
+
+export interface LiveRegionalTagPatch {
+  dexId: number;
+  regionTag: string;
+}
+
+/**
+ * Merges live-catalog Pokémon additions (#1026+) and newly released regional/form tags
+ * into the in-memory Pokédex & evolution chains without requiring an app reinstall.
+ */
+export function applyLivePokedexPatch(
+  speciesAdditions?: readonly PokemonSpecies[],
+  regionalTags?: readonly LiveRegionalTagPatch[]
+): number {
+  let changes = 0;
+
+  if (Array.isArray(speciesAdditions)) {
+    for (const raw of speciesAdditions) {
+      if (!raw || !Number.isInteger(raw.id) || raw.id <= 0 || !raw.name?.trim()) continue;
+      const existing = POKEDEX_MAP.get(raw.id);
+      if (existing) {
+        if (raw.formSuggestions?.length) {
+          const merged = new Set(existing.formSuggestions ?? []);
+          for (const tag of raw.formSuggestions) {
+            if (tag && !merged.has(tag)) {
+              merged.add(tag);
+              changes++;
+            }
+          }
+          existing.formSuggestions = Array.from(merged);
+        }
+      } else {
+        const entry: PokemonSpecies = {
+          id: raw.id,
+          name: raw.name.trim(),
+          region: REGIONS.includes(raw.region) ? raw.region : 'Paldea',
+          chainId: Number.isInteger(raw.chainId) && raw.chainId > 0 ? raw.chainId : raw.id,
+          isLegendary: Boolean(raw.isLegendary),
+          isMythical: Boolean(raw.isMythical),
+          formSuggestions: raw.formSuggestions?.length ? [...raw.formSuggestions] : undefined,
+        };
+        POKEDEX.push(entry);
+        POKEDEX_MAP.set(entry.id, entry);
+        const chain = EVOLUTION_CHAINS_MAP.get(entry.chainId) ?? [];
+        if (!chain.includes(entry.id)) {
+          chain.push(entry.id);
+          EVOLUTION_CHAINS_MAP.set(entry.chainId, chain);
+        }
+        changes++;
+      }
+    }
+    if (changes > 0) {
+      POKEDEX.sort((a, b) => a.id - b.id);
+    }
+  }
+
+  if (Array.isArray(regionalTags)) {
+    for (const patch of regionalTags) {
+      if (!patch || !Number.isInteger(patch.dexId) || !patch.regionTag?.trim()) continue;
+      const sp = POKEDEX_MAP.get(patch.dexId);
+      if (!sp) continue;
+      const cleanTag = patch.regionTag.trim().toLowerCase();
+      const baseTag = sp.region.toLowerCase();
+      const current = sp.formSuggestions ? [...sp.formSuggestions] : [];
+      if (current.length === 0 && baseTag !== cleanTag) {
+        current.push(baseTag);
+      }
+      if (!current.some((t) => t.toLowerCase() === cleanTag)) {
+        current.push(cleanTag);
+        sp.formSuggestions = current;
+        changes++;
+      }
+    }
+  }
+
+  return changes;
+}
 
 export function getPokemonSpriteUrl(dexId: number, shiny = false): string {
   return shiny

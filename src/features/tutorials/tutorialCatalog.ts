@@ -65,6 +65,8 @@ export type TutorialDemoKind =
   | 'events-ticket-demo'
   | 'friends-rooms-demo';
 
+export type TutorialPlatformFilter = 'all' | 'android' | 'ios';
+
 export interface TutorialStepDef {
   id: string;
   sinceVersion: string;
@@ -72,6 +74,8 @@ export interface TutorialStepDef {
   body: string;
   icon: TutorialIconId;
   demoKind?: TutorialDemoKind;
+  /** Optional platform filter: 'all' (default), 'android' (floating bubble), or 'ios' (iPhone Safari/screenshot flow). */
+  platform?: TutorialPlatformFilter;
 }
 
 export interface SectionTutorialDef {
@@ -87,8 +91,23 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'home',
     menuGroup: 'inicio',
     title: 'Inicio y Navegación',
-    version: '3.1.6',
+    version: '3.5.0',
     steps: [
+      {
+        id: 'home-ios-pwa-share',
+        sinceVersion: '3.5.0',
+        platform: 'ios',
+        title: 'TradeSync PG en iPhone (Safari PWA)',
+        body: 'Si la abres desde Safari, añádela a tu pantalla de inicio (Compartir → Añadir a pantalla de inicio) para usarla a pantalla completa, offline y con tus amigos sincronizados igual que en Android. Arriba tienes el botón de Compartir para enviar la app a Android o iPhone.',
+        icon: 'home',
+      },
+      {
+        id: 'home-live-catalog-v350',
+        sinceVersion: '3.5.0',
+        title: 'Base de datos auto-actualizable en todos los apartados',
+        body: 'Pokédex, nuevas formas regionales, disfraces de evento, incursiones activas, eventos y bonus diarios ahora se actualizan automáticamente en segundo plano sin tener que reinstalar la app. También puedes refrescarlos cuando quieras en Ajustes.',
+        icon: 'home',
+      },
       {
         id: 'home-friends-only',
         sinceVersion: '3.1.6',
@@ -304,12 +323,21 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
   {
     sectionId: 'scanner',
     menuGroup: 'valoracion',
-    title: 'Escáner Flotante (IV, XXL y Captura β)',
-    version: '3.1.3',
+    title: 'Escáner de Valoración (IV, XXL y Captura β)',
+    version: '3.5.0',
     steps: [
+      {
+        id: 'scanner-ios-screenshot',
+        sinceVersion: '3.5.0',
+        platform: 'ios',
+        title: 'Escaneo por captura de pantalla en iPhone',
+        body: 'Pulsa «Importar captura de valoración» y elige una captura de Pokémon GO desde Fotos. La app lee localmente las 3 barras de Ataque, Defensa y PS (1 a 7+ líneas), rellena tus IVs y te prepara el mote listo para copiar sin subir ninguna imagen.',
+        icon: 'scanner',
+      },
       {
         id: 'scanner-compact',
         sinceVersion: '3.1.3',
+        platform: 'android',
         title: 'Un solo botón Activar / Quitar',
         body: 'Pulsa «Activar» para lanzar la burbuja flotante y conceder el permiso de lectura de pantalla automáticamente si falta (sin botón aparte). En Captura β alterna Nv. 15 / 20 / 25 para alertas de ¡100% Master Ball!.',
         icon: 'scanner',
@@ -317,6 +345,7 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
       {
         id: 'scanner-nicknamed-family',
         sinceVersion: '3.1.2',
+        platform: 'android',
         title: 'Detección mejorada en Pokémon con mote',
         body: 'Si un Pokémon evolucionado tiene mote (ej. Lycanroc Nocturno con «XXL 1080»), el escáner usa altura, peso y tipo para distinguir la evolución y forma exactas sin confundirlo con su preevolución.',
         icon: 'scanner',
@@ -327,11 +356,21 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'showcase',
     menuGroup: 'valoracion',
     title: 'Exhibiciones XXL y Top 5',
-    version: '3.1.8',
+    version: '3.5.0',
     steps: [
+      {
+        id: 'xxl-ios-screenshot',
+        sinceVersion: '3.5.0',
+        platform: 'ios',
+        title: 'Lectura rápida de IVs por captura en iPhone',
+        body: 'En iOS puedes importar tu captura de valoración para rellenar automáticamente los IVs y calcular al instante los puntos exactos de Exhibición Por Tipo o Mejor Compañero (con selector de forma y Top 5 local).',
+        icon: 'xxl',
+        demoKind: 'xxl-top5-demo',
+      },
       {
         id: 'xxl-top5',
         sinceVersion: '3.1.3',
+        platform: 'android',
         title: 'Activación en 1 botón, 1 toque sin bucles y Top 5',
         body: '«Activar» enciende a la vez la burbuja y el escaneo en pantalla. El aviso de espera de 1 toque ya no tapa el texto del líder (arreglado en Pumpkaboo con mote) y te avisa si entra en tu Top 5.',
         icon: 'xxl',

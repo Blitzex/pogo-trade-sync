@@ -1,4 +1,4 @@
-import { compareVersionNames } from '../../services/updaterService';
+import { compareVersionNames, isIOSPlatform } from '../../services/updaterService';
 import type { TutorialCompletionRecord } from '../../types/appTypes';
 import {
   TUTORIAL_BY_SECTION,
@@ -12,8 +12,21 @@ export interface ActiveTutorialResolution {
   steps: TutorialStepDef[];
 }
 
+export function getActiveTutorialPlatform(): 'android' | 'ios' {
+  return isIOSPlatform() ? 'ios' : 'android';
+}
+
+export function filterTutorialStepsForPlatform(
+  steps: readonly TutorialStepDef[],
+  platform: 'android' | 'ios' = getActiveTutorialPlatform()
+): TutorialStepDef[] {
+  return steps.filter((step) => !step.platform || step.platform === 'all' || step.platform === platform);
+}
+
 /**
  * Resolves what (if anything) should be shown when entering `sectionId`:
+ * - Filters steps strictly for the active platform ('ios' vs 'android') so iPhone receives
+ *   iOS-specific tutorials without touching Android.
  * - First visit (no completion record): full contextual tutorial for that section.
  * - Already completed an older version and new/moved steps exist (`sinceVersion` newer or unseen `id`):
  *   mini delta notice showing ONLY the new/changed steps.
@@ -21,17 +34,21 @@ export interface ActiveTutorialResolution {
  */
 export function resolveTutorialForSection(
   sectionId: string,
-  progressMap: Record<string, TutorialCompletionRecord> | undefined
+  progressMap: Record<string, TutorialCompletionRecord> | undefined,
+  platform: 'android' | 'ios' = getActiveTutorialPlatform()
 ): ActiveTutorialResolution | null {
   const tutorial = TUTORIAL_BY_SECTION.get(sectionId);
-  if (!tutorial || tutorial.steps.length === 0) return null;
+  if (!tutorial) return null;
+
+  const platformSteps = filterTutorialStepsForPlatform(tutorial.steps, platform);
+  if (platformSteps.length === 0) return null;
 
   const record = progressMap?.[sectionId];
   if (!record) {
     return {
       mode: 'full',
       tutorial,
-      steps: tutorial.steps,
+      steps: platformSteps,
     };
   }
 
@@ -40,7 +57,7 @@ export function resolveTutorialForSection(
   }
 
   const seenSet = new Set(record.seenStepIds ?? []);
-  const deltaSteps = tutorial.steps.filter(
+  const deltaSteps = platformSteps.filter(
     (step) =>
       !seenSet.has(step.id) || compareVersionNames(step.sinceVersion, record.completedVersion) > 0
   );
@@ -56,13 +73,15 @@ export function resolveTutorialForSection(
 
 export function markTutorialCompleted(
   progressMap: Record<string, TutorialCompletionRecord> | undefined,
-  tutorial: SectionTutorialDef
+  tutorial: SectionTutorialDef,
+  platform: 'android' | 'ios' = getActiveTutorialPlatform()
 ): Record<string, TutorialCompletionRecord> {
+  const platformSteps = filterTutorialStepsForPlatform(tutorial.steps, platform);
   return {
     ...(progressMap ?? {}),
     [tutorial.sectionId]: {
       completedVersion: tutorial.version,
-      seenStepIds: tutorial.steps.map((s) => s.id),
+      seenStepIds: platformSteps.map((s) => s.id),
       updatedAt: Date.now(),
     },
   };
