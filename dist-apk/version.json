@@ -1,13 +1,12 @@
 {
-  "versionName": "3.5.0",
-  "versionCode": 35,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.0/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Compatibilidad completa con iPhone/iOS (PWA Safari + @capacitor/ios, escaneo local de IVs por captura de pantalla y tutoriales específicos de iOS sin tocar Android), base de datos auto-actualizable en todos los apartados (Pokédex, formas regionales, disfraces, incursiones activas, tamaños XXL, eventos y bonus), disfraces de Fiestas de Invierno 2026 (Tangela, Tangrowth, Wooper de Paldea y Clodsire) y optimización de módulos.",
+  "versionName": "3.5.1",
+  "versionCode": 36,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.1/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Indicador de globo terráqueo para Pokémon exclusivos regionales del planeta en toda la Pokédex (Cienes, Shinies, Shundos y 0%), pastilla de filtro rápido Regionales, búsqueda por país/hemisferio y auto-sincronización diaria de exclusivos regionales (Mime Jr., Minior, Squawkabilly, Tauros de Paldea y Heatmor/Durant corregidos).",
   "highlights": [
-    "Compatibilidad completa iPhone / iOS: escáner local de IVs por captura de pantalla en IV y XXL, soporte @capacitor/ios, Web Share Target y tutoriales propios de iOS (Android 100 % intacto)",
-    "Base de datos viva auto-actualizable en todos los apartados: nuevas especies, formas regionales, disfraces, jefes de Incursión activos, tamaños XXL, eventos y bonus se actualizan solos (y desde Ajustes)",
-    "Disfraces Fiestas de Invierno 2026: añadidos Tangela, Tangrowth, Wooper de Paldea y Clodsire festivos + sincronización diaria automática del catálogo",
-    "Optimizaciones internas: carga diferida limpia y división de caché para Pokédex y Formas"
+    "Globo terráqueo en tarjetas y badge de zona exacta para todos los Pokémon exclusivos regionales del mundo (Cienes, Shinies, Shundos y 0%)",
+    "Nuevo filtro rápido «Regionales» y búsqueda directa por país, continente o hemisferio (europa, japón, reino unido, regional...)",
+    "Listado completo actualizado (Mime Jr., Minior, Squawkabilly, Tauros de Paldea y Heatmor/Durant corregidos) con auto-sincronización diaria en el servidor"
   ],
-  "publishedAt": "2026-12-23T00:00:00Z"
+  "publishedAt": "2026-12-23T00:47:00Z"
 }

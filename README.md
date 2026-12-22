@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.1 (Pokémon exclusivos regionales del mundo, filtro rápido y auto-sincronización diaria)
+- **Indicador de regionales geográficos en toda la Pokédex:** los Pokémon exclusivos de ciertas regiones del planeta muestran un icono de globo terráqueo en `Cienes`, `Shinies`, `Shundos` y `0%`, y una insignia con su zona exacta al abrirlos.
+- **Filtro rápido `Regionales` y búsqueda por zona:** nueva pastilla en la barra de Pokédex para listar de un toque los exclusivos del mundo y búsqueda directa por país, continente o hemisferio (`europa`, `japón`, `reino unido`, `hemisferio`, `regional`).
+- **Base de datos actualizada y auto-sincronizable:** añadidos **Mime Jr.** (Europa huevos 5 km), **Minior** (hemisferio Norte/Sur), **Squawkabilly** (hemisferio Oriental/Occidental), las 3 razas de **Tauros de Paldea** y corregidos **Heatmor/Durant**, con refresco diario automático de nuevos exclusivos regionales sin esperar a una nueva APK.
+
 ### v3.5.0 (Compatibilidad completa iPhone / iOS, Base de Datos Viva en todos los apartados y Optimizaciones)
 - **Compatibilidad completa con iPhone / iOS (`@capacitor/ios` + Safari PWA):** instalable desde Safari (`https://blitzex.github.io/pogo-trade-sync/`) compartiendo cuentas, amigos y listas; incluye **escaneo local de IVs por captura de pantalla** (en Escáner IV y Exhibiciones XXL, compatible con 1 a 7+ líneas), Web Share Target y **tutoriales específicos de iOS** manteniendo Android 100 % intacto.
 - **Base de datos auto-actualizable en todos los apartados:** Pokédex (nuevas especies y formas regionales automáticamente clasificadas en su región), Formas, Disfraces, Incursiones activas, Estadísticas/XXL, Eventos y Bonus diarios se refrescan automáticamente en segundo plano (y manualmente desde Ajustes) sin esperar a una nueva APK.

@@ -159,7 +159,7 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'pokedex',
     menuGroup: 'codigo',
     title: 'Pokédex y Código',
-    version: '3.1.0',
+    version: '3.5.1',
     steps: [
       {
         id: 'pokedex-toggle',
@@ -175,6 +175,13 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
         title: 'Botón + Forma sincronizado',
         body: 'Toca la pastilla «+ Forma» (o las etiquetas //alola, //galar...) debajo del nombre para elegir formas regionales, género o notas sin tapar el sprite. Se sincroniza al instante con Formas.',
         icon: 'forms',
+      },
+      {
+        id: 'pokedex-geo-regionals',
+        sinceVersion: '3.5.1',
+        title: 'Regionales del planeta con globo y filtro rápido',
+        body: 'Los Pokémon exclusivos de una zona del mundo muestran un icono de globo junto a su número (y su zona exacta al abrirlos). Usa la pastilla «Regionales» o busca por país/hemisferio («europa», «japón», «reino unido»...). El listado se actualiza solo desde la base de datos viva.',
+        icon: 'pokedex',
       },
     ],
   },
