@@ -42,7 +42,7 @@ Before every APK build, verify:
 - **Never compile or publish an APK if any test fails.**
 
 ## 7. Synchronized & Concise Documentation (Every Release & Patch)
-- On **every** update (major, minor, or patch `x.y.z`), update `README.md` and `dist-apk/version.json` with the real shipped changes and push the updated `README.md` to the repository before closing the release.
+- On **every** update (major, minor, or patch `x.y.z`), update `README.md` and `dist-apk/version.json` with the real shipped changes and push the updated `README.md` to the repository before closing the release. **Never bump `dist-apk/version.json` until the release APK is actually compiled and published** (otherwise OTA notifications fire early with a 404 download URL).
 - **Concise, zero-repetition release notes**: GitHub Release bodies, `dist-apk/version.json` (`highlights`), and `README.md` entries must be short, clear, single-pass bullet points (`- Categoría: cambio conciso`). Never repeat the same change in an intro summary paragraph and again in bullets or across multiple sections.
 
 ## 8. Visual Design Flexibility & Consistency
