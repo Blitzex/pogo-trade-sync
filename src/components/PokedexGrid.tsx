@@ -13,6 +13,7 @@ import {
   Crown,
   ArrowUpDown,
   Layers,
+  Globe,
 } from 'lucide-react';
 import {
   EVOLUTION_CHAINS,
@@ -31,7 +32,11 @@ import type {
   NamedFilterEntry,
 } from '../engine/pogoFilterEngine';
 import { normalizeToken } from '../data/vivillon';
-import { getSpeciesLocationHint } from '../data/regionalLocations';
+import {
+  getGeographicRegionalCount,
+  getSpeciesLocationHint,
+  isGeographicRegionalSpecies,
+} from '../data/regionalLocations';
 import {
   POKEMON_FORM_GROUPS,
   classifyDexEntryRegionalStatus,
@@ -277,7 +282,7 @@ interface PokedexGridProps {
 }
 
 type HomeDexTab = 'generaciones' | 'nacional' | 'otros';
-type StatusFilter = 'all' | 'wanted' | 'noted' | 'obtained';
+type StatusFilter = 'all' | 'wanted' | 'noted' | 'obtained' | 'geoRegional';
 type SortMode = 'dex' | 'name';
 
 function formatHomeNumber(id: number): string {
@@ -364,6 +369,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       return true;
     if (normalizeToken(p.name).includes(q)) return true;
     if (normalizeToken(p.region).includes(q)) return true;
+    const locHint = getSpeciesLocationHint(p.id);
+    if (locHint && (normalizeToken(locHint).includes(q) || q === 'regional' || q === 'regionales')) {
+      return true;
+    }
     if (entry?.notes.some((n) => normalizeToken(n).includes(q))) return true;
     return false;
   };
@@ -377,6 +386,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       if (statusFilter === 'wanted' && !entry) return false;
       if (statusFilter === 'obtained' && baseMissing) return false;
       if (statusFilter === 'noted' && (!entry || entry.notes.length === 0)) return false;
+      if (statusFilter === 'geoRegional' && !isGeographicRegionalSpecies(p.id)) return false;
 
       return matchesSearch(p, entry, q);
     });
@@ -414,6 +424,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           if (statusFilter === 'obtained' && baseMissing) return false;
           if (statusFilter === 'noted' && (!entry || entry.notes.length === 0 || !baseMissing))
             return false;
+          if (statusFilter === 'geoRegional' && !isGeographicRegionalSpecies(p.id)) return false;
           return matchesSearch(p, entry, q);
         })
         .map((species) => ({ species }));
@@ -673,6 +684,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     const cardKey = regionalContext ? `${p.id}-${regionalContext}` : String(p.id);
     const visualRegion: RegionName = regionalContext ?? p.region;
     const genTheme = REGION_VISUAL_THEMES[visualRegion] ?? REGION_VISUAL_THEMES.Kanto;
+    const geoHint = getSpeciesLocationHint(p.id);
 
     return (
       <div
@@ -713,11 +725,18 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             />
             N.° {formatHomeNumber(p.id)}
           </span>
-          {isWanted ? (
-            <Circle className="w-2.5 h-2.5 shrink-0 opacity-60" />
-          ) : (
-            <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
-          )}
+          <span className="flex items-center gap-0.5 shrink-0">
+            {geoHint && (
+              <span title={`Exclusivo regional: ${geoHint}`} aria-label={`Regional: ${geoHint}`}>
+                <Globe className="w-2.5 h-2.5 text-sky-600 shrink-0" />
+              </span>
+            )}
+            {isWanted ? (
+              <Circle className="w-2.5 h-2.5 shrink-0 opacity-60" />
+            ) : (
+              <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
+            )}
+          </span>
         </div>
 
         {/* Compact Pokémon HOME Sprite Body (tighter padding, zero sprite overlap) */}
@@ -897,6 +916,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   ['all', `Todos (${POKEDEX.length})`],
                   ['obtained', `Tengo (${POKEDEX.length - baseMissingCount})`],
                   ['noted', `Notas (${notedEntries.length})`],
+                  ['geoRegional', `Regionales (${getGeographicRegionalCount()})`],
                 ] as [StatusFilter, string][]
               ).map(([key, label]) => (
                 <button
@@ -1290,8 +1310,13 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   </h3>
                   <p className="text-xs text-zinc-500">
                     {editingSpecies.region}
-                    {editingLocation ? ` · ${editingLocation}` : ''}
                   </p>
+                  {editingLocation && (
+                    <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/12 border border-sky-500/25 text-sky-700 text-[10px] font-bold">
+                      <Globe className="w-3 h-3 shrink-0" />
+                      <span>Regional: {editingLocation}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               <button

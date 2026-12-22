@@ -10,7 +10,7 @@ import { POKEDEX_BY_ID } from '../src/data/pokedex';
 import { FORM_GROUPS_BY_DEX, classifyDexEntryRegionalStatus } from '../src/data/pokemonForms';
 import { getPokemonSizeData } from '../src/data/showcaseSizes';
 import { getCombatStats } from '../src/data/pokemonCombatStats';
-import { getSpeciesLocationHint } from '../src/data/regionalLocations';
+import { getSpeciesLocationHint, isGeographicRegionalSpecies } from '../src/data/regionalLocations';
 import {
   applyManifestToRuntimeCatalogs,
   getLiveFeaturedRaidBosses,
@@ -151,6 +151,12 @@ describe('TradeSync PG v3.5.0 — iPhone/iOS Compatibility & Unified Live Catalo
     expect(getCombatStats(1099)?.baseAtk).toBe(210);
     expect(getPokemonSizeData(1099).xxlMultiplier).toBe(1.55);
     expect(getSpeciesLocationHint(1099)).toBe('Evento Global');
+    expect(isGeographicRegionalSpecies(1099)).toBe(true);
+    expect(isGeographicRegionalSpecies(439)).toBe(true); // Mime Jr. (Europe 5km eggs)
+    expect(isGeographicRegionalSpecies(774)).toBe(true); // Minior (N/S hemisphere)
+    expect(isGeographicRegionalSpecies(931)).toBe(true); // Squawkabilly (E/W hemisphere)
+    expect(getSpeciesLocationHint(631)).toContain('Europa'); // Heatmor
+    expect(getSpeciesLocationHint(632)).toContain('América'); // Durant
     expect(getLiveFeaturedRaidBosses().some((b) => b.dexId === 362)).toBe(true);
   });
 });

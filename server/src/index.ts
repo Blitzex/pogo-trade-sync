@@ -365,7 +365,155 @@ interface LiveCatalogManifest {
   updatedAt?: string;
   pokedexAdditions?: LivePokedexAddition[];
   costumeAdditions?: LiveCostumeAddition[];
+  regionalLocations?: {
+    species?: Record<string, string>;
+    forms?: Record<string, string>;
+  };
   [key: string]: unknown;
+}
+
+function cleanWikiRegionDescriptionToSpanish(raw: string): string {
+  let s = raw
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, '')
+    .replace(/<ref[^>]*\/>/gi, '')
+    .replace(/\[\[wikipedia:[^|\]]+\|([^\]]+)\]\]/gi, '$1')
+    .replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1')
+    .replace(/\[\[([^\]]+)\]\]/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  s = s.replace(/^Exclusive for\s+(the\s+)?/i, '').trim();
+  const replacements: Array<[RegExp, string]> = [
+    [/Europe,\s*(the\s+)?Middle East,\s*Africa,?\s*and\s*India/gi, 'Europa, Oriente Medio, África e India'],
+    [/Europe,\s*(the\s+)?Middle East,?\s*and\s*Africa/gi, 'Europa, Oriente Medio y África'],
+    [/Europe,\s*Asia,?\s*and\s*Australia/gi, 'Europa, Asia y Australia'],
+    [/Americas\s+and\s+Greenland/gi, 'América y Groenlandia'],
+    [/Americas\s+and\s+Africa/gi, 'América y África'],
+    [/Asia-Pacific\s+region/gi, 'Asia-Pacífico'],
+    [/Eastern\s+Hemisphere/gi, 'Hemisferio Oriental'],
+    [/Western\s+Hemisphere/gi, 'Hemisferio Occidental'],
+    [/Northern\s+Hemisphere/gi, 'Hemisferio Norte'],
+    [/Southern\s+Hemisphere/gi, 'Hemisferio Sur'],
+    [/Iberian\s+Peninsula/gi, 'Península Ibérica (España y Portugal)'],
+    [/United\s+Kingdom/gi, 'Reino Unido e Irlanda'],
+    [/Eastern\s+Asia\s+regions?/gi, 'Asia Oriental (Japón, Corea, Taiwán)'],
+    [/North\s+America\s+region/gi, 'Norteamérica'],
+    [/North\s+Arctic\s+countries/gi, 'Canadá, Alaska y Rusia'],
+    [/South\s+East\s+US/gi, 'Sureste de EE. UU. y Bahamas'],
+    [/Eggs\s+obtained\s+in\s+Europe\s+region/gi, 'Europa (Huevos 5 km)'],
+    [/Europe\s+region/gi, 'Europa'],
+    [/Australia\s+region/gi, 'Australia'],
+    [/Egypt\s+and\s+Greece/gi, 'Egipto, Grecia e Israel'],
+    [/New\s+York\s+and\s+surrounding\s+areas/gi, 'Nueva York y alrededores (EE. UU.)'],
+    [/Mexico/gi, 'México'],
+    [/France/gi, 'Francia'],
+    [/Hawaii/gi, 'Hawái'],
+    [/New\s+Zealand/gi, 'Nueva Zelanda'],
+    [/South\s+America/gi, 'Sudamérica'],
+    [/Central\s+America/gi, 'Centroamérica'],
+    [/Southern\s+United\s+States/gi, 'Sur de EE. UU.'],
+    [/Spain/gi, 'España'],
+    [/Africa/gi, 'África'],
+    [/tropical\s+regions.*/gi, 'Zonas tropicales (Canarias, Caribe, SE Asia)'],
+  ];
+  for (const [pat, rep] of replacements) {
+    s = s.replace(pat, rep);
+  }
+  return s.replace(/\s+/g, ' ').replace(/\.$/, '').trim();
+}
+
+function shortenRegionalVariantLabel(variantName: string, baseName: string): string {
+  const cleaned = variantName
+    .replace(new RegExp(baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '')
+    .replace(/\b(Form|Style|Flower|Breed|Sea|Plumage|Core)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const map: Record<string, string> = {
+    'combat paldean': 'Paldea Combate',
+    'blaze paldean': 'Paldea Ardiente',
+    'aqua paldean': 'Paldea Acuática',
+    'west': 'Oeste',
+    'east': 'Este',
+    'red-striped': 'Raya Roja',
+    'blue-striped': 'Raya Azul',
+    'red': 'Roja',
+    'blue': 'Azul',
+    'yellow': 'Amarilla',
+    'green': 'Verde',
+    'baile': 'Apasionado',
+    'pom-pom': 'Animado',
+    "pa'u": 'Plácido',
+    'sensu': 'Refinado',
+    'curly': 'Curvada',
+    'droopy': 'Lánguida',
+    'stretchy': 'Recta',
+  };
+  return map[cleaned.toLowerCase()] || cleaned;
+}
+
+/**
+ * Parses live geographic region-exclusive Pokémon from the structured Pokémon GO Wiki
+ * (`Region-exclusive_Pokémon` `{{RE|...}}` templates) so any newly added real-world
+ * regional species or regional split form is picked up automatically without an APK update.
+ */
+async function fetchLiveGeographicRegionals(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const res = await fetch(
+    'https://pokemongo.fandom.com/api.php?action=parse&page=Region-exclusive_Pok%C3%A9mon&prop=wikitext&format=json',
+    { headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' } }
+  );
+  if (!res.ok) return out;
+  const json = (await res.json()) as { parse?: { wikitext?: { '*'?: string } } };
+  const wt = json.parse?.wikitext?.['*'] || '';
+  if (!wt) return out;
+
+  const grouped = new Map<number, Array<{ label: string; desc: string }>>();
+  for (const line of wt.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('{{RE|')) continue;
+    // Strip <ref>...</ref> and flatten [[wikipedia:Target|Label]] -> Label BEFORE splitting by '|'
+    const body = trimmed
+      .slice(5, trimmed.endsWith('}}') ? -2 : undefined)
+      .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, '')
+      .replace(/<ref[^>]*\/>/gi, '')
+      .replace(/\[\[(?:wikipedia:)?[^|\]]+\|([^\]]+)\]\]/gi, '$1')
+      .replace(/\[\[([^\]]+)\]\]/g, '$1');
+    const parts = body.split('|');
+    let dexId = 0;
+    let displayName = '';
+    let baseName = '';
+    let descRaw = '';
+    for (const part of parts) {
+      const p = part.trim();
+      if (/^\d{3,4}$/.test(p) && !dexId) {
+        dexId = Number(p);
+      } else if (p.startsWith('cl=')) {
+        baseName = p.slice(3).trim();
+      } else if (p.startsWith('d=')) {
+        descRaw = p.slice(2).trim();
+      } else if (!p.includes('=') && !displayName) {
+        displayName = p;
+      }
+    }
+    if (!dexId || !descRaw) continue;
+    const desc = cleanWikiRegionDescriptionToSpanish(descRaw);
+    if (!desc) continue;
+    const label = baseName ? shortenRegionalVariantLabel(displayName, baseName) : '';
+    const arr = grouped.get(dexId) ?? [];
+    arr.push({ label, desc });
+    grouped.set(dexId, arr);
+  }
+
+  for (const [dexId, items] of grouped.entries()) {
+    if (items.length === 1 && !items[0].label) {
+      out[String(dexId)] = items[0].desc;
+    } else {
+      out[String(dexId)] = items
+        .map((it) => (it.label ? `${it.label}: ${it.desc}` : it.desc))
+        .join(' · ');
+    }
+  }
+  return out;
 }
 
 function formatCatalogStamp(d: Date): string {
@@ -437,6 +585,7 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
   upgradedIcons: number;
   addedCostumes: number;
   addedSpecies: number;
+  updatedRegionals: number;
   catalogVersion: string;
 }> {
   let manifest: LiveCatalogManifest | null = null;
@@ -462,7 +611,15 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
     }
   }
   if (!manifest || typeof manifest !== 'object') {
-    return { ok: false, changed: false, upgradedIcons: 0, addedCostumes: 0, addedSpecies: 0, catalogVersion: '' };
+    return {
+      ok: false,
+      changed: false,
+      upgradedIcons: 0,
+      addedCostumes: 0,
+      addedSpecies: 0,
+      updatedRegionals: 0,
+      catalogVersion: '',
+    };
   }
 
   const costumes: LiveCostumeAddition[] = Array.isArray(manifest.costumeAdditions)
@@ -471,10 +628,17 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
   const pokedexAdditions: LivePokedexAddition[] = Array.isArray(manifest.pokedexAdditions)
     ? [...manifest.pokedexAdditions]
     : [];
+  const regionalSpecies: Record<string, string> = {
+    ...(manifest.regionalLocations?.species ?? {}),
+  };
+  const regionalForms: Record<string, string> = {
+    ...(manifest.regionalLocations?.forms ?? {}),
+  };
 
   let upgradedIcons = 0;
   let addedCostumes = 0;
   let addedSpecies = 0;
+  let updatedRegionals = 0;
 
   // 1. Scan PokeMiners Addressable Assets tree for 2026+ costumes & icon upgrades
   try {
@@ -591,7 +755,20 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
     // Non-fatal: keep existing pokedexAdditions untouched
   }
 
-  const changed = upgradedIcons > 0 || addedCostumes > 0 || addedSpecies > 0;
+  // 3. Refresh geographic region-exclusive Pokémon from Pokémon GO Wiki (real-world exclusives)
+  try {
+    const liveGeoRegionals = await fetchLiveGeographicRegionals();
+    for (const [dexKey, hint] of Object.entries(liveGeoRegionals)) {
+      if (hint && regionalSpecies[dexKey] !== hint) {
+        regionalSpecies[dexKey] = hint;
+        updatedRegionals++;
+      }
+    }
+  } catch {
+    // Non-fatal: preserve existing geographic regionals
+  }
+
+  const changed = upgradedIcons > 0 || addedCostumes > 0 || addedSpecies > 0 || updatedRegionals > 0;
   const now = new Date();
   const baseVersion = (manifest.catalogVersion || '3.5.0').split('-')[0] || '3.5.0';
   const nextVersion = changed ? `${baseVersion}-${formatCatalogStamp(now)}` : (manifest.catalogVersion || `${baseVersion}-${formatCatalogStamp(now)}`);
@@ -601,6 +778,10 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
     manifest.updatedAt = now.toISOString();
     manifest.costumeAdditions = costumes;
     manifest.pokedexAdditions = pokedexAdditions;
+    manifest.regionalLocations = {
+      species: regionalSpecies,
+      forms: regionalForms,
+    };
     await env.DB.prepare(
       `INSERT INTO catalog_state (id, manifest_json, updated_at)
        VALUES ('live', ?, ?)
@@ -616,6 +797,7 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
     upgradedIcons,
     addedCostumes,
     addedSpecies,
+    updatedRegionals,
     catalogVersion: nextVersion,
   };
 }

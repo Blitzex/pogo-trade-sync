@@ -13,6 +13,7 @@ import {
   Copy,
   Check,
   Award,
+  Globe,
 } from 'lucide-react';
 import {
   POKEDEX,
@@ -29,6 +30,7 @@ import {
   type DexRegionalClassification,
 } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
+import { getSpeciesLocationHint } from '../../data/regionalLocations';
 import {
   GENERATIONS,
   REGION_VISUAL_THEMES,
@@ -206,11 +208,16 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
     const matchesSearch = (p: PokemonSpecies, q: string) => {
       if (!q) return true;
       const forms = ownedForms[p.id] ?? [];
+      const locHint = getSpeciesLocationHint(p.id);
       return (
         normalizeToken(p.name).includes(q) ||
         String(p.id) === q ||
         formatHomeNumber(p.id).includes(q) ||
-        forms.some((f) => normalizeToken(f).includes(q))
+        forms.some((f) => normalizeToken(f).includes(q)) ||
+        Boolean(
+          locHint &&
+            (normalizeToken(locHint).includes(q) || q === 'regional' || q === 'regionales')
+        )
       );
     };
 
@@ -388,6 +395,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           : getPokemonSpriteUrl(p.id, isShundo);
       const fallbackUrl = getPokemonSpriteUrl(p.id, isShundo);
       const cardKey = regionalContext ? `${p.id}-${regionalContext}` : String(p.id);
+      const geoHint = getSpeciesLocationHint(p.id);
 
       return (
         <div
@@ -430,15 +438,22 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
               />
               N.° {formatHomeNumber(p.id)}
             </span>
-            {has ? (
-              <CheckCircle2
-                className={`w-3.5 h-3.5 shrink-0 ${
-                  isShundo ? 'text-amber-500' : 'text-rose-500'
-                }`}
-              />
-            ) : (
-              <Circle className="w-3 h-3 shrink-0 opacity-45" />
-            )}
+            <span className="flex items-center gap-0.5 shrink-0">
+              {geoHint && (
+                <span title={`Exclusivo regional: ${geoHint}`} aria-label={`Regional: ${geoHint}`}>
+                  <Globe className="w-2.5 h-2.5 text-sky-600 shrink-0" />
+                </span>
+              )}
+              {has ? (
+                <CheckCircle2
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    isShundo ? 'text-amber-500' : 'text-rose-500'
+                  }`}
+                />
+              ) : (
+                <Circle className="w-3 h-3 shrink-0 opacity-45" />
+              )}
+            </span>
           </div>
 
           {/* Sprite body */}

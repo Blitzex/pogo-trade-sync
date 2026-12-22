@@ -930,6 +930,89 @@ def main() -> int:
             {"dexId": 646, "tier": "5*", "label": "Kyurem"},
         ]
 
+        # Sync real-world geographic region-exclusive Pokémon (Mime Jr., Minior, Squawkabilly, Tatsugiri, Stonjourner, etc.)
+        regional_species_map: Dict[str, str] = {}
+        try:
+            wiki_req = urllib.request.Request(
+                "https://pokemongo.fandom.com/api.php?action=parse&page=Region-exclusive_Pok%C3%A9mon&prop=wikitext&format=json",
+                headers={"User-Agent": "TradeSyncPG-DatasetSync/3.5"},
+            )
+            with urllib.request.urlopen(wiki_req, timeout=15) as wr:
+                wt = json.loads(wr.read().decode("utf-8")).get("parse", {}).get("wikitext", {}).get("*", "")
+            grouped_geo: Dict[int, List[Tuple[str, str]]] = {}
+            for line in wt.splitlines():
+                st = line.strip()
+                if not st.startswith("{{RE|"):
+                    continue
+                body = st[5:-2] if st.endswith("}}") else st[5:]
+                body = re.sub(r"<ref[^>]*>.*?</ref>", "", body, flags=re.I | re.S)
+                body = re.sub(r"\[\[(?:wikipedia:)?[^|\]]+\|([^\]]+)\]\]", r"\1", body, flags=re.I)
+                body = re.sub(r"\[\[([^\]]+)\]\]", r"\1", body)
+                dex_num = 0
+                disp_name = ""
+                base_name = ""
+                desc_raw = ""
+                for part in body.split("|"):
+                    pt = part.strip()
+                    if re.fullmatch(r"\d{3,4}", pt) and not dex_num:
+                        dex_num = int(pt)
+                    elif pt.startswith("cl="):
+                        base_name = pt[3:].strip()
+                    elif pt.startswith("d="):
+                        desc_raw = pt[2:].strip()
+                    elif "=" not in pt and not disp_name:
+                        disp_name = pt
+                if not dex_num or not desc_raw:
+                    continue
+                clean = re.sub(r"<ref[^>]*>.*?</ref>", "", desc_raw, flags=re.I | re.S)
+                clean = re.sub(r"\[\[(?:wikipedia:)?[^|\]]+\|([^\]]+)\]\]", r"\1", clean, flags=re.I)
+                clean = re.sub(r"\[\[([^\]]+)\]\]", r"\1", clean)
+                clean = re.sub(r"^Exclusive for\s+(?:the\s+)?", "", clean, flags=re.I).strip().rstrip(".")
+                for pat_en, rep_es in (
+                    (r"Europe,\s*(?:the\s+)?Middle East,\s*Africa,?\s*and\s*India", "Europa, Oriente Medio, África e India"),
+                    (r"Europe,\s*(?:the\s+)?Middle East,?\s*and\s*Africa", "Europa, Oriente Medio y África"),
+                    (r"Europe,\s*Asia,?\s*and\s*Australia", "Europa, Asia y Australia"),
+                    (r"Americas\s+and\s+Greenland", "América y Groenlandia"),
+                    (r"Americas\s+and\s+Africa", "América y África"),
+                    (r"Asia-Pacific\s+region", "Asia-Pacífico"),
+                    (r"Eastern\s+Hemisphere", "Hemisferio Oriental"),
+                    (r"Western\s+Hemisphere", "Hemisferio Occidental"),
+                    (r"Northern\s+Hemisphere", "Hemisferio Norte"),
+                    (r"Southern\s+Hemisphere", "Hemisferio Sur"),
+                    (r"Iberian\s+Peninsula", "Península Ibérica (España y Portugal)"),
+                    (r"United\s+Kingdom", "Reino Unido e Irlanda"),
+                    (r"Eastern\s+Asia\s+regions?", "Asia Oriental (Japón, Corea, Taiwán)"),
+                    (r"North\s+America\s+region", "Norteamérica"),
+                    (r"North\s+Arctic\s+countries", "Canadá, Alaska y Rusia"),
+                    (r"South\s+East\s+US", "Sureste de EE. UU. y Bahamas"),
+                    (r"Eggs\s+obtained\s+in\s+Europe\s+region", "Europa (Huevos 5 km)"),
+                    (r"Europe\s+region", "Europa"),
+                    (r"Australia\s+region", "Australia"),
+                    (r"Egypt\s+and\s+Greece", "Egipto, Grecia e Israel"),
+                    (r"New\s+York\s+and\s+surrounding\s+areas", "Nueva York y alrededores (EE. UU.)"),
+                    (r"Mexico", "México"),
+                    (r"France", "Francia"),
+                    (r"Hawaii", "Hawái"),
+                    (r"New\s+Zealand", "Nueva Zelanda"),
+                    (r"tropical\s+regions.*", "Zonas tropicales (Canarias, Caribe, SE Asia)"),
+                ):
+                    clean = re.sub(pat_en, rep_es, clean, flags=re.I)
+                label = ""
+                if base_name:
+                    short = re.sub(re.escape(base_name), "", disp_name, flags=re.I)
+                    short = re.sub(r"\b(Form|Style|Flower|Breed|Sea|Plumage|Core)\b", "", short, flags=re.I).strip()
+                    label = short
+                grouped_geo.setdefault(dex_num, []).append((label, re.sub(r"\s+", " ", clean).strip()))
+            for dx, entries in sorted(grouped_geo.items()):
+                if len(entries) == 1 and not entries[0][0]:
+                    regional_species_map[str(dx)] = entries[0][1]
+                else:
+                    regional_species_map[str(dx)] = " · ".join(
+                        f"{lbl}: {dsc}" if lbl else dsc for lbl, dsc in entries
+                    )
+        except Exception as exc:
+            print(f"[sync_all_datasets] NOTE: geographic regional scan skipped ({exc}).")
+
         manifest = {
             "schemaVersion": 2,
             "catalogVersion": catalog_ver,
@@ -958,6 +1041,7 @@ def main() -> int:
             "combatStatsAdditions": combat_additions,
             "showcaseSizeAdditions": showcase_additions,
             "featuredRaidBosses": featured_raid_bosses,
+            **({"regionalLocations": {"species": regional_species_map}} if regional_species_map else {}),
             "dailyBonuses": {
                 "seasonLabel": "Fiestas de Invierno 2026 (22–28 dic)",
                 "specialEventBanner": "Tangela, Tangrowth, Wooper de Paldea y Clodsire festivos (shiny disponible) · Debut shiny de Rolycoly en Raids 1★ · Mega Glalie con Rayo Hielo+",

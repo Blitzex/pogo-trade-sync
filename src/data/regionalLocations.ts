@@ -7,7 +7,7 @@ export const REGIONAL_SPECIES_LOCATIONS: Record<number, string> = {
   83: 'Kanto: Asia Oriental (Japón, Corea, Taiwán) · Galar: Huevos 7 km',
   115: 'Australia',
   122: 'Kanto: Europa · Galar: Eventos / Investigación',
-  128: 'Kanto: Norteamérica · Paldea Combate: España/Portugal',
+  128: 'Kanto: Norteamérica · Paldea Combate: España/Portugal · Ardiente: Hemisferio Oriental · Acuática: Hemisferio Occidental',
   214: 'Centroamérica, Sudamérica y sur de Florida/Texas',
   222: 'Johto: Zonas tropicales (Canarias, Caribe, SE Asia) · Galar: Huevos 7 km',
   313: 'Europa, Asia y Australia',
@@ -22,28 +22,35 @@ export const REGIONAL_SPECIES_LOCATIONS: Record<number, string> = {
   417: 'Canadá, Alaska y Rusia',
   422: 'Oeste (Rosa): Oeste meridiano Greenwich · Este (Azul): Este meridiano',
   423: 'Oeste (Rosa): Oeste meridiano Greenwich · Este (Azul): Este meridiano',
+  439: 'Europa (Huevos 5 km)',
   441: 'Hemisferio Sur (Sudamérica, Sudáfrica, Australia, NZ)',
   455: 'Sureste de EE. UU. y Bahamas',
   480: 'Asia-Pacífico (Incursiones)',
   481: 'Europa, Oriente Medio, África e India (Incursiones)',
   482: 'América y Groenlandia (Incursiones)',
   511: 'Asia-Pacífico',
+  512: 'Asia-Pacífico (evolución de Pansage)',
   513: 'Europa, Oriente Medio, África e India',
+  514: 'Europa, Oriente Medio, África e India (evolución de Pansear)',
   515: 'América y Groenlandia',
+  516: 'América y Groenlandia (evolución de Panpour)',
   538: 'América y África',
   539: 'Europa, Asia y Australia',
   550: 'Raya Roja: Hemisferio Oriental · Raya Azul: Occidental · Blanca: Rutas Mateo',
   556: 'Centroamérica, Sudamérica, México y sur de EE. UU.',
   561: 'Egipto, Grecia e Israel',
   626: 'Nueva York y alrededores (EE. UU.)',
-  631: 'Hemisferio Occidental (América)',
-  632: 'Hemisferio Oriental (Europa, Asia, África, Oceanía)',
+  631: 'Europa, Asia y Australia',
+  632: 'América y África',
   669: 'Roja: Europa/África · Amarilla: América · Azul: Asia-Pacífico',
+  670: 'Roja: Europa/África · Amarilla: América · Azul: Asia-Pacífico',
+  671: 'Roja: Europa/África · Amarilla: América · Azul: Asia-Pacífico',
   676: 'Cortes regionales (Rombo: Europa, Estrella: Asia, Señorita: América, Faraón: Egipto, Kabuki: Japón, Aristócrata: Francia)',
   701: 'México',
   707: 'Francia (y zonas fronterizas)',
   741: 'Apasionado: Europa/África · Animado: América · Plácido: Islas/Canarias · Refinado: Asia-Pacífico',
   764: 'Hawái',
+  774: 'Núcleo Rojo: Hemisferio Norte · Núcleo Azul: Hemisferio Sur',
   795: 'Europa, Oriente Medio, África e India (Ultraente)',
   794: 'América y Groenlandia (Ultraente)',
   796: 'Asia-Pacífico (Ultraente)',
@@ -51,7 +58,8 @@ export const REGIONAL_SPECIES_LOCATIONS: Record<number, string> = {
   798: 'Hemisferio Norte (Ultraente)',
   805: 'Hemisferio Oriental (Ultraente)',
   806: 'Hemisferio Occidental (Ultraente)',
-  874: 'Reino Unido',
+  874: 'Reino Unido e Irlanda',
+  931: 'Plumaje Verde: Hemisferio Oriental · Plumaje Azul: Hemisferio Occidental',
   978: 'Curvada: Europa/África · Lánguida: América · Recta: Asia-Pacífico',
 };
 
@@ -119,6 +127,14 @@ export const REGIONAL_FORM_LOCATIONS: Record<string, string> = {
   'f-222-johto': 'Zonas tropicales (Canarias, Caribe, SE Asia)',
   'f-222-galar': 'Global (Huevos 7 km / Rutas)',
 
+  // Minior
+  'f-774-rojo': 'Hemisferio Norte',
+  'f-774-azul': 'Hemisferio Sur',
+
+  // Squawkabilly
+  'f-931-verde': 'Hemisferio Oriental (Europa, Asia, África, Oceanía)',
+  'f-931-azul': 'Hemisferio Occidental (América)',
+
   // Tatsugiri
   'f-978-curvada': 'Europa, Oriente Medio y África',
   'f-978-languida': 'América',
@@ -127,6 +143,14 @@ export const REGIONAL_FORM_LOCATIONS: Record<string, string> = {
 
 export function getSpeciesLocationHint(dexId: number): string | undefined {
   return REGIONAL_SPECIES_LOCATIONS[dexId];
+}
+
+export function isGeographicRegionalSpecies(dexId: number): boolean {
+  return Boolean(REGIONAL_SPECIES_LOCATIONS[dexId]);
+}
+
+export function getGeographicRegionalCount(): number {
+  return Object.keys(REGIONAL_SPECIES_LOCATIONS).length;
 }
 
 export function getFormLocationHint(formId: string): string | undefined {
