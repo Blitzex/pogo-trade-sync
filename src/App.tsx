@@ -38,7 +38,6 @@ import {
   Moon,
   Share2,
   Shield,
-  Star,
   Activity,
   Inbox,
   ScanLine,
@@ -288,7 +287,7 @@ type SubTab = BuiltinSubTab | `custom:${string}`;
 const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   home: APP_INFO.appName,
   dexHub: 'Pokédex y Código',
-  evalHub: 'Valoración y Combate',
+  evalHub: 'Valoración, PvP y XXL',
   eventsHub: 'Eventos y Competición',
   pokedex: 'Pokédex',
   vivillon: 'Vivillon',
@@ -337,6 +336,7 @@ const PARENT_HUB: Partial<Record<BuiltinSubTab, BuiltinSubTab>> = {
   nundos: 'dexHub',
   iv: 'evalHub',
   pvp: 'evalHub',
+  xxl: 'evalHub',
   raids: 'evalHub',
   events: 'eventsHub',
   competition: 'eventsHub',
@@ -535,6 +535,14 @@ export default function App() {
           closeBtn.click();
           return true;
         }
+      }
+      // Step back from an inner sub-view (e.g. an opened event inside Planificador de Eventos)
+      const subBackBtn = document.querySelector(
+        'button[data-subback="true"]'
+      ) as HTMLButtonElement | null;
+      if (subBackBtn) {
+        subBackBtn.click();
+        return true;
       }
       if (subTab !== 'home') {
         const prev = tabHistoryRef.current.pop() ?? 'home';
@@ -1744,13 +1752,6 @@ export default function App() {
       pastel: 'bg-indigo-100 text-indigo-700',
     },
     {
-      key: 'xxl',
-      title: ui.sections.xxl,
-      subtitle: ui.sections.xxlSub,
-      icon: Trophy,
-      pastel: 'bg-amber-100 text-amber-700',
-    },
-    {
       key: 'tradeMatch',
       title: ui.sections.tradeMatch,
       subtitle: ui.sections.tradeMatchSub(
@@ -1929,6 +1930,13 @@ export default function App() {
       pastel: 'bg-indigo-100 text-indigo-700',
     },
     {
+      key: 'xxl',
+      title: 'Exhibiciones XXL',
+      subtitle: 'Escáner y puntos exactos',
+      icon: Trophy,
+      pastel: 'bg-amber-100 text-amber-700',
+    },
+    {
       key: 'raids',
       title: 'Chuleta Raids',
       subtitle: 'PC 100% y debilidades',
@@ -1970,23 +1978,34 @@ export default function App() {
       >
         <div className="max-w-2xl mx-auto px-3.5 py-2 flex items-center justify-between gap-2 min-w-0">
           {isHome ? (
-            <button
-              type="button"
-              onClick={() => {
-                setProfileSetupMode('edit');
-                setProfileModalOpen(true);
-              }}
-              title="Mi perfil de entrenador, avatar y código QR"
-              className="inline-flex items-center gap-2 pr-3 pl-1 py-1 rounded-full bg-zinc-100 border border-zinc-200/90 shadow-xs text-xs font-extrabold text-zinc-900 min-w-0 max-w-[56%]"
-            >
-              <TrainerAvatar
-                username={state.activeProfile.username}
-                avatarId={state.activeProfile.avatarId}
-                team={state.activeProfile.team}
-                size="xs"
-              />
-              <span className="truncate">@{state.activeProfile.username}</span>
-            </button>
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileSetupMode('edit');
+                  setProfileModalOpen(true);
+                }}
+                title="Mi perfil de entrenador, avatar y código QR"
+                className="inline-flex items-center gap-2 pr-3 pl-1 py-1 rounded-full bg-zinc-100 border border-zinc-200/90 shadow-xs text-xs font-extrabold text-zinc-900 min-w-0 max-w-[72%]"
+              >
+                <TrainerAvatar
+                  username={state.activeProfile.username}
+                  avatarId={state.activeProfile.avatarId}
+                  team={state.activeProfile.team}
+                  size="xs"
+                />
+                <span className="truncate">@{state.activeProfile.username}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShareAppModalOpen(true)}
+                aria-label="Compartir app"
+                title="Compartir app (Android e iPhone)"
+                className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs shrink-0"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
+            </div>
           ) : (
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <button
@@ -2450,7 +2469,6 @@ export default function App() {
                 {pinnedRemoteList.map(([id, snap]) => {
                   const pres = getFriendPresenceInfo(snap);
                   const isViewingThis = selectedOwnerId === id;
-                  const isStarred = pinnedFriendSet.has(snap.profile.username.trim().toLowerCase());
                   return (
                     <button
                       key={id}
@@ -2476,7 +2494,6 @@ export default function App() {
                               : 'bg-zinc-400'
                         }`}
                       />
-                      {isStarred && <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />}
                       {snap.profile.username}
                     </button>
                   );
@@ -3487,15 +3504,15 @@ export default function App() {
       {/* Pokémon HOME-style Full-Screen Quick Menu Overlay */}
       {radialMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex flex-col items-center justify-end pb-8 px-6"
+          className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md overflow-y-auto flex flex-col items-center px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),24px)]"
           onClick={() => setRadialMenuOpen(false)}
         >
           <div
-            className="w-full max-w-sm space-y-5"
+            className="my-auto w-full max-w-sm space-y-4 py-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex flex-col items-center gap-1.5">
-              <div className="text-[10.5px] font-extrabold uppercase tracking-widest text-zinc-400">
+            <div className="flex flex-col items-center gap-1">
+              <div className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400">
                 Menú rápido
               </div>
               <TrainerAvatar
@@ -3505,7 +3522,7 @@ export default function App() {
                 size="md"
               />
               <div className="text-center">
-                <div className="text-base font-black text-white">
+                <div className="text-sm font-black text-white">
                   @{state.activeProfile.username}
                 </div>
                 <div className="text-[11px] font-bold text-zinc-400">
@@ -3572,7 +3589,7 @@ export default function App() {
               })}
             </div>
 
-            <div className="grid grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-4 gap-x-2 gap-y-3">
               {[
                 { label: 'Inicio', icon: Home, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('home') },
                 { label: 'Pokédex', icon: Grid, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('pokedex') },
@@ -3582,12 +3599,12 @@ export default function App() {
                 { label: 'Unown', icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
                 { label: 'Formas', icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
                 { label: 'Disfraces', icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
-                { label: 'Intercambios', icon: ArrowLeftRight, bg: 'bg-cyan-100 text-cyan-700', onClick: () => setSubTab('tradeMatch') },
+                { label: 'Intercambios', icon: ArrowLeftRight, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('tradeMatch') },
                 { label: 'Eventos', icon: Calendar, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('events') },
                 { label: 'Inventario', icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
                 { label: 'Competición', icon: Flame, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('competition') },
                 { label: 'IV', icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
-                { label: 'XXL', icon: Trophy, bg: 'bg-yellow-100 text-yellow-700', onClick: () => setSubTab('xxl') },
+                { label: 'XXL', icon: Trophy, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('xxl') },
                 {
                   label: state.settings.themeMode === 'light' ? 'Lujo' : 'Honor',
                   icon: state.settings.themeMode === 'light' ? Moon : Sun,
@@ -3624,12 +3641,12 @@ export default function App() {
                       item.onClick();
                       setRadialMenuOpen(false);
                     }}
-                    className="flex flex-col items-center gap-1.5 transition active:scale-95"
+                    className="flex flex-col items-center gap-1 transition active:scale-95"
                   >
                     <div
-                      className={`w-13 h-13 rounded-full flex items-center justify-center shadow-sm border border-white/30 ${item.bg}`}
+                      className={`w-11 h-11 rounded-full flex items-center justify-center shadow-sm border border-white/25 ${item.bg}`}
                     >
-                      <Icon className="w-5 h-5" />
+                      <Icon className="w-4 h-4" />
                     </div>
                     <span className="text-[11px] font-bold text-white">{item.label}</span>
                   </button>
@@ -3769,7 +3786,7 @@ export default function App() {
               const SHORTCUT_META: Record<BuiltinSubTab, { label: string; icon: typeof Home }> = {
                 home: { label: 'Inicio', icon: Home },
                 dexHub: { label: 'Pokédex y Código', icon: Grid },
-                evalHub: { label: 'Valoración y Combate', icon: Gauge },
+                evalHub: { label: 'Valoración, PvP y XXL', icon: Gauge },
                 eventsHub: { label: 'Eventos y Competición', icon: Flame },
                 pokedex: { label: 'Pokédex', icon: Grid },
                 vivillon: { label: 'Vivillon', icon: Bug },

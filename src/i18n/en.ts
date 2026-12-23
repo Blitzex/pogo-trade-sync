@@ -252,8 +252,8 @@ export const CORE_UI_COPY: Record<AppLanguage, CoreUiCopy> = {
     sections: {
       dexHub: 'Pokédex y Código',
       dexHubSub: (count) => `${count} Pokémon · 7 secciones`,
-      evalHub: 'Valoración IV y PvP',
-      evalHubSub: 'Escáner IV, PvP y Raids',
+      evalHub: 'Valoración, PvP y XXL',
+      evalHubSub: 'Escáner IV, PvP, XXL y Raids',
       xxl: 'Exhibiciones XXL',
       xxlSub: 'Escáner y puntos exactos',
       tradeMatch: 'Intercambios',
@@ -292,8 +292,8 @@ export const CORE_UI_COPY: Record<AppLanguage, CoreUiCopy> = {
     sections: {
       dexHub: 'Pokédex & Code',
       dexHubSub: (count) => `${count} Pokémon · 7 sections`,
-      evalHub: 'IV & PvP Appraisal',
-      evalHubSub: 'IV Scanner, PvP & Raids',
+      evalHub: 'IV, PvP & XXL',
+      evalHubSub: 'IV Scanner, PvP, XXL & Raids',
       xxl: 'XXL Showcases',
       xxlSub: 'Scanner & exact score',
       tradeMatch: 'Trades',

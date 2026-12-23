@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.4 (Submenú de Eventos, Burbuja con memoria y pulido visual)
+- **Planificador de Eventos como submenú de fichas:** elige cada evento en una lista clara sin deslizamientos recortados; las rotaciones activas (Incursiones 5★, Megas, Oscuras y Combates Max) se agrupan en una sola ficha y las formas regionales (como Darumaka de Galar) se muestran con su forma y sprite exactos.
+- **Burbuja flotante con memoria de posición:** guarda la última ubicación en cada dispositivo y reaparece ahí al volver a abrirla.
+- **Interfaz más ordenada:** **Exhibiciones XXL** integrada en **Valoración, PvP y XXL**, botón de **Compartir app** junto a tu nick en Inicio, **Menú rápido** sin recortes arriba (cuadrícula 4×4 equilibrada) y fuente de actualizaciones bloqueada al repo oficial.
+
 ### v3.5.3 (Amigos y solicitudes, Avatares, Idioma Inglés, Eventos en vivo y Avisos sin spam)
 - **Sección de Amigos con solicitudes y favoritos (`★`):** añade amigos con aceptación previa, destaca con estrella cuáles mostrar en Inicio y adiós definitivo a las antiguas salas.
 - **Avatares de Unown y Entrenadores + Perfil renovado:** tu icono usa el Unown de tu inicial (o icono genérico si empieza por número/símbolo) y puedes elegir entre 57 sprites de entrenadores offline. Tu código de amigo de la app pasa a **Mi Perfil**.

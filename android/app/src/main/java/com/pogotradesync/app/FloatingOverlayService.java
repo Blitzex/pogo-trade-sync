@@ -9,6 +9,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -71,6 +72,9 @@ public class FloatingOverlayService extends Service {
 
     private static final String CHANNEL_ID = "pogo-overlay-service";
     private static final int NOTIFICATION_ID = 4401;
+    private static final String PREFS_OVERLAY_UI = "pogo_overlay_ui_prefs";
+    private static final String KEY_BUBBLE_X = "bubble_pos_x";
+    private static final String KEY_BUBBLE_Y = "bubble_pos_y";
 
     private static final String[] SUPERSCRIPTS = {"⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"};
     private static final String[] CIRCLED = {
@@ -388,8 +392,9 @@ public class FloatingOverlayService extends Service {
             PixelFormat.TRANSLUCENT
         );
         bubbleParams.gravity = Gravity.TOP | Gravity.START;
-        bubbleParams.x = dp(12);
-        bubbleParams.y = dp(220);
+        int[] savedPos = loadSavedBubblePosition(size);
+        bubbleParams.x = savedPos[0];
+        bubbleParams.y = savedPos[1];
 
         container.setOnTouchListener(new View.OnTouchListener() {
             private int initialX, initialY;
@@ -421,6 +426,8 @@ public class FloatingOverlayService extends Service {
                         long elapsed = System.currentTimeMillis() - downTime;
                         if (dx < dp(8) && dy < dp(8) && elapsed < 450) {
                             onBubbleTapped();
+                        } else {
+                            saveBubblePosition();
                         }
                         return true;
                 }
@@ -431,6 +438,41 @@ public class FloatingOverlayService extends Service {
         bubbleView = container;
         refreshBubbleAppearance();
         windowManager.addView(bubbleView, bubbleParams);
+    }
+
+    private int[] loadSavedBubblePosition(int bubbleSize) {
+        int defaultX = dp(12);
+        int defaultY = dp(220);
+        try {
+            SharedPreferences prefs = getSharedPreferences(PREFS_OVERLAY_UI, MODE_PRIVATE);
+            int x = prefs.getInt(KEY_BUBBLE_X, defaultX);
+            int y = prefs.getInt(KEY_BUBBLE_Y, defaultY);
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            int maxX = Math.max(0, dm.widthPixels - bubbleSize);
+            int maxY = Math.max(dp(24), dm.heightPixels - bubbleSize - dp(24));
+            x = Math.max(0, Math.min(x, maxX));
+            y = Math.max(dp(24), Math.min(y, maxY));
+            return new int[]{x, y};
+        } catch (Exception ignored) {
+            return new int[]{defaultX, defaultY};
+        }
+    }
+
+    private void saveBubblePosition() {
+        if (bubbleParams == null) return;
+        try {
+            int bubbleSize = bubbleParams.width > 0 ? bubbleParams.width : dp(54);
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            int maxX = Math.max(0, dm.widthPixels - bubbleSize);
+            int maxY = Math.max(dp(24), dm.heightPixels - bubbleSize - dp(24));
+            int clampedX = Math.max(0, Math.min(bubbleParams.x, maxX));
+            int clampedY = Math.max(dp(24), Math.min(bubbleParams.y, maxY));
+            getSharedPreferences(PREFS_OVERLAY_UI, MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_BUBBLE_X, clampedX)
+                .putInt(KEY_BUBBLE_Y, clampedY)
+                .apply();
+        } catch (Exception ignored) {}
     }
 
     private void refreshBubbleAppearance() {
@@ -2703,6 +2745,7 @@ public class FloatingOverlayService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        saveBubblePosition();
         stopXxlAutoChain(false);
         closePanel();
         if (windowManager != null && bubbleView != null) {

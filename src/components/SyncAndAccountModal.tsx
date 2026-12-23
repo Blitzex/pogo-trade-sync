@@ -44,7 +44,6 @@ import {
 import { TEAM_THEMES } from '../theme/teamTheme';
 import { parseChangelogItems } from './UpdateChangelogModal';
 import { APP_INFO } from '../config/appInfo';
-import { isDeveloperAccount } from '../features/devTools/devAccountGuard';
 import { ES_STRINGS, getStrings, getUiCopy } from '../i18n/es';
 import { TutorialsSettingsSection } from '../features/tutorials/TutorialsSettingsSection';
 import {
@@ -160,17 +159,12 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   const [editTeam, setEditTeam] = useState<TrainerTeam>(profile.team);
   const [newProtectedTag, setNewProtectedTag] = useState('');
   const [restoreText, setRestoreText] = useState('');
-  const [updateSourceDraft, setUpdateSourceDraft] = useState(settings.updateSourceUrl ?? '');
   const [customFilterCategory, setCustomFilterCategory] = useState<'hundo' | 'shiny'>('hundo');
   const [customFilterCode, setCustomFilterCode] = useState('');
 
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab, open]);
-
-  useEffect(() => {
-    setUpdateSourceDraft(settings.updateSourceUrl ?? '');
-  }, [settings.updateSourceUrl]);
 
   useEffect(() => {
     setEditUsername(profile.username);
@@ -597,38 +591,14 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     v{appVersion.versionName} (#{appVersion.versionCode})
                   </span>
                 </div>
-                {isDeveloperAccount(profile.username) ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={updateSourceDraft}
-                      onChange={(e) => setUpdateSourceDraft(e.target.value)}
-                      placeholder="Blitzex/pogo-trade-sync"
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono"
-                    />
-                    <button
-                      type="button"
-                      disabled={checkingUpdate}
-                      onClick={() => {
-                        const clean = updateSourceDraft.trim();
-                        onUpdateSettings({ ...settings, updateSourceUrl: clean });
-                        if (clean) onCheckUpdate(clean);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 text-xs font-bold shrink-0"
-                    >
-                      {checkingUpdate ? 'Buscando...' : 'Buscar'}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={checkingUpdate}
-                    onClick={() => onCheckUpdate(settings.updateSourceUrl?.trim() || APP_INFO.repoSlug)}
-                    className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 text-xs font-bold"
-                  >
-                    {checkingUpdate ? 'Buscando actualizaciones...' : 'Buscar actualizaciones'}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  disabled={checkingUpdate}
+                  onClick={() => onCheckUpdate(APP_INFO.repoSlug)}
+                  className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 text-xs font-bold"
+                >
+                  {checkingUpdate ? 'Buscando actualizaciones...' : 'Buscar actualizaciones'}
+                </button>
 
                 {updateStatusMsg && (
                   <p className="text-[11px] text-slate-300">{updateStatusMsg}</p>

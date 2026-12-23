@@ -562,6 +562,14 @@ function extractDexIdFromImageUrl(url?: string): number {
   return Number.isInteger(n) && n >= 1 && n <= 1200 ? n : 0;
 }
 
+function isRegionalFormImageOrName(url: string, name: string): boolean {
+  const filename = (url.split('/').pop() || '').trim();
+  if (/\.f(?:ALOLA|ALOLAN|GALAR|GALARIAN|HISUI|HISUIAN|PALDEA|PALDEAN)(?:[._]|$)/i.test(filename)) {
+    return true;
+  }
+  return /^(Alolan|Galarian|Hisuian|Paldean)\s+/i.test(name.trim());
+}
+
 function isCostumeOrSpecialImage(url: string, name: string): boolean {
   const filename = (url.split('/').pop() || '').trim();
   if (/\.c[A-Z0-9_]+/i.test(filename)) return true;
@@ -766,7 +774,10 @@ async function parseLeekDuckEventPage(
         if (!dexId) continue;
         const canBeShiny = /pokemon-cutout-shiny|Can be Shiny/i.test(inner);
 
-        if (isCostumeOrSpecialImage(imgUrl, rawName) || sectionTitle.startsWith('Estrenos')) {
+        const isCostume = isCostumeOrSpecialImage(imgUrl, rawName);
+        const isRegionalForm = isRegionalFormImageOrName(imgUrl, rawName);
+
+        if (isCostume || isRegionalForm || sectionTitle.startsWith('Estrenos')) {
           const slug = `${dexId}-${rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28)}`;
           if (!seenCustom.has(slug)) {
             seenCustom.add(slug);
@@ -774,11 +785,17 @@ async function parseLeekDuckEventPage(
               markKey: slug,
               dexId,
               displayName: translateCostumeNameToSpanish(rawName || `#${dexId}`),
-              subtitle: sectionTitle === 'Incursiones' ? 'Incursión del evento (disfraz/especial)' : 'Disfraz o estreno del evento',
+              subtitle: isCostume
+                ? sectionTitle === 'Incursiones'
+                  ? 'Incursión del evento (disfraz/especial)'
+                  : 'Disfraz o estreno del evento'
+                : isRegionalForm
+                  ? 'Forma regional del evento'
+                  : 'Estreno del evento',
               access: 'free',
               boostedShiny: canBeShiny && isShinyBoostedSection,
               shinyRateLabel: canBeShiny ? rateLabel : undefined,
-              defaultInterested: true,
+              defaultInterested: isCostume || sectionTitle.startsWith('Estrenos'),
               defaultTags: canBeShiny ? ['100%', 'Shiny'] : ['100%'],
               iconUrl: imgUrl || undefined,
             });

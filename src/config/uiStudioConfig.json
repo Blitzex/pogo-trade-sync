@@ -39,8 +39,7 @@
   "menus": {
     "home": [
       { "id": "dexHub", "title": "Pokédex y Código", "subtitle": "", "icon": "Grid", "pastel": "sky", "visible": true },
-      { "id": "evalHub", "title": "Valoración IV y PvP", "subtitle": "Escáner IV, PvP y Raids", "icon": "Gauge", "pastel": "indigo", "visible": true },
-      { "id": "xxl", "title": "Exhibiciones XXL", "subtitle": "Escáner y puntos exactos", "icon": "Trophy", "pastel": "amber", "visible": true },
+      { "id": "evalHub", "title": "Valoración, PvP y XXL", "subtitle": "Escáner IV, PvP, XXL y Raids", "icon": "Gauge", "pastel": "indigo", "visible": true },
       { "id": "tradeMatch", "title": "Intercambios", "subtitle": "", "icon": "ArrowLeftRight", "pastel": "cyan", "visible": true },
       { "id": "vivillonFinder", "title": "Buscador Vivillon", "subtitle": "Amigos por motivo (sin ubicación)", "icon": "Bug", "pastel": "emerald", "visible": true },
       { "id": "eventsHub", "title": "Eventos y Competición", "subtitle": "", "icon": "Flame", "pastel": "violet", "visible": true },
@@ -60,6 +59,7 @@
     "evalHub": [
       { "id": "iv", "title": "Evaluador IV", "subtitle": "Botón flotante y mote", "icon": "Gauge", "pastel": "blue", "visible": true },
       { "id": "pvp", "title": "Rangos PvP", "subtitle": "Chica, Super, Ultra y Máster", "icon": "Swords", "pastel": "indigo", "visible": true },
+      { "id": "xxl", "title": "Exhibiciones XXL", "subtitle": "Escáner y puntos exactos", "icon": "Trophy", "pastel": "amber", "visible": true },
       { "id": "raids", "title": "Chuleta Raids", "subtitle": "PC 100% y debilidades", "icon": "ShieldAlert", "pastel": "rose", "visible": true }
     ],
     "eventsHub": [

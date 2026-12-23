@@ -55,6 +55,111 @@ export function isEventVisibleInPlanner(event: EventTemplate, nowMs = Date.now()
   return nowMs >= start - ONE_DAY_MS && nowMs <= end + TWO_HOURS_MS;
 }
 
+const ROUTINE_ROTATION_REGEX =
+  /incursiones?\s+(5|osc|mega|de\s+nivel)|megaincursiones|shadow\s+raid|raid\s+battles?|raid\s+hour|hora\s+de\s+incursiones|combates?\s+max|lunes\s+max|max\s+(battles?|mondays?)|hora\s+destacada|spotlight\s+hour/i;
+
+const MAJOR_THEMED_EVENT_REGEX =
+  /día\s+de\s+la\s+comunidad|community\s+day|día\s+de\s+eclosión|hatch\s+day|día\s+de\s+incursiones|raid\s+day|tour\s+de\s+pokémon|go\s+fest|área\s+silvestre|wild\s+area|fiestas|navidad|halloween|año\s+nuevo|primavera|verano|otoño|invierno|festival/i;
+
+/**
+ * Classifies whether a temporary event is a routine rotation (5★ raids, Mega raids, Shadow raids,
+ * Max battles, Raid Hour, Spotlight Hour) that should be bundled into ONE single active card
+ * rather than spawning 5+ separate mini-cards in the Events submenu.
+ */
+export function isRoutineRotationEvent(event: EventTemplate): boolean {
+  if (!event.isTemporaryEvent) return false;
+  if (event.category === 'gotour' || event.category === 'gofest' || event.category === 'wildarea' || event.category === 'community' || event.category === 'custom') {
+    return false;
+  }
+  const name = event.name || '';
+  if (MAJOR_THEMED_EVENT_REGEX.test(name)) return false;
+  if (event.category === 'spotlight') return true;
+  return ROUTINE_ROTATION_REGEX.test(name);
+}
+
+/**
+ * Groups routine currently-active rotations (Shadow Raids, 5★ Raids, Mega Raids, Max Battles,
+ * Spotlight/Raid Hours) into a single clean "Rotación activa" event card while keeping every
+ * major/themed/holiday event (e.g. Fiestas de Invierno, Community Day, GO Tour, GO Fest) and
+ * custom user event as its own dedicated submenu card.
+ */
+export function groupEventsForPlanner(
+  events: EventTemplate[],
+  nowMs = Date.now()
+): EventTemplate[] {
+  const visible = events.filter((ev) => isEventVisibleInPlanner(ev, nowMs));
+  const standalone: EventTemplate[] = [];
+  const routineRotations: EventTemplate[] = [];
+
+  for (const ev of visible) {
+    if (isRoutineRotationEvent(ev)) {
+      routineRotations.push(ev);
+    } else {
+      standalone.push(ev);
+    }
+  }
+
+  const out: EventTemplate[] = [...standalone];
+
+  if (routineRotations.length === 1) {
+    out.push(routineRotations[0]);
+  } else if (routineRotations.length > 1) {
+    const mergedSections = routineRotations.flatMap((ev) =>
+      ev.sections.map((sec) => ({
+        ...sec,
+        id: `${ev.id}::${sec.id}`,
+        title: sec.title.toLowerCase().includes(ev.name.toLowerCase().slice(0, 10))
+          ? sec.title
+          : `${ev.name} · ${sec.title}`,
+        subtitle: sec.subtitle || ev.dateRange,
+      }))
+    );
+    const mergedBonuses = Array.from(
+      new Set(routineRotations.flatMap((ev) => ev.bonuses?.free ?? []))
+    );
+    const startMsList = routineRotations
+      .map((ev) => parseEventTimestampMs(ev.startsAt))
+      .filter((x): x is number => x !== null);
+    const endMsList = routineRotations
+      .map((ev) => parseEventTimestampMs(ev.endsAt))
+      .filter((x): x is number => x !== null);
+
+    out.push({
+      id: 'active-rotations-bundle',
+      name: 'Rotación activa (Incursiones y Max)',
+      dateRange: `En curso · ${routineRotations.length} rotaciones agrupadas`,
+      category: 'weekly',
+      isTemporaryEvent: true,
+      startsAt: startMsList.length > 0 ? new Date(Math.min(...startMsList)).toISOString() : undefined,
+      endsAt: endMsList.length > 0 ? new Date(Math.max(...endMsList)).toISOString() : undefined,
+      ...(mergedBonuses.length > 0
+        ? {
+            bonuses: {
+              free: mergedBonuses.slice(0, 8),
+              ticket: [],
+              freeShinyRate: '1/20 en 5★ · 1/64 en Megas y Oscuras',
+              ticketShinyRate: 'Igual que gratis',
+            },
+          }
+        : {}),
+      sections: mergedSections,
+    });
+  }
+
+  const rank = (ev: EventTemplate): number => {
+    const st = getEventLiveStatus(ev, nowMs);
+    if (st === 'live' && ev.id !== 'active-rotations-bundle') return 0;
+    if (ev.id === 'active-rotations-bundle') return 1;
+    if (st === 'soon') return 2;
+    if (ev.isTemporaryEvent) return 3;
+    if (ev.category === 'gotour') return 4;
+    if (ev.category === 'gofest' || ev.category === 'wildarea') return 5;
+    return 6;
+  };
+
+  return out.sort((a, b) => rank(a) - rank(b));
+}
+
 function isUnownLetterObtained(cat: CategoryState, letter: string): boolean {
   const map = cat.unownObtained ?? {};
   const upper = letter.toUpperCase();
