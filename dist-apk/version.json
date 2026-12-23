@@ -1,13 +1,14 @@
 {
-  "versionName": "3.5.2",
-  "versionCode": 37,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.2/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Regionales ordenados por forma y 100 % en español, selector privado de ciudad/zona en Perfil para ver qué regionales salen donde estás, Planificador de Eventos con Interesa automático, Prioridad personal y bonus plegables, y etiquetas excluidas estrictamente personales por cuenta.",
+  "versionName": "3.5.3",
+  "versionCode": 38,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.3/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Amigos con solicitudes y favoritos (★), avatares de Unown y entrenadores, soporte de idioma Inglés con traducción automática de códigos, eventos temporales en vivo y avisos agrupados sin spam.",
   "highlights": [
-    "Regionales por forma y 100 % en español: filas separadas por forma y zona sin textos en inglés ni cabeceras redundantes",
-    "Mi zona privada para regionales (desde Perfil): elige cualquier ciudad (Ceuta, Madrid, Canarias, Tokio...) y filtra en Pokédex → Regionales qué especies y formas salen ahí",
-    "Planificador de Eventos: Interesa por defecto para tus faltantes, Prioridad solo para tu elección manual, cambio libre entre Prioridad/Interesa/Paso (con estado visible) y bonus plegables",
-    "Etiquetas excluidas estrictamente personales: al copiar tu código o el de un amigo se aplican siempre tus !etiqueta y nunca las de los demás"
+    "Amigos con solicitudes y favoritos (★): acepta/rechaza solicitudes, elige qué amigos destacar en Inicio y adiós definitivo a las salas",
+    "Avatares offline y Perfil renovado: Unown de tu inicial (o icono genérico), 57 sprites de entrenadores y tu código de amigo de la app en Mi Perfil",
+    "Idioma Inglés y códigos compatibles: cambia a Inglés en Ajustes y copia listas de amigos en otro idioma adaptadas automáticamente a tu juego",
+    "Eventos en tiempo real y regionales ajustados: eventos temporales automáticos, correcciones en regionales y motivo Vivillon según tu zona",
+    "Notificaciones sin spam e interfaz más limpia: avisos agrupados solo de amigos aceptados, cabecera simplificada y motivos de Vivillon plegados por defecto"
   ],
-  "publishedAt": "2026-12-23T08:43:00Z"
+  "publishedAt": "2026-12-23T10:28:00Z"
 }
