@@ -1,14 +1,13 @@
 {
-  "versionName": "3.5.3",
-  "versionCode": 38,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.3/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Amigos con solicitudes y favoritos (★), avatares de Unown y entrenadores, soporte de idioma Inglés con traducción automática de códigos, eventos temporales en vivo y avisos agrupados sin spam.",
+  "versionName": "3.5.5",
+  "versionCode": 40,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.5/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Amigos en Inicio estilo Stories, Planificador de Eventos por fichas (con Darumaka de Galar y rotaciones agrupadas), burbuja flotante con memoria de posición y pulido visual de Ajustes y Menú rápido.",
   "highlights": [
-    "Amigos con solicitudes y favoritos (★): acepta/rechaza solicitudes, elige qué amigos destacar en Inicio y adiós definitivo a las salas",
-    "Avatares offline y Perfil renovado: Unown de tu inicial (o icono genérico), 57 sprites de entrenadores y tu código de amigo de la app en Mi Perfil",
-    "Idioma Inglés y códigos compatibles: cambia a Inglés en Ajustes y copia listas de amigos en otro idioma adaptadas automáticamente a tu juego",
-    "Eventos en tiempo real y regionales ajustados: eventos temporales automáticos, correcciones en regionales y motivo Vivillon según tu zona",
-    "Notificaciones sin spam e interfaz más limpia: avisos agrupados solo de amigos aceptados, cabecera simplificada y motivos de Vivillon plegados por defecto"
+    "Amigos en Inicio estilo Stories: carrusel de avatares cómodo incluso con 10+ amigos y retirada de la pestaña redundante Amigos y Sync en Ajustes",
+    "Planificador de Eventos por fichas: elige cada evento sin barras recortadas, rotaciones activas agrupadas en una ficha y formas regionales/Mega exactas (como Darumaka de Galar)",
+    "Burbuja flotante con memoria: recuerda su última posición en cada dispositivo al volver a abrirse",
+    "Interfaz más ordenada: Exhibiciones XXL en Valoración, PvP y XXL, botón Compartir junto a tu nick, Menú rápido 4×4 sin recortes y acceso directo a Aviso legal y privacidad en Ajustes"
   ],
-  "publishedAt": "2026-12-23T10:28:00Z"
+  "publishedAt": "2026-12-23T13:27:00Z"
 }
