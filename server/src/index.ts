@@ -564,10 +564,13 @@ function extractDexIdFromImageUrl(url?: string): number {
 
 function isRegionalFormImageOrName(url: string, name: string): boolean {
   const filename = (url.split('/').pop() || '').trim();
-  if (/\.f(?:ALOLA|ALOLAN|GALAR|GALARIAN|HISUI|HISUIAN|PALDEA|PALDEAN)(?:[._]|$)/i.test(filename)) {
+  if (/\.f(?:ALOLA|ALOLAN|GALAR|GALARIAN|HISUI|HISUIAN|PALDEA|PALDEAN|MEGA|PRIMAL)(?:[._]|$)/i.test(filename)) {
     return true;
   }
-  return /^(Alolan|Galarian|Hisuian|Paldean)\s+/i.test(name.trim());
+  if (/pokemon_icon_\d+_(?:31|61|62)\b/i.test(filename)) {
+    return true;
+  }
+  return /^(Alolan|Galarian|Hisuian|Paldean|Mega|Primal)\s+/i.test(name.trim());
 }
 
 function isCostumeOrSpecialImage(url: string, name: string): boolean {
@@ -772,7 +775,7 @@ async function parseLeekDuckEventPage(
         const rawName = (nameM?.[1] || '').replace(/<[^>]+>/g, '').trim();
         const dexId = extractDexIdFromImageUrl(imgUrl);
         if (!dexId) continue;
-        const canBeShiny = /pokemon-cutout-shiny|Can be Shiny/i.test(inner);
+        const canBeShiny = /pokemon-cutout-shiny|shiny-icon|Can be Shiny/i.test(inner);
 
         const isCostume = isCostumeOrSpecialImage(imgUrl, rawName);
         const isRegionalForm = isRegionalFormImageOrName(imgUrl, rawName);

@@ -4,10 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
-### v3.5.4 (Submenú de Eventos, Burbuja con memoria y pulido visual)
-- **Planificador de Eventos como submenú de fichas:** elige cada evento en una lista clara sin deslizamientos recortados; las rotaciones activas (Incursiones 5★, Megas, Oscuras y Combates Max) se agrupan en una sola ficha y las formas regionales (como Darumaka de Galar) se muestran con su forma y sprite exactos.
+### v3.5.5 (Amigos estilo Stories, Submenú de Eventos, Burbuja con memoria y pulido visual)
+- **Amigos en Inicio estilo *Stories*:** carrusel compacto de avatares circulares escalable para 10+ amigos sin textos cortados y retirada de la pestaña redundante *Amigos y Sync* en Ajustes.
+- **Planificador de Eventos por fichas:** cada evento en una tarjeta clara en submenú, rotaciones activas agrupadas en una sola ficha y formas regionales/Mega exactas (como **Darumaka de Galar** y **Mega Glalie**).
 - **Burbuja flotante con memoria de posición:** guarda la última ubicación en cada dispositivo y reaparece ahí al volver a abrirla.
-- **Interfaz más ordenada:** **Exhibiciones XXL** integrada en **Valoración, PvP y XXL**, botón de **Compartir app** junto a tu nick en Inicio, **Menú rápido** sin recortes arriba (cuadrícula 4×4 equilibrada) y fuente de actualizaciones bloqueada al repo oficial.
+- **Interfaz más ordenada:** **Exhibiciones XXL** integrada en **Valoración, PvP y XXL**, botón de **Compartir app** junto a tu nick en Inicio, **Menú rápido** sin recortes arriba (cuadrícula 4×4), acceso a **Aviso legal y privacidad** en Ajustes y canal de actualizaciones fijado al repo oficial.
 
 ### v3.5.3 (Amigos y solicitudes, Avatares, Idioma Inglés, Eventos en vivo y Avisos sin spam)
 - **Sección de Amigos con solicitudes y favoritos (`★`):** añade amigos con aceptación previa, destaca con estrella cuáles mostrar en Inicio y adiós definitivo a las antiguas salas.

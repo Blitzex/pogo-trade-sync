@@ -98,7 +98,7 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como EntrenadorTest/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i }));
-    await waitFor(() => expect(screen.getByText(/Mi lista \(EntrenadorTest\)/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/@EntrenadorTest/i)).toBeInTheDocument());
 
     // Dismiss 1st-visit Home tutorial cleanly once lazy chunk resolves
     const dismissTutorialIfOpen = async () => {
@@ -152,7 +152,7 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
       handled = win.__pogoHandleBack!();
     });
     expect(handled).toBe(true);
-    await waitFor(() => expect(screen.getByText(/Mi lista \(EntrenadorTest\)/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/@EntrenadorTest/i)).toBeInTheDocument());
 
     // Back #4 at Inicio -> returns false
     act(() => {

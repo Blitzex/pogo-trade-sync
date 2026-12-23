@@ -29,7 +29,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     fireEvent.click(saveInitialProfile);
 
     await waitFor(() => {
-      expect(screen.getByText(/Mi lista \(TrainerCero\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/@TrainerCero/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Código Pokémon GO \(0 Pokémon\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Tu lista está vacía \(0 Pokémon\)/i)).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Mi lista \(TrainerUno\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/@TrainerUno/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Código Pokémon GO \(5 Pokémon\)/i)).toBeInTheDocument();
 
@@ -131,7 +131,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerGen/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i }));
     await waitFor(() => {
-      expect(screen.getByText(/Mi lista \(TrainerGen\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/@TrainerGen/i)).toBeInTheDocument();
     });
 
     // Home promotes Cajas Tienda directly (no Bolsa y Tienda hub)

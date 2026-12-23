@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   X,
-  Wifi,
   Share2,
   Download,
   Upload,
@@ -10,13 +9,12 @@ import {
   RefreshCw,
   Shield,
   History,
-  Check,
   Copy,
   Plus,
-  Lock,
   ArrowDownCircle,
   Sun,
   Moon,
+  Scale,
 } from 'lucide-react';
 import type {
   AccountBackupPayload,
@@ -25,7 +23,6 @@ import type {
   TrainerProfile,
   TrainerTeam,
 } from '../types/appTypes';
-import { type ConnectionState } from '../sync/syncEngine';
 import {
   copyTextToClipboard,
   parseAndValidateBackup,
@@ -66,10 +63,8 @@ import {
 
 interface SyncAndAccountModalProps {
   open: boolean;
-  initialTab: 'sync' | 'account' | 'history';
+  initialTab: 'account' | 'history';
   profile: TrainerProfile;
-  myFriendCode?: string;
-  connectionState: ConnectionState;
   connectionMessage: string;
   settings: AppSettings;
   activityLog: ActivityLogEntry[];
@@ -94,6 +89,7 @@ interface SyncAndAccountModalProps {
   onImportCustomFilter: (category: 'hundo' | 'shiny', rawCode: string) => void;
   onResetTutorials?: () => void;
   onOpenShareApp?: () => void;
+  onOpenAppInfo?: () => void;
   onResetCurrentLists: () => void;
   onLogout: () => void;
   onToast: (msg: string) => void;
@@ -103,8 +99,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   open,
   initialTab,
   profile,
-  myFriendCode = '',
-  connectionState,
   connectionMessage,
   settings,
   activityLog,
@@ -129,12 +123,12 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   onImportCustomFilter,
   onResetTutorials,
   onOpenShareApp,
+  onOpenAppInfo,
   onResetCurrentLists,
   onLogout,
   onToast,
 }) => {
-  const [tab, setTab] = useState<'sync' | 'account' | 'history'>(initialTab);
-  const [copiedCode, setCopiedCode] = useState(false);
+  const [tab, setTab] = useState<'account' | 'history'>(initialTab);
   const [telemetryCount, setTelemetryCount] = useState(0);
   const [sendingTelemetry, setSendingTelemetry] = useState(false);
   const [syncingVault, setSyncingVault] = useState(false);
@@ -175,20 +169,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   if (!open) return null;
 
   const theme = TEAM_THEMES[profile.team];
-
-  const handleCopyCode = async (code: string) => {
-    await copyTextToClipboard(code);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 1800);
-    onToast(`Código de amigo ${code} copiado`);
-  };
-
-  const handleShareCode = async (code: string) => {
-    const text = `Agrégame como amigo en TradeSync PG con mi código: ${code} (o buscando @${profile.username})`;
-    await copyTextToClipboard(code);
-    await shareTextNative('Código de amigo TradeSync PG', text);
-    onToast('Código listo para enviar');
-  };
 
   const handleExportBackupFile = async () => {
     try {
@@ -261,34 +241,35 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
         className="w-full max-w-lg max-h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`p-4 border-b ${theme.headerBorder} ${theme.headerBg} flex items-center justify-between`}>
-          <div>
+        <div className={`p-4 border-b ${theme.headerBorder} ${theme.headerBg} flex items-center justify-between gap-2`}>
+          <div className="min-w-0">
             <h2 className="text-sm font-bold">Ajustes y Cuenta</h2>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-slate-300 truncate">
               {profile.username} · Nv. {profile.trainerLevel ?? 40} · {theme.label} · {connectionMessage}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800/90 text-slate-300"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onForceSyncNow}
+              title="Sincronizar ahora"
+              aria-label="Sincronizar ahora"
+              className="p-1.5 rounded-lg bg-slate-800/90 text-cyan-300"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar ajustes"
+              className="p-1.5 rounded-lg bg-slate-800/90 text-slate-300"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-3 border-b border-slate-800 bg-slate-950/60 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setTab('sync')}
-            className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition ${
-              tab === 'sync'
-                ? `border-current ${theme.accentText}`
-                : 'border-transparent text-slate-400'
-            }`}
-          >
-            <Wifi className="w-3.5 h-3.5" /> Amigos y Sync
-          </button>
+        <div className="grid grid-cols-2 border-b border-slate-800 bg-slate-950/60 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setTab('account')}
@@ -314,78 +295,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
         </div>
 
         <div className="p-4 overflow-y-auto space-y-4">
-          {tab === 'sync' && (
-            <>
-              {/* Personal Friend Code & Sync Card (zero rooms!) */}
-              <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-700/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-emerald-400" />
-                    Sincronización de Amigos
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`text-[11px] font-bold ${
-                        connectionState === 'live'
-                          ? 'text-emerald-400'
-                          : connectionState === 'connecting' || connectionState === 'polling'
-                          ? 'text-amber-300'
-                          : 'text-slate-400'
-                      }`}
-                    >
-                      {connectionMessage}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onForceSyncNow}
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300"
-                      title="Sincronizar ahora"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="py-3 px-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Tu Código de Amigo
-                  </div>
-                  <div className={`font-mono text-2xl font-black tracking-widest select-all mt-0.5 ${theme.accentText}`}>
-                    {myFriendCode || 'Conectando...'}
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Compártelo (o tu nick <strong>@{profile.username}</strong>) para que te añadan en <strong>Mis Amigos</strong> y ver vuestras listas en vivo.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => myFriendCode && handleCopyCode(myFriendCode)}
-                    disabled={!myFriendCode}
-                    className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    {copiedCode ? (
-                      <Check className="w-4 h-4 text-emerald-400" />
-                    ) : (
-                      <Copy className="w-4 h-4" />
-                    )}
-                    {copiedCode ? 'Copiado' : 'Copiar código'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => myFriendCode && handleShareCode(myFriendCode)}
-                    disabled={!myFriendCode}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 ${theme.primaryBtn}`}
-                  >
-                    <Share2 className="w-4 h-4" />
-                    Compartir código
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-
           {tab === 'account' && (
             <>
               {/* App Visual Theme: Oscuro (Lujo Ball) vs Claro (Pokéball) */}
@@ -1158,6 +1067,17 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                   </div>
                 </div>
               </div>
+
+              {onOpenAppInfo && (
+                <button
+                  type="button"
+                  onClick={onOpenAppInfo}
+                  className="w-full py-2.5 px-3 rounded-xl bg-slate-950/70 hover:bg-slate-900 border border-slate-800 text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5"
+                >
+                  <Scale className="w-3.5 h-3.5 text-cyan-400" />
+                  Aviso legal, política de privacidad e información
+                </button>
+              )}
 
               <div className="grid grid-cols-2 gap-2">
                 <button

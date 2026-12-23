@@ -17,7 +17,7 @@ import {
   ArrowDownCircle,
   Gauge,
   Trophy,
-  ChevronDown,
+  Plus,
   ChevronLeft,
   Menu,
   X,
@@ -421,7 +421,7 @@ export default function App() {
   const [connectionState, setConnectionState] = useState<ConnectionState>('offline');
   const [connectionMessage, setConnectionMessage] = useState('Modo local');
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalTab, setModalTab] = useState<'sync' | 'account' | 'history'>('sync');
+  const [modalTab, setModalTab] = useState<'account' | 'history'>('account');
   const [accountSession, setAccountSession] = useState<AccountSession | null>(null);
   const [accountSessionLoaded, setAccountSessionLoaded] = useState(false);
   const [myFriendCode, setMyFriendCode] = useState<string>(() => {
@@ -2356,100 +2356,48 @@ export default function App() {
         {/* HOME MENU HUB (Playus + Pokémon HOME aesthetic) */}
         {isHome && (
           <div className="space-y-4">
-            {/* Live Friend Connection Hero Card */}
-            <div className="soft-card rounded-3xl p-4 space-y-3.5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  {/* Overlapping Trainer Avatars (Unown initial by default or chosen Trainer sprite) */}
-                  <div className="flex -space-x-2.5 shrink-0">
-                    <TrainerAvatar
-                      username={state.activeProfile.username}
-                      avatarId={state.activeProfile.avatarId}
-                      team={state.activeProfile.team}
-                      size="md"
-                      className="shadow-xs"
-                    />
-                    {pinnedRemoteList.length > 0 ? (
-                      pinnedRemoteList.slice(0, 2).map(([id, snap]) => (
-                        <TrainerAvatar
-                          key={id}
-                          username={snap.profile.username}
-                          avatarId={snap.profile.avatarId}
-                          team={snap.profile.team}
-                          size="md"
-                          className="shadow-xs"
-                        />
-                      ))
-                    ) : (
-                      <div className="w-11 h-11 rounded-full border-2 border-white bg-zinc-100 text-zinc-400 flex items-center justify-center">
-                        <Users className="w-4 h-4" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    {(() => {
-                      const onlineRemotes = remoteList.filter(
-                        ([, s]) => getFriendPresenceInfo(s).isOnline
-                      );
-                      const primaryPresence =
-                        remoteList.length > 0 ? getFriendPresenceInfo(remoteList[0][1]) : null;
-                      return (
-                        <>
-                          <div className="flex items-center gap-1.5">
-                            {onlineRemotes.length > 0 ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                En línea ahora
-                              </span>
-                            ) : primaryPresence ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-bold">
-                                <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
-                                {primaryPresence.label}
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-bold">
-                                {connectionState === 'live' ? (
-                                  <Wifi className="w-3 h-3 text-emerald-500" />
-                                ) : (
-                                  <WifiOff className="w-3 h-3 text-zinc-400" />
-                                )}
-                                {connectionState === 'live' ? 'Listo para sincronizar' : 'Sin conexión'}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-sm font-extrabold text-zinc-900 truncate mt-0.5">
-                            {remoteList.length > 0
-                              ? remoteList.length === 1
-                                ? remoteList[0][1].profile.username
-                                : `${remoteList.length} amigos sincronizados`
-                              : 'Mis Amigos'}
-                          </div>
-                          <div className="text-[11px] text-zinc-500 truncate">
-                            {remoteList.length > 0
-                              ? 'Listas sincronizadas · Toca un amigo abajo'
-                              : 'Agrega amigos para ver sus listas en tiempo real'}
-                          </div>
-                        </>
-                      );
-                    })()}
+            {/* Stories-Style Scalable Friends Carousel (clean for 1 or 50+ friends) */}
+            <div className="soft-card rounded-3xl px-4 py-3.5 space-y-3">
+              {/* Compact 1-line header: active list + live status + All Friends CTA */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  {connectionState === 'live' ? (
+                    <Wifi className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  ) : (
+                    <WifiOff className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  )}
+                  <div className="min-w-0 flex items-baseline gap-1.5">
+                    <span className="text-xs font-black text-zinc-900 truncate">
+                      {viewingRemote ? `Viendo a ${viewingRemote.profile.username}` : ui.friends}
+                    </span>
+                    <span className="text-[10.5px] font-semibold text-zinc-500 truncate">
+                      {viewingRemote
+                        ? '· Solo lectura'
+                        : totalFriendsCount > 0
+                          ? `· ${ui.myList}`
+                          : '· Sin amigos aún'}
+                    </span>
                   </div>
                 </div>
 
-                {remoteList.length === 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setRoomMenuOpen(true)}
-                    className="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-xs font-bold flex items-center gap-1"
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                    Añadir
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setRoomMenuOpen(true)}
+                  className="relative shrink-0 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 text-[11px] font-extrabold text-zinc-800 flex items-center gap-1 transition active:scale-95"
+                >
+                  <Users className="w-3 h-3 team-text" />
+                  <span>{totalFriendsCount > 0 ? ui.allFriends(totalFriendsCount) : 'Añadir'}</span>
+                  {incomingRequests.length > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black leading-tight">
+                      {incomingRequests.length}
+                    </span>
+                  )}
+                </button>
               </div>
 
-              {/* Direct Friends Switcher with crystal-clear active state & honest pending feedback */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+              {/* Instagram-Stories-inspired circular avatar strip (fits 5-6 friends comfortably) */}
+              <div className="flex items-start gap-3 overflow-x-auto no-scrollbar pb-0.5">
+                {/* Own List Avatar */}
                 <button
                   type="button"
                   onClick={() => {
@@ -2458,14 +2406,34 @@ export default function App() {
                       showToast(`Volviendo a tu lista (${state.activeProfile!.username})`);
                     }
                   }}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
-                    selectedOwnerId === 'me'
-                      ? 'segmented-active border-transparent shadow-xs'
-                      : 'bg-zinc-100 text-zinc-600 border-zinc-200/70 opacity-80'
-                  }`}
+                  className="shrink-0 flex flex-col items-center gap-1 w-14 group active:scale-95 transition"
                 >
-                  Mi lista ({state.activeProfile.username})
+                  <div
+                    className={`p-[2.5px] rounded-full transition ${
+                      selectedOwnerId === 'me'
+                        ? 'team-btn shadow-xs'
+                        : 'bg-zinc-200/80 opacity-80 group-hover:opacity-100'
+                    }`}
+                  >
+                    <TrainerAvatar
+                      username={state.activeProfile.username}
+                      avatarId={state.activeProfile.avatarId}
+                      team={state.activeProfile.team}
+                      size="md"
+                    />
+                  </div>
+                  <span
+                    className={`w-full text-center text-[10.5px] truncate leading-tight ${
+                      selectedOwnerId === 'me'
+                        ? 'font-black team-text'
+                        : 'font-semibold text-zinc-500'
+                    }`}
+                  >
+                    {ui.myList}
+                  </span>
                 </button>
+
+                {/* Pinned / Favorite Synced Friends */}
                 {pinnedRemoteList.map(([id, snap]) => {
                   const pres = getFriendPresenceInfo(snap);
                   const isViewingThis = selectedOwnerId === id;
@@ -2478,26 +2446,42 @@ export default function App() {
                         setUnreadRemoteCount(0);
                         showToast(`Viendo lista de ${snap.profile.username} (solo lectura)`);
                       }}
-                      title={pres.label}
-                      className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 transition ${
-                        isViewingThis
-                          ? 'bg-emerald-600 text-white border-emerald-400 shadow-sm ring-2 ring-emerald-500/35'
-                          : 'bg-zinc-100 text-zinc-900 border-zinc-200'
-                      }`}
+                      title={`${snap.profile.username} · ${pres.label}`}
+                      className="shrink-0 flex flex-col items-center gap-1 w-14 group active:scale-95 transition"
                     >
-                      <span
-                        className={`w-2 h-2 rounded-full ${
+                      <div
+                        className={`relative p-[2.5px] rounded-full transition ${
                           isViewingThis
-                            ? 'bg-white'
+                            ? 'bg-emerald-500 shadow-sm'
                             : pres.isOnline
-                              ? 'bg-emerald-400'
-                              : 'bg-zinc-400'
+                              ? 'bg-emerald-500/45'
+                              : 'bg-zinc-200/80'
                         }`}
-                      />
-                      {snap.profile.username}
+                      >
+                        <TrainerAvatar
+                          username={snap.profile.username}
+                          avatarId={snap.profile.avatarId}
+                          team={snap.profile.team}
+                          size="md"
+                        />
+                        {pres.isOnline && (
+                          <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
+                        )}
+                      </div>
+                      <span
+                        className={`w-full text-center text-[10.5px] truncate leading-tight ${
+                          isViewingThis
+                            ? 'font-black text-emerald-500'
+                            : 'font-bold text-zinc-800'
+                        }`}
+                      >
+                        {snap.profile.username}
+                      </span>
                     </button>
                   );
                 })}
+
+                {/* Pending / Not-yet-synced Pinned Friends */}
                 {[
                   ...serverFriends
                     .filter(
@@ -2536,24 +2520,38 @@ export default function App() {
                         `${pendingFriend.username} aún no ha actualizado la app al servidor nuevo. Su lista aparecerá aquí automáticamente en cuanto la abra.`
                       );
                     }}
-                    className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border bg-amber-500/12 text-amber-400 border-amber-500/35 flex items-center gap-1.5"
-                    title="Pendiente de actualizar TradeSync PG"
+                    title="Pendiente de sincronizar"
+                    className="shrink-0 flex flex-col items-center gap-1 w-14 opacity-80 active:scale-95 transition"
                   >
-                    <span className="w-2 h-2 rounded-full bg-amber-400" />
-                    {pendingFriend.username}
+                    <div className="relative p-[2.5px] rounded-full bg-amber-500/45">
+                      <TrainerAvatar username={pendingFriend.username} size="md" />
+                      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-amber-400 border-2 border-white" />
+                    </div>
+                    <span className="w-full text-center text-[10.5px] font-semibold text-amber-400 truncate leading-tight">
+                      {pendingFriend.username}
+                    </span>
                   </button>
                 ))}
+
+                {/* Compact trailing "+" / "Más" Story circle to open Friends section */}
                 <button
                   type="button"
                   onClick={() => setRoomMenuOpen(true)}
-                  className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-700 border border-zinc-200/80 flex items-center gap-1"
+                  className="shrink-0 flex flex-col items-center gap-1 w-14 active:scale-95 transition"
+                  title="Gestionar amigos, favoritos y solicitudes"
                 >
-                  <span>
-                    {remoteList.length > pinnedRemoteList.length
-                      ? ui.allFriends(totalFriendsCount)
-                      : ui.manage}
+                  <div className="w-[49px] h-[49px] rounded-full bg-zinc-100 border border-dashed border-zinc-300 text-zinc-500 flex items-center justify-center">
+                    {remoteList.length > pinnedRemoteList.length ? (
+                      <span className="text-xs font-black text-zinc-700">
+                        +{remoteList.length - pinnedRemoteList.length}
+                      </span>
+                    ) : (
+                      <Plus className="w-5 h-5" />
+                    )}
+                  </div>
+                  <span className="w-full text-center text-[10.5px] font-bold text-zinc-500 truncate leading-tight">
+                    {remoteList.length > pinnedRemoteList.length ? 'Más' : 'Añadir'}
                   </span>
-                  <ChevronDown className="w-3 h-3" />
                 </button>
               </div>
 
@@ -3974,12 +3972,10 @@ export default function App() {
         <Suspense fallback={null}>
           <SyncAndAccountModal
             open={modalOpen}
-        initialTab={modalTab}
-        profile={state.activeProfile}
-        myFriendCode={myFriendCode}
-        connectionState={connectionState}
-        connectionMessage={connectionMessage}
-        settings={state.settings}
+            initialTab={modalTab}
+            profile={state.activeProfile}
+            connectionMessage={connectionMessage}
+            settings={state.settings}
         activityLog={state.activityLog}
         backupJsonString={backupJsonString}
         currentBackupPayload={buildBackupPayload(state)}
@@ -4076,6 +4072,10 @@ export default function App() {
         onOpenShareApp={() => {
           setModalOpen(false);
           setShareAppModalOpen(true);
+        }}
+        onOpenAppInfo={() => {
+          setModalOpen(false);
+          setAppInfoOpen(true);
         }}
         onResetCurrentLists={() => {
           pushUpdate(
