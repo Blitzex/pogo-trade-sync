@@ -1,0 +1,1 @@
+const t=[];function e(n,o){const s=`[${new Date().toISOString().slice(11,19)}] [${n}] ${o}`;t.unshift(s),t.length>50&&(t.length=50)}function i(n=25){return t.slice(0,n)}function g(){t.length=0}export{g as c,i as g,e as r};
