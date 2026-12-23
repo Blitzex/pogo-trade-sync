@@ -4,6 +4,14 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.3 (Amigos y solicitudes, Avatares, Idioma Inglés, Eventos en vivo y Avisos sin spam)
+- **Sección de Amigos con solicitudes y favoritos (`★`):** añade amigos con aceptación previa, destaca con estrella cuáles mostrar en Inicio y adiós definitivo a las antiguas salas.
+- **Avatares de Unown y Entrenadores + Perfil renovado:** tu icono usa el Unown de tu inicial (o icono genérico si empieza por número/símbolo) y puedes elegir entre 57 sprites de entrenadores offline. Tu código de amigo de la app pasa a **Mi Perfil**.
+- **Idioma Inglés y códigos compatibles entre idiomas:** cambia entre Español e Inglés en Ajustes; al copiar la lista de un amigo en otro idioma, los filtros se adaptan automáticamente al idioma de tu juego.
+- **Eventos en tiempo real y regionales más precisos:** aparecen automáticamente eventos temporales (Community Day, Raids, semanales…), correcciones en Shellos/Mr. Mime/Ultraentes/Furfrou, motivo de Vivillon por zona y mejoras en el Planificador.
+- **Notificaciones inteligentes sin spam:** avisos solo de amigos aceptados, detallando cambios puntuales y agrupando ediciones masivas en un único aviso.
+- **Interfaz más limpia:** cabecera simplificada, motivos de Vivillon plegados por defecto en el Buscador y enlace directo de descarga Android en Compartir.
+
 ### v3.5.2 (Zona privada de regionales, Planificador mejorado y Etiquetas personales)
 - **Regionales ordenados por forma y 100 % en español:** el detalle de cada Pokémon regional muestra una fila clara por forma y su zona geográfica sin textos en inglés ni encabezados redundantes.
 - **Mi zona privada para regionales (desde Perfil):** introduce cualquier ciudad o región (p. ej. Ceuta, Madrid, Canarias, Tokio…) de forma estrictamente privada para filtrar en `Pokédex → Regionales` qué especies y formas salen ahí mismo.

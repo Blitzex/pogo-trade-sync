@@ -24,7 +24,7 @@ import {
   getSpecialTradesCapForDate,
   loadCachedBonusOverride,
 } from '../bonuses/dailyBonusEngine';
-import { ES_STRINGS } from '../../i18n/es';
+import { ES_STRINGS, getAppLanguage, getStrings } from '../../i18n/es';
 import { copyTextToClipboard } from '../../services/storageService';
 import {
   FRIENDSHIP_LABELS,
@@ -232,7 +232,8 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       onToast(`${friendName} no tiene Pokémon pendientes en esta categoría.`);
       return;
     }
-    const prefix = matchCategoryFilter === 'shiny' ? 'variocolor&' : '';
+    const isEn = getAppLanguage() === 'en';
+    const prefix = matchCategoryFilter === 'shiny' ? (isEn ? 'shiny&' : 'variocolor&') : '';
     const myPersonalTags = Array.from(
       new Set(
         (matchCategoryFilter === 'hundo'
@@ -247,9 +248,10 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       )
     );
     const extraExclusions = myPersonalTags.map((t) => `&!${t}`).join('');
-    const query = `${prefix}${ids.join(',')}&!4*&!favorito${extraExclusions}`;
+    const favExclude = isEn ? '!favorite' : '!favorito';
+    const query = `${prefix}${ids.join(',')}&!4*&${favExclude}${extraExclusions}`;
     await copyTextToClipboard(query);
-    onToast(ES_STRINGS.trades.copiedGoSearch(friendName));
+    onToast(getStrings().trades.copiedGoSearch(friendName));
   };
 
   const filterMatchItems = (items: TradeMatchItem[]) => {
@@ -364,7 +366,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               Intercambios y Match Automático
             </div>
             <h2 className="text-base font-black text-zinc-900">
-              {totalMatchesCount} coincidencias en sala
+              {totalMatchesCount} coincidencias con amigos
             </h2>
           </div>
           <button
@@ -553,7 +555,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
 
           {matches.length === 0 ? (
             <div className="soft-card rounded-3xl p-6 text-center space-y-1.5">
-              <div className="text-sm font-extrabold text-zinc-900">Sin amigos en sala aún</div>
+              <div className="text-sm font-extrabold text-zinc-900">Sin amigos añadidos aún</div>
               <p className="text-xs text-zinc-500">
                 Tu lista de «Busco» ya se sincroniza automáticamente con tus códigos (Cienes 100% y Shinies). Añade tus repetidos en «Ofrezco» para cruzar coincidencias al instante.
               </p>

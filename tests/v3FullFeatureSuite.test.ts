@@ -302,21 +302,27 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     shiny.filter = parsePogoFilter('25,785').config;
 
     const marks = autoMatchEventWithLists(evt, hundo, shiny);
-    expect(marks[785]?.interest).toBe('interested');
-    expect(marks[785]?.tags).toEqual(expect.arrayContaining(['100%', 'Shiny']));
-    expect(marks[25]?.interest).toBe('interested');
+    expect(marks['785']?.interest).toBe('interested');
+    expect(marks['785']?.tags).toEqual(expect.arrayContaining(['100%', 'Shiny']));
+    // 4 new Alola Tour Pikachu costume hats + Dusk Form Rockruff default to Interesa even if base dex is owned
+    expect(marks['25-alola-elio-cap']?.interest).toBe('interested');
+    expect(marks['25-alola-selene-beanie']?.interest).toBe('interested');
+    expect(marks['25-alola-elio-hat']?.interest).toBe('interested');
+    expect(marks['25-alola-selene-hat']?.interest).toBe('interested');
+    expect(marks['744-dusk']?.interest).toBe('interested');
 
     const summary = summarizeEventMarks(evt, marks);
     expect(summary.priority).toBe(0);
-    expect(summary.interested).toBe(10); // 3 species (25, 785, 791) + 7 individual Unown letters (A,L,M,N,O,S,U)
+    // 2 base species (785, 791) + 7 individual Unown letters (A,L,M,N,O,S,U) + 4 Alola Pikachus + 1 Dusk Rockruff = 14
+    expect(summary.interested).toBe(14);
 
     // Manual override to priority or skip must NEVER be clobbered by autoMatchEventWithLists
     const manualMarks = autoMatchEventWithLists(evt, hundo, shiny, {
       '785': { dexId: 785, interest: 'priority', tags: ['100%', 'Shiny'] },
-      '25': { dexId: 25, interest: 'skip', tags: ['Shiny'] },
+      '25-alola-elio-cap': { dexId: 25, interest: 'skip', tags: ['Shiny'] },
     });
     expect(manualMarks['785']?.interest).toBe('priority');
-    expect(manualMarks['25']?.interest).toBe('skip');
+    expect(manualMarks['25-alola-elio-cap']?.interest).toBe('skip');
     const summaryManual = summarizeEventMarks(evt, manualMarks);
     expect(summaryManual.priority).toBe(1);
     expect(buildEventSearchString(summaryManual.priorityDexIds)).toBe('785');
@@ -400,7 +406,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
 
   it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
     expect(APP_INFO.appName).toBe('TradeSync PG');
-    expect(APP_INFO.versionName).toBe('3.5.2');
+    expect(APP_INFO.versionName).toBe('3.5.3');
     expect(APP_INFO.showDeveloperCredits).toBe(false);
     expect(isDeveloperAccount('Blitzex')).toBe(true);
     expect(isDeveloperAccount('  blitz ex ')).toBe(true);

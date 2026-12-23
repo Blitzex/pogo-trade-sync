@@ -8,18 +8,30 @@ import {
   Trash2,
   QrCode,
   ShieldCheck,
-  User,
   Bug,
   Lock,
   MapPin,
   Search,
   Globe,
+  Share2,
 } from 'lucide-react';
-import { VIVILLON_PATTERNS } from '../../data/vivillon';
-import { copyTextToClipboard, formatFriendCode } from '../../services/storageService';
+import { VIVILLON_PATTERNS, getVivillonSpriteUrl } from '../../data/vivillon';
+import {
+  TRAINER_AVATARS,
+  TRAINER_AVATAR_CATEGORIES,
+  getUnownInitialKey,
+  type TrainerAvatarCategory,
+} from '../../data/trainerAvatars';
+import { TrainerAvatar } from '../../components/TrainerAvatar';
+import {
+  copyTextToClipboard,
+  formatFriendCode,
+  shareTextNative,
+} from '../../services/storageService';
 import { ES_STRINGS } from '../../i18n/es';
 import {
   getRegionalSpawnsForLocation,
+  getVivillonPatternForLocation,
   searchGeoPlaces,
   searchOfflineGeoPlaces,
   type GeoPlaceSuggestion,
@@ -31,10 +43,28 @@ import type {
   TrainerTeam,
 } from '../../types/appTypes';
 
+export type ProfileSetupMode = 'edit' | 'register' | 'complete_existing';
+
+/**
+ * Returns true if a trainer profile is missing essential details (level, team, Vivillon pattern,
+ * or has never completed initial profile setup).
+ */
+export function isTrainerProfileIncomplete(profile: TrainerProfile): boolean {
+  return (
+    !profile.profileSetupCompleted ||
+    !profile.team ||
+    !profile.trainerLevel ||
+    profile.trainerLevel < 1 ||
+    !profile.vivillonPatternId
+  );
+}
+
 interface ProfileModalProps {
   open: boolean;
   profile: TrainerProfile;
+  myFriendCode?: string;
   privateGeoLocation?: PrivateGeoLocation;
+  setupMode?: ProfileSetupMode;
   onSave: (next: TrainerProfile, nextPrivateGeo?: PrivateGeoLocation | null) => void;
   onViewLocalRegionals?: () => void;
   onClose: () => void;
@@ -50,15 +80,19 @@ const TEAMS: { id: TrainerTeam; label: string; color: string }[] = [
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   open,
   profile,
+  myFriendCode,
   privateGeoLocation,
+  setupMode = 'edit',
   onSave,
   onViewLocalRegionals,
   onClose,
   onToast,
 }) => {
-  const [city, setCity] = useState(profile.city || '');
   const [level, setLevel] = useState(String(profile.trainerLevel ?? 40));
   const [team, setTeam] = useState<TrainerTeam>(profile.team);
+  const [avatarId, setAvatarId] = useState<string>(profile.avatarId ?? '');
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [avatarCategory, setAvatarCategory] = useState<TrainerAvatarCategory>('pogo');
   const [vivillonId, setVivillonId] = useState(profile.vivillonPatternId ?? '');
   const [vivillonDirOptIn, setVivillonDirOptIn] = useState(Boolean(profile.vivillonDirectoryOptIn));
   const [geoLocation, setGeoLocation] = useState<PrivateGeoLocation | undefined>(privateGeoLocation);
@@ -76,9 +110,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    setCity(profile.city || '');
     setLevel(String(profile.trainerLevel ?? 40));
     setTeam(profile.team);
+    setAvatarId(profile.avatarId ?? '');
+    setAvatarPickerOpen(false);
     setVivillonId(profile.vivillonPatternId ?? '');
     setVivillonDirOptIn(Boolean(profile.vivillonDirectoryOptIn));
     setGeoLocation(privateGeoLocation);
@@ -183,6 +218,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     setTimeout(() => setCopiedId(null), 1500);
   };
 
+  const handleCopyAppFriendCode = async () => {
+    if (!myFriendCode) {
+      onToast('Conectando con el servidor para generar tu código de la app...');
+      return;
+    }
+    await copyTextToClipboard(myFriendCode);
+    setCopiedId('app-friend-code');
+    onToast(`Tu código de amigo ${myFriendCode} copiado`);
+    setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const handleShareAppFriendCode = async () => {
+    if (!myFriendCode) {
+      onToast('Conectando con el servidor...');
+      return;
+    }
+    const msg = `Envíame solicitud de amistad en TradeSync PG con mi código: ${myFriendCode} (o buscando @${profile.username})`;
+    await shareTextNative('Mi código de amigo en TradeSync PG', msg);
+    onToast('Código listo para compartir');
+  };
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedCodes = friendCodes
@@ -192,18 +248,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     onSave(
       {
         ...profile,
-        city: city.trim(),
+        city: '',
         trainerLevel: Math.max(1, Math.min(80, parseInt(level, 10) || 40)),
         team,
+        avatarId: avatarId || undefined,
         vivillonPatternId: vivillonId || undefined,
         vivillonDirectoryOptIn: vivillonDirOptIn,
         friendCodes: cleanedCodes,
+        profileSetupCompleted: true,
       },
       geoLocation ?? null
     );
-    onToast('Perfil de entrenador actualizado');
+    onToast(
+      setupMode === 'register'
+        ? '¡Perfil configurado! Bienvenido a TradeSync PG'
+        : 'Perfil de entrenador actualizado'
+    );
     onClose();
   };
+
+  const isFirstSetup = setupMode === 'register';
+  const isPromptedUpdate = setupMode === 'complete_existing';
 
   return (
     <div
@@ -218,28 +283,184 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       >
         <div className="px-5 py-4 border-b border-zinc-200/80 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl team-btn flex items-center justify-center">
-              <User className="w-5 h-5" />
-            </div>
+            <TrainerAvatar
+              username={profile.username}
+              avatarId={avatarId || undefined}
+              team={team}
+              size="md"
+            />
             <div>
-              <h2 className="text-base font-black text-zinc-900">{profile.username}</h2>
+              <h2 className="text-base font-black text-zinc-900">
+                {isFirstSetup
+                  ? 'Configura tu perfil'
+                  : isPromptedUpdate
+                    ? 'Completa tu perfil'
+                    : profile.username}
+              </h2>
               <div className="text-[11px] text-zinc-500 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                Nick único protegido
+                {isFirstSetup
+                  ? `@${profile.username} · Paso inicial antes de empezar`
+                  : isPromptedUpdate
+                    ? `@${profile.username} · Faltan algunos datos recomendados`
+                    : 'Nick único protegido'}
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar perfil"
-            className="w-8 h-8 rounded-full bg-zinc-200/80 text-zinc-700 flex items-center justify-center"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {!isFirstSetup && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar perfil"
+              className="w-8 h-8 rounded-full bg-zinc-200/80 text-zinc-700 flex items-center justify-center"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <div className="p-4 overflow-y-auto space-y-4">
+          {/* App Friend Code Card (lives in Profile where it belongs) */}
+          {!isFirstSetup && (
+            <div className="p-3.5 rounded-2xl bg-zinc-100 border border-zinc-200/70 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">
+                    Tu código de amigo (TradeSync PG)
+                  </div>
+                  <div className="text-xl font-mono font-black team-text tracking-widest mt-0.5 select-all">
+                    {myFriendCode || 'Conectando...'}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] text-zinc-500 font-semibold">Tu nick</div>
+                  <div className="text-xs font-extrabold text-zinc-800">@{profile.username}</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyAppFriendCode()}
+                  className="py-2 rounded-xl bg-zinc-200 text-zinc-900 text-xs font-bold flex items-center justify-center gap-1.5"
+                >
+                  {copiedId === 'app-friend-code' ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  {copiedId === 'app-friend-code' ? 'Copiado' : 'Copiar código'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleShareAppFriendCode()}
+                  className="py-2 rounded-xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  Compartir
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Profile Icon Selector (Unown initial by default + 57 offline Pokémon Trainers & NPCs) */}
+          <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200/70 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <TrainerAvatar
+                  username={profile.username}
+                  avatarId={avatarId || undefined}
+                  team={team}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-zinc-900">Icono de perfil</div>
+                  <div className="text-[10.5px] text-zinc-500 truncate">
+                    {avatarId
+                      ? TRAINER_AVATARS.find((t) => t.id === avatarId)?.label || 'Entrenador Pokémon'
+                      : getUnownInitialKey(profile.username)
+                        ? 'Por defecto: Unown de tu inicial'
+                        : 'Por defecto: Icono genérico de entrenador'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAvatarPickerOpen((v) => !v)}
+                className="px-3 py-1.5 rounded-full bg-zinc-200 text-zinc-900 text-[11px] font-extrabold shrink-0"
+              >
+                {avatarPickerOpen ? 'Ocultar' : 'Cambiar'}
+              </button>
+            </div>
+
+            {avatarPickerOpen && (
+              <div className="space-y-2.5 pt-2 border-t border-zinc-200/80">
+                <button
+                  type="button"
+                  onClick={() => setAvatarId('')}
+                  className={`w-full p-2 rounded-xl border flex items-center gap-2.5 text-left transition ${
+                    !avatarId
+                      ? 'team-pill-active'
+                      : 'bg-white border-zinc-200 text-zinc-700'
+                  }`}
+                >
+                  <TrainerAvatar username={profile.username} team={team} size="sm" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-extrabold">
+                      {getUnownInitialKey(profile.username)
+                        ? `Unown inicial de «${profile.username}» (Por defecto)`
+                        : 'Icono genérico de entrenador (Por defecto)'}
+                    </div>
+                    <div className="text-[10px] text-zinc-500">
+                      {getUnownInitialKey(profile.username)
+                        ? 'Sprite oficial de Unown según la primera letra de tu nick'
+                        : 'Tu nick empieza por un número o símbolo sin Unown'}
+                    </div>
+                  </div>
+                </button>
+
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  {TRAINER_AVATAR_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setAvatarCategory(cat.id)}
+                      className={`shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition ${
+                        avatarCategory === cat.id
+                          ? 'team-pill-active'
+                          : 'bg-white border-zinc-200 text-zinc-600'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-4 gap-1.5 max-h-52 overflow-y-auto pr-0.5">
+                  {TRAINER_AVATARS.filter((t) => t.category === avatarCategory).map((t) => {
+                    const selected = avatarId === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setAvatarId(t.id)}
+                        className={`p-1.5 rounded-xl border flex flex-col items-center gap-1 transition ${
+                          selected
+                            ? 'team-pill-active shadow-xs'
+                            : 'bg-white border-zinc-200 text-zinc-700 hover:border-zinc-300'
+                        }`}
+                      >
+                        <TrainerAvatar avatarId={t.id} team={team} size="sm" />
+                        <span className="text-[9.5px] font-bold leading-tight text-center truncate w-full">
+                          {t.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Team selector */}
           <div className="space-y-1.5">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
@@ -263,35 +484,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           </div>
 
-          {/* City & Level */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="space-y-1">
-              <label htmlFor="prof-city" className="text-[11px] font-extrabold text-zinc-500">
-                Ciudad / Zona
-              </label>
-              <input
-                id="prof-city"
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Tu ciudad"
-                className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-semibold text-zinc-900"
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="prof-level" className="text-[11px] font-extrabold text-zinc-500">
-                Nivel (1–80)
-              </label>
-              <input
-                id="prof-level"
-                type="number"
-                min={1}
-                max={80}
-                value={level}
-                onChange={(e) => setLevel(e.target.value)}
-                className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-mono font-bold text-zinc-900"
-              />
-            </div>
+          {/* Trainer Level (city removed — private geo zone + Vivillon cover location privately) */}
+          <div className="space-y-1">
+            <label htmlFor="prof-level" className="text-[11px] font-extrabold text-zinc-500">
+              Nivel de entrenador (1–80)
+            </label>
+            <input
+              id="prof-level"
+              type="number"
+              min={1}
+              max={80}
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-mono font-bold text-zinc-900"
+            />
           </div>
 
           {/* Private Geo Zone for Local Regionals (strictly hidden from all other users) */}
@@ -306,7 +512,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </span>
             </div>
             <p className="text-[10.5px] text-zinc-600 leading-snug">
-              Indica tu ciudad o zona (ej. Ceuta, Madrid, Canarias, Tokio…) para saber exactamente qué Pokémon y formas regionales salen ahí. Nunca se comparte con amigos ni en el buscador.
+              Indica tu ciudad o zona (ej. Madrid, París, Tokio…) para saber exactamente qué Pokémon y formas regionales salen ahí. Nunca se comparte con amigos ni en el buscador.
             </p>
 
             {geoLocation && (
@@ -319,6 +525,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <div className="text-[10px] text-zinc-500 mt-0.5">
                     {new Set(getRegionalSpawnsForLocation(geoLocation).map((s) => s.dexId)).size} especies regionales en esta zona
                   </div>
+                  {(() => {
+                    const viv = getVivillonPatternForLocation(geoLocation);
+                    return (
+                      <div className="mt-1 inline-flex items-center gap-1.5 text-[10.5px] font-bold text-zinc-700">
+                        <img
+                          src={getVivillonSpriteUrl(viv, false)}
+                          alt={`Vivillon ${viv.name}`}
+                          className="w-4 h-4 object-contain shrink-0"
+                        />
+                        <span>Postales: Vivillon {viv.name}</span>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {onViewLocalRegionals && (
@@ -328,9 +547,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         onSave(
                           {
                             ...profile,
-                            city: city.trim(),
+                            city: '',
                             trainerLevel: Math.max(1, Math.min(80, parseInt(level, 10) || 40)),
                             team,
+                            avatarId: avatarId || undefined,
                             vivillonPatternId: vivillonId || undefined,
                             vivillonDirectoryOptIn: vivillonDirOptIn,
                             friendCodes: friendCodes
@@ -340,6 +560,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                                 label: f.label?.trim() || undefined,
                               }))
                               .filter((f) => f.code.length > 0),
+                            profileSetupCompleted: true,
                           },
                           geoLocation
                         );
@@ -372,7 +593,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 placeholder={
                   geoLocation
                     ? `Cambiar ciudad (actual: ${geoLocation.label})...`
-                    : 'Buscar ciudad o zona (ej: Ceuta, Madrid, Tokio)...'
+                    : 'Buscar ciudad o zona (ej: Madrid, París, Tokio)...'
                 }
                 className="w-full pl-8 pr-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900"
               />
@@ -386,14 +607,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       key={`${place.label}-${place.countryCode}-${idx}`}
                       type="button"
                       onClick={() => {
-                        setGeoLocation({
+                        const nextGeo: PrivateGeoLocation = {
                           label: place.label,
                           lat: place.lat,
                           lon: place.lon,
                           countryCode: place.countryCode,
                           admin1: place.admin1,
                           updatedAt: Date.now(),
-                        });
+                        };
+                        setGeoLocation(nextGeo);
+                        if (!vivillonId) {
+                          const detectedViv = getVivillonPatternForLocation(nextGeo);
+                          if (detectedViv?.id) setVivillonId(detectedViv.id);
+                        }
                         setGeoQuery('');
                         setGeoResults([]);
                       }}
@@ -461,7 +687,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
-                Código de amigo (12 dígitos)
+                Código de Pokémon GO (12 dígitos)
               </span>
               <button
                 type="button"
@@ -563,18 +789,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         </div>
 
         <div className="p-4 border-t border-zinc-200/80 flex gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2.5 rounded-2xl bg-zinc-200 text-zinc-700 text-xs font-bold"
-          >
-            Cancelar
-          </button>
+          {!isFirstSetup && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-2xl bg-zinc-200 text-zinc-700 text-xs font-bold"
+            >
+              {isPromptedUpdate ? 'Ahora no' : 'Cancelar'}
+            </button>
+          )}
           <button
             type="submit"
             className="flex-1 py-2.5 rounded-2xl team-btn text-xs font-extrabold"
           >
-            Guardar perfil
+            {isFirstSetup
+              ? 'Guardar y entrar a Inicio'
+              : isPromptedUpdate
+                ? 'Guardar y continuar'
+                : 'Guardar perfil'}
           </button>
         </div>
       </form>

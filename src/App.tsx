@@ -25,7 +25,6 @@ import {
   ClipboardPaste,
   Flame,
   ArrowLeftRight,
-  UserCircle2,
   Swords,
   Package,
   Calendar,
@@ -39,19 +38,24 @@ import {
   Moon,
   Share2,
   Shield,
-  ChevronRight,
+  Star,
+  Activity,
+  Inbox,
+  ScanLine,
+  Flag,
+  Terminal,
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
 import { IosInstallBanner } from './components/IosInstallBanner';
 import { ShareAppModal } from './components/ShareAppModal';
-import { ES_STRINGS } from './i18n/es';
+import { TrainerAvatar } from './components/TrainerAvatar';
+import { ES_STRINGS, getUiCopy, setAppLanguage } from './i18n/es';
 import { isDeveloperAccount } from './features/devTools/devAccountGuard';
 import {
   hydrateCachedCatalogSync,
   maybeAutoRefreshDataCatalog,
   subscribeDataCatalogUpdates,
 } from './services/dataCatalogService';
-import { recordDiagnosticLog } from './services/loggerService';
 import { DailyBonusBanner } from './features/bonuses/DailyBonusBanner';
 import {
   applyFormToggleToCategoryState,
@@ -71,7 +75,6 @@ import {
   DEFAULT_BAG_CLEANER_OPTIONS,
   buildBagCleanerQuery,
 } from './features/bagCleaner/bagCleanerEngine';
-import { generateFriendlyRoomCode } from './sync/roomCrypto';
 import {
   DEFAULT_UPDATE_SOURCE,
   FALLBACK_APP_VERSION,
@@ -84,16 +87,20 @@ import {
 } from './services/updaterService';
 import {
   buildBackupPayload,
-  copyTextToClipboard,
   createEmptyHundoState,
   createEmptyShinyState,
   createHundoStateFromCode,
   createInitialAppState,
+  isTrainerProfileIncomplete,
   loadPersistedState,
   savePersistedState,
 } from './services/storageService';
+import {
+  FriendNotificationBatcher,
+  type FriendChangeSummary,
+} from './engine/friendNotificationEngine';
 import { initNotifications, sendUpdateNotification } from './services/notificationService';
-import { RoomSyncClient, type ConnectionState } from './sync/syncEngine';
+import type { ConnectionState } from './sync/syncEngine';
 import {
   parsePogoFilter,
   serializePogoFilter,
@@ -126,10 +133,14 @@ import {
   type AccountSession,
 } from './services/accountAuthService';
 import {
+  acceptFriendRequest,
   addFriendByQuery,
+  declineFriendRequest,
   fetchFriendsState,
   pushMyFriendSnapshot,
   removeServerFriend,
+  type IncomingFriendRequest,
+  type OutgoingFriendRequest,
   type ServerFriendRecord,
 } from './services/friendsSyncService';
 import { PokedexGrid } from './components/PokedexGrid';
@@ -170,6 +181,8 @@ const AccountPasswordSetupModal = lazy(() =>
     default: m.AccountPasswordSetupModal,
   }))
 );
+import type { ProfileSetupMode } from './features/profile/ProfileModal';
+
 const ProfileModal = lazy(() =>
   import('./features/profile/ProfileModal').then((m) => ({ default: m.ProfileModal }))
 );
@@ -203,6 +216,7 @@ const BugReportModal = lazy(() =>
 const DeveloperModePanel = lazy(() =>
   import('./features/devTools/DeveloperModePanel').then((m) => ({ default: m.DeveloperModePanel }))
 );
+import type { DeveloperSectionId } from './features/devTools/DeveloperModePanel';
 const ShundosPanel = lazy(() =>
   import('./features/shundos/ShundosPanel').then((m) => ({ default: m.ShundosPanel }))
 );
@@ -224,7 +238,7 @@ import {
   createDefaultCompetitionState,
 } from './data/competitionTemplates';
 import { DEFAULT_IV_RENAME_RULES } from './engine/ivRenameEngine';
-import { APP_THEME_MODES, getTeamTheme } from './theme/teamTheme';
+import { APP_THEME_MODES } from './theme/teamTheme';
 import {
   UI_STUDIO_CONFIG,
   applyStudioThemeOverrides,
@@ -259,7 +273,15 @@ type BuiltinSubTab =
   | 'tags'
   | 'shundos'
   | 'nundos'
-  | 'vivillonFinder';
+  | 'vivillonFinder'
+  | 'devHub'
+  | 'devOverview'
+  | 'devFeedback'
+  | 'devAccounts'
+  | 'devTelemetry'
+  | 'devBugs'
+  | 'devCredits'
+  | 'devLogs';
 
 type SubTab = BuiltinSubTab | `custom:${string}`;
 
@@ -286,6 +308,14 @@ const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   shundos: 'Shundos (100% ★)',
   nundos: 'Nundos (0%)',
   vivillonFinder: 'Buscador Vivillon',
+  devHub: 'Desarrollador',
+  devOverview: 'Resumen y Catálogo',
+  devFeedback: 'Buzón de comentarios',
+  devAccounts: 'Cuentas',
+  devTelemetry: 'Escáner OCR',
+  devBugs: 'Reportes de Bugs',
+  devCredits: 'Perfil y Créditos',
+  devLogs: 'Logs locales',
 };
 
 function getSectionTitle(tab: SubTab): string {
@@ -311,6 +341,24 @@ const PARENT_HUB: Partial<Record<BuiltinSubTab, BuiltinSubTab>> = {
   events: 'eventsHub',
   competition: 'eventsHub',
   vivillonFinder: 'home',
+  devHub: 'home',
+  devOverview: 'devHub',
+  devFeedback: 'devHub',
+  devAccounts: 'devHub',
+  devTelemetry: 'devHub',
+  devBugs: 'devHub',
+  devCredits: 'devHub',
+  devLogs: 'devHub',
+};
+
+const DEV_SUBTAB_TO_SECTION: Partial<Record<BuiltinSubTab, DeveloperSectionId>> = {
+  devOverview: 'overview',
+  devFeedback: 'feedback',
+  devAccounts: 'accounts',
+  devTelemetry: 'telemetry',
+  devBugs: 'bugs',
+  devCredits: 'credits',
+  devLogs: 'logs',
 };
 
 function getParentHub(tab: SubTab): BuiltinSubTab {
@@ -362,13 +410,14 @@ export default function App() {
   const [subTab, setSubTab] = useState<SubTab>('home');
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileSetupMode, setProfileSetupMode] = useState<ProfileSetupMode>('edit');
   const [focusLocalRegionalsNonce, setFocusLocalRegionalsNonce] = useState(0);
   const [appInfoOpen, setAppInfoOpen] = useState(false);
   const [shareAppModalOpen, setShareAppModalOpen] = useState(false);
   const [bugReportOpen, setBugReportOpen] = useState(false);
-  const [devModeOpen, setDevModeOpen] = useState(false);
   const [radialMenuOpen, setRadialMenuOpen] = useState(false);
   const [editingHomeStats, setEditingHomeStats] = useState(false);
+  const [editingHomePins, setEditingHomePins] = useState(false);
   const [connectionState, setConnectionState] = useState<ConnectionState>('offline');
   const [connectionMessage, setConnectionMessage] = useState('Modo local');
   const [modalOpen, setModalOpen] = useState(false);
@@ -383,6 +432,8 @@ export default function App() {
     }
   });
   const [serverFriends, setServerFriends] = useState<ServerFriendRecord[]>([]);
+  const [incomingRequests, setIncomingRequests] = useState<IncomingFriendRequest[]>([]);
+  const [outgoingRequests, setOutgoingRequests] = useState<OutgoingFriendRequest[]>([]);
   const [passwordSetupOpen, setPasswordSetupOpen] = useState(false);
   const [passwordPromptDismissed, setPasswordPromptDismissed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -402,8 +453,12 @@ export default function App() {
     isNewImport: boolean;
   } | null>(null);
 
-  const syncClientRef = useRef<RoomSyncClient | null>(null);
   const lastAutoUpdateCheckRef = useRef<number>(0);
+  const friendNotifBatcherRef = useRef<FriendNotificationBatcher>(
+    new FriendNotificationBatcher(45_000, 120_000)
+  );
+  const friendPushDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const notifiedRequestUsersRef = useRef<Set<string>>(new Set());
   const notifiedUpdateVersionRef = useRef<string | null>(null);
   const cloudVaultPulledTokenRef = useRef<string | null>(null);
   const stateRef = useRef(state);
@@ -444,10 +499,6 @@ export default function App() {
       }
       if (roomMenuOpen) {
         setRoomMenuOpen(false);
-        return true;
-      }
-      if (devModeOpen) {
-        setDevModeOpen(false);
         return true;
       }
       if (bugReportOpen) {
@@ -500,7 +551,6 @@ export default function App() {
     radialMenuOpen,
     pendingUnknownReview,
     roomMenuOpen,
-    devModeOpen,
     bugReportOpen,
     shareAppModalOpen,
     appInfoOpen,
@@ -708,15 +758,31 @@ export default function App() {
         subTab?: string;
         themeMode?: 'dark' | 'light';
         team?: 'mystic' | 'valor' | 'instinct';
+        language?: 'es' | 'en';
+        modal?: 'friends' | 'profile' | 'info' | 'settings' | 'none';
       };
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'studio:navigate' && typeof msg.subTab === 'string') {
+        setRoomMenuOpen(false);
+        setProfileModalOpen(false);
+        setAppInfoOpen(false);
+        setModalOpen(false);
         setSubTab(msg.subTab as SubTab);
       } else if (msg.type === 'studio:theme' && (msg.themeMode === 'dark' || msg.themeMode === 'light')) {
         setState((prev) => ({
           ...prev,
           settings: { ...prev.settings, themeMode: msg.themeMode },
         }));
+      } else if (msg.type === 'studio:language' && (msg.language === 'es' || msg.language === 'en')) {
+        setState((prev) => ({
+          ...prev,
+          settings: { ...prev.settings, language: msg.language },
+        }));
+      } else if (msg.type === 'studio:openModal') {
+        setRoomMenuOpen(msg.modal === 'friends');
+        setProfileModalOpen(msg.modal === 'profile');
+        setAppInfoOpen(msg.modal === 'info');
+        setModalOpen(msg.modal === 'settings');
       } else if (
         msg.type === 'studio:team' &&
         (msg.team === 'mystic' || msg.team === 'valor' || msg.team === 'instinct')
@@ -885,15 +951,6 @@ export default function App() {
       nundos: s.myNundos ?? [],
       nundoForms: s.myNundoForms ?? {},
       offers: s.myOffers ?? [],
-      roomMeta: {
-        roomName: s.roomConfig.roomName || s.roomConfig.roomCode,
-        maxMembers: s.roomConfig.maxMembers ?? 0,
-        createdBy: s.activeProfile.username,
-        createdAt: s.activeProfile.createdAt,
-        hasPassword: Boolean(s.roomConfig.roomPassword),
-        competitionRules: s.competition?.rules,
-        competitionRulesHash: s.competition?.rulesHash,
-      },
       competition: s.competition,
       updatedAt: Math.max(
         s.myHundo.updatedAt,
@@ -906,166 +963,12 @@ export default function App() {
     };
   }, []);
 
-  // Manage real-time room sync lifecycle
-  useEffect(() => {
-    if (!hydrated || !state.activeProfile) return;
-
-    const client = new RoomSyncClient(
-      state.roomConfig,
-      state.activeProfile.id,
-      {
-        onStatusChange: (st, msg) => {
-          setConnectionState(st);
-          setConnectionMessage(msg ?? st);
-          recordDiagnosticLog('RoomSync', `${st}: ${msg ?? ''}`);
-        },
-        onMembersSnapshot: (remoteMembers) => {
-          setState((prev) => {
-            // If a friend shared an update source in the room and we don't have one yet, adopt it automatically
-            const friendUpdateSource = Object.values(remoteMembers).find(
-              (m) => m.sharedUpdateSource?.trim()
-            )?.sharedUpdateSource;
-            if (friendUpdateSource && !prev.settings.updateSourceUrl?.trim()) {
-              return {
-                ...prev,
-                remoteMembers,
-                settings: { ...prev.settings, updateSourceUrl: friendUpdateSource },
-              };
-            }
-            return { ...prev, remoteMembers };
-          });
-        },
-        onOwnCloudSnapshot: (cloudSelf) => {
-          // If user logged into an existing room on a fresh device (version 1), recover their cloud lists automatically!
-          setState((prev) => {
-            if (prev.version <= 1 && cloudSelf.version > prev.version) {
-              showToast('☁️ Tus listas anteriores se han restaurado desde la nube');
-              return {
-                ...prev,
-                myHundo: cloudSelf.hundo,
-                myShiny: cloudSelf.shiny,
-                myOffers: cloudSelf.offers ?? prev.myOffers,
-                version: cloudSelf.version,
-              };
-            }
-            return prev;
-          });
-        },
-        onRoomFull: (limit, activeCount) => {
-          showToast(
-            `⛔ Sala llena (${activeCount}/${limit} miembros). Crea o únete a otra sala.`
-          );
-        },
-        onRemoteUpdate: (ev) => {
-          // Persistent per-member deduplication guard: never notify the same snapshot twice across restarts/reconnects
-          try {
-            const key = 'tradesync_notified_remote_v1';
-            const map = JSON.parse(localStorage.getItem(key) || '{}') as Record<string, string>;
-            const fp = `${ev.snapshot.updatedAt}:${ev.snapshot.version}`;
-            if (map[ev.memberId] === fp) return;
-            map[ev.memberId] = fp;
-            localStorage.setItem(key, JSON.stringify(map));
-          } catch {
-            // ignore storage errors
-          }
-
-          setUnreadRemoteCount((c) => c + 1);
-          showToast(`🔔 ${ev.summary}`);
-          const logEntry: ActivityLogEntry = {
-            id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            timestamp: Date.now(),
-            username: ev.snapshot.profile.username,
-            category: ev.category,
-            summary: ev.summary,
-            isRemote: true,
-          };
-          setState((prev) => ({
-            ...prev,
-            activityLog: [logEntry, ...prev.activityLog].slice(0, 60),
-          }));
-
-          if (stateRef.current.settings.notificationsEnabled) {
-            void sendUpdateNotification(
-              `${APP_INFO.appName} — ${ev.snapshot.profile.username}`,
-              ev.summary
-            );
-          }
-        },
-      },
-      state.remoteMembers
-    );
-
-    syncClientRef.current = client;
-    client.start();
-
-    // Push our current state on connect so our friend immediately gets our profile/lists
-    const snap = buildMySnapshot(stateRef.current);
-    const canPush =
-      snap &&
-      (state.roomConfig.mode === 'instant' ||
-        (state.roomConfig.mode !== 'offline' && state.roomConfig.endpointUrl.trim()));
-    if (canPush && snap) {
-      // Short delay in instant mode so any newer cloud snapshot for ourselves arrives first on a fresh phone
-      const delay = state.roomConfig.mode === 'instant' && state.version <= 1 ? 1500 : 250;
-      setTimeout(() => {
-        const latestSnap = buildMySnapshot(stateRef.current);
-        if (latestSnap && syncClientRef.current) {
-          void syncClientRef.current.pushSnapshot(latestSnap);
-        }
-      }, delay);
-    }
-
-    const handleResume = () => {
-      if (document.visibilityState === 'visible') {
-        void syncClientRef.current?.fetchOnce();
-        if (canPush) {
-          const latestSnap = buildMySnapshot(stateRef.current);
-          if (latestSnap) void syncClientRef.current?.pushSnapshot(latestSnap);
-        }
-      }
-    };
-    const handleOnline = () => {
-      void syncClientRef.current?.fetchOnce();
-      const latestSnap = buildMySnapshot(stateRef.current);
-      if (latestSnap) void syncClientRef.current?.pushSnapshot(latestSnap);
-    };
-
-    // Lightweight 60s presence heartbeat while foregrounded so friends see honest real-time online status
-    const presenceTimer = setInterval(() => {
-      if (canPush && document.visibilityState === 'visible' && syncClientRef.current) {
-        const latestSnap = buildMySnapshot(stateRef.current);
-        if (latestSnap) void syncClientRef.current.pushSnapshot(latestSnap);
-      }
-    }, 60_000);
-
-    document.addEventListener('visibilitychange', handleResume);
-    window.addEventListener('online', handleOnline);
-
-    return () => {
-      clearInterval(presenceTimer);
-      document.removeEventListener('visibilitychange', handleResume);
-      window.removeEventListener('online', handleOnline);
-      client.stop();
-      syncClientRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    hydrated,
-    state.activeProfile?.id,
-    state.roomConfig.mode,
-    state.roomConfig.endpointUrl,
-    state.roomConfig.roomCode,
-    state.roomConfig.roomPassword,
-    state.roomConfig.maxMembers,
-    state.roomConfig.authSecret,
-  ]);
-
+  // Direct Friends Live Sync (100% server-backed via /api/v1/friends/*, zero legacy rooms!)
   const refreshServerFriends = useCallback(
     async (pushOwnToo = false) => {
       const curr = stateRef.current;
       if (!curr.activeProfile) return;
       const serverUrl = curr.settings.customBackendUrl;
-      const legacyRoomCode = curr.roomConfig.roomCode;
 
       if (pushOwnToo) {
         const snap = buildMySnapshot(curr);
@@ -1075,7 +978,7 @@ export default function App() {
             username: curr.activeProfile.username,
             profileId: curr.activeProfile.id,
             snapshot: snap,
-            legacyRoomCode,
+            appVersionName: appVersion.versionName,
             serverUrl,
           });
           if (pushRes.myFriendCode) {
@@ -1093,10 +996,17 @@ export default function App() {
         session: accountSession,
         username: curr.activeProfile.username,
         profileId: curr.activeProfile.id,
-        legacyRoomCode,
+        appVersionName: appVersion.versionName,
         serverUrl,
       });
-      if (!res) return;
+      if (!res) {
+        setConnectionState('offline');
+        setConnectionMessage('Modo local');
+        return;
+      }
+
+      setConnectionState('live');
+      setConnectionMessage('Sincronizado en vivo');
 
       if (res.myFriendCode) {
         setMyFriendCode(res.myFriendCode);
@@ -1107,29 +1017,94 @@ export default function App() {
         }
       }
       setServerFriends(res.friends);
+      const nextIncoming = res.incomingRequests ?? [];
+      setIncomingRequests(nextIncoming);
+      setOutgoingRequests(res.outgoingRequests ?? []);
 
-      // Merge all synced friends' snapshots directly into remoteMembers so ALL friends are live at once
+      // Notify cleanly on brand-new incoming friend requests
+      for (const req of nextIncoming) {
+        if (!notifiedRequestUsersRef.current.has(req.normalizedUsername)) {
+          notifiedRequestUsersRef.current.add(req.normalizedUsername);
+          if (curr.settings.notificationsEnabled && nextIncoming.length > 0) {
+            const msg = `${req.username} te ha enviado una solicitud de amistad`;
+            void sendUpdateNotification('TradeSync PG — Solicitud de amistad', msg, `req-${req.normalizedUsername}`);
+          }
+        }
+      }
+
+      // Merge all synced accepted friends' snapshots & batch rapid edits into smart anti-spam notifications
       const syncedFromFriends: Record<string, MemberSnapshot> = {};
       for (const f of res.friends) {
         if (f.snapshot && f.snapshot.profile && f.snapshot.hundo && f.snapshot.shiny) {
-          syncedFromFriends[f.profileId || f.normalizedUsername] = {
+          const key = f.profileId || f.normalizedUsername;
+          const nextSnap: MemberSnapshot = {
             ...f.snapshot,
             lastOnlineAt: Math.max(f.snapshot.lastOnlineAt ?? 0, f.lastOnlineAt ?? 0),
           };
+          syncedFromFriends[key] = nextSnap;
+
+          const prevSnap = curr.remoteMembers[key];
+          if (prevSnap && nextSnap.updatedAt > prevSnap.updatedAt) {
+            try {
+              const notifKey = 'tradesync_notified_remote_v1';
+              const map = JSON.parse(localStorage.getItem(notifKey) || '{}') as Record<string, string>;
+              const fp = `${nextSnap.updatedAt}:${nextSnap.version}`;
+              if (map[key] !== fp) {
+                map[key] = fp;
+                localStorage.setItem(notifKey, JSON.stringify(map));
+                // Queue into anti-spam burst batcher (waits until friend finishes rapid edits!)
+                friendNotifBatcherRef.current.recordUpdate(key, prevSnap, nextSnap, Date.now());
+              }
+            } catch {
+              // ignore storage errors
+            }
+          }
         }
       }
-      if (Object.keys(syncedFromFriends).length > 0) {
-        setState((prev) => ({
-          ...prev,
-          remoteMembers: {
-            ...prev.remoteMembers,
-            ...syncedFromFriends,
-          },
-        }));
-      }
+
+      setState((prev) => ({
+        ...prev,
+        remoteMembers: syncedFromFriends,
+      }));
     },
     [accountSession, buildMySnapshot]
   );
+
+  // Flush consolidated friend notifications once a friend pauses editing (45s quiet window / 2min cap)
+  const deliverFriendSummaries = useCallback((summaries: FriendChangeSummary[]) => {
+    if (summaries.length === 0) return;
+    const curr = stateRef.current;
+    for (const s of summaries) {
+      setUnreadRemoteCount((c) => c + 1);
+      showToast(`🔔 ${s.body}`);
+      const logEntry: ActivityLogEntry = {
+        id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: Date.now(),
+        username: s.username,
+        category: s.category,
+        summary: s.body,
+        isRemote: true,
+      };
+      setState((prev) => ({
+        ...prev,
+        activityLog: [logEntry, ...prev.activityLog].slice(0, 60),
+      }));
+      if (curr.settings.notificationsEnabled) {
+        void sendUpdateNotification(s.title, s.body, `friend-${s.friendKey}`);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || !state.activeProfile) return;
+    const flushTimer = setInterval(() => {
+      if (!friendNotifBatcherRef.current.hasPending()) return;
+      const lang = stateRef.current.settings.language ?? 'es';
+      const ready = friendNotifBatcherRef.current.flushReady(Date.now(), lang);
+      deliverFriendSummaries(ready);
+    }, 5_000);
+    return () => clearInterval(flushTimer);
+  }, [hydrated, state.activeProfile?.id, deliverFriendSummaries]);
 
   // Sync real server Friends on startup, foreground resume, online reconnect & 20s foreground-only poll
   useEffect(() => {
@@ -1181,72 +1156,33 @@ export default function App() {
           activityLog: [entry, ...updated.activityLog].slice(0, 60),
         };
 
-        const snap = buildMySnapshot(finalState);
-        if (snap && syncClientRef.current) {
-          void syncClientRef.current.pushSnapshot(snap).then((ok) => {
-            setState((curr) => ({ ...curr, pendingSync: !ok && curr.roomConfig.mode !== 'offline' }));
-          });
-        }
-        if (snap && finalState.activeProfile) {
-          void pushMyFriendSnapshot({
-            session: accountSession,
-            username: finalState.activeProfile.username,
-            profileId: finalState.activeProfile.id,
-            snapshot: snap,
-            legacyRoomCode: finalState.roomConfig.roomCode,
-            serverUrl: finalState.settings.customBackendUrl,
-          });
+        // Debounce outbound friend snapshot upload (2.5s) so rapid multi-taps send 1 clean snapshot
+        if (finalState.activeProfile) {
+          if (friendPushDebounceRef.current) {
+            clearTimeout(friendPushDebounceRef.current);
+          }
+          friendPushDebounceRef.current = setTimeout(() => {
+            const latest = stateRef.current;
+            const latestSnap = buildMySnapshot(latest);
+            if (latestSnap && latest.activeProfile) {
+              void pushMyFriendSnapshot({
+                session: accountSession,
+                username: latest.activeProfile.username,
+                profileId: latest.activeProfile.id,
+                snapshot: latestSnap,
+                appVersionName: appVersion.versionName,
+                serverUrl: latest.settings.customBackendUrl,
+              }).then((res) => {
+                setState((curr) => ({ ...curr, pendingSync: !res.ok }));
+              });
+            }
+          }, 2500);
         }
         return finalState;
       });
     },
     [accountSession, buildMySnapshot]
   );
-
-  // Automatic one-way migration: promote every member from an existing legacy room into Direct Friends
-  // so existing pairs (e.g. Blitzex & friend) stay connected seamlessly without Rooms outside 8h Competition.
-  useEffect(() => {
-    if (!hydrated || !state.activeProfile) return;
-    const remotes = Object.values(state.remoteMembers);
-    if (remotes.length === 0) return;
-
-    const currentRoomNorm = normalizeRoomCode(state.roomConfig.roomCode);
-    const existing = state.directFriends ?? [];
-    const additions: Array<{
-      id: string;
-      username: string;
-      roomCode: string;
-      friendCode?: string;
-      vivillonPatternId?: string;
-      addedAt: number;
-    }> = [];
-
-    for (const snap of remotes) {
-      if (!snap?.profile?.id || snap.profile.id === state.activeProfile.id) continue;
-      const alreadyFriend = existing.some(
-        (f) =>
-          f.id === snap.profile.id ||
-          f.username.trim().toLowerCase() === snap.profile.username.trim().toLowerCase()
-      );
-      if (!alreadyFriend) {
-        additions.push({
-          id: snap.profile.id,
-          username: snap.profile.username,
-          roomCode: currentRoomNorm,
-          friendCode: snap.profile.friendCodes?.[0]?.code,
-          vivillonPatternId: snap.profile.vivillonPatternId,
-          addedAt: Date.now(),
-        });
-      }
-    }
-
-    if (additions.length > 0) {
-      setState((prev) => ({
-        ...prev,
-        directFriends: [...additions, ...(prev.directFriends ?? [])],
-      }));
-    }
-  }, [hydrated, state.activeProfile?.id, state.remoteMembers, state.roomConfig.roomCode, state.directFriends]);
 
   const handleUndo = () => {
     if (undoStack.length === 0) return;
@@ -1260,8 +1196,15 @@ export default function App() {
         version: prev.version + 1,
       };
       const snap = buildMySnapshot(next);
-      if (snap && syncClientRef.current) {
-        void syncClientRef.current.pushSnapshot(snap);
+      if (snap && next.activeProfile) {
+        void pushMyFriendSnapshot({
+          session: accountSession,
+          username: next.activeProfile.username,
+          profileId: next.activeProfile.id,
+          snapshot: snap,
+          appVersionName: appVersion.versionName,
+          serverUrl: next.settings.customBackendUrl,
+        });
       }
       return next;
     });
@@ -1307,7 +1250,7 @@ export default function App() {
         ? prevRooms.map((r) =>
             normalizeRoomCode(r.code) === roomNorm ? { ...r, lastUsedAt: Date.now() } : r
           )
-        : [{ code: roomNorm, label: 'Sala principal', lastUsedAt: Date.now() }, ...prevRooms];
+        : [{ code: roomNorm, label: 'Amigos', lastUsedAt: Date.now() }, ...prevRooms];
 
       return {
         ...prev,
@@ -1321,7 +1264,12 @@ export default function App() {
         version: nextVersion,
       };
     });
-    showToast(`¡Bienvenido, ${profile.username}!`);
+    if (profile.profileSetupCompleted === false) {
+      setProfileSetupMode('register');
+      setProfileModalOpen(true);
+    } else {
+      showToast(`¡Bienvenido, ${profile.username}!`);
+    }
   };
 
   const handleRestoreBackup = (
@@ -1400,6 +1348,42 @@ export default function App() {
     };
   }, [viewingRemote, activeCategoryState.filter, myOwnCategoryState.filter.customTags]);
 
+  const appLang = state.settings.language ?? 'es';
+  const ui = getUiCopy(appLang);
+
+  useEffect(() => {
+    setAppLanguage(appLang);
+  }, [appLang]);
+
+  // First-time prompt after updating for already-registered accounts missing profile details
+  useEffect(() => {
+    if (!hydrated || !state.activeProfile) return;
+    if (
+      !Capacitor.isNativePlatform() &&
+      typeof window !== 'undefined' &&
+      window.location.search.includes('studioPreview=1')
+    ) {
+      return;
+    }
+    if (profileModalOpen || passwordSetupOpen) return;
+    if (state.settings.profileSetupPromptedV353) return;
+    if (state.activeProfile.profileSetupCompleted === false) {
+      setProfileSetupMode('register');
+      setProfileModalOpen(true);
+      return;
+    }
+    if (isTrainerProfileIncomplete(state.activeProfile)) {
+      setProfileSetupMode('complete_existing');
+      setProfileModalOpen(true);
+    }
+  }, [
+    hydrated,
+    state.activeProfile,
+    state.settings.profileSetupPromptedV353,
+    profileModalOpen,
+    passwordSetupOpen,
+  ]);
+
   const generatedCode = useMemo(
     () =>
       serializePogoFilter(effectiveCodeFilter, {
@@ -1407,22 +1391,27 @@ export default function App() {
           isReadOnly && state.settings.autoAppendProtectedTags
             ? state.settings.protectedStorageTags
             : undefined,
+        language: appLang,
       }),
     [
       effectiveCodeFilter,
       isReadOnly,
       state.settings.autoAppendProtectedTags,
       state.settings.protectedStorageTags,
+      appLang,
     ]
   );
 
   // Sync quick data (search code, bag cleaner code, Top 5 XXL map, telemetry opt-out) to native Android overlay
   useEffect(() => {
     if (!hydrated || !state.activeProfile) return;
-    const cleanerCode = buildBagCleanerQuery({
-      ...DEFAULT_BAG_CLEANER_OPTIONS,
-      customProtectedTags: state.settings.protectedStorageTags,
-    });
+    const cleanerCode = buildBagCleanerQuery(
+      {
+        ...DEFAULT_BAG_CLEANER_OPTIONS,
+        customProtectedTags: state.settings.protectedStorageTags,
+      },
+      appLang
+    );
     const top5ByDex: Record<string, number[]> = {};
     for (const c of state.showcaseCandidates ?? []) {
       const k = String(c.dexId);
@@ -1572,115 +1561,6 @@ export default function App() {
   };
 
   const categoryLabel = category === 'hundo' ? 'Cienes 100%' : 'Shinies';
-  const teamTheme = getTeamTheme(state.activeProfile.team);
-  const savedRooms =
-    state.savedRooms && state.savedRooms.length > 0
-      ? state.savedRooms
-      : [{ code: state.roomConfig.roomCode, label: 'Sala principal', lastUsedAt: Date.now() }];
-
-  const handleSelectRoomConfig = (cfg: SyncRoomConfig, label?: string) => {
-    const code = normalizeRoomCode(cfg.roomCode);
-    if (code.length < 4) return;
-    setSelectedOwnerId('me');
-    setState((prev) => {
-      const existing = prev.savedRooms ?? [];
-      const roomLabel = label || cfg.roomName || code;
-      const nextRooms = existing.some((r) => normalizeRoomCode(r.code) === code)
-        ? existing.map((r) =>
-            normalizeRoomCode(r.code) === code
-              ? {
-                  ...r,
-                  label: roomLabel || r.label,
-                  maxMembers: cfg.maxMembers ?? r.maxMembers,
-                  hasPassword: Boolean(cfg.roomPassword) || r.hasPassword,
-                  lastUsedAt: Date.now(),
-                }
-              : r
-          )
-        : [
-            {
-              code,
-              label: roomLabel,
-              maxMembers: cfg.maxMembers,
-              hasPassword: Boolean(cfg.roomPassword),
-              lastUsedAt: Date.now(),
-            },
-            ...existing,
-          ];
-      return {
-        ...prev,
-        savedRooms: nextRooms,
-        roomConfig: {
-          ...cfg,
-          roomCode: code,
-          roomName: roomLabel,
-        },
-        remoteMembers: {},
-      };
-    });
-  };
-
-  const handleSelectOrCreateRoom = (rawCode: string, label?: string) => {
-    const code = normalizeRoomCode(rawCode);
-    if (code.length < 4) return;
-    handleSelectRoomConfig(
-      {
-        mode: 'instant',
-        endpointUrl: '',
-        roomCode: code,
-        roomName: label || code,
-        authSecret: '',
-        pollIntervalMs: 8000,
-      },
-      label
-    );
-  };
-
-  const handleDeleteSavedRoom = (rawCode: string) => {
-    const norm = normalizeRoomCode(rawCode);
-    setState((prev) => ({
-      ...prev,
-      savedRooms: (prev.savedRooms ?? []).filter((r) => normalizeRoomCode(r.code) !== norm),
-    }));
-  };
-
-  const handleRenameRoom = (rawCode: string, newLabel: string) => {
-    const norm = normalizeRoomCode(rawCode);
-    const clean = newLabel.trim();
-    if (!clean) return;
-    setState((prev) => {
-      const existing = prev.savedRooms ?? [];
-      const hasEntry = existing.some((r) => normalizeRoomCode(r.code) === norm);
-      const nextSaved = hasEntry
-        ? existing.map((r) =>
-            normalizeRoomCode(r.code) === norm ? { ...r, label: clean } : r
-          )
-        : [
-            ...existing,
-            {
-              code: norm,
-              label: clean,
-              maxMembers: prev.roomConfig.maxMembers ?? 0,
-              lastUsedAt: Date.now(),
-            },
-          ];
-      const nextRoomConfig =
-        normalizeRoomCode(prev.roomConfig.roomCode) === norm
-          ? { ...prev.roomConfig, roomName: clean }
-          : prev.roomConfig;
-      const updated: PersistedAppState = {
-        ...prev,
-        savedRooms: nextSaved,
-        roomConfig: nextRoomConfig,
-        version: prev.version + 1,
-      };
-      const snap = buildMySnapshot(updated);
-      if (snap && syncClientRef.current) {
-        void syncClientRef.current.pushSnapshot(snap);
-      }
-      return updated;
-    });
-  };
 
   const pinnedShortcuts: SubTab[] =
     Array.isArray(state.settings.pinnedShortcuts)
@@ -1755,7 +1635,6 @@ export default function App() {
     profileModalOpen ||
     appInfoOpen ||
     bugReportOpen ||
-    devModeOpen ||
     modalOpen ||
     radialMenuOpen ||
     Boolean(pendingUnknownReview) ||
@@ -1781,7 +1660,9 @@ export default function App() {
     subTab === 'raids' ||
     subTab === 'shundos' ||
     subTab === 'nundos' ||
-    subTab === 'vivillonFinder';
+    subTab === 'vivillonFinder' ||
+    subTab === 'devHub' ||
+    Boolean(DEV_SUBTAB_TO_SECTION[subTab as BuiltinSubTab]);
   const isHome = subTab === 'home';
   const backTarget: BuiltinSubTab = getParentHub(subTab);
   const SHORT_BACK_LABELS: Partial<Record<BuiltinSubTab, string>> = {
@@ -1789,9 +1670,51 @@ export default function App() {
     dexHub: 'Código',
     evalHub: 'Valorar',
     eventsHub: 'Eventos',
+    devHub: 'Dev',
   };
   const backLabel = SHORT_BACK_LABELS[backTarget] ?? getSectionTitle(backTarget);
-  const myInitials = (state.activeProfile.username || 'YO').slice(0, 2).toUpperCase();
+  const pinnedFriendSet = new Set(
+    (state.settings.pinnedFriendUsernames ?? []).map((u) => u.trim().toLowerCase())
+  );
+  const hasExplicitFriendPins = Array.isArray(state.settings.pinnedFriendUsernames);
+  const pinnedRemoteBase = hasExplicitFriendPins
+    ? remoteList.filter(([, snap]) =>
+        pinnedFriendSet.has(snap.profile.username.trim().toLowerCase())
+      )
+    : remoteList.slice(0, 3);
+  const pinnedRemoteList =
+    selectedOwnerId !== 'me' && !pinnedRemoteBase.some(([id]) => id === selectedOwnerId)
+      ? (() => {
+          const current = remoteList.find(([id]) => id === selectedOwnerId);
+          return current ? [...pinnedRemoteBase, current] : pinnedRemoteBase;
+        })()
+      : pinnedRemoteBase;
+
+  const totalFriendsCount = Math.max(
+    serverFriends.length,
+    remoteList.length,
+    (state.directFriends ?? []).length
+  );
+
+  const togglePinFriend = (normalizedUsername: string, displayName: string) => {
+    const norm = normalizedUsername.trim().toLowerCase();
+    setState((prev) => {
+      const current = Array.isArray(prev.settings.pinnedFriendUsernames)
+        ? prev.settings.pinnedFriendUsernames.map((u) => u.trim().toLowerCase())
+        : remoteList.slice(0, 3).map(([, s]) => s.profile.username.trim().toLowerCase());
+      const exists = current.includes(norm);
+      const next = exists ? current.filter((u) => u !== norm) : [...current, norm];
+      showToast(
+        exists
+          ? `${displayName} quitado de destacados en Inicio`
+          : `★ ${displayName} destacado en Inicio y barra rápida`
+      );
+      return {
+        ...prev,
+        settings: { ...prev.settings, pinnedFriendUsernames: next },
+      };
+    });
+  };
   const hundoCount = (viewingRemote ? viewingRemote.hundo : state.myHundo).filter.dexEntries.length;
   const shinyCount = (viewingRemote ? viewingRemote.shiny : state.myShiny).filter.dexEntries.length;
   const shundoCount = (viewingRemote ? viewingRemote.shundos ?? [] : state.myShundos ?? []).length;
@@ -1802,58 +1725,126 @@ export default function App() {
     activeCompetition.rules
   );
 
+  const isDevUser = isDeveloperAccount(state.activeProfile.username);
+
   // Core trunk cards shown on the clean Home screen (ordered & customizable via TradeSync PG Studio)
   const homeCoreCards = resolveStudioMenuCards('home', [
     {
       key: 'dexHub',
-      title: 'Pokédex y Código',
-      subtitle: `${activeCategoryState.filter.dexEntries.length} Pokémon · 7 secciones`,
+      title: ui.sections.dexHub,
+      subtitle: ui.sections.dexHubSub(activeCategoryState.filter.dexEntries.length),
       icon: Grid,
       pastel: 'bg-sky-100 text-sky-700',
     },
     {
       key: 'evalHub',
-      title: 'Valoración IV y PvP',
-      subtitle: 'Escáner IV, PvP y Raids',
+      title: ui.sections.evalHub,
+      subtitle: ui.sections.evalHubSub,
       icon: Gauge,
       pastel: 'bg-indigo-100 text-indigo-700',
     },
     {
       key: 'xxl',
-      title: 'Exhibiciones XXL',
-      subtitle: 'Escáner y puntos exactos',
+      title: ui.sections.xxl,
+      subtitle: ui.sections.xxlSub,
       icon: Trophy,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'tradeMatch',
-      title: 'Intercambios',
-      subtitle: `${(state.myOffers ?? []).length} ofrezco · ${(state.luckyTrades ?? []).length} suerte`,
+      title: ui.sections.tradeMatch,
+      subtitle: ui.sections.tradeMatchSub(
+        (state.myOffers ?? []).length,
+        (state.luckyTrades ?? []).length
+      ),
       icon: ArrowLeftRight,
       pastel: 'bg-cyan-100 text-cyan-700',
     },
     {
       key: 'vivillonFinder',
-      title: 'Buscador Vivillon',
-      subtitle: 'Amigos por motivo (sin ubicación)',
+      title: ui.sections.vivillonFinder,
+      subtitle: ui.sections.vivillonFinderSub,
       icon: Bug,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
       key: 'eventsHub',
-      title: 'Eventos y Competición',
-      subtitle: `${myCompTotals.total} pts · Planificador`,
+      title: ui.sections.eventsHub,
+      subtitle: ui.sections.eventsHubSub(myCompTotals.total),
       icon: Flame,
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
       key: 'boxValue',
-      title: 'Cajas Tienda',
-      subtitle: 'Valor real vs oficial',
+      title: ui.sections.boxValue,
+      subtitle: ui.sections.boxValueSub,
       icon: Package,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
+    ...(isDevUser
+      ? [
+          {
+            key: 'devHub',
+            title: 'Desarrollador',
+            subtitle: 'Métricas, buzón, cuentas y créditos',
+            icon: Shield,
+            pastel: 'bg-indigo-100 text-indigo-700',
+          },
+        ]
+      : []),
   ]);
+
+  const devHubCards = [
+    {
+      key: 'devOverview' as BuiltinSubTab,
+      title: 'Resumen y Catálogo',
+      subtitle: 'Métricas en vivo y catálogo',
+      icon: Activity,
+      pastel: 'bg-sky-100 text-sky-700',
+    },
+    {
+      key: 'devFeedback' as BuiltinSubTab,
+      title: 'Buzón de comentarios',
+      subtitle: 'Errores, ideas y agradecimientos',
+      icon: Inbox,
+      pastel: 'bg-indigo-100 text-indigo-700',
+    },
+    {
+      key: 'devAccounts' as BuiltinSubTab,
+      title: 'Cuentas',
+      subtitle: 'Usuarios, sesiones y bóvedas',
+      icon: Users,
+      pastel: 'bg-emerald-100 text-emerald-700',
+    },
+    {
+      key: 'devTelemetry' as BuiltinSubTab,
+      title: 'Escáner OCR',
+      subtitle: 'Tasa de acierto y purga',
+      icon: ScanLine,
+      pastel: 'bg-amber-100 text-amber-700',
+    },
+    {
+      key: 'devBugs' as BuiltinSubTab,
+      title: 'Reportes de Bugs',
+      subtitle: 'Incidencias técnicas enviadas',
+      icon: Bug,
+      pastel: 'bg-rose-100 text-rose-700',
+    },
+    {
+      key: 'devCredits' as BuiltinSubTab,
+      title: 'Perfil y Créditos',
+      subtitle: 'Bio, redes y vista previa',
+      icon: Flag,
+      pastel: 'bg-violet-100 text-violet-700',
+    },
+    {
+      key: 'devLogs' as BuiltinSubTab,
+      title: 'Logs locales',
+      subtitle: 'Diagnóstico del dispositivo',
+      icon: Terminal,
+      pastel: 'bg-cyan-100 text-cyan-700',
+    },
+  ];
 
   // Sub-menu cards inside "Pokédex y Código" (ordered & customizable via TradeSync PG Studio)
   const dexHubCards = resolveStudioMenuCards('dexHub', [
@@ -1973,37 +1964,28 @@ export default function App() {
     <div
       className={`min-h-screen overflow-x-clip text-zinc-900 ${isToolTab ? 'pb-28' : 'pb-44'}`}
     >
-      {/* Clean Lujo Ball / Pokéball Top Bar */}
+      {/* Clean Lujo Ball / Pokéball Top Bar (decluttered: 3 breathing controls max) */}
       <header
         className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-zinc-200/80 safe-top"
       >
-        <div className="max-w-2xl mx-auto px-3 py-2 flex items-center justify-between gap-1.5 min-w-0">
+        <div className="max-w-2xl mx-auto px-3.5 py-2 flex items-center justify-between gap-2 min-w-0">
           {isHome ? (
-            /* Friends & Group Events Pill (replaces obsolete raw room-code clutter on Home) */
             <button
               type="button"
-              onClick={() => setRoomMenuOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-zinc-100 border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-900 min-w-0 flex-1 max-w-[40%]"
+              onClick={() => {
+                setProfileSetupMode('edit');
+                setProfileModalOpen(true);
+              }}
+              title="Mi perfil de entrenador, avatar y código QR"
+              className="inline-flex items-center gap-2 pr-3 pl-1 py-1 rounded-full bg-zinc-100 border border-zinc-200/90 shadow-xs text-xs font-extrabold text-zinc-900 min-w-0 max-w-[56%]"
             >
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  remoteList.some(([, s]) => getFriendPresenceInfo(s).isOnline)
-                    ? 'bg-emerald-500 animate-pulse'
-                    : remoteList.length > 0
-                      ? 'bg-amber-400'
-                      : 'bg-zinc-400'
-                }`}
+              <TrainerAvatar
+                username={state.activeProfile.username}
+                avatarId={state.activeProfile.avatarId}
+                team={state.activeProfile.team}
+                size="xs"
               />
-              <span className="truncate font-bold">
-                {remoteList.length === 1
-                  ? remoteList[0][1].profile.username
-                  : (state.directFriends ?? []).length > 0
-                    ? `Amigos (${(state.directFriends ?? []).length})`
-                    : remoteList.length > 1
-                      ? `Amigos (${remoteList.length})`
-                      : 'Mis Amigos'}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+              <span className="truncate">@{state.activeProfile.username}</span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -2011,7 +1993,7 @@ export default function App() {
                 type="button"
                 aria-label={`Volver a ${getSectionTitle(backTarget)}`}
                 onClick={() => setSubTab(backTarget)}
-                className="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0"
+                className="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0"
               >
                 <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>{backLabel}</span>
@@ -2022,73 +2004,47 @@ export default function App() {
             </div>
           )}
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!isReadOnly && undoStack.length > 0 && (
               <button
                 type="button"
                 onClick={handleUndo}
                 title="Deshacer último cambio"
-                className="p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+                className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
               >
-                <Undo2 className="w-3.5 h-3.5" />
+                <Undo2 className="w-4 h-4" />
               </button>
             )}
 
             <button
               type="button"
-              onClick={() => {
-                setUnreadRemoteCount(0);
-                setModalTab('history');
-                setModalOpen(true);
-              }}
-              title="Historial de notificaciones"
-              className="relative p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+              onClick={() => setRoomMenuOpen(true)}
+              title="Sección de Amigos y solicitudes"
+              className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200/90 text-zinc-800 text-[11px] font-extrabold shadow-xs"
             >
-              <BellRing className="w-3.5 h-3.5" />
-              {unreadRemoteCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
+              <Users className="w-3.5 h-3.5 team-text shrink-0" />
+              <span>{ui.friends}</span>
+              {incomingRequests.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9.5px] font-black leading-tight">
+                  {incomingRequests.length}
+                </span>
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => setProfileModalOpen(true)}
-              title="Mi perfil de entrenador y código QR"
-              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 max-w-[82px]"
-            >
-              <UserCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">@{state.activeProfile.username}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShareAppModalOpen(true)}
-              title="Compartir app (Android e iPhone)"
-              aria-label="Compartir app"
-              className="p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
-            >
-              <Share2 className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAppInfoOpen(true)}
-              title="Información, privacidad y reportar fallo"
-              className="p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
-            >
-              <Info className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              type="button"
               onClick={() => {
+                setUnreadRemoteCount(0);
                 setModalTab('account');
                 setModalOpen(true);
               }}
               title="Ajustes, cuenta y respaldo"
-              className="p-1.5 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
+              className="relative p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-4 h-4" />
+              {unreadRemoteCount > 0 && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
+              )}
             </button>
           </div>
         </div>
@@ -2106,7 +2062,7 @@ export default function App() {
                     : 'text-zinc-600'
                 }`}
               >
-                Cienes (100%)
+                {ui.hundos}
               </button>
               <button
                 type="button"
@@ -2117,7 +2073,7 @@ export default function App() {
                     : 'text-zinc-600'
                 }`}
               >
-                Shinies
+                {ui.shinies}
               </button>
             </div>
 
@@ -2131,9 +2087,9 @@ export default function App() {
                     : 'bg-white text-zinc-600 border-zinc-200'
                 }`}
               >
-                Mi lista
+                {ui.myList}
               </button>
-              {remoteList.map(([id, snap]) => (
+              {pinnedRemoteList.map(([id, snap]) => (
                 <button
                   key={id}
                   type="button"
@@ -2151,32 +2107,36 @@ export default function App() {
                   {snap.profile.username}
                 </button>
               ))}
+              {remoteList.length > pinnedRemoteList.length && (
+                <button
+                  type="button"
+                  onClick={() => setRoomMenuOpen(true)}
+                  className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-700 border border-zinc-200"
+                >
+                  +{remoteList.length - pinnedRemoteList.length} más
+                </button>
+              )}
             </div>
           </div>
         )}
       </header>
 
-      {/* Full Room Management Modal (replaces old tiny dropdown) */}
+      {/* Full Dedicated Friends Section Modal */}
       {roomMenuOpen && (
         <Suspense fallback={null}>
           <RoomManagementModal
             open={roomMenuOpen}
-            roomConfig={state.roomConfig}
-            savedRooms={savedRooms}
             myFriendCode={myFriendCode}
             serverFriends={serverFriends}
+            incomingRequests={incomingRequests}
+            outgoingRequests={outgoingRequests}
+            pinnedFriendUsernames={state.settings.pinnedFriendUsernames}
             directFriends={state.directFriends ?? []}
             activeProfile={state.activeProfile}
             remoteMembers={state.remoteMembers}
             connectionState={connectionState}
             connectionMessage={connectionMessage}
-            onSelectRoom={(cfg, label) => {
-              handleSelectRoomConfig(cfg, label);
-              setRoomMenuOpen(false);
-              showToast(`Conectado con ${cfg.roomName || cfg.roomCode}`);
-            }}
-            onRenameRoom={handleRenameRoom}
-            onDeleteRoom={handleDeleteSavedRoom}
+            onTogglePinFriend={togglePinFriend}
             onAddFriendByQuery={async (query) => {
               const res = await addFriendByQuery({
                 session: accountSession,
@@ -2185,14 +2145,50 @@ export default function App() {
                 query,
                 serverUrl: state.settings.customBackendUrl,
               });
-              if (!res.ok || !res.friend) {
+              if (!res.ok) {
                 return { ok: false, message: res.message };
               }
               await refreshServerFriends(false);
               return {
                 ok: true,
-                message: `¡${res.friend.username} añadido a tus Amigos!`,
+                status: res.status,
+                message:
+                  res.message ||
+                  (res.status === 'accepted'
+                    ? `¡Ahora sois amigos en TradeSync PG!`
+                    : 'Solicitud de amistad enviada'),
               };
+            }}
+            onAcceptFriendRequest={async (requesterNorm) => {
+              const ok = await acceptFriendRequest({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                requesterNormalizedUsername: requesterNorm,
+                serverUrl: state.settings.customBackendUrl,
+              });
+              if (ok) {
+                await refreshServerFriends(true);
+                showToast('Solicitud de amistad aceptada');
+              } else {
+                showToast('No se pudo aceptar la solicitud');
+              }
+            }}
+            onDeclineFriendRequest={async (targetNorm, direction) => {
+              const ok = await declineFriendRequest({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                targetNormalizedUsername: targetNorm,
+                direction,
+                serverUrl: state.settings.customBackendUrl,
+              });
+              if (ok) {
+                await refreshServerFriends(false);
+                showToast(
+                  direction === 'outgoing' ? 'Solicitud cancelada' : 'Solicitud rechazada'
+                );
+              }
             }}
             onRemoveFriend={async (targetNormalizedUsername, friendId) => {
               await removeServerFriend({
@@ -2252,36 +2248,56 @@ export default function App() {
           <ProfileModal
             open={profileModalOpen}
             profile={state.activeProfile}
+            myFriendCode={myFriendCode}
             privateGeoLocation={state.settings.privateGeoLocation}
+            setupMode={profileSetupMode}
             onSave={(nextProfile, nextPrivateGeo) => {
+              const wasRegister = profileSetupMode === 'register';
               pushUpdate(
                 (prev) => ({
                   ...prev,
-                  activeProfile: nextProfile,
+                  activeProfile: { ...nextProfile, profileSetupCompleted: true },
                   savedProfiles: prev.savedProfiles.map((p) =>
-                    p.id === nextProfile.id ? nextProfile : p
+                    p.id === nextProfile.id
+                      ? { ...nextProfile, profileSetupCompleted: true }
+                      : p
                   ),
-                  settings:
-                    nextPrivateGeo !== undefined
-                      ? {
-                          ...prev.settings,
-                          privateGeoLocation: nextPrivateGeo ?? undefined,
-                        }
-                      : prev.settings,
+                  settings: {
+                    ...prev.settings,
+                    profileSetupPromptedV353: true,
+                    ...(nextPrivateGeo !== undefined
+                      ? { privateGeoLocation: nextPrivateGeo ?? undefined }
+                      : {}),
+                  },
                 }),
                 `Perfil actualizado (${nextProfile.username})`,
                 'sync'
               );
+              setProfileSetupMode('edit');
               setProfileModalOpen(false);
-              showToast('Perfil de entrenador guardado');
+              if (wasRegister) {
+                setSubTab('home');
+              } else {
+                showToast('Perfil de entrenador guardado');
+              }
             }}
             onViewLocalRegionals={() => {
               setProfileModalOpen(false);
+              setProfileSetupMode('edit');
               setSelectedOwnerId('me');
               setSubTab('pokedex');
               setFocusLocalRegionalsNonce((n) => n + 1);
             }}
-            onClose={() => setProfileModalOpen(false)}
+            onClose={() => {
+              if (profileSetupMode === 'complete_existing') {
+                setState((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, profileSetupPromptedV353: true },
+                }));
+              }
+              setProfileSetupMode('edit');
+              setProfileModalOpen(false);
+            }}
             onToast={showToast}
           />
         </Suspense>
@@ -2325,21 +2341,25 @@ export default function App() {
             <div className="soft-card rounded-3xl p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  {/* Overlapping Avatars */}
+                  {/* Overlapping Trainer Avatars (Unown initial by default or chosen Trainer sprite) */}
                   <div className="flex -space-x-2.5 shrink-0">
-                    <div
-                      className={`w-11 h-11 rounded-full border-2 border-white flex items-center justify-center text-xs font-extrabold shadow-xs ${teamTheme.avatarBg}`}
-                    >
-                      {myInitials}
-                    </div>
-                    {remoteList.length > 0 ? (
-                      remoteList.slice(0, 2).map(([id, snap]) => (
-                        <div
+                    <TrainerAvatar
+                      username={state.activeProfile.username}
+                      avatarId={state.activeProfile.avatarId}
+                      team={state.activeProfile.team}
+                      size="md"
+                      className="shadow-xs"
+                    />
+                    {pinnedRemoteList.length > 0 ? (
+                      pinnedRemoteList.slice(0, 2).map(([id, snap]) => (
+                        <TrainerAvatar
                           key={id}
-                          className="w-11 h-11 rounded-full border-2 border-white bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-extrabold shadow-xs"
-                        >
-                          {snap.profile.username.slice(0, 2).toUpperCase()}
-                        </div>
+                          username={snap.profile.username}
+                          avatarId={snap.profile.avatarId}
+                          team={snap.profile.team}
+                          size="md"
+                          className="shadow-xs"
+                        />
                       ))
                     ) : (
                       <div className="w-11 h-11 rounded-full border-2 border-white bg-zinc-100 text-zinc-400 flex items-center justify-center">
@@ -2381,12 +2401,14 @@ export default function App() {
                           </div>
                           <div className="text-sm font-extrabold text-zinc-900 truncate mt-0.5">
                             {remoteList.length > 0
-                              ? `Con ${remoteList.map(([, s]) => s.profile.username).join(', ')}`
+                              ? remoteList.length === 1
+                                ? remoteList[0][1].profile.username
+                                : `${remoteList.length} amigos sincronizados`
                               : 'Mis Amigos'}
                           </div>
                           <div className="text-[11px] text-zinc-500 truncate">
                             {remoteList.length > 0
-                              ? `${remoteList[0][1].profile.city || 'Listas sincronizadas'} · Toca un amigo abajo`
+                              ? 'Listas sincronizadas · Toca un amigo abajo'
                               : 'Agrega amigos para ver sus listas en tiempo real'}
                           </div>
                         </>
@@ -2425,9 +2447,10 @@ export default function App() {
                 >
                   Mi lista ({state.activeProfile.username})
                 </button>
-                {remoteList.map(([id, snap]) => {
+                {pinnedRemoteList.map(([id, snap]) => {
                   const pres = getFriendPresenceInfo(snap);
                   const isViewingThis = selectedOwnerId === id;
+                  const isStarred = pinnedFriendSet.has(snap.profile.username.trim().toLowerCase());
                   return (
                     <button
                       key={id}
@@ -2453,6 +2476,7 @@ export default function App() {
                               : 'bg-zinc-400'
                         }`}
                       />
+                      {isStarred && <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />}
                       {snap.profile.username}
                     </button>
                   );
@@ -2465,8 +2489,11 @@ export default function App() {
                           ([, s]) =>
                             s.profile.id === sf.profileId ||
                             s.profile.username.trim().toLowerCase() === sf.username.trim().toLowerCase()
-                        )
+                        ) &&
+                        (!hasExplicitFriendPins ||
+                          pinnedFriendSet.has(sf.normalizedUsername.toLowerCase()))
                     )
+                    .slice(0, 2)
                     .map((sf) => ({ id: sf.normalizedUsername, username: sf.username })),
                   ...(state.directFriends ?? [])
                     .filter(
@@ -2480,6 +2507,7 @@ export default function App() {
                           (sf) => sf.username.trim().toLowerCase() === df.username.trim().toLowerCase()
                         )
                     )
+                    .slice(0, 2)
                     .map((df) => ({ id: df.id, username: df.username })),
                 ].map((pendingFriend) => (
                   <button
@@ -2503,7 +2531,11 @@ export default function App() {
                   onClick={() => setRoomMenuOpen(true)}
                   className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-700 border border-zinc-200/80 flex items-center gap-1"
                 >
-                  <span>+ Amigo</span>
+                  <span>
+                    {remoteList.length > pinnedRemoteList.length
+                      ? ui.allFriends(totalFriendsCount)
+                      : ui.manage}
+                  </span>
                   <ChevronDown className="w-3 h-3" />
                 </button>
               </div>
@@ -2511,14 +2543,14 @@ export default function App() {
               {viewingRemote && (
                 <div className="px-3 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-xs flex items-center justify-between gap-2">
                   <span className="font-bold text-emerald-400 truncate">
-                    Viendo lista de {viewingRemote.profile.username} (solo lectura)
+                    {ui.viewingReadOnly(viewingRemote.profile.username)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedOwnerId('me')}
                     className="shrink-0 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10.5px] font-extrabold"
                   >
-                    Volver a mi lista
+                    {ui.backToMyList}
                   </button>
                 </div>
               )}
@@ -2532,7 +2564,7 @@ export default function App() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-1">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">
-                  Resumen de colección
+                  {ui.summaryTitle}
                 </span>
                 <button
                   type="button"
@@ -2540,7 +2572,7 @@ export default function App() {
                   className="text-[10px] font-bold text-zinc-500 hover:text-zinc-900 flex items-center gap-1"
                 >
                   <SlidersHorizontal className="w-3 h-3" />
-                  {editingHomeStats ? 'Listo' : 'Personalizar'}
+                  {editingHomeStats ? ui.done : ui.customize}
                 </button>
               </div>
 
@@ -2754,76 +2786,70 @@ export default function App() {
               </div>
             )}
 
-            {/* Core Trunk Hub Grid with Pin Shortcut Toggle (customizable via TradeSync PG Studio) */}
-            <div className={`grid ${homeGridColsClass} gap-3`}>
-              {homeCoreCards.map((card) => {
-                const Icon = card.icon;
-                const cardKey = card.key as SubTab;
-                const isPinned = pinnedShortcuts.includes(cardKey);
-                return (
-                  <div
-                    key={card.key}
-                    className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSubTab(cardKey)}
-                      className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
+            {/* Core Trunk Hub Grid (clean cards without permanent tiny pin clutter; cohesive toggle matching Resumen) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">
+                  {ui.mainSections}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEditingHomePins((v) => !v)}
+                  className="text-[10px] font-bold text-zinc-500 hover:text-zinc-900 flex items-center gap-1"
+                >
+                  <Pin className="w-3 h-3" />
+                  {editingHomePins ? ui.done : ui.pinShortcuts}
+                </button>
+              </div>
+              <div className={`grid ${homeGridColsClass} gap-3`}>
+                {homeCoreCards.map((card) => {
+                  const Icon = card.icon;
+                  const cardKey = card.key as SubTab;
+                  const isPinned = pinnedShortcuts.includes(cardKey);
+                  return (
+                    <div
+                      key={card.key}
+                      className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
                     >
-                      <div
-                        className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                      <button
+                        type="button"
+                        onClick={() => setSubTab(cardKey)}
+                        className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
                       >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-extrabold text-zinc-900 pr-5">
-                          {card.title}
+                        <div
+                          className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                        >
+                          <Icon className="w-5 h-5" />
                         </div>
-                        <div className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
-                          {card.subtitle}
+                        <div>
+                          <div className="text-sm font-extrabold text-zinc-900">
+                            {card.title}
+                          </div>
+                          <div className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+                            {card.subtitle}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
-                      onClick={() => togglePinnedShortcut(cardKey)}
-                      title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
-                      className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
-                        isPinned
-                          ? 'team-pill-active'
-                          : 'text-zinc-400 hover:text-zinc-700'
-                      }`}
-                    >
-                      <Pin className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
+                      </button>
+                      {editingHomePins && (
+                        <button
+                          type="button"
+                          aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                          onClick={() => togglePinnedShortcut(cardKey)}
+                          title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                          className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
+                            isPinned
+                              ? 'team-pill-active'
+                              : 'bg-zinc-100 text-zinc-400 hover:text-zinc-700'
+                          }`}
+                        >
+                          <Pin className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-
-            {isDeveloperAccount(state.activeProfile.username) && (
-              <button
-                type="button"
-                onClick={() => setDevModeOpen(true)}
-                className="w-full soft-card rounded-3xl p-3.5 border border-indigo-500/35 hover:border-indigo-400/60 transition flex items-center justify-between gap-3 text-left active:scale-[0.99]"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
-                    <Shield className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-black text-zinc-900">
-                      Panel de Desarrollador
-                    </div>
-                    <div className="text-[11px] text-zinc-500 truncate">
-                      Cuentas, telemetría OCR, catálogo vivo y bugs (solo Blitzex)
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-indigo-400 shrink-0" />
-              </button>
-            )}
           </div>
         )}
 
@@ -2994,6 +3020,77 @@ export default function App() {
               );
             })}
           </div>
+        )}
+
+        {/* Sub-menu: Desarrollador (strictly visible ONLY to Blitzex, structured identically to Pokédex y Código) */}
+        {subTab === 'devHub' && isDevUser && (
+          <div className={`grid ${hubGridColsClass} gap-3`}>
+            {devHubCards.map((card) => {
+              const Icon = card.icon;
+              const cardKey = card.key as SubTab;
+              const isPinned = pinnedShortcuts.includes(cardKey);
+              return (
+                <div
+                  key={card.key}
+                  className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSubTab(cardKey)}
+                    className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
+                  >
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
+                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    onClick={() => togglePinnedShortcut(cardKey)}
+                    title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
+                      isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
+                    }`}
+                  >
+                    <Pin className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Full-page Developer Sub-sections (strictly gated to Blitzex) */}
+        {isDevUser && DEV_SUBTAB_TO_SECTION[subTab as BuiltinSubTab] && (
+          <Suspense fallback={null}>
+            <DeveloperModePanel
+              section={DEV_SUBTAB_TO_SECTION[subTab as BuiltinSubTab]!}
+              username={state.activeProfile.username}
+              settings={state.settings}
+              connectionState={connectionState}
+              connectionMessage={connectionMessage}
+              onUpdateSettings={(next) => setState((prev) => ({ ...prev, settings: next }))}
+              onNavigateSection={(sec) => {
+                const map: Record<DeveloperSectionId, BuiltinSubTab> = {
+                  overview: 'devOverview',
+                  feedback: 'devFeedback',
+                  accounts: 'devAccounts',
+                  telemetry: 'devTelemetry',
+                  bugs: 'devBugs',
+                  credits: 'devCredits',
+                  logs: 'devLogs',
+                };
+                setSubTab(map[sec]);
+              }}
+              onToast={showToast}
+            />
+          </Suspense>
         )}
 
         {/* User-created Custom Menus from TradeSync PG Studio */}
@@ -3240,6 +3337,30 @@ export default function App() {
                 eventPlans: { ...(prev.eventPlans ?? {}), [eventId]: marks },
               }))
             }
+            onMarkObtainedInList={(targetCat, dexId, pokemonName) => {
+              pushUpdate(
+                (prev) => {
+                  const key = targetCat === 'hundo' ? 'myHundo' : 'myShiny';
+                  const cur = prev[key];
+                  const nextEntries = cur.filter.dexEntries.filter((e) => e.dexId !== dexId);
+                  return {
+                    ...prev,
+                    [key]: {
+                      ...cur,
+                      filter: {
+                        ...cur.filter,
+                        dexEntries: nextEntries,
+                      },
+                      updatedAt: Date.now(),
+                      lastChangeNote: `${pokemonName} marcado como obtenido desde Eventos`,
+                    },
+                  };
+                },
+                `Obtenido en evento: ${pokemonName} (${targetCat === 'hundo' ? '100%' : 'Shiny'})`,
+                targetCat
+              );
+              showToast(`${pokemonName} quitado de tu lista de ${targetCat === 'hundo' ? '100%' : 'Shinies'}`);
+            }}
             onChangePlayedEvents={(next) =>
               setState((prev) => ({ ...prev, playedEvents: next }))
             }
@@ -3274,13 +3395,7 @@ export default function App() {
             competition={activeCompetition}
             activeProfile={state.activeProfile}
             remoteMembers={state.remoteMembers}
-            roomCode={state.roomConfig.roomCode}
-            onQuickCreateRoom={() => {
-              const code = generateFriendlyRoomCode();
-              handleSelectOrCreateRoom(code, `Competición 8h · ${activeCompetition.eventName}`);
-              void copyTextToClipboard(code);
-              showToast(`Sala de Competición creada y copiada: ${code}`);
-            }}
+            onOpenFriends={() => setRoomMenuOpen(true)}
             onChange={(nextComp) => {
               setState((prev) => {
                 const updated: PersistedAppState = {
@@ -3289,8 +3404,15 @@ export default function App() {
                   version: prev.version + 1,
                 };
                 const snap = buildMySnapshot(updated);
-                if (snap && syncClientRef.current) {
-                  void syncClientRef.current.pushSnapshot(snap);
+                if (snap && updated.activeProfile) {
+                  void pushMyFriendSnapshot({
+                    session: accountSession,
+                    username: updated.activeProfile.username,
+                    profileId: updated.activeProfile.id,
+                    snapshot: snap,
+                    appVersionName: appVersion.versionName,
+                    serverUrl: updated.settings.customBackendUrl,
+                  });
                 }
                 return updated;
               });
@@ -3372,14 +3494,82 @@ export default function App() {
             className="w-full max-w-sm space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="text-center">
-              <div className="text-xs font-extrabold uppercase tracking-widest text-zinc-400">
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="text-[10.5px] font-extrabold uppercase tracking-widest text-zinc-400">
                 Menú rápido
               </div>
-              <div className="text-lg font-black text-white mt-0.5">
-                {state.activeProfile.username} · {(state.directFriends ?? []).length} amigo
-                {(state.directFriends ?? []).length === 1 ? '' : 's'}
+              <TrainerAvatar
+                username={state.activeProfile.username}
+                avatarId={state.activeProfile.avatarId}
+                team={state.activeProfile.team}
+                size="md"
+              />
+              <div className="text-center">
+                <div className="text-base font-black text-white">
+                  @{state.activeProfile.username}
+                </div>
+                <div className="text-[11px] font-bold text-zinc-400">
+                  {totalFriendsCount} amigo{totalFriendsCount === 1 ? '' : 's'}
+                  {incomingRequests.length > 0
+                    ? ` · ${incomingRequests.length} solicitud${incomingRequests.length === 1 ? '' : 'es'}`
+                    : ''}
+                </div>
               </div>
+            </div>
+
+            {/* Clean Secondary App Actions (decluttered from top bar) */}
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                {
+                  label: 'Amigos',
+                  icon: Users,
+                  badge: incomingRequests.length,
+                  onClick: () => setRoomMenuOpen(true),
+                },
+                {
+                  label: 'Compartir',
+                  icon: Share2,
+                  badge: 0,
+                  onClick: () => setShareAppModalOpen(true),
+                },
+                {
+                  label: 'Info',
+                  icon: Info,
+                  badge: 0,
+                  onClick: () => setAppInfoOpen(true),
+                },
+                {
+                  label: 'Actividad',
+                  icon: BellRing,
+                  badge: unreadRemoteCount,
+                  onClick: () => {
+                    setUnreadRemoteCount(0);
+                    setModalTab('history');
+                    setModalOpen(true);
+                  },
+                },
+              ].map((act) => {
+                const ActIcon = act.icon;
+                return (
+                  <button
+                    key={act.label}
+                    type="button"
+                    onClick={() => {
+                      act.onClick();
+                      setRadialMenuOpen(false);
+                    }}
+                    className="relative py-2 px-1 rounded-2xl bg-white/10 border border-white/15 text-white flex flex-col items-center gap-1 active:scale-95 transition"
+                  >
+                    <ActIcon className="w-4 h-4" />
+                    <span className="text-[10px] font-bold">{act.label}</span>
+                    {act.badge > 0 && (
+                      <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                        {act.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-3 gap-3.5">
@@ -3599,6 +3789,14 @@ export default function App() {
                 shundos: { label: 'Shundos (100% ★)', icon: Sparkles },
                 nundos: { label: 'Nundos (0%)', icon: Award },
                 vivillonFinder: { label: 'Buscador Vivillon', icon: Bug },
+                devHub: { label: 'Desarrollador', icon: Shield },
+                devOverview: { label: 'Resumen Dev', icon: Activity },
+                devFeedback: { label: 'Buzón Dev', icon: Inbox },
+                devAccounts: { label: 'Cuentas Dev', icon: Users },
+                devTelemetry: { label: 'Escáner OCR', icon: ScanLine },
+                devBugs: { label: 'Bugs Dev', icon: Bug },
+                devCredits: { label: 'Créditos Dev', icon: Flag },
+                devLogs: { label: 'Logs Dev', icon: Terminal },
               };
 
               // Distribute up to 4 shortcuts evenly: indices 0 & 2 on the LEFT, indices 1 & 3 on the RIGHT
@@ -3702,6 +3900,27 @@ export default function App() {
             open={appInfoOpen}
             appVersion={appVersion}
             featureFlags={state.settings.featureFlags}
+            customBackendUrl={state.settings.customBackendUrl}
+            currentUsername={state.activeProfile.username}
+            alreadyFriendWithDev={
+              serverFriends.some((f) => f.normalizedUsername === 'blitzex') ||
+              remoteList.some(([, s]) => s.profile.username.trim().toLowerCase() === 'blitzex')
+            }
+            requestSentToDev={outgoingRequests.some((r) => r.normalizedUsername === 'blitzex')}
+            onSendFriendRequest={async (query) => {
+              const res = await addFriendByQuery({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                query,
+                serverUrl: state.settings.customBackendUrl,
+              });
+              if (res.ok) {
+                await refreshServerFriends(false);
+              }
+              return { ok: res.ok, message: res.message };
+            }}
+            onToast={showToast}
             checkingUpdate={checkingUpdate}
             isDeveloperProfile={isDeveloperAccount(state.activeProfile.username)}
             onCheckUpdate={() =>
@@ -3711,7 +3930,7 @@ export default function App() {
               )
             }
             onOpenBugReport={() => setBugReportOpen(true)}
-            onOpenDevMode={() => setDevModeOpen(true)}
+            onOpenDevMode={() => setSubTab('devHub')}
             onClose={() => setAppInfoOpen(false)}
           />
         </Suspense>
@@ -3733,22 +3952,6 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* Developer Mode Panel (strictly gated to normalized profile "blitzex" + PIN) */}
-      {devModeOpen && isDeveloperAccount(state.activeProfile.username) && (
-        <Suspense fallback={null}>
-          <DeveloperModePanel
-            open={devModeOpen}
-            username={state.activeProfile.username}
-            settings={state.settings}
-            connectionState={connectionState}
-            connectionMessage={connectionMessage}
-            onUpdateSettings={(next) => setState((prev) => ({ ...prev, settings: next }))}
-            onClose={() => setDevModeOpen(false)}
-            onToast={showToast}
-          />
-        </Suspense>
-      )}
-
       {/* Room Sync, Account, Backup & History Modal (lazy mounted only when opened) */}
       {modalOpen && (
         <Suspense fallback={null}>
@@ -3757,8 +3960,6 @@ export default function App() {
         initialTab={modalTab}
         profile={state.activeProfile}
         myFriendCode={myFriendCode}
-        roomConfig={state.roomConfig}
-        savedRooms={savedRooms}
         connectionState={connectionState}
         connectionMessage={connectionMessage}
         settings={state.settings}
@@ -3793,27 +3994,12 @@ export default function App() {
         onCheckUpdate={(src) => void handleCheckUpdate(src, false)}
         onInstallUpdate={(url) => void handleInstallUpdate(url)}
         onClose={() => setModalOpen(false)}
-        onSelectOrCreateRoom={handleSelectOrCreateRoom}
-        onDeleteSavedRoom={handleDeleteSavedRoom}
         onForceSyncNow={() => {
           void refreshServerFriends(true);
-          const snap = buildMySnapshot(state);
-          if (snap && syncClientRef.current) {
-            void syncClientRef.current.pushSnapshot(snap);
-            void syncClientRef.current.fetchOnce();
-          }
           showToast('Sincronizando tus listas y amigos...');
         }}
         onUpdateSettings={(next) => {
-          setState((prev) => {
-            const updated = { ...prev, settings: next };
-            // If updateSourceUrl changed, broadcast to room so friend also receives the update channel
-            if (next.updateSourceUrl !== prev.settings.updateSourceUrl && syncClientRef.current) {
-              const snap = buildMySnapshot(updated);
-              if (snap) void syncClientRef.current.pushSnapshot(snap);
-            }
-            return updated;
-          });
+          setState((prev) => ({ ...prev, settings: next }));
         }}
         onUpdateProfile={(nextProfile) =>
           pushUpdate(

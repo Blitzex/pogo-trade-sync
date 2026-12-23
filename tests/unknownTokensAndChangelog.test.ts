@@ -16,7 +16,7 @@ import { normalizeToken } from '../src/data/vivillon';
 describe('Unknown Code Token Detection & Interactive Resolution', () => {
   it('detects unknown items on a newly pasted code without false positives on valid tags', () => {
     const raw =
-      '//suelta,026,//alola,9999,1-3,raichu,//alola,pikacu&!legendario&!pvp&!ceuta&edad0-7&!legendary&!estepaa';
+      '//suelta,026,//alola,9999,1-3,raichu,//alola,pikacu&!legendario&!pvp&!intercambio&edad0-7&!legendarioo&!estepaa';
     const parsed = parsePogoFilter(raw);
     const items = detectUnknownTokensFromParsed(parsed);
 
@@ -42,28 +42,28 @@ describe('Unknown Code Token Detection & Interactive Resolution', () => {
     expect(sourcesByToken.has('edad0-7')).toBe(true);
     expect(sourcesByToken.get('edad0-7')?.source).toBe('positive_clause');
 
-    expect(sourcesByToken.has('!legendary')).toBe(true);
-    expect(sourcesByToken.get('!legendary')?.suggestions[0]?.builtInToken).toBe('!legendario');
+    expect(sourcesByToken.has('!legendarioo')).toBe(true);
+    expect(sourcesByToken.get('!legendarioo')?.suggestions[0]?.builtInToken).toBe('!legendario');
 
     expect(sourcesByToken.has('!estepaa')).toBe(true);
     expect(sourcesByToken.get('!estepaa')?.suggestions[0]?.vivillonTag).toBe('Estepa');
 
     // Should NOT falsely flag valid personal excluded tags or valid built-ins
     expect(sourcesByToken.has('!pvp')).toBe(false);
-    expect(sourcesByToken.has('!ceuta')).toBe(false);
+    expect(sourcesByToken.has('!intercambio')).toBe(false);
     expect(sourcesByToken.has('!legendario')).toBe(false);
   });
 
   it('detects unknown items in an ALREADY SAVED FilterConfig and respects user resolutions', () => {
-    // Simulate a user who already had named entries and a positive clause saved from an earlier version
-    const saved = parsePogoFilter('025,+mr.mime,//galar&!legendario&edad0-7&!shadow').config;
+    // Simulate a user who already had named entries, a typo built-in, and a positive clause saved
+    const saved = parsePogoFilter('025,+mr.mime,//galar&!legendario&edad0-7&!oscuroo').config;
 
     const initialUnknowns = detectUnknownTokensInConfig(saved);
     expect(initialUnknowns.length).toBe(3);
 
     const mrMime = initialUnknowns.find((i) => i.rawToken === '+mr.mime')!;
     const edad = initialUnknowns.find((i) => i.displayToken === 'edad0-7')!;
-    const shadow = initialUnknowns.find((i) => i.displayToken === '!shadow')!;
+    const shadowTypo = initialUnknowns.find((i) => i.displayToken === '!oscuroo')!;
 
     expect(mrMime.suggestions[0]?.kind).toBe('pokemon_family');
     expect(mrMime.suggestions[0]?.dexIds).toContain(122);
@@ -77,7 +77,7 @@ describe('Unknown Code Token Detection & Interactive Resolution', () => {
         notes: mrMime.notes,
       },
       [edad.key]: { action: 'keep' },
-      [shadow.key]: { action: 'convert_to_built_in', builtInToken: '!oscuro' },
+      [shadowTypo.key]: { action: 'convert_to_built_in', builtInToken: '!oscuro' },
     };
 
     const { config: resolved } = applyUnknownTokenResolutions(saved, initialUnknowns, resolutions);

@@ -9,6 +9,8 @@ import {
   AlertCircle,
   ShieldCheck,
   RotateCcw,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { VIVILLON_PATTERNS, getVivillonSpriteUrl } from '../../data/vivillon';
 import { ES_STRINGS } from '../../i18n/es';
@@ -60,7 +62,7 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
   onToast,
 }) => {
   const [selectedPatterns, setSelectedPatterns] = useState<string[]>([]);
-  const [showPatternGrid, setShowPatternGrid] = useState(true);
+  const [showPatternGrid, setShowPatternGrid] = useState(false);
   const [entries, setEntries] = useState<VivillonDirectoryEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -247,9 +249,14 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
             <button
               type="button"
               onClick={() => setShowPatternGrid((v) => !v)}
-              className="text-[10.5px] font-bold text-zinc-500 underline"
+              className="px-2.5 py-1 rounded-full bg-zinc-200/80 text-zinc-800 text-[10.5px] font-bold inline-flex items-center gap-1"
             >
-              {showPatternGrid ? 'Ocultar motivos' : 'Mostrar motivos'}
+              <span>{showPatternGrid ? 'Ocultar motivos' : 'Elegir motivos'}</span>
+              {showPatternGrid ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
 

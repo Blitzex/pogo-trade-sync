@@ -15,11 +15,42 @@ import {
   getSpeciesRegionalBreakdown,
   isGeographicRegionalSpecies,
 } from '../src/data/regionalLocations';
-import { getRegionalSpawnsForLocation, OFFLINE_GEO_PLACES } from '../src/engine/regionalSpawnEngine';
+import {
+  getRegionalSpawnsForLocation,
+  getVivillonPatternForLocation,
+  OFFLINE_GEO_PLACES,
+} from '../src/engine/regionalSpawnEngine';
 import {
   applyManifestToRuntimeCatalogs,
   getLiveFeaturedRaidBosses,
 } from '../src/services/dataCatalogService';
+import {
+  isEventCurrentlyLive,
+  isEventVisibleInPlanner,
+} from '../src/features/events/eventPlannerEngine';
+import type { EventTemplate } from '../src/features/events/eventsCatalog';
+import { APP_INFO } from '../src/config/appInfo';
+import {
+  TRAINER_AVATARS,
+  getUnownInitialKey,
+  resolveTrainerAvatar,
+} from '../src/data/trainerAvatars';
+import { parsePogoFilter, serializePogoFilter } from '../src/engine/pogoFilterEngine';
+import {
+  DEFAULT_BAG_CLEANER_OPTIONS,
+  buildBagCleanerQuery,
+} from '../src/features/bagCleaner/bagCleanerEngine';
+import { getStrings, getUiCopy } from '../src/i18n/es';
+import {
+  createEmptyHundoState,
+  createEmptyShinyState,
+  isTrainerProfileIncomplete,
+} from '../src/services/storageService';
+import {
+  FriendNotificationBatcher,
+  buildFriendChangeSummary,
+} from '../src/engine/friendNotificationEngine';
+import type { MemberSnapshot } from '../src/types/appTypes';
 
 function buildSyntheticAppraisalRgba(
   w: number,
@@ -186,16 +217,223 @@ describe('TradeSync PG v3.5.0 — iPhone/iOS Compatibility & Unified Live Catalo
     const bcnSpawns = getRegionalSpawnsForLocation(barcelona);
     const tfSpawns = getRegionalSpawnsForLocation(tenerife);
 
-    // Ceuta gets Tropius (#357) + Paldea Combat Tauros + Shellos West; Madrid does NOT get Tropius
+    // Ceuta gets Tropius (#357) + Paldea Combat Tauros + Shellos West, and does NOT get Mr. Mime / Mime Jr.
     expect(ceutaSpawns.some((s) => s.dexId === 357)).toBe(true);
+    expect(ceutaSpawns.some((s) => s.dexId === 122)).toBe(false);
+    expect(ceutaSpawns.some((s) => s.dexId === 439)).toBe(false);
+    // Madrid gets Mr. Mime + Mime Jr. + Paldea Combat Tauros, and does NOT get Tropius
     expect(madridSpawns.some((s) => s.dexId === 357)).toBe(false);
+    expect(madridSpawns.some((s) => s.dexId === 122)).toBe(true);
+    expect(madridSpawns.some((s) => s.dexId === 439)).toBe(true);
     expect(madridSpawns.some((s) => s.dexId === 128 && s.formLabel === 'Paldea Combate')).toBe(true);
-    expect(madridSpawns.find((s) => s.dexId === 422)?.formLabel).toContain('Oeste');
-    // Barcelona is East of Greenwich -> Shellos East (Blue)
-    expect(bcnSpawns.find((s) => s.dexId === 422)?.formLabel).toContain('Este');
-    // Tenerife (Canarias) gets Corsola + Tropius + Oricorio Plácido
+    // Shellos rotated: West of Greenwich (Madrid/Ceuta) -> Este (Azul); East (Barcelona) -> Oeste (Rosa)
+    expect(madridSpawns.find((s) => s.dexId === 422)?.formLabel).toContain('Este (Azul)');
+    expect(bcnSpawns.find((s) => s.dexId === 422)?.formLabel).toContain('Oeste (Rosa)');
+    // Tenerife (Canarias) gets Corsola + Tropius + Oricorio Plácido, and does NOT get Mr. Mime / Mime Jr.
     expect(tfSpawns.some((s) => s.dexId === 222)).toBe(true);
     expect(tfSpawns.some((s) => s.dexId === 357)).toBe(true);
+    expect(tfSpawns.some((s) => s.dexId === 122)).toBe(false);
+    expect(tfSpawns.some((s) => s.dexId === 439)).toBe(false);
     expect(tfSpawns.find((s) => s.dexId === 741)?.formLabel).toBe('Plácido');
+    // Multi-form regionals also include global forms available everywhere (Furfrou, Squawkabilly, Flabébé, Minior)
+    expect(madridSpawns.find((s) => s.dexId === 676)?.globalForms).toContain('Salvaje');
+    expect(madridSpawns.find((s) => s.dexId === 931)?.globalForms).toContain('Amarillo');
+    expect(madridSpawns.find((s) => s.dexId === 669)?.globalForms).toContain('Blanca');
+    expect(madridSpawns.find((s) => s.dexId === 774)?.globalForms).toContain('Naranja');
+    // Vivillon postcard patterns by private city/zone
+    expect(getVivillonPatternForLocation(ceuta).id).toBe('marine');
+    expect(getVivillonPatternForLocation(madrid).id).toBe('marine');
+    expect(getVivillonPatternForLocation(barcelona).id).toBe('meadow');
+    expect(getVivillonPatternForLocation(tenerife).id).toBe('river');
+  });
+
+  it('auto-shows temporary live events 24h before start and auto-hides them 2h after end, and exposes direct APK auto-download URL', () => {
+    const startMs = Date.parse('2026-12-26T11:00:00');
+    const endMs = Date.parse('2026-12-26T17:00:00');
+    const tempEv: EventTemplate = {
+      id: 'live-test-hatch-day',
+      name: 'Día de Eclosión: Chingling',
+      dateRange: '26 dic · 11:00–17:00',
+      category: 'weekly',
+      startsAt: '2026-12-26T11:00:00',
+      endsAt: '2026-12-26T17:00:00',
+      isTemporaryEvent: true,
+      sections: [{ id: 's1', title: 'Huevos', dexIds: [433] }],
+    };
+
+    // Hidden 25h before start; visible 23h before start; live during window; visible 1h after end; hidden 2h05m after end
+    expect(isEventVisibleInPlanner(tempEv, startMs - 25 * 3600 * 1000)).toBe(false);
+    expect(isEventVisibleInPlanner(tempEv, startMs - 23 * 3600 * 1000)).toBe(true);
+    expect(isEventCurrentlyLive(tempEv, startMs - 10 * 60 * 1000)).toBe(false);
+    expect(isEventCurrentlyLive(tempEv, startMs + 60 * 60 * 1000)).toBe(true);
+    expect(isEventCurrentlyLive(tempEv, endMs + 10 * 60 * 1000)).toBe(false);
+    expect(isEventVisibleInPlanner(tempEv, endMs + 60 * 60 * 1000)).toBe(true);
+    expect(isEventVisibleInPlanner(tempEv, endMs + 125 * 60 * 1000)).toBe(false);
+
+    // Direct Android APK auto-download share URL
+    expect(APP_INFO.directApkDownloadUrl).toBe(
+      'https://github.com/Blitzex/pogo-trade-sync/releases/latest/download/PoGO-Trade-Sync.apk'
+    );
+  });
+
+  it('resolves offline Unown initial avatars by default, generic person icon for digits/symbols, and bundled trainer sprites', () => {
+    expect(getUnownInitialKey('Blitzex')).toBe('b');
+    expect(getUnownInitialKey('Álvaro')).toBe('a');
+    expect(getUnownInitialKey('!test')).toBe('exclamation');
+    expect(getUnownInitialKey('?test')).toBe('question');
+    expect(getUnownInitialKey('123')).toBeNull();
+    expect(getUnownInitialKey('#user')).toBeNull();
+
+    const defaultAv = resolveTrainerAvatar(undefined, 'Blitzex');
+    expect(defaultAv.isUnown).toBe(true);
+    expect(defaultAv.isGenericPerson).toBe(false);
+    expect(defaultAv.url).toContain('avatars/unown/b.png');
+
+    const numericAv = resolveTrainerAvatar(undefined, '123Trainer');
+    expect(numericAv.isUnown).toBe(false);
+    expect(numericAv.isGenericPerson).toBe(true);
+    expect(numericAv.url).toBeNull();
+
+    const trainerAv = resolveTrainerAvatar('trainer:cynthia', 'Blitzex');
+    expect(trainerAv.isUnown).toBe(false);
+    expect(trainerAv.isGenericPerson).toBe(false);
+    expect(trainerAv.label).toBe('Cintia');
+    expect(trainerAv.url).toContain('avatars/trainers/cynthia.png');
+    expect(TRAINER_AVATARS.length).toBeGreaterThanOrEqual(50);
+  });
+
+  it('supports bilingual ES/EN UI dictionaries and official English Pokémon GO search codes', () => {
+    expect(getUiCopy('es').friends).toBe('Amigos');
+    expect(getUiCopy('en').friends).toBe('Friends');
+    expect(getStrings('en').shundos.title).toContain('Shundo');
+
+    // Parse an English Pokémon GO filter and serialize back in BOTH EN and ES cleanly (cross-language friend copy!)
+    const parsedEn = parsePogoFilter('025,//female,150&!shiny&!legendary&!shadow&!lucky&!Meadow&!High Plains');
+    expect(parsedEn.config.dexEntries.map((d) => d.dexId)).toEqual([25, 150]);
+    expect(parsedEn.config.excludedVivillon.meadow).toBeTruthy();
+    expect(parsedEn.config.excludedVivillon['high-plains']).toBeTruthy();
+
+    const outEn = serializePogoFilter(parsedEn.config, { language: 'en' });
+    expect(outEn).toContain('025,//female');
+    expect(outEn).toContain('!shiny');
+    expect(outEn).toContain('!legendary');
+    expect(outEn).toContain('!shadow');
+    expect(outEn).toContain('!lucky');
+    expect(outEn).toContain('!Meadow');
+    expect(outEn).toContain('!High Plains');
+
+    // When a Spanish player copies an English friend's list, every keyword & Vivillon tag adapts to Spanish!
+    const outEs = serializePogoFilter(parsedEn.config, { language: 'es' });
+    expect(outEs).toContain('025,//hembra');
+    expect(outEs).toContain('!variocolor');
+    expect(outEs).toContain('!legendario');
+    expect(outEs).toContain('!oscuro');
+    expect(outEs).toContain('!suerte');
+    expect(outEs).toContain('!Floral');
+    expect(outEs).toContain('!Estepa');
+
+    // Conversely, when an English player copies a Spanish friend's list, it adapts to English!
+    const parsedEs = parsePogoFilter('025,//macho&!variocolor&!oscuro&!Estepa&!Floral');
+    const esToEn = serializePogoFilter(parsedEs.config, { language: 'en' });
+    expect(esToEn).toContain('025,//male');
+    expect(esToEn).toContain('!shiny');
+    expect(esToEn).toContain('!shadow');
+    expect(esToEn).toContain('!High Plains');
+    expect(esToEn).toContain('!Meadow');
+
+    // Bag cleaner in English uses official EN Pokémon GO keywords
+    const bagEn = buildBagCleanerQuery({ ...DEFAULT_BAG_CLEANER_OPTIONS, ageFilter: '0-7' }, 'en');
+    expect(bagEn).toContain('!shiny');
+    expect(bagEn).toContain('!legendary');
+    expect(bagEn).toContain('!lucky');
+    expect(bagEn).toContain('!costume');
+    expect(bagEn).toContain('age0-7');
+  });
+
+  it('detects incomplete trainer profiles for post-registration and post-update setup prompts', () => {
+    expect(
+      isTrainerProfileIncomplete({
+        id: 'p1',
+        username: 'NewUser',
+        city: '',
+        team: 'mystic',
+        trainerLevel: 40,
+        createdAt: 1,
+      })
+    ).toBe(true);
+
+    expect(
+      isTrainerProfileIncomplete({
+        id: 'p2',
+        username: 'LegacyNoVivillon',
+        city: '',
+        team: 'valor',
+        trainerLevel: 50,
+        profileSetupCompleted: true,
+        createdAt: 1,
+      })
+    ).toBe(true);
+
+    expect(
+      isTrainerProfileIncomplete({
+        id: 'p3',
+        username: 'CompleteTrainer',
+        city: '',
+        team: 'instinct',
+        trainerLevel: 50,
+        vivillonPatternId: 'marine',
+        profileSetupCompleted: true,
+        createdAt: 1,
+      })
+    ).toBe(false);
+  });
+
+  it('produces exact punctual friend notifications and coalesces rapid bulk edits without spam', () => {
+    const baseSnap = (hundoCode: string, shinyCode = '', updatedAt = 1000): MemberSnapshot => ({
+      profile: {
+        id: 'f1',
+        username: 'AmigoTest',
+        city: '',
+        team: 'valor',
+        trainerLevel: 50,
+        createdAt: 1,
+      },
+      hundo: {
+        ...createEmptyHundoState(),
+        filter: parsePogoFilter(hundoCode).config,
+        updatedAt,
+      },
+      shiny: {
+        ...createEmptyShinyState(),
+        filter: parsePogoFilter(shinyCode).config,
+        updatedAt,
+      },
+      updatedAt,
+      version: 1,
+    });
+
+    // 1. Single punctual removal -> names the exact Pokémon!
+    const s1 = baseSnap('025,133', '', 1000);
+    const s2 = baseSnap('133', '', 2000);
+    const single = buildFriendChangeSummary('f1', s1, s2, 'es');
+    expect(single?.isBulk).toBe(false);
+    expect(single?.body).toContain('Pikachu');
+    expect(single?.body).toContain('Cienes (100%)');
+
+    // 2. Rapid burst building a code from 0 -> coalesced into 1 single bulk summary after quiet window!
+    const batcher = new FriendNotificationBatcher(45_000, 120_000);
+    const empty = baseSnap('', '', 1000);
+    const step1 = baseSnap('001,004', '', 2000);
+    const step2 = baseSnap('001,004,007,025,133,150', '', 15_000);
+
+    batcher.recordUpdate('f1', empty, step1, 2000);
+    expect(batcher.flushReady(20_000, 'es')).toHaveLength(0); // still inside quiet window
+    batcher.recordUpdate('f1', step1, step2, 15_000);
+    expect(batcher.flushReady(40_000, 'es')).toHaveLength(0); // quiet window reset!
+
+    const flushed = batcher.flushReady(61_000, 'es'); // 46s after last edit
+    expect(flushed).toHaveLength(1);
+    expect(flushed[0].isBulk).toBe(true);
+    expect(flushed[0].body).toBe('AmigoTest ha actualizado su código de Cienes (100%)');
   });
 });

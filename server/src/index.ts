@@ -1,12 +1,6 @@
 /**
  * TradeSync PG — Free-Tier Cloudflare Workers + D1 Backend
- * Implements the exact REST contract consumed by `CustomServerBackendProvider.ts` and `RoomSyncClient`:
- * - Room / Friends Sync:         GET/PUT /rooms/:room/members[.json | /:memberId.json]
- * - Profile Ownership Registry:  GET/POST /api/v1/profiles[/:name]
- * - Vivillon Friend Directory:   GET/PUT/DELETE /api/v1/vivillon-directory[/:profileId]
- * - Live Events & Bonus Catalog: GET /api/v1/catalog/manifest.json | PUT /api/v1/admin/catalog | POST /api/v1/admin/catalog/sync (+ daily cron 0 6 * * *)
- * - Diagnostic OCR Telemetry:    POST /api/v1/telemetry/batch | GET /api/v1/admin/telemetry
- * - Bug Reports:                 GET/POST /api/v1/bugs | POST /api/v1/bugs/:id/resolve
+ * Dedicated Friends, Private Accounts (E2EE Vaults), Live Events/Catalog, Vivillon Directory & Dev Tools.
  */
 
 export interface Env {
@@ -17,8 +11,9 @@ export interface Env {
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Trainer-Username, X-Trainer-Profile-Id',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Authorization, X-Trainer-Username, X-Trainer-Profile-Id, X-App-Version, X-Device-Platform, X-Device-Label',
   'Access-Control-Expose-Headers': 'X-Server-Time',
 };
 
@@ -272,75 +267,6 @@ async function ensureFriendProfile(
   };
 }
 
-async function autoLinkLegacyRoomFriends(
-  env: Env,
-  myNorm: string,
-  legacyRoomCode: string
-): Promise<void> {
-  const cleanLegacy = legacyRoomCode.trim() ? safeSegment(legacyRoomCode) : '';
-  if (!cleanLegacy || cleanLegacy.length < 4) return;
-  const now = Date.now();
-
-  // 1. Link any other user already registered with this same legacy_room_code
-  const { results: peers } = await env.DB.prepare(
-    `SELECT normalized_username FROM user_friend_profiles
-     WHERE legacy_room_code = ? AND normalized_username != ?`
-  )
-    .bind(cleanLegacy, myNorm)
-    .all<{ normalized_username: string }>();
-
-  for (const peer of peers ?? []) {
-    const [a, b] = canonicalFriendPair(myNorm, peer.normalized_username);
-    await env.DB.prepare(
-      'INSERT OR IGNORE INTO friendships (user_a, user_b, created_at) VALUES (?, ?, ?)'
-    )
-      .bind(a, b, now)
-      .run();
-  }
-
-  // 2. Also inspect legacy room_members table in case a peer synced there on v3.1.4-v3.1.6
-  const { results: legacyRows } = await env.DB.prepare(
-    'SELECT member_id, payload_json, updated_at FROM room_members WHERE room_code = ?'
-  )
-    .bind(cleanLegacy)
-    .all<{ member_id: string; payload_json: string; updated_at: number }>();
-
-  for (const row of legacyRows ?? []) {
-    try {
-      const snap = JSON.parse(row.payload_json) as {
-        profile?: { id?: string; username?: string; friendCodes?: Array<{ code?: string }> };
-      };
-      const peerDisplay = snap?.profile?.username?.trim();
-      if (!peerDisplay) continue;
-      const peerNorm = normalizeUsername(peerDisplay);
-      if (peerNorm.length < 2 || peerNorm === myNorm) continue;
-      await ensureFriendProfile(
-        env,
-        peerNorm,
-        peerDisplay,
-        snap?.profile?.id || row.member_id,
-        cleanLegacy
-      );
-      await env.DB.prepare(
-        `UPDATE user_friend_profiles
-         SET snapshot_json = CASE WHEN snapshot_updated_at < ? THEN ? ELSE snapshot_json END,
-             snapshot_updated_at = MAX(snapshot_updated_at, ?)
-         WHERE normalized_username = ?`
-      )
-        .bind(row.updated_at, row.payload_json, row.updated_at, peerNorm)
-        .run();
-      const [a, b] = canonicalFriendPair(myNorm, peerNorm);
-      await env.DB.prepare(
-        'INSERT OR IGNORE INTO friendships (user_a, user_b, created_at) VALUES (?, ?, ?)'
-      )
-        .bind(a, b, now)
-        .run();
-    } catch {
-      // ignore malformed legacy row
-    }
-  }
-}
-
 interface LiveCostumeAddition {
   id: string;
   dexId: number;
@@ -528,7 +454,622 @@ async function fetchLiveGeographicRegionals(): Promise<Record<string, string>> {
         .join(' · ');
     }
   }
+
+  // Verified Spanish overrides (rotated Shellos hemispheres, Raid/Ultra Beast clarity, global+exclusive forms)
+  const verifiedOverrides: Record<string, string> = {
+    '422': 'Oeste (Rosa): Hemisferio Oriental (este del Meridiano) · Este (Azul): Hemisferio Occidental (oeste del Meridiano)',
+    '423': 'Oeste (Rosa): Hemisferio Oriental (este del Meridiano) · Este (Azul): Hemisferio Occidental (oeste del Meridiano)',
+    '480': 'Asia-Pacífico (Incursiones · salvaje muy raro)',
+    '481': 'Europa, Oriente Medio, África e India (Incursiones · salvaje muy raro)',
+    '482': 'América y Groenlandia (Incursiones · salvaje muy raro)',
+    '676': 'Globales: Salvaje, Dama, Caballero · Exclusivos: Rombo (Europa/África/O. Medio), Estrella (Asia-Pacífico), Señorita (América), Faraón (Egipto), Kabuki (Japón), Aristócrata (Francia)',
+    '794': 'América y Groenlandia (Incursiones)',
+    '795': 'Europa, Oriente Medio, África e India (Incursiones)',
+    '796': 'Asia-Pacífico (Incursiones)',
+    '797': 'Hemisferio Sur (Incursiones)',
+    '798': 'Hemisferio Norte (Incursiones)',
+    '805': 'Hemisferio Oriental (Incursiones)',
+    '806': 'Hemisferio Occidental (Incursiones)',
+    '931': 'Globales: Pluma Verde y Azul · Exclusivos: Amarilla (Hemisferio Oriental), Blanca (Hemisferio Occidental)',
+  };
+  for (const [k, v] of Object.entries(verifiedOverrides)) {
+    out[k] = v;
+  }
   return out;
+}
+
+interface ScrapedDuckEvent {
+  eventID?: string;
+  name?: string;
+  eventType?: string;
+  heading?: string;
+  link?: string;
+  start?: string;
+  end?: string;
+  extraData?: {
+    spotlight?: {
+      name?: string;
+      bonus?: string;
+      canBeShiny?: boolean;
+      image?: string;
+      list?: Array<{ name?: string; image?: string; canBeShiny?: boolean }>;
+    };
+    communityday?: {
+      spawns?: Array<{ name?: string; image?: string }>;
+      bonuses?: Array<{ text?: string }>;
+    };
+    raidbattles?: {
+      bosses?: Array<{ name?: string; image?: string; canBeShiny?: boolean }>;
+    };
+  };
+}
+
+interface ScrapedDuckRaid {
+  name?: string;
+  tier?: string;
+  canBeShiny?: boolean;
+  image?: string;
+}
+
+interface LiveEventCustomEntry {
+  markKey: string;
+  dexId: number;
+  displayName: string;
+  subtitle?: string;
+  access?: 'free' | 'ticket' | 'exclusive';
+  boostedShiny?: boolean;
+  shinyRateLabel?: string;
+  defaultInterested?: boolean;
+  defaultTags?: ('100%' | 'Shiny' | 'Shundo' | 'PvP' | 'XXL')[];
+  iconUrl?: string;
+}
+
+interface LiveEventSection {
+  id: string;
+  title: string;
+  subtitle?: string;
+  access?: 'free' | 'ticket' | 'exclusive';
+  dexIds: number[];
+  customEntries?: LiveEventCustomEntry[];
+  pokemonMeta?: Record<
+    number,
+    { access?: 'free' | 'ticket' | 'exclusive'; boostedShiny?: boolean; shinyRateLabel?: string; note?: string }
+  >;
+}
+
+interface LiveEventTemplate {
+  id: string;
+  name: string;
+  dateRange: string;
+  category: 'gofest' | 'gotour' | 'wildarea' | 'weekly' | 'community' | 'raidday' | 'spotlight' | 'custom';
+  startsAt?: string;
+  endsAt?: string;
+  isTemporaryEvent?: boolean;
+  bonuses?: {
+    free: string[];
+    ticket: string[];
+    freeShinyRate: string;
+    ticketShinyRate: string;
+  };
+  sections: LiveEventSection[];
+}
+
+function extractDexIdFromImageUrl(url?: string): number {
+  if (!url) return 0;
+  const m = url.match(/(?:pokemon_icon_|pm)(\d+)/i);
+  if (!m) return 0;
+  const n = Number(m[1]);
+  return Number.isInteger(n) && n >= 1 && n <= 1200 ? n : 0;
+}
+
+function isCostumeOrSpecialImage(url: string, name: string): boolean {
+  const filename = (url.split('/').pop() || '').trim();
+  if (/\.c[A-Z0-9_]+/i.test(filename)) return true;
+  if (/\.f(?:WINTER|HOLIDAY|XMAS|FESTIVE|HALLOWEEN|COSTUME|FASHION|PARTY|NEW_YEAR|SUMMER|SPRING|AUTUMN|FALL|GOFEST|TOUR|PALDEA_WINTER|ALOLA_WINTER|GALAR_WINTER)/i.test(filename)) {
+    return true;
+  }
+  return /\b(wearing|attire|hat|costume|crown|scarf|bow|glasses|tiara|visor|holiday|winter|festive|party)\b/i.test(
+    name
+  );
+}
+
+function finalizeSpanishEventPhrase(s: string): string {
+  return s
+    .replace(/\bWinter Holiday\b/gi, 'Fiestas de Invierno')
+    .replace(/\bNew Year'?s\b/gi, 'Año Nuevo')
+    .replace(/\bTherian Formes\b/gi, 'Formas Tótem')
+    .replace(/\bTherian Forme\b/gi, 'Forma Tótem')
+    .replace(/\bIncarnate Formes\b/gi, 'Formas Avatar')
+    .replace(/\bIncarnate Forme\b/gi, 'Forma Avatar')
+    .replace(/\bShadow\s+/gi, '')
+    .replace(/,\s*and\s+/gi, ' y ')
+    .replace(/\s+and\s+/gi, ' y ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function translateEventTitleToSpanish(raw: string): string {
+  const s = raw.trim();
+  const cdayClassic = s.match(/^(.+?)\s+Community Day Classic$/i);
+  if (cdayClassic) return finalizeSpanishEventPhrase(`Día de la Comunidad Clásico: ${cdayClassic[1]}`);
+  const cday = s.match(/^(.+?)\s+Community Day$/i);
+  if (cday) return finalizeSpanishEventPhrase(`Día de la Comunidad: ${cday[1]}`);
+  const spot = s.match(/^(.+?)\s+Spotlight Hour$/i);
+  if (spot) return finalizeSpanishEventPhrase(`Hora Destacada: ${spot[1]}`);
+  const raidHour = s.match(/^(.+?)\s+Raid Hour$/i);
+  if (raidHour) return finalizeSpanishEventPhrase(`Hora de Incursiones: ${raidHour[1]}`);
+  const hatchDay = s.match(/^(.+?)\s+Hatch Day$/i);
+  if (hatchDay) return finalizeSpanishEventPhrase(`Día de Eclosión: ${hatchDay[1]}`);
+  const raidDay = s.match(/^(.+?)\s+(?:Super Mega\s+)?Raid Day$/i);
+  if (raidDay) return finalizeSpanishEventPhrase(`Día de Incursiones: ${raidDay[1]}`);
+  const maxDay = s.match(/^(?:\[Makeup\]\s*)?(.+?)\s+Max Battle Day$/i);
+  if (maxDay) return finalizeSpanishEventPhrase(`Día de Combates Max: ${maxDay[1]}`);
+  const maxMon = s.match(/^Dynamax\s+(.+?)\s+during Max Monday$/i);
+  if (maxMon) return finalizeSpanishEventPhrase(`Lunes Max: ${maxMon[1]} Dinamax`);
+  const fiveStar = s.match(/^(.+?)\s+in\s+5-star Raid Battles$/i);
+  if (fiveStar) return finalizeSpanishEventPhrase(`Incursiones 5★: ${fiveStar[1]}`);
+  const megaRaids = s.match(/^(.+?)\s+in\s+Mega Raids$/i);
+  if (megaRaids) return finalizeSpanishEventPhrase(`Megaincursiones: ${megaRaids[1]}`);
+  const shadowRaids = s.match(/^(.+?)\s+in\s+Shadow Raids$/i);
+  if (shadowRaids) return finalizeSpanishEventPhrase(`Incursiones Oscuras: ${shadowRaids[1]}`);
+  return finalizeSpanishEventPhrase(s);
+}
+
+function translateBonusToSpanish(raw: string): string {
+  return raw
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\bGO Pass Deluxe:\s*/gi, 'Pase Deluxe: ')
+    .replace(/\bIncreased Spawns\b/gi, 'Mayor aparición salvaje')
+    .replace(/\b1\/2 Egg Hatch Distance when Eggs are placed in an Incubator during the event\b/gi, '1/2 distancia de eclosión al incubar Huevos durante el evento')
+    .replace(/\b1\/2 Egg Hatch Distance\b/gi, '1/2 distancia de eclosión de Huevos')
+    .replace(/\b1\/4 Egg Hatch Distance\b/gi, '1/4 distancia de eclosión de Huevos')
+    .replace(/\b(\d+[×x])\s+Catch XP\b/gi, '$1 PX por captura')
+    .replace(/\b(\d+[×x])\s+Catch Stardust\b/gi, '$1 Polvos Estelares por captura')
+    .replace(/\b(\d+[×x])\s+Catch Candy\b/gi, '$1 Caramelos por captura')
+    .replace(/\b(\d+[×x])\s+Transfer Candy\b/gi, '$1 Caramelos por transferencia')
+    .replace(/\b(\d+[×x])\s+Evolution XP\b/gi, '$1 PX por evolución')
+    .replace(/\b(\d+[×x])\s+Hatch Stardust\b/gi, '$1 Polvos Estelares al eclosionar')
+    .replace(/\b(\d+[×x])\s+Hatch XP\b/gi, '$1 PX al eclosionar')
+    .replace(/\b(\d+[×x])\s+Stardust from opening Gifts\b/gi, '$1 Polvos Estelares al abrir regalos')
+    .replace(/\b(\d+[×x])\s+XP from opening Gifts\b/gi, '$1 PX al abrir regalos')
+    .replace(/\b3-hour Incense\b/gi, 'Incienso de 3 horas')
+    .replace(/\b3-hour Lure Modules\b/gi, 'Módulos Cebo de 3 horas')
+    .replace(/\b1-hour Lure Modules\b/gi, 'Módulos Cebo de 1 hora')
+    .replace(/\b50% less Stardust for trades\b/gi, '50 % menos de Polvos Estelares en intercambios')
+    .replace(/\bOne additional Special Trade\b/gi, '1 intercambio especial adicional al día')
+    .replace(/\bDouble chance for Trainers level 31 and up to receive Candy XL from catching Pokémon\b/gi, 'Doble probabilidad de Caramelos ++ al capturar (Nv. 31+)')
+    .replace(/\bIncreased chance of encountering Shiny\b/gi, 'Mayor probabilidad de variocolor en');
+}
+
+function translateCostumeNameToSpanish(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^Winter Attire\s+Paldean\s+(.+)$/i, '$1 de Paldea (Atuendo invernal)')
+    .replace(/^Holiday Attire\s+Paldean\s+(.+)$/i, '$1 de Paldea (Atuendo festivo)')
+    .replace(/^Winter Attire\s+(.+)$/i, '$1 (Atuendo invernal)')
+    .replace(/^Holiday Attire\s+(.+)$/i, '$1 (Atuendo festivo)')
+    .replace(/^Holiday\s+(.+)$/i, '$1 (Atuendo festivo)')
+    .replace(/^(.+?)\s+wearing Holiday Attire$/i, '$1 (Atuendo festivo)')
+    .replace(/^(.+?)\s+wearing winter attire$/i, '$1 (Atuendo invernal)')
+    .replace(/^(.+?)\s+wearing a Holiday Hat$/i, '$1 (Gorro festivo)')
+    .replace(/^(.+?)\s+wearing a Party Hat$/i, '$1 (Gorro de fiesta)')
+    .replace(/^(.+?)\s+wearing a Ribbon$/i, '$1 (Lazo festivo)')
+    .replace(/^(.+?)\s+wearing a Holiday Ribbon$/i, '$1 (Lazo festivo)')
+    .replace(/^Paldean\s+(.+)$/i, '$1 de Paldea')
+    .replace(/^Alolan\s+(.+)$/i, '$1 de Alola')
+    .replace(/^Galarian\s+(.+)$/i, '$1 de Galar')
+    .replace(/^Hisuian\s+(.+)$/i, '$1 de Hisui');
+}
+
+function formatEventDateRangeEs(startRaw?: string, endRaw?: string): string {
+  if (!startRaw || !endRaw) return 'Evento temporal';
+  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const sm = startRaw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  const em = endRaw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!sm || !em) return `${startRaw.slice(0, 10)} – ${endRaw.slice(0, 10)}`;
+  const sDay = Number(sm[3]);
+  const sMon = months[Number(sm[2]) - 1] || sm[2];
+  const eDay = Number(em[3]);
+  const eMon = months[Number(em[2]) - 1] || em[2];
+  const sTime = `${sm[4]}:${sm[5]}`;
+  const eTime = `${em[4]}:${em[5]}`;
+  if (sm[2] === em[2] && sm[3] === em[3]) {
+    return `${sDay} ${sMon} · ${sTime}–${eTime}`;
+  }
+  if (sm[2] === em[2]) {
+    return `${sDay}–${eDay} ${sMon} · ${sTime}–${eTime}`;
+  }
+  return `${sDay} ${sMon} – ${eDay} ${eMon}`;
+}
+
+async function parseLeekDuckEventPage(
+  link: string,
+  eventId: string
+): Promise<{ sections: LiveEventSection[]; bonuses: string[] }> {
+  const sections: LiveEventSection[] = [];
+  const bonuses: string[] = [];
+  try {
+    const res = await fetch(link, {
+      headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' },
+    });
+    if (!res.ok) return { sections, bonuses };
+    const html = await res.text();
+
+    // Extract bonuses
+    const seenBonuses = new Set<string>();
+    for (const bm of html.matchAll(/class="bonus-text"[^>]*>([\s\S]*?)<\/div>/gi)) {
+      const txt = bm[1].replace(/<[^>]+>/g, '').trim();
+      const es = translateBonusToSpanish(txt);
+      if (es && !seenBonuses.has(es) && bonuses.length < 8) {
+        seenBonuses.add(es);
+        bonuses.push(es);
+      }
+    }
+
+    // Split page by <h2> headings
+    const h2Matches = [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)];
+    for (let i = 0; i < h2Matches.length; i++) {
+      const headingRaw = h2Matches[i][1].replace(/<[^>]+>/g, '').trim();
+      const headingLower = headingRaw.toLowerCase();
+      const startIdx = (h2Matches[i].index ?? 0) + h2Matches[i][0].length;
+      const endIdx = i + 1 < h2Matches.length ? (h2Matches[i + 1].index ?? html.length) : html.length;
+      const block = html.slice(startIdx, endIdx);
+
+      let sectionTitle = '';
+      let sectionSubtitle = '';
+      let isShinyBoostedSection = false;
+      let rateLabel: string | undefined;
+
+      if (/debut|costume/.test(headingLower) && !/shiny.*debut/.test(headingLower)) {
+        sectionTitle = 'Estrenos y Disfraces del evento';
+        sectionSubtitle = 'Nuevas formas/disfraces destacados (marcados como Interesa por defecto)';
+      } else if (/featured pok/.test(headingLower) && /hatch/i.test(eventId)) {
+        sectionTitle = 'Huevos (Día de Eclosión)';
+        sectionSubtitle = 'Eclosiones con probabilidad variocolor potenciada';
+        isShinyBoostedSection = true;
+        rateLabel = '1/10';
+      } else if (/wild encounter|spawns|featured pok/.test(headingLower)) {
+        sectionTitle = 'Salvaje';
+        sectionSubtitle = 'Encuentros salvajes durante el evento';
+      } else if (/raid/.test(headingLower) && !/web store|sales/.test(headingLower)) {
+        sectionTitle = 'Incursiones';
+        sectionSubtitle = 'Jefes de incursión destacados del evento';
+        isShinyBoostedSection = true;
+        rateLabel = '1/20–1/64';
+      } else if (/egg|hatch/.test(headingLower)) {
+        sectionTitle = 'Huevos';
+        sectionSubtitle = 'Eclosiones destacadas durante el evento';
+      } else if (/field research/.test(headingLower)) {
+        sectionTitle = 'Investigación de campo';
+        sectionSubtitle = 'Recompensas de tareas de Poképaradas';
+      } else if (/max battle|dynamax|gigantamax/.test(headingLower)) {
+        sectionTitle = 'Combates Max';
+        sectionSubtitle = 'Jefes Dinamax / Gigamax destacados';
+      } else {
+        continue;
+      }
+
+      const dexIds: number[] = [];
+      const seenDex = new Set<number>();
+      const customEntries: LiveEventCustomEntry[] = [];
+      const seenCustom = new Set<string>();
+      const pokemonMeta: LiveEventSection['pokemonMeta'] = {};
+
+      for (const li of block.matchAll(/<li[^>]*class="[^"]*pkmn-list-item[^"]*"[^>]*>([\s\S]*?)<\/li>/gi)) {
+        const inner = li[1];
+        const imgM = inner.match(/<img[^>]*src="([^"]+)"/i);
+        const nameM = inner.match(/class="pkmn-name"[^>]*>([\s\S]*?)<\/div>/i);
+        const imgUrl = imgM?.[1] || '';
+        const rawName = (nameM?.[1] || '').replace(/<[^>]+>/g, '').trim();
+        const dexId = extractDexIdFromImageUrl(imgUrl);
+        if (!dexId) continue;
+        const canBeShiny = /pokemon-cutout-shiny|Can be Shiny/i.test(inner);
+
+        if (isCostumeOrSpecialImage(imgUrl, rawName) || sectionTitle.startsWith('Estrenos')) {
+          const slug = `${dexId}-${rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28)}`;
+          if (!seenCustom.has(slug)) {
+            seenCustom.add(slug);
+            customEntries.push({
+              markKey: slug,
+              dexId,
+              displayName: translateCostumeNameToSpanish(rawName || `#${dexId}`),
+              subtitle: sectionTitle === 'Incursiones' ? 'Incursión del evento (disfraz/especial)' : 'Disfraz o estreno del evento',
+              access: 'free',
+              boostedShiny: canBeShiny && isShinyBoostedSection,
+              shinyRateLabel: canBeShiny ? rateLabel : undefined,
+              defaultInterested: true,
+              defaultTags: canBeShiny ? ['100%', 'Shiny'] : ['100%'],
+              iconUrl: imgUrl || undefined,
+            });
+          }
+        } else if (!seenDex.has(dexId)) {
+          seenDex.add(dexId);
+          dexIds.push(dexId);
+          if (canBeShiny && isShinyBoostedSection) {
+            pokemonMeta[dexId] = {
+              access: 'free',
+              boostedShiny: true,
+              shinyRateLabel: rateLabel,
+            };
+          }
+        }
+      }
+
+      if (dexIds.length > 0 || customEntries.length > 0) {
+        // Merge into existing section of same title if already added
+        const existing = sections.find((s) => s.title === sectionTitle);
+        if (existing) {
+          for (const d of dexIds) {
+            if (!existing.dexIds.includes(d)) existing.dexIds.push(d);
+          }
+          if (customEntries.length > 0) {
+            existing.customEntries = existing.customEntries ?? [];
+            for (const c of customEntries) {
+              if (!existing.customEntries.some((x) => x.markKey === c.markKey)) {
+                existing.customEntries.push(c);
+              }
+            }
+          }
+        } else {
+          sections.push({
+            id: `${eventId}-sec-${sections.length + 1}`,
+            title: sectionTitle,
+            subtitle: sectionSubtitle,
+            access: 'free',
+            dexIds,
+            ...(customEntries.length > 0 ? { customEntries } : {}),
+            ...(Object.keys(pokemonMeta).length > 0 ? { pokemonMeta } : {}),
+          });
+        }
+      }
+    }
+  } catch {
+    // Non-fatal fallback
+  }
+  return { sections, bonuses };
+}
+
+async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
+  events: LiveEventTemplate[];
+  featuredRaidBosses: Array<{
+    dexId: number;
+    formLabel?: string;
+    tier: '5star' | 'mega' | 'shadow5' | '3star' | '1star';
+    shinyEligible?: boolean;
+  }>;
+}> {
+  const events: LiveEventTemplate[] = [];
+  const featuredRaidBosses: Array<{
+    dexId: number;
+    formLabel?: string;
+    tier: '5star' | 'mega' | 'shadow5' | '3star' | '1star';
+    shinyEligible?: boolean;
+  }> = [];
+
+  const [evRes, raidRes] = await Promise.all([
+    fetch('https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/events.min.json', {
+      headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' },
+    }).catch(() => null),
+    fetch('https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/raids.min.json', {
+      headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' },
+    }).catch(() => null),
+  ]);
+
+  const liveRaids: ScrapedDuckRaid[] = raidRes?.ok ? ((await raidRes.json()) as ScrapedDuckRaid[]) : [];
+  const seenBossKey = new Set<string>();
+  for (const r of liveRaids) {
+    const dexId = extractDexIdFromImageUrl(r.image);
+    if (!dexId) continue;
+    const tLow = (r.tier || '').toLowerCase();
+    const tier: '5star' | 'mega' | 'shadow5' | '3star' | '1star' = tLow.includes('mega')
+      ? 'mega'
+      : tLow.includes('shadow')
+        ? 'shadow5'
+        : tLow.includes('5')
+          ? '5star'
+          : tLow.includes('3')
+            ? '3star'
+            : '1star';
+    const key = `${dexId}-${tier}`;
+    if (seenBossKey.has(key)) continue;
+    seenBossKey.add(key);
+    featuredRaidBosses.push({
+      dexId,
+      formLabel: r.name && r.name.includes('(') ? r.name : undefined,
+      tier,
+      shinyEligible: Boolean(r.canBeShiny),
+    });
+  }
+
+  if (!evRes?.ok) {
+    return { events, featuredRaidBosses };
+  }
+
+  const rawEvents = (await evRes.json()) as ScrapedDuckEvent[];
+  const now = Date.now();
+  const SKIP_TYPES = new Set([
+    'go-battle-league',
+    'pokestop-showcase',
+    'season',
+    'go-pass',
+    'timed-research',
+    'choose-your-path',
+    'research',
+    'ticketed-event',
+  ]);
+
+  const candidates = rawEvents
+    .filter((e) => {
+      if (!e.eventID || !e.name || !e.start || !e.end) return false;
+      if (SKIP_TYPES.has((e.eventType || '').toLowerCase())) return false;
+      const startMs = Date.parse(e.start);
+      const endMs = Date.parse(e.end);
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
+      // Keep events ending no more than 2h ago and starting within the next 10 days
+      return endMs > now - 2 * 3600 * 1000 && startMs < now + 10 * 86400 * 1000;
+    })
+    .sort((a, b) => Date.parse(a.start || '') - Date.parse(b.start || ''))
+    .slice(0, 14);
+
+  let detailFetches = 0;
+
+  for (const e of candidates) {
+    const id = `live-${e.eventID}`;
+    const typeLow = (e.eventType || '').toLowerCase();
+    const category: LiveEventTemplate['category'] =
+      typeLow === 'community-day'
+        ? 'community'
+        : typeLow === 'pokemon-spotlight-hour'
+          ? 'spotlight'
+          : typeLow === 'raid-day' || typeLow === 'raid-hour' || typeLow === 'raid-battles'
+            ? 'raidday'
+            : 'weekly';
+
+    const sections: LiveEventSection[] = [];
+    const freeBonuses: string[] = [];
+
+    // 1. Structured spotlight data
+    if (e.extraData?.spotlight) {
+      const sp = e.extraData.spotlight;
+      const dexIds = (sp.list ?? [])
+        .map((x) => extractDexIdFromImageUrl(x.image))
+        .filter((n, idx, arr) => n > 0 && arr.indexOf(n) === idx);
+      if (dexIds.length === 0) {
+        const single = extractDexIdFromImageUrl(sp.image);
+        if (single > 0) dexIds.push(single);
+      }
+      if (dexIds.length > 0) {
+        sections.push({
+          id: `${id}-spotlight`,
+          title: 'Salvaje (Hora Destacada)',
+          subtitle: 'Aparición masiva durante 1 hora',
+          access: 'free',
+          dexIds,
+        });
+      }
+      if (sp.bonus) freeBonuses.push(translateBonusToSpanish(sp.bonus));
+    }
+
+    // 2. Structured Community Day data
+    if (e.extraData?.communityday) {
+      const cd = e.extraData.communityday;
+      const dexIds = (cd.spawns ?? [])
+        .map((x) => extractDexIdFromImageUrl(x.image))
+        .filter((n, idx, arr) => n > 0 && arr.indexOf(n) === idx);
+      if (dexIds.length > 0) {
+        const meta: LiveEventSection['pokemonMeta'] = {};
+        for (const d of dexIds) {
+          meta[d] = { access: 'free', boostedShiny: true, shinyRateLabel: '1/25' };
+        }
+        sections.push({
+          id: `${id}-cday`,
+          title: 'Salvaje (Día de la Comunidad)',
+          subtitle: 'Ratio variocolor potenciado 1/25 durante el evento',
+          access: 'free',
+          dexIds,
+          pokemonMeta: meta,
+        });
+      }
+      for (const b of cd.bonuses ?? []) {
+        if (b.text) freeBonuses.push(translateBonusToSpanish(b.text));
+      }
+    }
+
+    // 3. Structured Raid Battles data
+    if (e.extraData?.raidbattles?.bosses?.length) {
+      const bosses = e.extraData.raidbattles.bosses;
+      const dexIds: number[] = [];
+      const meta: LiveEventSection['pokemonMeta'] = {};
+      const isMega = /mega/i.test(e.name || '');
+      for (const b of bosses) {
+        const d = extractDexIdFromImageUrl(b.image);
+        if (!d || dexIds.includes(d)) continue;
+        dexIds.push(d);
+        if (b.canBeShiny) {
+          meta[d] = {
+            access: 'free',
+            boostedShiny: true,
+            shinyRateLabel: isMega ? '1/64' : '1/20',
+          };
+        }
+      }
+      if (dexIds.length > 0) {
+        sections.push({
+          id: `${id}-raids`,
+          title: isMega ? 'Megaincursiones' : 'Incursiones destacadas',
+          subtitle: isMega ? 'Ratio variocolor 1/64 en Megaincursiones' : 'Ratio variocolor 1/20 en Incursiones 5★',
+          access: 'free',
+          dexIds,
+          pokemonMeta: meta,
+        });
+      }
+    }
+
+    // 4. For weekly events, Hatch Days, Raid Hours, Max Days: scrape LeekDuck event page (up to 6 imminent events)
+    const startMs = Date.parse(e.start || '');
+    if (sections.length === 0 && e.link && detailFetches < 6 && startMs < now + 5 * 86400 * 1000) {
+      detailFetches++;
+      const parsed = await parseLeekDuckEventPage(e.link, id);
+      sections.push(...parsed.sections);
+      for (const b of parsed.bonuses) {
+        if (!freeBonuses.includes(b)) freeBonuses.push(b);
+      }
+    }
+
+    // 5. Fallback for Raid Hours whose page didn't list <li> cards: match against active raids.min.json
+    if (sections.length === 0 && typeLow === 'raid-hour' && liveRaids.length > 0) {
+      const lowName = (e.name || '').toLowerCase();
+      const matched = liveRaids
+        .filter((r) => r.name && lowName.includes(r.name.toLowerCase().split(' ')[0]))
+        .map((r) => extractDexIdFromImageUrl(r.image))
+        .filter((n, idx, arr) => n > 0 && arr.indexOf(n) === idx);
+      if (matched.length > 0) {
+        const meta: LiveEventSection['pokemonMeta'] = {};
+        for (const d of matched) {
+          meta[d] = { access: 'free', boostedShiny: true, shinyRateLabel: '1/20' };
+        }
+        sections.push({
+          id: `${id}-raidhour`,
+          title: 'Incursiones 5★ (Hora de Incursiones)',
+          subtitle: 'Ratio variocolor 1/20 durante 18:00–19:00',
+          access: 'free',
+          dexIds: matched,
+          pokemonMeta: meta,
+        });
+      }
+    }
+
+    if (sections.length === 0) continue;
+
+    events.push({
+      id,
+      name: translateEventTitleToSpanish(e.name || ''),
+      dateRange: formatEventDateRangeEs(e.start, e.end),
+      category,
+      startsAt: e.start,
+      endsAt: e.end,
+      isTemporaryEvent: true,
+      ...(freeBonuses.length > 0
+        ? {
+            bonuses: {
+              free: freeBonuses.slice(0, 8),
+              ticket: [],
+              freeShinyRate:
+                category === 'community'
+                  ? '1/25 (Día de la Comunidad)'
+                  : category === 'raidday'
+                    ? '1/20 en 5★ · 1/64 en Megas'
+                    : 'Estándar del evento',
+              ticketShinyRate: 'Igual que gratis (sin entrada especial)',
+            },
+          }
+        : {}),
+      sections,
+    });
+  }
+
+  return { events, featuredRaidBosses };
 }
 
 function formatCatalogStamp(d: Date): string {
@@ -601,6 +1142,8 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
   addedCostumes: number;
   addedSpecies: number;
   updatedRegionals: number;
+  liveEventsCount: number;
+  liveRaidsCount: number;
   catalogVersion: string;
 }> {
   let manifest: LiveCatalogManifest | null = null;
@@ -633,6 +1176,8 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
       addedCostumes: 0,
       addedSpecies: 0,
       updatedRegionals: 0,
+      liveEventsCount: 0,
+      liveRaidsCount: 0,
       catalogVersion: '',
     };
   }
@@ -654,6 +1199,9 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
   let addedCostumes = 0;
   let addedSpecies = 0;
   let updatedRegionals = 0;
+  let liveEventsCount = 0;
+  let liveRaidsCount = 0;
+  let eventsOrRaidsChanged = false;
 
   // 1. Scan PokeMiners Addressable Assets tree for 2026+ costumes & icon upgrades
   try {
@@ -783,7 +1331,40 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
     // Non-fatal: preserve existing geographic regionals
   }
 
-  const changed = upgradedIcons > 0 || addedCostumes > 0 || addedSpecies > 0 || updatedRegionals > 0;
+  // 4. Refresh real-time temporary events (weekly, Community Day, Raid Hour, Spotlight, Hatch Day) & active raids
+  try {
+    const liveFeed = await fetchLiveScrapedDuckEventsAndRaids();
+    if (liveFeed.events.length > 0) {
+      const existingEvents = Array.isArray(manifest.events)
+        ? (manifest.events as LiveEventTemplate[])
+        : [];
+      const preservedManual = existingEvents.filter((ev) => ev && !String(ev.id || '').startsWith('live-'));
+      const nextEvents = [...preservedManual, ...liveFeed.events];
+      if (JSON.stringify(existingEvents) !== JSON.stringify(nextEvents)) {
+        manifest.events = nextEvents;
+        eventsOrRaidsChanged = true;
+      }
+      liveEventsCount = liveFeed.events.length;
+    }
+    if (liveFeed.featuredRaidBosses.length > 0) {
+      const prevRaids = JSON.stringify(manifest.featuredRaidBosses ?? []);
+      const nextRaids = JSON.stringify(liveFeed.featuredRaidBosses);
+      if (prevRaids !== nextRaids) {
+        manifest.featuredRaidBosses = liveFeed.featuredRaidBosses;
+        eventsOrRaidsChanged = true;
+      }
+      liveRaidsCount = liveFeed.featuredRaidBosses.length;
+    }
+  } catch {
+    // Non-fatal: preserve existing live events/raids if upstream is temporarily unavailable
+  }
+
+  const changed =
+    upgradedIcons > 0 ||
+    addedCostumes > 0 ||
+    addedSpecies > 0 ||
+    updatedRegionals > 0 ||
+    eventsOrRaidsChanged;
   const now = new Date();
   const baseVersion = (manifest.catalogVersion || '3.5.0').split('-')[0] || '3.5.0';
   const nextVersion = changed ? `${baseVersion}-${formatCatalogStamp(now)}` : (manifest.catalogVersion || `${baseVersion}-${formatCatalogStamp(now)}`);
@@ -813,6 +1394,8 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
     addedCostumes,
     addedSpecies,
     updatedRegionals,
+    liveEventsCount,
+    liveRaidsCount,
     catalogVersion: nextVersion,
   };
 }
@@ -1067,51 +1650,7 @@ export default {
         return jsonResponse({ ok: true });
       }
 
-      // 2. Room / Friends Sync (matches RoomSyncClient REST format)
-      // GET /rooms/:room/members.json
-      const roomListMatch = path.match(/^\/rooms\/([^/]+)\/members\.json$/);
-      if (roomListMatch && request.method === 'GET') {
-        const room = safeSegment(roomListMatch[1]);
-        const { results } = await env.DB.prepare(
-          'SELECT member_id, payload_json FROM room_members WHERE room_code = ? ORDER BY updated_at DESC LIMIT 64'
-        )
-          .bind(room)
-          .all<{ member_id: string; payload_json: string }>();
-
-        const out: Record<string, unknown> = {};
-        for (const row of results ?? []) {
-          try {
-            out[row.member_id] = JSON.parse(row.payload_json);
-          } catch {
-            // ignore corrupted row
-          }
-        }
-        return jsonResponse(out, 200, { 'Cache-Control': 'no-store' });
-      }
-
-      // PUT /rooms/:room/members/:memberId.json
-      const roomMemberMatch = path.match(/^\/rooms\/([^/]+)\/members\/([^/]+)\.json$/);
-      if (roomMemberMatch && request.method === 'PUT') {
-        const room = safeSegment(roomMemberMatch[1]);
-        const memberId = safeSegment(roomMemberMatch[2]);
-        const rawText = await request.text();
-        if (rawText.length > 512_000) {
-          return jsonResponse({ error: 'payload_too_large' }, 413);
-        }
-        // Validate JSON syntax
-        JSON.parse(rawText);
-
-        await env.DB.prepare(
-          `INSERT INTO room_members (room_code, member_id, payload_json, updated_at)
-           VALUES (?, ?, ?, ?)
-           ON CONFLICT(room_code, member_id)
-           DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at`
-        )
-          .bind(room, memberId, rawText, Date.now())
-          .run();
-
-        return jsonResponse({ ok: true });
-      }
+      // (Legacy /rooms/* endpoints permanently retired — all sync uses /api/v1/friends/*)
 
       // 3. Profile Registry
       const profileGetMatch = path.match(/^\/api\/v1\/profiles\/([^/]+)$/);
@@ -1423,6 +1962,47 @@ export default {
         return jsonResponse({ ok: true, deleted: res.meta?.changes ?? 0 });
       }
 
+      if (path === '/api/v1/admin/feedback' && request.method === 'GET') {
+        if (!isAuthorizedAdmin(request, env)) {
+          return jsonResponse({ error: 'unauthorized' }, 401);
+        }
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS dev_feedback (
+             id TEXT PRIMARY KEY,
+             sender_username TEXT NOT NULL,
+             category TEXT NOT NULL,
+             message TEXT NOT NULL,
+             app_version TEXT NOT NULL DEFAULT '',
+             is_read INTEGER NOT NULL DEFAULT 0,
+             created_at INTEGER NOT NULL
+           )`
+        ).run();
+        const unreadOnly = url.searchParams.get('unreadOnly') === '1';
+        const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || '100')));
+        const sql = unreadOnly
+          ? 'SELECT id, sender_username, category, message, app_version, is_read, created_at FROM dev_feedback WHERE is_read = 0 ORDER BY created_at DESC LIMIT ?'
+          : 'SELECT id, sender_username, category, message, app_version, is_read, created_at FROM dev_feedback ORDER BY created_at DESC LIMIT ?';
+        const { results } = await env.DB.prepare(sql).bind(limit).all<{
+          id: string;
+          sender_username: string;
+          category: string;
+          message: string;
+          app_version: string;
+          is_read: number;
+          created_at: number;
+        }>();
+        const items = (results ?? []).map((r) => ({
+          id: r.id,
+          senderUsername: r.sender_username,
+          category: r.category,
+          message: r.message,
+          appVersion: r.app_version,
+          isRead: Boolean(r.is_read),
+          createdAt: r.created_at,
+        }));
+        return jsonResponse({ ok: true, count: items.length, items });
+      }
+
       // 7. Bug Reports
       if (path === '/api/v1/bugs' && request.method === 'POST') {
         const body = (await request.json()) as { id?: string; createdAt?: number };
@@ -1460,32 +2040,272 @@ export default {
         return jsonResponse({ ok: true });
       }
 
-      // 7b. Real Friends System (8-digit Friend Codes + Mutual Friendships + Live Snapshots, zero rooms!)
+let friendRequestsTableReady = false;
+
+async function ensureFriendRequestsTable(env: Env): Promise<void> {
+  if (friendRequestsTableReady) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS friend_requests (
+       requester TEXT NOT NULL,
+       recipient TEXT NOT NULL,
+       created_at INTEGER NOT NULL,
+       PRIMARY KEY (requester, recipient)
+     )`
+  ).run();
+  friendRequestsTableReady = true;
+}
+
+interface DeveloperSocialItem {
+  id: string;
+  label: string;
+  handle: string;
+  url: string;
+  enabled: boolean;
+}
+
+interface DeveloperCardConfig {
+  visible: boolean;
+  role: string;
+  description: string;
+  showTrainerStats: boolean;
+  socials: DeveloperSocialItem[];
+  updatedAt: number;
+}
+
+interface PublicDeveloperCard {
+  username: string;
+  role: string;
+  description: string;
+  appFriendCode: string;
+  team: string;
+  trainerLevel?: number;
+  avatarId?: string;
+  vivillonPatternId?: string;
+  stats?: {
+    hundoMissingCount: number;
+    shinyMissingCount: number;
+    shundosCount: number;
+    nundosCount: number;
+  };
+  socials: DeveloperSocialItem[];
+  updatedAt: number;
+}
+
+const DEFAULT_DEV_CARD_CONFIG: DeveloperCardConfig = {
+  visible: false,
+  role: 'Creador y desarrollador de TradeSync PG',
+  description: '',
+  showTrainerStats: true,
+  socials: [
+    { id: 'github', label: 'GitHub', handle: '@Blitzex', url: 'https://github.com/Blitzex', enabled: false },
+    { id: 'x', label: 'X / Twitter', handle: '@Blitzex', url: 'https://x.com', enabled: false },
+  ],
+  updatedAt: 0,
+};
+
+function sanitizeDeveloperCardConfig(raw: unknown): DeveloperCardConfig {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_DEV_CARD_CONFIG };
+  const obj = raw as Record<string, unknown>;
+  const rawSocials = Array.isArray(obj.socials) ? obj.socials : DEFAULT_DEV_CARD_CONFIG.socials;
+  const socials: DeveloperSocialItem[] = rawSocials
+    .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === 'object'))
+    .slice(0, 6)
+    .map((s, idx) => ({
+      id: String(s.id || `social-${idx}`).slice(0, 32),
+      label: String(s.label || 'Enlace').trim().slice(0, 40),
+      handle: String(s.handle || '').trim().slice(0, 60),
+      url: String(s.url || '').trim().slice(0, 200),
+      enabled: Boolean(s.enabled),
+    }));
+  return {
+    visible: Boolean(obj.visible),
+    role: String(obj.role ?? DEFAULT_DEV_CARD_CONFIG.role).trim().slice(0, 90),
+    description: String(obj.description ?? '').trim().slice(0, 500),
+    showTrainerStats: obj.showTrainerStats !== false,
+    socials: socials.length > 0 ? socials : DEFAULT_DEV_CARD_CONFIG.socials,
+    updatedAt: Number(obj.updatedAt) || 0,
+  };
+}
+
+function extractSanitizedProfilePreview(snapshotJson: string | null): {
+  team: string;
+  trainerLevel?: number;
+  avatarId?: string;
+  vivillonPatternId?: string;
+  stats: {
+    hundoMissingCount: number;
+    shinyMissingCount: number;
+    shundosCount: number;
+    nundosCount: number;
+  };
+} {
+  const emptyStats = { hundoMissingCount: 0, shinyMissingCount: 0, shundosCount: 0, nundosCount: 0 };
+  if (!snapshotJson) return { team: 'harmony', stats: emptyStats };
+  try {
+    const snap = JSON.parse(snapshotJson) as {
+      profile?: {
+        team?: string;
+        trainerLevel?: number;
+        avatarId?: string;
+        vivillonPatternId?: string;
+      };
+      hundo?: { filter?: { dexEntries?: unknown[] } };
+      shiny?: { filter?: { dexEntries?: unknown[] } };
+      shundos?: unknown[];
+      nundos?: unknown[];
+    };
+    const p = snap.profile ?? {};
+    return {
+      team: typeof p.team === 'string' && p.team ? p.team : 'harmony',
+      trainerLevel:
+        typeof p.trainerLevel === 'number' && Number.isFinite(p.trainerLevel)
+          ? p.trainerLevel
+          : undefined,
+      avatarId: typeof p.avatarId === 'string' && p.avatarId ? p.avatarId : undefined,
+      vivillonPatternId:
+        typeof p.vivillonPatternId === 'string' && p.vivillonPatternId
+          ? p.vivillonPatternId
+          : undefined,
+      stats: {
+        hundoMissingCount: Array.isArray(snap.hundo?.filter?.dexEntries)
+          ? snap.hundo.filter.dexEntries.length
+          : 0,
+        shinyMissingCount: Array.isArray(snap.shiny?.filter?.dexEntries)
+          ? snap.shiny.filter.dexEntries.length
+          : 0,
+        shundosCount: Array.isArray(snap.shundos) ? snap.shundos.length : 0,
+        nundosCount: Array.isArray(snap.nundos) ? snap.nundos.length : 0,
+      },
+    };
+  } catch {
+    return { team: 'harmony', stats: emptyStats };
+  }
+}
+
+async function loadDeveloperCardAndPreview(env: Env): Promise<{
+  config: DeveloperCardConfig;
+  card: PublicDeveloperCard;
+}> {
+  const [cfgRow, devProfile] = await Promise.all([
+    env.DB.prepare('SELECT manifest_json FROM catalog_state WHERE id = ?')
+      .bind('dev_card')
+      .first<{ manifest_json: string }>(),
+    env.DB.prepare(
+      `SELECT display_username, friend_code, snapshot_json
+       FROM user_friend_profiles WHERE normalized_username = 'blitzex'`
+    ).first<{ display_username: string; friend_code: string; snapshot_json: string | null }>(),
+  ]);
+
+  let config = { ...DEFAULT_DEV_CARD_CONFIG };
+  if (cfgRow?.manifest_json) {
+    try {
+      config = sanitizeDeveloperCardConfig(JSON.parse(cfgRow.manifest_json));
+    } catch {
+      config = { ...DEFAULT_DEV_CARD_CONFIG };
+    }
+  }
+
+  const parsed = extractSanitizedProfilePreview(devProfile?.snapshot_json ?? null);
+  // STRICTLY NO location, NO city, NO Pokémon GO friend code!
+  const card: PublicDeveloperCard = {
+    username: devProfile?.display_username || 'Blitzex',
+    role: config.role || DEFAULT_DEV_CARD_CONFIG.role,
+    description: config.description,
+    appFriendCode: devProfile?.friend_code || '',
+    team: parsed.team,
+    trainerLevel: parsed.trainerLevel,
+    avatarId: parsed.avatarId,
+    vivillonPatternId: parsed.vivillonPatternId,
+    ...(config.showTrainerStats ? { stats: parsed.stats } : {}),
+    socials: config.socials.filter((s) => s.enabled && s.url.startsWith('http')),
+    updatedAt: config.updatedAt,
+  };
+
+  return { config, card };
+}
+
+      // 7b. Real Friends System (8-digit Friend Codes + Pending Friend Requests + Mutual Friendships)
       if (path === '/api/v1/friends/state' && request.method === 'GET') {
         const caller = await resolveFriendCaller(request, env);
         if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        await ensureFriendRequestsTable(env);
 
-        const legacyRoom = url.searchParams.get('legacyRoom') || '';
         const myProfile = await ensureFriendProfile(
           env,
           caller.normalizedUsername,
           caller.displayUsername,
-          caller.profileId,
-          legacyRoom
+          caller.profileId
         );
-        const effectiveLegacy = legacyRoom || myProfile.legacy_room_code;
-        if (effectiveLegacy) {
-          await autoLinkLegacyRoomFriends(env, caller.normalizedUsername, effectiveLegacy);
+
+        const hdrVersion = (request.headers.get('X-App-Version') || '').trim().slice(0, 24);
+        const hdrPlatform = (request.headers.get('X-Device-Platform') || '').trim().slice(0, 16);
+        const hdrDevice = (request.headers.get('X-Device-Label') || '').trim().slice(0, 64);
+        if (hdrVersion || hdrPlatform || hdrDevice) {
+          try {
+            await env.DB.prepare(
+              `UPDATE user_friend_profiles
+               SET app_version = CASE WHEN ? != '' THEN ? ELSE app_version END,
+                   device_platform = CASE WHEN ? != '' THEN ? ELSE device_platform END,
+                   device_label = CASE WHEN ? != '' THEN ? ELSE device_label END,
+                   last_online_at = ?
+               WHERE normalized_username = ?`
+            )
+              .bind(
+                hdrVersion,
+                hdrVersion,
+                hdrPlatform,
+                hdrPlatform,
+                hdrDevice,
+                hdrDevice,
+                Date.now(),
+                caller.normalizedUsername
+              )
+              .run();
+          } catch {
+            // columns not yet migrated on old DB — ignore gracefully
+          }
         }
 
-        const { results: links } = await env.DB.prepare(
-          `SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END AS friend_norm, created_at
-           FROM friendships
-           WHERE user_a = ? OR user_b = ?`
-        )
-          .bind(caller.normalizedUsername, caller.normalizedUsername, caller.normalizedUsername)
-          .all<{ friend_norm: string; created_at: number }>();
+        const [linksRes, incomingRes, outgoingRes] = await Promise.all([
+          env.DB.prepare(
+            `SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END AS friend_norm, created_at
+             FROM friendships
+             WHERE user_a = ? OR user_b = ?`
+          )
+            .bind(caller.normalizedUsername, caller.normalizedUsername, caller.normalizedUsername)
+            .all<{ friend_norm: string; created_at: number }>(),
+          env.DB.prepare(
+            `SELECT r.requester AS norm, r.created_at, p.display_username, p.friend_code, p.snapshot_json
+             FROM friend_requests r
+             LEFT JOIN user_friend_profiles p ON p.normalized_username = r.requester
+             WHERE r.recipient = ?
+             ORDER BY r.created_at DESC LIMIT 60`
+          )
+            .bind(caller.normalizedUsername)
+            .all<{
+              norm: string;
+              created_at: number;
+              display_username: string | null;
+              friend_code: string | null;
+              snapshot_json: string | null;
+            }>(),
+          env.DB.prepare(
+            `SELECT r.recipient AS norm, r.created_at, p.display_username, p.friend_code
+             FROM friend_requests r
+             LEFT JOIN user_friend_profiles p ON p.normalized_username = r.recipient
+             WHERE r.requester = ?
+             ORDER BY r.created_at DESC LIMIT 60`
+          )
+            .bind(caller.normalizedUsername)
+            .all<{
+              norm: string;
+              created_at: number;
+              display_username: string | null;
+              friend_code: string | null;
+            }>(),
+        ]);
 
+        const links = linksRes.results ?? [];
         const friends: Array<{
           normalizedUsername: string;
           username: string;
@@ -1498,7 +2318,7 @@ export default {
           addedAt: number;
         }> = [];
 
-        for (const link of links ?? []) {
+        for (const link of links) {
           const row = await env.DB.prepare(
             `SELECT normalized_username, display_username, profile_id, friend_code, pogo_friend_code,
                     snapshot_json, snapshot_updated_at, last_online_at
@@ -1537,11 +2357,33 @@ export default {
           });
         }
 
+        const incomingRequests = (incomingRes.results ?? []).map((r) => {
+          const preview = extractSanitizedProfilePreview(r.snapshot_json);
+          return {
+            normalizedUsername: r.norm,
+            username: r.display_username || r.norm,
+            friendCode: r.friend_code || '',
+            team: preview.team,
+            trainerLevel: preview.trainerLevel,
+            vivillonPatternId: preview.vivillonPatternId,
+            createdAt: r.created_at,
+          };
+        });
+
+        const outgoingRequests = (outgoingRes.results ?? []).map((r) => ({
+          normalizedUsername: r.norm,
+          username: r.display_username || r.norm,
+          friendCode: r.friend_code || '',
+          createdAt: r.created_at,
+        }));
+
         return jsonResponse(
           {
             ok: true,
             myFriendCode: myProfile.friend_code,
             friends,
+            incomingRequests,
+            outgoingRequests,
           },
           200,
           { 'Cache-Control': 'no-store' }
@@ -1558,6 +2400,9 @@ export default {
             updatedAt?: number;
           };
           legacyRoom?: string;
+          appVersion?: string;
+          devicePlatform?: string;
+          deviceLabel?: string;
         };
         if (!body.snapshot || typeof body.snapshot !== 'object') {
           return jsonResponse({ error: 'invalid_snapshot' }, 400);
@@ -1576,6 +2421,21 @@ export default {
         const pogoCodeDigits = (body.snapshot.profile?.friendCodes?.[0]?.code || '')
           .replace(/\D/g, '')
           .slice(0, 12);
+        const appVersion = String(
+          body.appVersion || request.headers.get('X-App-Version') || ''
+        )
+          .trim()
+          .slice(0, 24);
+        const devicePlatform = String(
+          body.devicePlatform || request.headers.get('X-Device-Platform') || ''
+        )
+          .trim()
+          .slice(0, 16);
+        const deviceLabel = String(
+          body.deviceLabel || request.headers.get('X-Device-Label') || ''
+        )
+          .trim()
+          .slice(0, 64);
         const now = Date.now();
         await env.DB.prepare(
           `UPDATE user_friend_profiles
@@ -1583,7 +2443,10 @@ export default {
                pogo_friend_code = ?,
                snapshot_json = ?,
                snapshot_updated_at = ?,
-               last_online_at = ?
+               last_online_at = ?,
+               app_version = CASE WHEN ? != '' THEN ? ELSE app_version END,
+               device_platform = CASE WHEN ? != '' THEN ? ELSE device_platform END,
+               device_label = CASE WHEN ? != '' THEN ? ELSE device_label END
            WHERE normalized_username = ?`
         )
           .bind(
@@ -1592,17 +2455,15 @@ export default {
             snapStr,
             Number(body.snapshot.updatedAt) || now,
             now,
+            appVersion,
+            appVersion,
+            devicePlatform,
+            devicePlatform,
+            deviceLabel,
+            deviceLabel,
             caller.normalizedUsername
           )
           .run();
-
-        if (body.legacyRoom || myProfile.legacy_room_code) {
-          await autoLinkLegacyRoomFriends(
-            env,
-            caller.normalizedUsername,
-            body.legacyRoom || myProfile.legacy_room_code
-          );
-        }
 
         return jsonResponse({ ok: true, myFriendCode: myProfile.friend_code, syncedAt: now });
       }
@@ -1714,35 +2575,228 @@ export default {
 
         const [a, b] = canonicalFriendPair(caller.normalizedUsername, target.normalized_username);
         const now = Date.now();
+        await ensureFriendRequestsTable(env);
+
+        // 1. Check if already mutual friends
+        const already = await env.DB.prepare(
+          'SELECT 1 AS ok FROM friendships WHERE user_a = ? AND user_b = ?'
+        )
+          .bind(a, b)
+          .first();
+        if (already) {
+          return jsonResponse({
+            ok: true,
+            status: 'already_friends',
+            targetUsername: target.display_username,
+            message: `${target.display_username} ya está en tu lista de amigos.`,
+          });
+        }
+
+        // 2. If target had ALREADY sent a pending request to caller -> accept immediately!
+        const reciprocal = await env.DB.prepare(
+          'SELECT 1 AS ok FROM friend_requests WHERE requester = ? AND recipient = ?'
+        )
+          .bind(target.normalized_username, caller.normalizedUsername)
+          .first();
+
+        if (reciprocal) {
+          await env.DB.prepare(
+            'DELETE FROM friend_requests WHERE (requester = ? AND recipient = ?) OR (requester = ? AND recipient = ?)'
+          )
+            .bind(
+              target.normalized_username,
+              caller.normalizedUsername,
+              caller.normalizedUsername,
+              target.normalized_username
+            )
+            .run();
+          await env.DB.prepare(
+            'INSERT OR IGNORE INTO friendships (user_a, user_b, created_at) VALUES (?, ?, ?)'
+          )
+            .bind(a, b, now)
+            .run();
+
+          let parsedSnap: unknown = null;
+          if (target.snapshot_json) {
+            try {
+              parsedSnap = JSON.parse(target.snapshot_json);
+            } catch {
+              parsedSnap = null;
+            }
+          }
+          return jsonResponse({
+            ok: true,
+            status: 'accepted',
+            message: `¡Solicitud aceptada! Ahora tú y ${target.display_username} sois amigos.`,
+            friend: {
+              normalizedUsername: target.normalized_username,
+              username: target.display_username,
+              profileId: target.profile_id,
+              friendCode: target.friend_code,
+              pogoFriendCode: target.pogo_friend_code,
+              lastOnlineAt: target.last_online_at,
+              snapshotUpdatedAt: target.snapshot_updated_at,
+              snapshot: parsedSnap,
+              addedAt: now,
+            },
+          });
+        }
+
+        // 3. Otherwise create/refresh a pending friend request (ZERO private data or PoGO code leaked!)
+        await env.DB.prepare(
+          `INSERT INTO friend_requests (requester, recipient, created_at)
+           VALUES (?, ?, ?)
+           ON CONFLICT(requester, recipient) DO UPDATE SET created_at = excluded.created_at`
+        )
+          .bind(caller.normalizedUsername, target.normalized_username, now)
+          .run();
+
+        return jsonResponse({
+          ok: true,
+          status: 'requested',
+          targetUsername: target.display_username,
+          targetNormalizedUsername: target.normalized_username,
+          message: `Solicitud de amistad enviada a ${target.display_username}. Cuando la acepte veréis vuestras listas y códigos.`,
+        });
+      }
+
+      if (path === '/api/v1/friends/requests/accept' && request.method === 'POST') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        await ensureFriendRequestsTable(env);
+
+        const body = (await request.json()) as { requesterNormalizedUsername?: string };
+        const reqNorm = normalizeUsername(body.requesterNormalizedUsername || '');
+        if (reqNorm.length < 2) {
+          return jsonResponse({ ok: false, error: 'invalid_requester' }, 400);
+        }
+
+        const pending = await env.DB.prepare(
+          'SELECT 1 AS ok FROM friend_requests WHERE requester = ? AND recipient = ?'
+        )
+          .bind(reqNorm, caller.normalizedUsername)
+          .first();
+        if (!pending) {
+          return jsonResponse(
+            { ok: false, error: 'request_not_found', message: 'La solicitud ya no existe.' },
+            404
+          );
+        }
+
+        const now = Date.now();
+        const [a, b] = canonicalFriendPair(caller.normalizedUsername, reqNorm);
+        await env.DB.prepare(
+          'DELETE FROM friend_requests WHERE (requester = ? AND recipient = ?) OR (requester = ? AND recipient = ?)'
+        )
+          .bind(reqNorm, caller.normalizedUsername, caller.normalizedUsername, reqNorm)
+          .run();
         await env.DB.prepare(
           'INSERT OR IGNORE INTO friendships (user_a, user_b, created_at) VALUES (?, ?, ?)'
         )
           .bind(a, b, now)
           .run();
 
-        let parsedSnap: unknown = null;
-        if (target.snapshot_json) {
-          try {
-            parsedSnap = JSON.parse(target.snapshot_json);
-          } catch {
-            parsedSnap = null;
-          }
-        }
+        return jsonResponse({ ok: true, accepted: reqNorm });
+      }
 
-        return jsonResponse({
-          ok: true,
-          friend: {
-            normalizedUsername: target.normalized_username,
-            username: target.display_username,
-            profileId: target.profile_id,
-            friendCode: target.friend_code,
-            pogoFriendCode: target.pogo_friend_code,
-            lastOnlineAt: target.last_online_at,
-            snapshotUpdatedAt: target.snapshot_updated_at,
-            snapshot: parsedSnap,
-            addedAt: now,
-          },
-        });
+      if (path === '/api/v1/friends/requests/decline' && request.method === 'POST') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        await ensureFriendRequestsTable(env);
+
+        const body = (await request.json()) as {
+          username?: string;
+          direction?: 'incoming' | 'outgoing';
+        };
+        const otherNorm = normalizeUsername(body.username || '');
+        if (otherNorm.length < 2) {
+          return jsonResponse({ ok: false, error: 'invalid_username' }, 400);
+        }
+        if (body.direction === 'outgoing') {
+          await env.DB.prepare(
+            'DELETE FROM friend_requests WHERE requester = ? AND recipient = ?'
+          )
+            .bind(caller.normalizedUsername, otherNorm)
+            .run();
+        } else {
+          await env.DB.prepare(
+            'DELETE FROM friend_requests WHERE requester = ? AND recipient = ?'
+          )
+            .bind(otherNorm, caller.normalizedUsername)
+            .run();
+        }
+        return jsonResponse({ ok: true });
+      }
+
+      // 7c. Public Sanitized Developer Credits Card (zero location, zero Pokémon GO code)
+      if (path === '/api/v1/public/developer-card' && request.method === 'GET') {
+        const { config, card } = await loadDeveloperCardAndPreview(env);
+        if (!config.visible) {
+          return jsonResponse(
+            { ok: true, visible: false, card: null },
+            200,
+            { 'Cache-Control': 'public, max-age=30' }
+          );
+        }
+        return jsonResponse(
+          { ok: true, visible: true, card },
+          200,
+          { 'Cache-Control': 'public, max-age=30' }
+        );
+      }
+
+      // 7d. Internal 1-way Developer Feedback Mailbox (strictly private: readable ONLY by Blitzex & Admin)
+      if (path === '/api/v1/public/developer-feedback' && request.method === 'POST') {
+        const body = (await request.json().catch(() => null)) as {
+          category?: string;
+          message?: string;
+          appVersion?: string;
+          senderUsername?: string;
+        } | null;
+        const allowedCategories = new Set(['bug', 'suggestion', 'thanks']);
+        const category = allowedCategories.has(String(body?.category || ''))
+          ? String(body?.category)
+          : 'suggestion';
+        const message = String(body?.message || '').trim().slice(0, 1000);
+        if (message.length < 3) {
+          return jsonResponse({ error: 'message_too_short' }, 400);
+        }
+        const auth = await resolveAuthenticatedUser(request, env);
+        let authDisplay = '';
+        if (auth) {
+          const row = await env.DB.prepare(
+            'SELECT display_username FROM user_accounts WHERE normalized_username = ?'
+          )
+            .bind(auth.normalizedUsername)
+            .first<{ display_username: string }>();
+          authDisplay = row?.display_username || auth.normalizedUsername;
+        }
+        const senderUsername = (
+          authDisplay ||
+          String(body?.senderUsername || '').trim() ||
+          'Anónimo'
+        ).slice(0, 40);
+        const appVersion = String(body?.appVersion || '').trim().slice(0, 24);
+        const id = `fb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const createdAt = Date.now();
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS dev_feedback (
+             id TEXT PRIMARY KEY,
+             sender_username TEXT NOT NULL,
+             category TEXT NOT NULL,
+             message TEXT NOT NULL,
+             app_version TEXT NOT NULL DEFAULT '',
+             is_read INTEGER NOT NULL DEFAULT 0,
+             created_at INTEGER NOT NULL
+           )`
+        ).run();
+        await env.DB.prepare(
+          `INSERT INTO dev_feedback (id, sender_username, category, message, app_version, is_read, created_at)
+           VALUES (?, ?, ?, ?, ?, 0, ?)`
+        )
+          .bind(id, senderUsername, category, message, appVersion, createdAt)
+          .run();
+        return jsonResponse({ ok: true, id, createdAt }, 201);
       }
 
       const friendDelMatch = path.match(/^\/api\/v1\/friends\/([^/]+)$/);
@@ -1800,13 +2854,16 @@ export default {
               .bind(now)
               .all<{ normalized_username: string; cnt: number }>(),
             env.DB.prepare(
-              'SELECT normalized_username, display_username, friend_code, last_online_at, snapshot_updated_at FROM user_friend_profiles ORDER BY last_online_at DESC LIMIT 200'
+              'SELECT normalized_username, display_username, friend_code, last_online_at, snapshot_updated_at, app_version, device_platform, device_label FROM user_friend_profiles ORDER BY last_online_at DESC LIMIT 200'
             ).all<{
               normalized_username: string;
               display_username: string;
               friend_code: string;
               last_online_at: number;
               snapshot_updated_at: number;
+              app_version?: string;
+              device_platform?: string;
+              device_label?: string;
             }>(),
             env.DB.prepare('SELECT COUNT(*) AS cnt FROM friendships').first<{ cnt: number }>(),
             env.DB.prepare('SELECT COUNT(*) AS cnt FROM vivillon_directory WHERE last_active_at >= ?')
@@ -1857,7 +2914,14 @@ export default {
           }
           const fpByUser = new Map<
             string,
-            { friend_code: string; last_online_at: number; snapshot_updated_at: number }
+            {
+              friend_code: string;
+              last_online_at: number;
+              snapshot_updated_at: number;
+              app_version?: string;
+              device_platform?: string;
+              device_label?: string;
+            }
           >();
           for (const fp of friendProfilesRes.results ?? []) {
             fpByUser.set(fp.normalized_username, fp);
@@ -1875,6 +2939,9 @@ export default {
               friendCode: fp?.friend_code || '',
               lastOnlineAt: fp?.last_online_at || 0,
               snapshotUpdatedAt: fp?.snapshot_updated_at || 0,
+              appVersion: fp?.app_version || '',
+              devicePlatform: fp?.device_platform || '',
+              deviceLabel: fp?.device_label || '',
             };
           });
 
@@ -1892,6 +2959,9 @@ export default {
               friendCode: fp.friend_code || '',
               lastOnlineAt: fp.last_online_at || 0,
               snapshotUpdatedAt: fp.snapshot_updated_at || 0,
+              appVersion: fp.app_version || '',
+              devicePlatform: fp.device_platform || '',
+              deviceLabel: fp.device_label || '',
               pendingPasswordSetup: true,
             }));
 
@@ -1956,6 +3026,26 @@ export default {
                 vivillonDirectoryCount: vivillonRow?.cnt ?? 0,
                 openBugs,
                 resolvedBugs,
+                unreadFeedback: await (async () => {
+                  try {
+                    const row = await env.DB.prepare(
+                      'SELECT COUNT(*) AS cnt FROM dev_feedback WHERE is_read = 0'
+                    ).first<{ cnt: number }>();
+                    return row?.cnt ?? 0;
+                  } catch {
+                    return 0;
+                  }
+                })(),
+                totalFeedback: await (async () => {
+                  try {
+                    const row = await env.DB.prepare(
+                      'SELECT COUNT(*) AS cnt FROM dev_feedback'
+                    ).first<{ cnt: number }>();
+                    return row?.cnt ?? 0;
+                  } catch {
+                    return 0;
+                  }
+                })(),
               },
               accounts: [...accounts, ...legacyOnlyProfiles],
               catalog: catalogSummary,
@@ -2008,6 +3098,85 @@ export default {
             200,
             { 'Cache-Control': 'no-store' }
           );
+        }
+
+        if (path === '/api/v1/dev/feedback' && request.method === 'GET') {
+          await env.DB.prepare(
+            `CREATE TABLE IF NOT EXISTS dev_feedback (
+               id TEXT PRIMARY KEY,
+               sender_username TEXT NOT NULL,
+               category TEXT NOT NULL,
+               message TEXT NOT NULL,
+               app_version TEXT NOT NULL DEFAULT '',
+               is_read INTEGER NOT NULL DEFAULT 0,
+               created_at INTEGER NOT NULL
+             )`
+          ).run();
+          const { results } = await env.DB.prepare(
+            `SELECT id, sender_username, category, message, app_version, is_read, created_at
+             FROM dev_feedback ORDER BY created_at DESC LIMIT 200`
+          ).all<{
+            id: string;
+            sender_username: string;
+            category: string;
+            message: string;
+            app_version: string;
+            is_read: number;
+            created_at: number;
+          }>();
+          const items = (results ?? []).map((r) => ({
+            id: r.id,
+            senderUsername: r.sender_username,
+            category: r.category,
+            message: r.message,
+            appVersion: r.app_version,
+            isRead: Boolean(r.is_read),
+            createdAt: r.created_at,
+          }));
+          return jsonResponse({ ok: true, items }, 200, { 'Cache-Control': 'no-store' });
+        }
+
+        const fbMatch = path.match(/^\/api\/v1\/dev\/feedback\/([^/]+)$/);
+        if (fbMatch && request.method === 'PATCH') {
+          const fbId = decodeURIComponent(fbMatch[1]);
+          const body = (await request.json().catch(() => null)) as { isRead?: boolean } | null;
+          const isRead = body?.isRead ? 1 : 0;
+          await env.DB.prepare('UPDATE dev_feedback SET is_read = ? WHERE id = ?')
+            .bind(isRead, fbId)
+            .run();
+          return jsonResponse({ ok: true, id: fbId, isRead: Boolean(isRead) });
+        }
+
+        if (fbMatch && request.method === 'DELETE') {
+          const fbId = decodeURIComponent(fbMatch[1]);
+          await env.DB.prepare('DELETE FROM dev_feedback WHERE id = ?').bind(fbId).run();
+          return jsonResponse({ ok: true, id: fbId });
+        }
+
+        if (path === '/api/v1/dev/credits' && request.method === 'GET') {
+          const { config, card } = await loadDeveloperCardAndPreview(env);
+          return jsonResponse(
+            { ok: true, config, previewCard: card },
+            200,
+            { 'Cache-Control': 'no-store' }
+          );
+        }
+
+        if (path === '/api/v1/dev/credits' && request.method === 'PUT') {
+          const body = await request.json();
+          const nextConfig = sanitizeDeveloperCardConfig({
+            ...(typeof body === 'object' && body !== null ? body : {}),
+            updatedAt: Date.now(),
+          });
+          await env.DB.prepare(
+            `INSERT INTO catalog_state (id, manifest_json, updated_at)
+             VALUES ('dev_card', ?, ?)
+             ON CONFLICT(id) DO UPDATE SET manifest_json = excluded.manifest_json, updated_at = excluded.updated_at`
+          )
+            .bind(JSON.stringify(nextConfig), nextConfig.updatedAt)
+            .run();
+          const { config, card } = await loadDeveloperCardAndPreview(env);
+          return jsonResponse({ ok: true, config, previewCard: card });
         }
 
         if (path === '/api/v1/dev/catalog/sync' && request.method === 'POST') {

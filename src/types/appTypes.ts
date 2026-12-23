@@ -4,6 +4,7 @@ import type { IvRenameRules } from '../engine/ivRenameEngine';
 
 export type TrainerTeam = 'valor' | 'mystic' | 'instinct';
 export type ThemeMode = 'dark' | 'light'; // 'dark' = Lujo Ball, 'light' = Pokéball
+export type AppLanguage = 'es' | 'en';
 export type HomeStatCardId = 'hundo' | 'shiny' | 'shundos' | 'nundos';
 export type BackendMode = 'relay' | 'custom_server';
 export type FriendshipLevel = 'good' | 'great' | 'ultra' | 'best' | 'forever';
@@ -19,6 +20,8 @@ export interface TrainerProfile {
   username: string;
   city: string;
   team: TrainerTeam;
+  /** Optional profile icon id (e.g. 'trainer:red'). Empty/undefined defaults to the Unown sprite of the username initial. */
+  avatarId?: string;
   trainerLevel?: number;
   vivillonPatternId?: string;
   /** Opt-in visibility in the privacy-strict Vivillon Friend Finder (zero location/country) */
@@ -29,6 +32,8 @@ export interface TrainerProfile {
   ownerPublicKey?: string;
   recoveryKey?: string;
   pin?: string;
+  /** True once the trainer has completed the post-registration profile setup screen */
+  profileSetupCompleted?: boolean;
   createdAt: number;
 }
 
@@ -286,12 +291,18 @@ export interface AppSettings {
   telemetryOptOut?: boolean;
   /** Visual theme mode: 'dark' (Lujo Ball) or 'light' (Pokéball) */
   themeMode?: ThemeMode;
+  /** UI and Pokémon GO search-code language ('es' default, 'en' supported) */
+  language?: AppLanguage;
   /** Up to 3 visible collection summary cards on Home (default: ['hundo', 'shiny']) */
   homeStatCards?: HomeStatCardId[];
   /** Up to 3 pinned favorite shortcut IDs displayed in the bottom floating bar (default: ['home', 'iv', 'xxl']) */
   pinnedShortcuts?: string[];
   /** Strictly private geographic location (NEVER shared with friends/directory) used to list local regionals */
   privateGeoLocation?: PrivateGeoLocation;
+  /** Normalized usernames of friends pinned/starred to appear in Home & quick list switcher */
+  pinnedFriendUsernames?: string[];
+  /** One-time flag marking that existing accounts were prompted to complete missing profile data */
+  profileSetupPromptedV353?: boolean;
 }
 
 export interface PersistedAppState {

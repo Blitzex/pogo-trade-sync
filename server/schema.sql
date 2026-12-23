@@ -1,15 +1,5 @@
 -- TradeSync PG — Cloudflare D1 (SQLite) Schema
--- Privacy-first: zero personal locations, zero images, encrypted room payloads.
-
-CREATE TABLE IF NOT EXISTS room_members (
-  room_code TEXT NOT NULL,
-  member_id TEXT NOT NULL,
-  payload_json TEXT NOT NULL,
-  updated_at INTEGER NOT NULL,
-  PRIMARY KEY (room_code, member_id)
-);
-CREATE INDEX IF NOT EXISTS idx_room_members_room ON room_members(room_code);
-CREATE INDEX IF NOT EXISTS idx_room_members_updated ON room_members(updated_at);
+-- Privacy-first: zero personal locations, zero images, encrypted account vaults & direct friendships.
 
 CREATE TABLE IF NOT EXISTS profile_claims (
   normalized_name TEXT PRIMARY KEY,
@@ -86,7 +76,10 @@ CREATE TABLE IF NOT EXISTS user_friend_profiles (
   legacy_room_code TEXT NOT NULL DEFAULT '',
   snapshot_json TEXT,
   snapshot_updated_at INTEGER NOT NULL DEFAULT 0,
-  last_online_at INTEGER NOT NULL DEFAULT 0
+  last_online_at INTEGER NOT NULL DEFAULT 0,
+  app_version TEXT NOT NULL DEFAULT '',
+  device_platform TEXT NOT NULL DEFAULT '',
+  device_label TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_ufp_friend_code ON user_friend_profiles(friend_code);
 CREATE INDEX IF NOT EXISTS idx_ufp_pogo_code ON user_friend_profiles(pogo_friend_code);
@@ -100,3 +93,24 @@ CREATE TABLE IF NOT EXISTS friendships (
 );
 CREATE INDEX IF NOT EXISTS idx_friendships_a ON friendships(user_a);
 CREATE INDEX IF NOT EXISTS idx_friendships_b ON friendships(user_b);
+
+CREATE TABLE IF NOT EXISTS friend_requests (
+  requester TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (requester, recipient)
+);
+CREATE INDEX IF NOT EXISTS idx_freq_recipient ON friend_requests(recipient);
+CREATE INDEX IF NOT EXISTS idx_freq_requester ON friend_requests(requester);
+
+CREATE TABLE IF NOT EXISTS dev_feedback (
+  id TEXT PRIMARY KEY,
+  sender_username TEXT NOT NULL,
+  category TEXT NOT NULL,
+  message TEXT NOT NULL,
+  app_version TEXT NOT NULL DEFAULT '',
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dev_feedback_created ON dev_feedback(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_dev_feedback_read ON dev_feedback(is_read, created_at DESC);

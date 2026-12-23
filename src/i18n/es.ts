@@ -181,8 +181,30 @@ export const ES_STRINGS = {
   },
 } as const;
 
-export type TranslationDictionary = typeof ES_STRINGS;
+import type { AppLanguage } from '../types/appTypes';
+import { CORE_UI_COPY, EN_STRINGS, type CoreUiCopy } from './en';
 
-export function getStrings(): TranslationDictionary {
-  return ES_STRINGS;
+export type TranslationDictionary = typeof ES_STRINGS | typeof EN_STRINGS;
+
+let currentAppLanguage: AppLanguage = 'es';
+
+export function setAppLanguage(lang: AppLanguage): void {
+  currentAppLanguage = lang === 'en' ? 'en' : 'es';
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = currentAppLanguage;
+  }
+}
+
+export function getAppLanguage(): AppLanguage {
+  return currentAppLanguage;
+}
+
+export function getStrings(lang?: AppLanguage): TranslationDictionary {
+  const effective = lang ?? currentAppLanguage;
+  return effective === 'en' ? EN_STRINGS : ES_STRINGS;
+}
+
+export function getUiCopy(lang?: AppLanguage): CoreUiCopy {
+  const effective = lang ?? currentAppLanguage;
+  return CORE_UI_COPY[effective] ?? CORE_UI_COPY.es;
 }

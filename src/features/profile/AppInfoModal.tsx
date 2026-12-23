@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Info,
@@ -6,17 +6,27 @@ import {
   Scale,
   Bug,
   RefreshCw,
-  ExternalLink,
   Code2,
 } from 'lucide-react';
 import { APP_INFO } from '../../config/appInfo';
 import type { AppVersionInfo } from '../../services/updaterService';
 import type { FeatureFlags } from '../../types/appTypes';
+import {
+  fetchPublicDeveloperCard,
+  type PublicDeveloperCard,
+} from '../../services/developerCardService';
+import { DeveloperCardView } from '../devTools/DeveloperCardView';
 
 interface AppInfoModalProps {
   open: boolean;
   appVersion: AppVersionInfo;
   featureFlags?: FeatureFlags;
+  customBackendUrl?: string;
+  currentUsername?: string;
+  alreadyFriendWithDev?: boolean;
+  requestSentToDev?: boolean;
+  onSendFriendRequest?: (query: string) => Promise<{ ok: boolean; message?: string }>;
+  onToast?: (msg: string) => void;
   checkingUpdate: boolean;
   onCheckUpdate: () => void;
   onOpenBugReport: () => void;
@@ -29,6 +39,12 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
   open,
   appVersion,
   featureFlags,
+  customBackendUrl,
+  currentUsername,
+  alreadyFriendWithDev = false,
+  requestSentToDev = false,
+  onSendFriendRequest,
+  onToast,
   checkingUpdate,
   onCheckUpdate,
   onOpenBugReport,
@@ -36,9 +52,45 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
   isDeveloperProfile,
   onClose,
 }) => {
+  const [remoteDevCard, setRemoteDevCard] = useState<PublicDeveloperCard | null>(null);
+  const [remoteVisible, setRemoteVisible] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void fetchPublicDeveloperCard(customBackendUrl).then((res) => {
+      if (!cancelled) {
+        setRemoteVisible(res.visible);
+        setRemoteDevCard(res.card);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, customBackendUrl]);
+
   if (!open) return null;
 
-  const showCredits = featureFlags?.showDeveloperCredits ?? APP_INFO.showDeveloperCredits;
+  const fallbackVisible = featureFlags?.showDeveloperCredits ?? APP_INFO.showDeveloperCredits;
+  const shouldShowCredits = (remoteVisible && Boolean(remoteDevCard)) || fallbackVisible;
+
+  const cardToDisplay: PublicDeveloperCard | null = remoteDevCard
+    ? remoteDevCard
+    : fallbackVisible
+      ? {
+          username: APP_INFO.developer.name,
+          role: APP_INFO.developer.role,
+          description: '',
+          appFriendCode: '',
+          team: 'harmony',
+          socials: APP_INFO.developer.socials.map((s) => ({ ...s, enabled: true })),
+          updatedAt: 0,
+        }
+      : null;
+
+  const isSelf =
+    Boolean(currentUsername) &&
+    currentUsername!.trim().toLowerCase() === (cardToDisplay?.username || 'blitzex').toLowerCase();
 
   return (
     <div
@@ -96,27 +148,23 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
           </button>
         </div>
 
-        {/* Developer Credits (HIDDEN by default unless featureFlags.showDeveloperCredits is enabled) */}
-        {showCredits && (
-          <div className="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 space-y-2">
-            <div className="text-xs font-black text-zinc-900">
-              Desarrollado por {APP_INFO.developer.name}
+        {/* Developer Credits Card (controlled in real time from Blitzex's Developer Panel; hidden by default) */}
+        {shouldShowCredits && cardToDisplay && (
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
+              Sobre el desarrollador
             </div>
-            <div className="text-[11px] text-zinc-500">{APP_INFO.developer.role}</div>
-            <div className="flex flex-wrap gap-1.5">
-              {APP_INFO.developer.socials.map((s) => (
-                <a
-                  key={s.id}
-                  href={s.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-100 text-[11px] font-bold text-zinc-800"
-                >
-                  {s.label}: {s.handle}
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              ))}
-            </div>
+            <DeveloperCardView
+              card={cardToDisplay}
+              isSelf={isSelf}
+              alreadyFriend={alreadyFriendWithDev}
+              requestAlreadySent={requestSentToDev}
+              appVersionName={appVersion.versionName}
+              senderUsername={currentUsername}
+              serverUrl={customBackendUrl}
+              onSendFriendRequest={onSendFriendRequest}
+              onToast={onToast}
+            />
           </div>
         )}
 

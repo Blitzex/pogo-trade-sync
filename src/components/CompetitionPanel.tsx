@@ -7,6 +7,7 @@ import {
   Share2,
   RotateCcw,
   UserPlus,
+  Users,
   Trash2,
   Crown,
   Check,
@@ -40,8 +41,7 @@ interface CompetitionPanelProps {
   competition: CompetitionState;
   activeProfile: TrainerProfile;
   remoteMembers: Record<string, MemberSnapshot>;
-  roomCode?: string;
-  onQuickCreateRoom?: () => void;
+  onOpenFriends?: () => void;
   onChange: (next: CompetitionState) => void;
   onToast: (msg: string) => void;
 }
@@ -76,8 +76,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
   competition,
   activeProfile,
   remoteMembers,
-  roomCode,
-  onQuickCreateRoom,
+  onOpenFriends,
   onChange,
   onToast,
 }) => {
@@ -514,34 +513,22 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           </div>
         </div>
 
-        {/* 1-Tap Quick Room + Local Guest Participants Bar */}
+        {/* Friends Live Sync + Local Guest Participants Bar */}
         <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-zinc-200/60">
-          {onQuickCreateRoom && (
+          {onOpenFriends && (
             <button
               type="button"
-              onClick={onQuickCreateRoom}
+              onClick={onOpenFriends}
               className="px-2.5 py-1 rounded-full team-btn text-[10.5px] font-extrabold flex items-center gap-1"
             >
-              <Plus className="w-3 h-3 shrink-0" />
-              Sala 8h rápida
-            </button>
-          )}
-          {roomCode && (
-            <button
-              type="button"
-              onClick={() => {
-                void copyTextToClipboard(roomCode);
-                onToast(`Código de sala ${roomCode} copiado`);
-              }}
-              className="px-2.5 py-1 rounded-full bg-zinc-100 text-[10.5px] font-mono font-bold text-zinc-700"
-            >
-              Sala: {roomCode}
+              <Users className="w-3 h-3 shrink-0" />
+              Mis Amigos ({Object.keys(remoteMembers).length})
             </button>
           )}
           <span className="text-[10.5px] text-zinc-500 ml-auto">
             {competition.guestPlayers.length > 0
               ? `${competition.guestPlayers.length} invitado${competition.guestPlayers.length === 1 ? '' : 's'} local${competition.guestPlayers.length === 1 ? '' : 'es'}`
-              : 'Admite invitados sin la app'}
+              : 'Sincronizado con tus amigos + invitados locales'}
           </span>
         </div>
 
@@ -626,7 +613,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2 text-xs">
             <span className="flex items-center gap-1.5 font-bold text-amber-800">
               <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
-              {mismatchedRoomRules.username} usa otras reglas en la sala
+              {mismatchedRoomRules.username} usa otras reglas en esta competición
             </span>
             <button
               type="button"
@@ -962,7 +949,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
               Añadir jugador manual (sin app)
             </div>
             <p className="text-[11px] text-zinc-500">
-              Los amigos conectados a tu sala aparecen solos en vivo. Aquí puedes añadir a alguien más del grupo (ej: Jugador 2, Jugador 3...) para llevar su marcador.
+              Tus amigos sincronizados aparecen solos en vivo. Aquí puedes añadir a alguien más del grupo (ej: Jugador 2, Jugador 3...) que no use la app para llevar su marcador.
             </p>
             <div className="flex gap-2">
               <input

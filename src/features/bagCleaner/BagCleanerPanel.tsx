@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { copyTextToClipboard } from '../../services/storageService';
+import { getAppLanguage } from '../../i18n/es';
 import type { BagCleanerPreset } from '../../types/appTypes';
 import {
   DEFAULT_BAG_CLEANER_OPTIONS,
@@ -62,7 +63,10 @@ export const BagCleanerPanel: React.FC<BagCleanerPanelProps> = ({
     [opts, activeCustomTags]
   );
 
-  const query = useMemo(() => buildBagCleanerQuery(effectiveOpts), [effectiveOpts]);
+  const query = useMemo(
+    () => buildBagCleanerQuery(effectiveOpts, getAppLanguage()),
+    [effectiveOpts]
+  );
 
   const toggle = (key: keyof BagCleanerOptions) => {
     setOpts((prev) => ({ ...prev, [key]: !prev[key] }));

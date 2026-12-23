@@ -71,6 +71,7 @@ function resolveSafeRepoPath(relPath) {
   // Restrict edits to safe editable source/config files
   const allowedPrefixes = [
     'src/',
+    'server/src/',
     'dist-apk/data-version.json',
     'AGENTS.md',
     'README.md',
@@ -174,7 +175,7 @@ const server = http.createServer(async (req, res) => {
     // Direct source file browser / reader / writer
     if (req.method === 'GET' && pathname === '/api/files') {
       const srcFiles = await listEditableFiles('src');
-      const extras = ['dist-apk/data-version.json', 'AGENTS.md', 'README.md'];
+      const extras = ['server/src/index.ts', 'dist-apk/data-version.json', 'AGENTS.md', 'README.md'];
       const validExtras = [];
       for (const f of extras) {
         try {

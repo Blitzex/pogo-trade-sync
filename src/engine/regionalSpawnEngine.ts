@@ -1,11 +1,17 @@
 import type { PrivateGeoLocation } from '../types/appTypes';
-import { normalizeToken } from '../data/vivillon';
+import {
+  VIVILLON_PATTERNS,
+  normalizeToken,
+  type VivillonPattern,
+} from '../data/vivillon';
 
 export type LocalRegionalAvailabilityKind = 'wild' | 'egg' | 'raid' | 'trim';
 
 export interface LocalRegionalSpawn {
   dexId: number;
   formLabel?: string;
+  /** Additional forms of the same species that spawn globally (not region-locked) */
+  globalForms?: string;
   kind: LocalRegionalAvailabilityKind;
   note?: string;
 }
@@ -167,12 +173,13 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
     dexId: number,
     formLabel?: string,
     kind: LocalRegionalAvailabilityKind = 'wild',
-    note?: string
+    note?: string,
+    globalForms?: string
   ) => {
     const key = `${dexId}|${formLabel || ''}`;
     if (added.has(key)) return;
     added.add(key);
-    out.push({ dexId, formLabel, kind, note });
+    out.push({ dexId, formLabel, globalForms, kind, note });
   };
 
   // Macro-regions (Pokémon GO geographic boundaries)
@@ -182,6 +189,13 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
     labelNorm.includes('tenerife') ||
     labelNorm.includes('las palmas') ||
     labelNorm.includes('canarias');
+
+  const isSpanishNorthAfrica =
+    (cc === 'ES' && !isCanaryIslands && lat < 36.0) ||
+    admin.includes('ceuta') ||
+    admin.includes('melilla') ||
+    labelNorm.includes('ceuta') ||
+    labelNorm.includes('melilla');
 
   const isHawaii =
     (cc === 'US' && lat >= 18.8 && lat <= 22.5 && lon >= -161.0 && lon <= -154.5) ||
@@ -197,14 +211,18 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
     lat < 35.0 && lon >= -18 && lon <= 52 && !isCanaryIslands && cc !== 'ES' && cc !== 'PT' && cc !== 'IL' && cc !== 'AE' && cc !== 'SA' && cc !== 'IN';
   const isEurope =
     !isCanaryIslands &&
-    ((lat >= 35.0 && lat <= 72.0 && lon >= -11.0 && lon <= 45.0) ||
+    !isSpanishNorthAfrica &&
+    ((lat >= 36.0 && lat <= 72.0 && lon >= -11.0 && lon <= 45.0) ||
       ['ES', 'PT', 'FR', 'GB', 'IE', 'DE', 'IT', 'NL', 'BE', 'CH', 'AT', 'PL', 'SE', 'NO', 'FI', 'DK', 'GR', 'CZ', 'RO', 'HU', 'HR', 'UA'].includes(cc));
   const isAustralia =
     cc === 'AU' || (lat >= -44.0 && lat <= -10.0 && lon >= 112.0 && lon <= 154.5);
   const isNewZealandFiji =
     cc === 'NZ' || cc === 'FJ' || (lat >= -47.5 && lat <= -15.5 && (lon >= 165.0 || lon <= -175.0));
 
-  const isEuropeAsiaAustralia = (isEurope || isAsiaPacific || isAustralia) && !isMainlandAfrica && !isAmericas;
+  const isEuropeAsiaAustralia =
+    (isEurope || isSpanishNorthAfrica || isAsiaPacific || isAustralia) &&
+    !isMainlandAfrica &&
+    !isAmericas;
   const isAmericasOrAfrica = isAmericas || isMainlandAfrica || isHawaii;
 
   // True prime-meridian split (Shellos) vs Pokémon GO Eastern/Western Hemisphere (Solrock/Lunatone, Basculin, Paldean Tauros, Squawkabilly, Stakataka/Blacephalon)
@@ -320,9 +338,9 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
     add(417);
   }
 
-  // #422 Shellos & #423 Gastrodon (Strict Prime Meridian 0°)
-  add(422, isShellosEast ? 'Este (Azul)' : 'Oeste (Rosa)');
-  add(423, isShellosEast ? 'Este (Azul)' : 'Oeste (Rosa)');
+  // #422 Shellos & #423 Gastrodon (rotated across the Prime Meridian 0°: West of 0° gets East/Blue, East of 0° gets West/Pink)
+  add(422, isShellosEast ? 'Oeste (Rosa)' : 'Este (Azul)');
+  add(423, isShellosEast ? 'Oeste (Rosa)' : 'Este (Azul)');
 
   // #441 Chatot (Southern Hemisphere)
   if (!isNorthernHemisphere) {
@@ -358,8 +376,14 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
   if (isEuropeAsiaAustralia) add(539);
   else add(538);
 
-  // #550 Basculin (Red-striped Eastern / Blue-striped Western)
-  add(550, isPogoEasternHemisphere ? 'Raya Roja' : 'Raya Azul');
+  // #550 Basculin (Red-striped Eastern / Blue-striped Western + global White-striped via Mateo)
+  add(
+    550,
+    isPogoEasternHemisphere ? 'Raya Roja' : 'Raya Azul',
+    'wild',
+    undefined,
+    'Raya Blanca (Rutas Mateo)'
+  );
 
   // #556 Maractus (Southern US, Mexico, Central America, Caribbean, South America)
   if (isAmericas && lat <= 31.5) {
@@ -383,18 +407,18 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
   if (isEuropeAsiaAustralia) add(631);
   else add(632);
 
-  // #669 Flabébé / #670 Floette / #671 Florges
+  // #669 Flabébé / #670 Floette / #671 Florges (+ global rare White & Orange)
   const flabebeForm =
     isAsiaPacific || isAustralia || isNewZealandFiji
       ? 'Flor Azul'
       : isAmericas || isHawaii
         ? 'Flor Amarilla'
         : 'Flor Roja';
-  add(669, flabebeForm);
-  add(670, flabebeForm);
-  add(671, flabebeForm);
+  add(669, flabebeForm, 'wild', undefined, 'Blanca, Naranja');
+  add(670, flabebeForm, 'wild', undefined, 'Blanca, Naranja');
+  add(671, flabebeForm, 'wild', undefined, 'Blanca, Naranja');
 
-  // #676 Furfrou regional trims
+  // #676 Furfrou regional trims (+ global trims Salvaje, Dama, Caballero)
   const furfrouTrims: string[] = [];
   if (isAsiaPacific || isAustralia || isNewZealandFiji) furfrouTrims.push('Estrella');
   else if (isAmericas || isHawaii) furfrouTrims.push('Señorita');
@@ -402,7 +426,7 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
   if (cc === 'FR') furfrouTrims.push('Aristócrata');
   if (cc === 'JP') furfrouTrims.push('Kabuki');
   if (cc === 'EG') furfrouTrims.push('Faraón');
-  add(676, furfrouTrims.join(' / '), 'trim');
+  add(676, furfrouTrims.join(' / '), 'trim', undefined, 'Salvaje, Dama, Caballero');
 
   // #701 Hawlucha (Mexico & immediate border)
   if (cc === 'MX' || (lat >= 14.5 && lat <= 32.6 && lon >= -117.2 && lon <= -86.7)) {
@@ -440,8 +464,14 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
     add(764);
   }
 
-  // #774 Minior (Northern vs Southern Hemisphere)
-  add(774, isNorthernHemisphere ? 'Núcleo Rojo' : 'Núcleo Azul');
+  // #774 Minior (Northern Red vs Southern Blue + remaining rainbow cores)
+  add(
+    774,
+    isNorthernHemisphere ? 'Núcleo Rojo' : 'Núcleo Azul',
+    'wild',
+    undefined,
+    'Naranja, Amarillo, Verde, Añil, Violeta'
+  );
 
   // Ultra Beasts (Raids)
   if (isAsiaPacific || isAustralia || isNewZealandFiji) add(796, undefined, 'raid');
@@ -456,8 +486,14 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
     add(874);
   }
 
-  // #931 Squawkabilly (Eastern Green vs Western Blue)
-  add(931, isPogoEasternHemisphere ? 'Plumaje Verde' : 'Plumaje Azul');
+  // #931 Squawkabilly (Eastern Green vs Western Blue + global Yellow & White)
+  add(
+    931,
+    isPogoEasternHemisphere ? 'Plumaje Verde' : 'Plumaje Azul',
+    'wild',
+    undefined,
+    'Amarillo, Blanco'
+  );
 
   // #978 Tatsugiri (Curly EMEA, Droopy Americas, Stretchy Asia-Pacific)
   const tatsugiriForm =
@@ -469,4 +505,139 @@ export function getRegionalSpawnsForLocation(loc: PrivateGeoLocation): LocalRegi
   add(978, tatsugiriForm);
 
   return out.sort((a, b) => a.dexId - b.dexId);
+}
+
+function getPatternById(id: string): VivillonPattern {
+  return VIVILLON_PATTERNS.find((p) => p.id === id) ?? VIVILLON_PATTERNS[8]; // fallback Marine
+}
+
+/**
+ * Estimates the official Pokémon GO Vivillon postcard pattern produced by PokéStops/Gyms
+ * at the given private city/coordinate (used in Profile & Pokédex → Regionales).
+ */
+export function getVivillonPatternForLocation(loc: PrivateGeoLocation): VivillonPattern {
+  const { lat, lon } = loc;
+  const cc = (loc.countryCode || '').toUpperCase();
+  const admin = normalizeToken(loc.admin1 || '');
+  const label = normalizeToken(loc.label || '');
+
+  // Spain special splits: Canary Islands = Oasis (River), Catalonia = Floral (Meadow), rest including Ceuta/Melilla/Madrid = Marino (Marine)
+  const isCanary =
+    (cc === 'ES' && lat >= 27.5 && lat <= 29.6 && lon <= -13.0) ||
+    admin.includes('canarias') ||
+    label.includes('tenerife') ||
+    label.includes('las palmas') ||
+    label.includes('canarias');
+  if (isCanary) return getPatternById('river');
+  if (
+    cc === 'ES' &&
+    (admin.includes('catalu') || label.includes('barcelona') || label.includes('girona'))
+  ) {
+    return getPatternById('meadow');
+  }
+  if (cc === 'ES' || cc === 'PT' || cc === 'GR' || cc === 'HR' || cc === 'HU' || cc === 'RO' || cc === 'BG') {
+    return getPatternById('marine');
+  }
+
+  // Hawaii / Reunion / Pacific Islands -> Océano
+  const isHawaii =
+    (cc === 'US' && lat >= 18.8 && lat <= 22.5 && lon <= -154.5) ||
+    admin.includes('hawaii') ||
+    admin.includes('hawai');
+  if (isHawaii || cc === 'RE' || cc === 'PF' || cc === 'FJ' || cc === 'GU') {
+    return getPatternById('ocean');
+  }
+
+  // Japan: Hokkaido -> Tundra, rest -> Oriental (Elegant)
+  if (cc === 'JP') {
+    return lat >= 41.5 ? getPatternById('tundra') : getPatternById('elegant');
+  }
+
+  // UK, Ireland, New Zealand -> Vergel (Garden)
+  if (cc === 'GB' || cc === 'IE' || cc === 'NZ') {
+    return getPatternById('garden');
+  }
+
+  // France, Switzerland, Austria, Luxembourg -> Floral (Meadow)
+  if (cc === 'FR' || cc === 'CH' || cc === 'AT' || cc === 'LU' || cc === 'MC') {
+    return getPatternById('meadow');
+  }
+  if (cc === 'IT') {
+    return lat >= 43.5 ? getPatternById('meadow') : getPatternById('marine');
+  }
+
+  // Nordics & Arctic
+  if (cc === 'IS') return getPatternById('tundra');
+  if (cc === 'FI') return getPatternById('icy-snow');
+  if (cc === 'NO') return lat >= 65.0 ? getPatternById('icy-snow') : getPatternById('tundra');
+  if (cc === 'SE') return lat >= 63.0 ? getPatternById('icy-snow') : getPatternById('polar');
+  if (cc === 'RU') return lat >= 60.0 ? getPatternById('icy-snow') : getPatternById('continental');
+
+  // Central Europe & South Korea -> Continental
+  if (['DE', 'BE', 'NL', 'PL', 'DK', 'CZ', 'SK', 'KR'].includes(cc)) {
+    return getPatternById('continental');
+  }
+
+  // Middle East -> Desierto (Sandstorm)
+  if (['AE', 'SA', 'OM', 'QA', 'KW', 'BH', 'IL', 'JO', 'LB', 'YE', 'SO'].includes(cc)) {
+    return getPatternById('sandstorm');
+  }
+
+  // Egypt, South Africa, Morocco, Australia (non-tropical) -> Oasis (River)
+  if (['EG', 'ZA', 'MA', 'DZ', 'TN', 'LY', 'NA', 'BW'].includes(cc)) {
+    return getPatternById('river');
+  }
+  if (cc === 'AU') {
+    return lat >= -20.0 ? getPatternById('sun') : getPatternById('river');
+  }
+
+  // Monsoon Asia
+  if (['IN', 'TW', 'HK', 'MO', 'TH', 'VN', 'KH', 'LA', 'MM', 'BD', 'LK', 'PH'].includes(cc)) {
+    return getPatternById('monsoon');
+  }
+
+  // Jungle SE Asia & Equatorial Americas/Africa
+  if (['SG', 'MY', 'ID', 'CO', 'EC', 'PA', 'VE', 'GY', 'SR', 'KE', 'NG', 'GH', 'CM', 'UG'].includes(cc)) {
+    return getPatternById('jungle');
+  }
+
+  // Caribbean -> Isleño (Archipelago)
+  if (['CU', 'DO', 'PR', 'JM', 'BS', 'HT', 'BB', 'TT', 'LC'].includes(cc)) {
+    return getPatternById('archipelago');
+  }
+
+  // Mexico & Central America
+  if (cc === 'MX') {
+    return lat >= 25.0 ? getPatternById('high-plains') : getPatternById('sun');
+  }
+  if (['GT', 'CR', 'HN', 'SV', 'NI', 'BZ'].includes(cc)) {
+    return getPatternById('sun');
+  }
+
+  // South America
+  if (['BR', 'PE', 'UY', 'PY', 'BO'].includes(cc)) return getPatternById('savanna');
+  if (cc === 'CL') return lat <= -45.0 ? getPatternById('polar') : getPatternById('marine');
+  if (cc === 'AR') return lat >= -31.0 ? getPatternById('savanna') : getPatternById('continental');
+
+  // Canada
+  if (cc === 'CA') {
+    if (lat >= 58.0) return getPatternById('icy-snow');
+    if (lon <= -100.0) return getPatternById('high-plains');
+    return getPatternById('polar');
+  }
+
+  // United States
+  if (cc === 'US') {
+    if (admin.includes('alaska') || lat >= 54.0) return getPatternById('icy-snow');
+    if (lat <= 27.5 && lon >= -83.0) return getPatternById('archipelago'); // South Florida (Miami)
+    if (lon <= -102.0) return getPatternById('high-plains'); // West US
+    if (lat >= 40.0 && lon >= -85.0) return getPatternById('polar'); // Northeast US (New York, New England)
+    return getPatternById('modern'); // Central & Southeast US
+  }
+
+  // Coordinate fallback for any other location on Earth
+  if (lat >= 60.0) return getPatternById('icy-snow');
+  if (lon < -25) return lat >= 0 ? getPatternById('modern') : getPatternById('savanna');
+  if (lon >= 66) return lat >= 0 ? getPatternById('monsoon') : getPatternById('river');
+  return lat >= 35 ? getPatternById('marine') : getPatternById('river');
 }

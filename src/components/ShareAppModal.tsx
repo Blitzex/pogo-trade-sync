@@ -33,7 +33,7 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
       'TradeSync PG — Listas sincronizadas de Pokémon GO (100%, Shinies, Vivillon, Eventos e Intercambios):',
     ];
     if (target === 'android' || target === 'both') {
-      lines.push(`Android (descargar APK oficial): ${APP_INFO.latestReleaseUrl}`);
+      lines.push(`Android (descarga directa de APK): ${APP_INFO.directApkDownloadUrl}`);
     }
     if (target === 'ios' || target === 'both') {
       lines.push(
@@ -132,9 +132,9 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
           <div className="p-3 rounded-xl bg-slate-950/75 border border-slate-800 space-y-2 text-xs">
             {(target === 'android' || target === 'both') && (
               <div className="space-y-0.5">
-                <div className="font-extrabold text-amber-300">Android (APK oficial)</div>
+                <div className="font-extrabold text-amber-300">Android (descarga directa de APK)</div>
                 <div className="text-[11px] font-mono text-slate-300 break-all">
-                  {APP_INFO.latestReleaseUrl}
+                  {APP_INFO.directApkDownloadUrl}
                 </div>
               </div>
             )}

@@ -18,7 +18,7 @@ interface BugReportModalProps {
 }
 
 const SCREEN_OPTIONS = [
-  'Inicio / Salas',
+  'Inicio / Amigos',
   'Pokédex / Filtros',
   'Escáner flotante IV / XXL / Captura β',
   'Evaluador PvP',

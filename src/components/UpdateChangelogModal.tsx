@@ -281,7 +281,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
               <span className="team-text">v{remoteUpdate.versionName}</span>
             </span>
             <span className="text-[11px] text-zinc-500 font-semibold">
-              Tus listas y sala se conservan intactas
+              Tus listas y amigos se conservan intactos
             </span>
           </div>
         </div>

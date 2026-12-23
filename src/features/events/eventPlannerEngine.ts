@@ -2,9 +2,57 @@ import type { CategoryState, EventInterestLevel, EventTargetMark } from '../../t
 import type { EventTemplate } from './eventsCatalog';
 
 export type EventMarkTag = '100%' | 'Shiny' | 'Shundo' | 'PvP' | 'XXL';
+export type EventLiveStatus = 'live' | 'soon' | 'upcoming' | 'ended';
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
 export function getUnownMarkKey(letter: string): string {
   return `201-${letter.toUpperCase()}`;
+}
+
+function parseEventTimestampMs(iso?: string): number | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Returns the live status of an event relative to `nowMs`:
+ * - `'live'` strictly during event hours (`startsAt <= now <= endsAt`)
+ * - `'soon'` when starting within the next 24 hours
+ * - `'ended'` after `endsAt`
+ * - `'upcoming'` otherwise (or when no schedule timestamps are set)
+ */
+export function getEventLiveStatus(event: EventTemplate, nowMs = Date.now()): EventLiveStatus {
+  const start = parseEventTimestampMs(event.startsAt);
+  const end = parseEventTimestampMs(event.endsAt);
+  if (start === null || end === null) return 'upcoming';
+  if (nowMs >= start && nowMs <= end) return 'live';
+  if (nowMs > end) return 'ended';
+  if (start - nowMs <= ONE_DAY_MS) return 'soon';
+  return 'upcoming';
+}
+
+/**
+ * True strictly during active event hours (used to enable optional "remove from list?" prompts
+ * when unchecking 100%/Shiny mid-event; outside event hours this is always false).
+ */
+export function isEventCurrentlyLive(event: EventTemplate, nowMs = Date.now()): boolean {
+  return getEventLiveStatus(event, nowMs) === 'live';
+}
+
+/**
+ * Temporary events (weekly, Community Day, Raid Day, Spotlight Hour, Hatch Day) automatically
+ * appear 24 hours before `startsAt` and disappear 2 hours after `endsAt`.
+ * Major annual events (Tour, GO Fest, Wild Area) and custom events remain visible.
+ */
+export function isEventVisibleInPlanner(event: EventTemplate, nowMs = Date.now()): boolean {
+  if (!event.isTemporaryEvent) return true;
+  const start = parseEventTimestampMs(event.startsAt);
+  const end = parseEventTimestampMs(event.endsAt);
+  if (start === null || end === null) return true;
+  return nowMs >= start - ONE_DAY_MS && nowMs <= end + TWO_HOURS_MS;
 }
 
 function isUnownLetterObtained(cat: CategoryState, letter: string): boolean {
@@ -66,6 +114,31 @@ export function autoMatchEventWithLists(
       continue;
     }
 
+    if (sec.customEntries && sec.customEntries.length > 0) {
+      for (const custom of sec.customEntries) {
+        const key = custom.markKey;
+        const prev = next[key];
+        if (prev) {
+          next[key] = prev;
+          continue;
+        }
+        const wantsHundo = hundoWanted.has(custom.dexId);
+        const wantsShiny = shinyWanted.has(custom.dexId);
+        const tagSet = new Set<EventMarkTag>(custom.defaultTags ?? []);
+        if (wantsHundo) tagSet.add('100%');
+        if (wantsShiny) tagSet.add('Shiny');
+
+        const interest: EventInterestLevel =
+          custom.defaultInterested || wantsHundo || wantsShiny ? 'interested' : 'skip';
+
+        next[key] = {
+          dexId: custom.dexId,
+          interest,
+          tags: Array.from(tagSet),
+        };
+      }
+    }
+
     for (const dexId of sec.dexIds) {
       const key = String(dexId);
       const wantsHundo = hundoWanted.has(dexId);
@@ -110,6 +183,11 @@ export function summarizeEventMarks(
         uniqueKeys.set(getUnownMarkKey(letter), 201);
       }
     } else {
+      if (s.customEntries && s.customEntries.length > 0) {
+        for (const custom of s.customEntries) {
+          uniqueKeys.set(custom.markKey, custom.dexId);
+        }
+      }
       for (const id of s.dexIds) uniqueKeys.set(String(id), id);
     }
   }

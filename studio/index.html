@@ -237,20 +237,42 @@
                 <option value="dexHub">Pokédex y Código</option>
                 <option value="pokedex">Pokédex</option>
                 <option value="forms">Formas</option>
+                <option value="vivillon">Vivillon</option>
+                <option value="unown">Unown</option>
+                <option value="costumes">Disfraces</option>
                 <option value="shundos">Shundos</option>
                 <option value="nundos">Nundos 0%</option>
                 <option value="bagCleaner">Limpiar Inventario</option>
+                <option value="tags">Filtros</option>
                 <option value="evalHub">Valoración y Combate</option>
                 <option value="iv">Evaluador IV</option>
+                <option value="pvp">Rangos PvP</option>
+                <option value="raids">Chuleta Raids</option>
                 <option value="xxl">Exhibiciones XXL</option>
                 <option value="tradeMatch">Intercambios</option>
                 <option value="vivillonFinder">Buscador Vivillon</option>
                 <option value="eventsHub">Eventos y Competición</option>
                 <option value="events">Planificador de Eventos</option>
                 <option value="competition">Competición 8h</option>
+                <option value="boxValue">Cajas Tienda</option>
+                <optgroup label="Modo Desarrollador (Solo Blitzex)">
+                  <option value="devHub">Desarrollador (Menú)</option>
+                  <option value="devOverview">Dev · Resumen y Catálogo</option>
+                  <option value="devFeedback">Dev · Buzón de comentarios</option>
+                  <option value="devAccounts">Dev · Cuentas</option>
+                  <option value="devTelemetry">Dev · Escáner OCR</option>
+                  <option value="devBugs">Dev · Reportes de Bugs</option>
+                  <option value="devCredits">Dev · Perfil y Créditos</option>
+                  <option value="devLogs">Dev · Logs locales</option>
+                </optgroup>
               </select>
               <button class="pill active" id="btnPrevDark">🌙 Lujo</button>
               <button class="pill" id="btnPrevLight">☀️ Honor</button>
+              <button class="pill active" id="btnPrevEs">ES</button>
+              <button class="pill" id="btnPrevEn">EN</button>
+              <button class="pill" id="btnModalFriends" title="Abrir Amigos">👥</button>
+              <button class="pill" id="btnModalProfile" title="Abrir Perfil">👤</button>
+              <button class="pill" id="btnModalInfo" title="Abrir Info y Créditos">ℹ️</button>
             </div>
             <div class="stage-group">
               <button class="pill" data-size="360x760">360px</button>
@@ -291,7 +313,8 @@
       const ICONS = [
         'Grid','Gauge','Trophy','ArrowLeftRight','Bug','Flame','Package','Layers',
         'HelpCircle','Shirt','Sparkles','Award','SlidersHorizontal','Swords','ShieldAlert',
-        'Calendar','Home','Star','Heart','Bookmark','Compass','Zap','Tag','Search','CheckSquare','ListChecks'
+        'Calendar','Home','Star','Heart','Bookmark','Compass','Zap','Tag','Search','CheckSquare','ListChecks',
+        'Shield','Inbox','Activity','ScanLine','Flag','Terminal','Users'
       ];
       const PASTELS = [
         ['sky','Azul cielo'],['indigo','Índigo'],['amber','Ámbar'],['cyan','Cian'],
@@ -309,7 +332,8 @@
         ['bagCleaner','Limpiar Inventario'],['tags','Filtros'],['evalHub','Valoración y Combate'],
         ['iv','Evaluador IV'],['pvp','Rangos PvP'],['raids','Chuleta Raids'],['xxl','Exhibiciones XXL'],
         ['tradeMatch','Intercambios'],['vivillonFinder','Buscador Vivillon'],['eventsHub','Eventos y Competición'],
-        ['events','Planificador de Eventos'],['competition','Competición 8h'],['boxValue','Cajas Tienda']
+        ['events','Planificador de Eventos'],['competition','Competición 8h'],['boxValue','Cajas Tienda'],
+        ['devHub','Desarrollador (Blitzex)'],['devFeedback','Buzón de comentarios']
       ];
 
       let config = null;
@@ -962,6 +986,19 @@
         $('btnPrevDark').classList.remove('active');
         sendToPreview({ type: 'studio:theme', themeMode: 'light' });
       };
+      $('btnPrevEs').onclick = () => {
+        $('btnPrevEs').classList.add('active');
+        $('btnPrevEn').classList.remove('active');
+        sendToPreview({ type: 'studio:language', language: 'es' });
+      };
+      $('btnPrevEn').onclick = () => {
+        $('btnPrevEn').classList.add('active');
+        $('btnPrevEs').classList.remove('active');
+        sendToPreview({ type: 'studio:language', language: 'en' });
+      };
+      $('btnModalFriends').onclick = () => sendToPreview({ type: 'studio:openModal', modal: 'friends' });
+      $('btnModalProfile').onclick = () => sendToPreview({ type: 'studio:openModal', modal: 'profile' });
+      $('btnModalInfo').onclick = () => sendToPreview({ type: 'studio:openModal', modal: 'info' });
       document.querySelectorAll('[data-size]').forEach((b) => {
         b.onclick = () => {
           document.querySelectorAll('[data-size]').forEach(x => x.classList.remove('active'));

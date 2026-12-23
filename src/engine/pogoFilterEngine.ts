@@ -1,5 +1,10 @@
 import { EVOLUTION_CHAINS, POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../data/pokedex';
-import { findVivillonByTag, normalizeToken } from '../data/vivillon';
+import {
+  findVivillonByTag,
+  getVivillonLocalizedTag,
+  normalizeToken,
+} from '../data/vivillon';
+import type { AppLanguage } from '../types/appTypes';
 
 export type FilterCategory = 'hundo' | 'shiny';
 
@@ -71,6 +76,85 @@ const BUILT_IN_TOKEN_SET = new Set(BUILT_IN_FILTERS.map((f) => normalizeToken(f.
 const BUILT_IN_CANONICAL_BY_NORM = new Map(
   BUILT_IN_FILTERS.map((f) => [normalizeToken(f.token), f.token])
 );
+
+/** Official English Pokémon GO search keyword equivalents mapped to canonical Spanish tokens & vice versa */
+const EN_TO_CANONICAL_BUILTIN: Record<string, string> = {
+  '!legendary': '!legendario',
+  '!mythical': '!singular',
+  '!ultra beasts': '!ultraente',
+  '!ultrabeast': '!ultraente',
+  '!ultrabeasts': '!ultraente',
+  '!shiny': '!variocolor',
+  shiny: 'variocolor',
+  '!shadow': '!oscuro',
+  '!purified': '!purificado',
+  '!traded': '!intercambiados',
+  '!favorite': '!favorito',
+  '!+favorite': '!+favoritos',
+  costume: 'disfraz',
+  '!costume': '!disfraz',
+  '!lucky': '!suerte',
+};
+
+const CANONICAL_TO_EN_BUILTIN: Record<string, string> = {
+  '!legendario': '!legendary',
+  '!mitico': '!mythical',
+  '!singular': '!mythical',
+  '!ultraente': '!ultra beasts',
+  '!variocolor': '!shiny',
+  variocolor: 'shiny',
+  '!oscuro': '!shadow',
+  '!purificado': '!purified',
+  '!intercambiados': '!traded',
+  '!intercambiado': '!traded',
+  '!favorito': '!favorite',
+  '!+favoritos': '!+favorite',
+  disfraz: 'costume',
+  '!disfraz': '!costume',
+  '!suerte': '!lucky',
+};
+
+for (const [enTok, esCanon] of Object.entries(EN_TO_CANONICAL_BUILTIN)) {
+  BUILT_IN_TOKEN_SET.add(normalizeToken(enTok));
+  BUILT_IN_CANONICAL_BY_NORM.set(normalizeToken(enTok), esCanon);
+}
+
+export function localizeBuiltInToken(token: string, language: AppLanguage = 'es'): string {
+  if (language === 'en') {
+    return CANONICAL_TO_EN_BUILTIN[normalizeToken(token)] ?? token;
+  }
+  return EN_TO_CANONICAL_BUILTIN[normalizeToken(token)] ?? token;
+}
+
+const INLINE_NOTE_ES_TO_EN: Record<string, string> = {
+  macho: 'male',
+  hembra: 'female',
+  origen: 'origin',
+  disfraz: 'costume',
+  oscuro: 'shadow',
+  suerte: 'lucky',
+  fondo: 'background',
+  teselia: 'unova',
+};
+
+const INLINE_NOTE_EN_TO_ES: Record<string, string> = {
+  male: 'macho',
+  female: 'hembra',
+  origin: 'origen',
+  costume: 'disfraz',
+  shadow: 'oscuro',
+  lucky: 'suerte',
+  background: 'fondo',
+  unova: 'teselia',
+};
+
+function localizeInlineNote(note: string, language: AppLanguage): string {
+  const clean = note.replace(/^\/+/, '').trim();
+  if (!clean) return '';
+  const norm = normalizeToken(clean);
+  if (language === 'en') return INLINE_NOTE_ES_TO_EN[norm] ?? clean;
+  return INLINE_NOTE_EN_TO_ES[norm] ?? clean;
+}
 
 export interface FilterConfig {
   /** Wanted Pokémon by Pokédex number, sorted ascending */
@@ -368,19 +452,22 @@ function classifySingleClause(
 }
 
 export interface SerializeOptions {
-  /** Extra local protected storage tags to append when copying a friend's filter (e.g. ["ceuta", "alfredo"]) */
+  /** Extra local protected storage tags to append when copying a friend's filter (e.g. ["pvp", "intercambio"]) */
   appendProtectedTags?: string[];
   /** Override optimizeNamedPlacement */
   optimizeNamedPlacement?: boolean;
+  /** Output search keywords language ('es' default, 'en' for official English Pokémon GO client) */
+  language?: AppLanguage;
 }
 
 /**
- * Serializes a FilterConfig back into a valid Spanish Pokémon GO search string.
+ * Serializes a FilterConfig back into a valid Pokémon GO search string (Spanish or English).
  */
 export function serializePogoFilter(
   config: FilterConfig,
   options: SerializeOptions = {}
 ): string {
+  const lang: AppLanguage = options.language ?? 'es';
   const optimize = options.optimizeNamedPlacement ?? config.optimizeNamedPlacement;
   const clauses: string[] = [];
 
@@ -391,7 +478,7 @@ export function serializePogoFilter(
   for (const entry of sortedDex) {
     mainOrParts.push(formatDexNumber(entry.dexId));
     for (const note of entry.notes) {
-      const clean = note.replace(/^\/+/, '').trim();
+      const clean = localizeInlineNote(note, lang);
       if (clean) {
         mainOrParts.push(`//${clean}`);
       }
@@ -437,9 +524,10 @@ export function serializePogoFilter(
 
   for (const f of primaryBuiltIns) {
     const norm = normalizeToken(f);
+    const localized = localizeBuiltInToken(f, lang);
     const attached = legacyBuckets.get(norm);
     if (attached && attached.length > 0) {
-      const parts = [f];
+      const parts = [localized];
       for (const n of attached) {
         parts.push(n.token);
         for (const note of n.notes) {
@@ -450,7 +538,7 @@ export function serializePogoFilter(
       clauses.push(parts.join(','));
       legacyBuckets.delete(norm);
     } else {
-      clauses.push(f);
+      clauses.push(localized);
     }
   }
 
@@ -474,7 +562,7 @@ export function serializePogoFilter(
   }
 
   for (const f of deferredBuiltIns) {
-    clauses.push(f);
+    clauses.push(localizeBuiltInToken(f, lang));
   }
 
   // 3. Custom exclusion tags
@@ -497,9 +585,10 @@ export function serializePogoFilter(
     }
   }
 
-  // 4. Vivillon pattern exclusions (`!Estepa`, `!Floral`, etc.)
-  for (const tagText of Object.values(config.excludedVivillon)) {
-    const clean = tagText.replace(/^!+/, '').trim();
+  // 4. Vivillon pattern exclusions (always adapted bidirectionally to the copying player's language)
+  for (const [patternId, tagText] of Object.entries(config.excludedVivillon)) {
+    const rawTag = getVivillonLocalizedTag(patternId, tagText, lang);
+    const clean = rawTag.replace(/^!+/, '').trim();
     const norm = normalizeToken(clean);
     if (clean && !emittedTagNorms.has(norm)) {
       emittedTagNorms.add(norm);
@@ -615,25 +704,30 @@ function evaluateAtom(rawAtom: string, mon: SimulatedPokemon): boolean {
   const norm = normalizeToken(atom);
   const monDex = mon.dexId ?? mon.dex ?? 0;
 
-  // Built-in Spanish keywords
-  if (norm === 'legendario') return Boolean(mon.legendary ?? POKEDEX_BY_ID.get(monDex)?.isLegendary);
-  if (norm === 'mitico') return Boolean(mon.mythical ?? POKEDEX_BY_ID.get(monDex)?.isMythical);
+  // Built-in Spanish & English keywords
+  if (norm === 'legendario' || norm === 'legendary')
+    return Boolean(mon.legendary ?? POKEDEX_BY_ID.get(monDex)?.isLegendary);
+  if (norm === 'mitico' || norm === 'mythical')
+    return Boolean(mon.mythical ?? POKEDEX_BY_ID.get(monDex)?.isMythical);
   if (norm === 'singular') return Boolean(mon.singular ?? POKEDEX_BY_ID.get(monDex)?.isMythical);
-  if (norm === 'ultraente') return Boolean(mon.ultraBeast ?? ULTRA_BEAST_DEX.has(monDex));
+  if (norm === 'ultraente' || norm === 'ultra beasts' || norm === 'ultrabeast' || norm === 'ultrabeasts')
+    return Boolean(mon.ultraBeast ?? ULTRA_BEAST_DEX.has(monDex));
   if (norm === 'variocolor' || norm === 'shiny') return Boolean(mon.shiny);
-  if (norm === 'oscuro') return Boolean(mon.shadow);
-  if (norm === 'purificado') return Boolean(mon.purified);
-  if (norm === 'intercambiados' || norm === 'intercambiado') return Boolean(mon.traded);
+  if (norm === 'oscuro' || norm === 'shadow') return Boolean(mon.shadow);
+  if (norm === 'purificado' || norm === 'purified') return Boolean(mon.purified);
+  if (norm === 'intercambiados' || norm === 'intercambiado' || norm === 'traded')
+    return Boolean(mon.traded);
   if (norm === '4*') return Boolean(mon.iv100);
-  if (norm === 'favorito') return Boolean(mon.favorite);
-  if (norm === 'disfraz') return Boolean(mon.costume);
-  if (norm === 'suerte') return Boolean(mon.lucky);
+  if (norm === 'favorito' || norm === 'favorite') return Boolean(mon.favorite);
+  if (norm === 'disfraz' || norm === 'costume') return Boolean(mon.costume);
+  if (norm === 'suerte' || norm === 'lucky') return Boolean(mon.lucky);
   if (norm === 'xxs') return Boolean(mon.xxs);
   if (norm === 'xxl') return Boolean(mon.xxl);
-  if (['alola', 'galar', 'hisui', 'paldea', 'kanto', 'johto', 'hoenn', 'sinnoh', 'teselia', 'kalos'].includes(norm)) {
-    if (mon.regionalForm) return mon.regionalForm === norm;
+  const regionNorm = norm === 'unova' ? 'teselia' : norm;
+  if (['alola', 'galar', 'hisui', 'paldea', 'kanto', 'johto', 'hoenn', 'sinnoh', 'teselia', 'kalos'].includes(regionNorm)) {
+    if (mon.regionalForm) return mon.regionalForm === regionNorm;
     const speciesRegion = POKEDEX_BY_ID.get(monDex)?.region;
-    return speciesRegion ? normalizeToken(speciesRegion) === norm : false;
+    return speciesRegion ? normalizeToken(speciesRegion) === regionNorm : false;
   }
 
   // Pure dex number

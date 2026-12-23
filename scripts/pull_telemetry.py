@@ -25,6 +25,11 @@ def main() -> int:
         default=0,
         help="Delete already-analyzed telemetry entries with id <= N on the server",
     )
+    parser.add_argument(
+        "--feedback",
+        action="store_true",
+        help="Also fetch developer feedback mailbox comments from the server",
+    )
     args = parser.parse_args()
 
     if not args.url or not args.token:
@@ -74,6 +79,23 @@ def main() -> int:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"Guardado en {out_path}")
+
+    if args.feedback or not args.errors_only:
+        try:
+            fb_req = urllib.request.Request(f"{base}/api/v1/admin/feedback?limit=100", headers=headers)
+            with urllib.request.urlopen(fb_req, timeout=15) as fb_resp:
+                fb_data = json.loads(fb_resp.read().decode("utf-8"))
+            fb_items = fb_data.get("items", [])
+            unread = [f for f in fb_items if not f.get("isRead")]
+            print(f"\nBuzón del desarrollador: {len(fb_items)} mensajes ({len(unread)} sin leer).")
+            for f in fb_items[:15]:
+                tag = "[NUEVO] " if not f.get("isRead") else ""
+                print(
+                    f"  - {tag}[{f.get('category')}] @{f.get('senderUsername')} (v{f.get('appVersion')}): {f.get('message')}"
+                )
+        except Exception as exc:
+            if args.feedback:
+                print(f"No se pudo consultar el buzón del desarrollador: {exc}", file=sys.stderr)
 
     return 0
 

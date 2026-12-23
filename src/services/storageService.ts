@@ -141,6 +141,7 @@ export function migrateProfile(raw: Partial<TrainerProfile> | null | undefined):
     username: raw.username.trim(),
     city: raw.city?.trim() || '',
     team: raw.team === 'valor' || raw.team === 'instinct' || raw.team === 'mystic' ? raw.team : 'mystic',
+    avatarId: typeof raw.avatarId === 'string' && raw.avatarId.trim() ? raw.avatarId.trim() : undefined,
     trainerLevel: typeof raw.trainerLevel === 'number' ? raw.trainerLevel : 40,
     vivillonPatternId: raw.vivillonPatternId,
     vivillonDirectoryOptIn: Boolean(raw.vivillonDirectoryOptIn),
@@ -148,8 +149,24 @@ export function migrateProfile(raw: Partial<TrainerProfile> | null | undefined):
     ownerPublicKey: raw.ownerPublicKey,
     recoveryKey: raw.recoveryKey,
     pin: raw.pin,
+    profileSetupCompleted:
+      typeof raw.profileSetupCompleted === 'boolean' ? raw.profileSetupCompleted : undefined,
     createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
   };
+}
+
+/**
+ * Returns true if a trainer profile is missing essential setup details (team, level, Vivillon pattern,
+ * or has never completed the initial profile configuration screen).
+ */
+export function isTrainerProfileIncomplete(profile: TrainerProfile): boolean {
+  return (
+    !profile.profileSetupCompleted ||
+    !profile.team ||
+    !profile.trainerLevel ||
+    profile.trainerLevel < 1 ||
+    !profile.vivillonPatternId
+  );
 }
 
 export function createInitialAppState(): PersistedAppState {

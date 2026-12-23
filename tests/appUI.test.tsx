@@ -19,8 +19,14 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
       target: { value: 'ClaveTest2026' },
     });
 
-    // Default initial list mode is "Empezar vacía" -> enters with 0 Pokémon
+    // Default initial list mode is "Empezar vacía" -> opens mandatory first-time Profile Setup before Home
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerCero/i }));
+
+    // Complete post-registration profile setup first -> then land on Home
+    const saveInitialProfile = await screen.findByRole('button', {
+      name: /Guardar y entrar a Inicio/i,
+    });
+    fireEvent.click(saveInitialProfile);
 
     await waitFor(() => {
       expect(screen.getByText(/Mi lista \(TrainerCero\)/i)).toBeInTheDocument();
@@ -61,6 +67,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.getByText(/Detectados 5 Pokémon/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerUno/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/Mi lista \(TrainerUno\)/i)).toBeInTheDocument();
@@ -122,6 +129,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
       target: { value: '026,//alola,122,//galar,152&!4*&!Taiga' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerGen/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i }));
     await waitFor(() => {
       expect(screen.getByText(/Mi lista \(TrainerGen\)/i)).toBeInTheDocument();
     });

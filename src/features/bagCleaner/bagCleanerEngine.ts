@@ -62,15 +62,24 @@ export const DEFAULT_BAG_CLEANER_OPTIONS: BagCleanerOptions = {
   customProtectedTags: [],
 };
 
-function normalizeAgeClause(raw: string): string {
+import type { AppLanguage } from '../../types/appTypes';
+
+function normalizeAgeClause(raw: string, lang: AppLanguage = 'es'): string {
   const clean = raw.trim().toLowerCase().replace(/^&+/, '');
   if (!clean) return '';
-  if (clean.startsWith('edad') || clean.startsWith('!edad')) return clean;
-  if (/^\d+(-\d*)?$/.test(clean)) return `edad${clean}`;
+  const prefix = lang === 'en' ? 'age' : 'edad';
+  if (clean.startsWith('edad') || clean.startsWith('!edad')) {
+    return lang === 'en' ? clean.replace(/edad/, 'age') : clean;
+  }
+  if (clean.startsWith('age') || clean.startsWith('!age')) {
+    return lang === 'en' ? clean : clean.replace(/age/, 'edad');
+  }
+  if (/^\d+(-\d*)?$/.test(clean)) return `${prefix}${clean}`;
   return clean;
 }
 
-export function buildBagCleanerQuery(opts: BagCleanerOptions): string {
+export function buildBagCleanerQuery(opts: BagCleanerOptions, lang: AppLanguage = 'es'): string {
+  const isEn = lang === 'en';
   const starParts: string[] = [];
   if (opts.include0Star) starParts.push('0*');
   if (opts.include1Star) starParts.push('1*');
@@ -84,26 +93,26 @@ export function buildBagCleanerQuery(opts: BagCleanerOptions): string {
 
   if (opts.excludeTagged) clauses.push('!#');
   if (opts.exclude4Star) clauses.push('!4*');
-  if (opts.excludeShiny) clauses.push('!variocolor');
-  if (opts.excludeCostume) clauses.push('!disfraz');
-  if (opts.excludeLegendary) clauses.push('!legendario');
-  if (opts.excludeMythical) clauses.push('!singular');
-  if (opts.excludeUltraBeast) clauses.push('!ultraente');
-  if (opts.excludeShadow) clauses.push('!oscuro');
-  if (opts.excludePurified) clauses.push('!purificado');
-  if (opts.excludeLucky) clauses.push('!con suerte');
+  if (opts.excludeShiny) clauses.push(isEn ? '!shiny' : '!variocolor');
+  if (opts.excludeCostume) clauses.push(isEn ? '!costume' : '!disfraz');
+  if (opts.excludeLegendary) clauses.push(isEn ? '!legendary' : '!legendario');
+  if (opts.excludeMythical) clauses.push(isEn ? '!mythical' : '!singular');
+  if (opts.excludeUltraBeast) clauses.push(isEn ? '!ultra beasts' : '!ultraente');
+  if (opts.excludeShadow) clauses.push(isEn ? '!shadow' : '!oscuro');
+  if (opts.excludePurified) clauses.push(isEn ? '!purified' : '!purificado');
+  if (opts.excludeLucky) clauses.push(isEn ? '!lucky' : '!con suerte');
   if (opts.excludeXxl) clauses.push('!xxl');
   if (opts.excludeXxs) clauses.push('!xxs');
-  if (opts.excludeFavorite) clauses.push('!favorito');
-  if (opts.excludeBackground) clauses.push('!fondo');
-  if (opts.excludeDynamax) clauses.push('!dinamax&!gigamax');
-  if (opts.excludeTraded) clauses.push('!intercambiado');
-  if (opts.excludeBuddy) clauses.push('!compañero1-5');
-  if (opts.excludeMega) clauses.push('!megaevolucion1-3');
-  if (opts.excludeFarDistance) clauses.push('!distancia100-');
+  if (opts.excludeFavorite) clauses.push(isEn ? '!favorite' : '!favorito');
+  if (opts.excludeBackground) clauses.push(isEn ? '!background' : '!fondo');
+  if (opts.excludeDynamax) clauses.push(isEn ? '!dynamax&!gigantamax' : '!dinamax&!gigamax');
+  if (opts.excludeTraded) clauses.push(isEn ? '!traded' : '!intercambiado');
+  if (opts.excludeBuddy) clauses.push(isEn ? '!buddy1-5' : '!compañero1-5');
+  if (opts.excludeMega) clauses.push(isEn ? '!mega1-3' : '!megaevolucion1-3');
+  if (opts.excludeFarDistance) clauses.push(isEn ? '!distance100-' : '!distancia100-');
 
   if (opts.excludeRecentDays > 0) {
-    clauses.push(`!edad0-${Math.max(0, opts.excludeRecentDays - 1)}`);
+    clauses.push(`!${isEn ? 'age' : 'edad'}0-${Math.max(0, opts.excludeRecentDays - 1)}`);
   }
 
   const seenTags = new Set<string>();
@@ -116,7 +125,7 @@ export function buildBagCleanerQuery(opts: BagCleanerOptions): string {
     }
   }
 
-  const ageClause = normalizeAgeClause(opts.ageFilter ?? '');
+  const ageClause = normalizeAgeClause(opts.ageFilter ?? '', lang);
   if (ageClause) {
     clauses.push(ageClause);
   }

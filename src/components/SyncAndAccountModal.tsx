@@ -22,8 +22,6 @@ import type {
   AccountBackupPayload,
   ActivityLogEntry,
   AppSettings,
-  SavedRoomEntry,
-  SyncRoomConfig,
   TrainerProfile,
   TrainerTeam,
 } from '../types/appTypes';
@@ -47,7 +45,7 @@ import { TEAM_THEMES } from '../theme/teamTheme';
 import { parseChangelogItems } from './UpdateChangelogModal';
 import { APP_INFO } from '../config/appInfo';
 import { isDeveloperAccount } from '../features/devTools/devAccountGuard';
-import { ES_STRINGS } from '../i18n/es';
+import { ES_STRINGS, getStrings, getUiCopy } from '../i18n/es';
 import { TutorialsSettingsSection } from '../features/tutorials/TutorialsSettingsSection';
 import {
   getEmbeddedCatalogStatus,
@@ -72,8 +70,6 @@ interface SyncAndAccountModalProps {
   initialTab: 'sync' | 'account' | 'history';
   profile: TrainerProfile;
   myFriendCode?: string;
-  roomConfig: SyncRoomConfig;
-  savedRooms: SavedRoomEntry[];
   connectionState: ConnectionState;
   connectionMessage: string;
   settings: AppSettings;
@@ -92,8 +88,6 @@ interface SyncAndAccountModalProps {
   onCheckUpdate: (sourceUrl: string) => void;
   onInstallUpdate: (apkUrl: string) => void;
   onClose: () => void;
-  onSelectOrCreateRoom: (code: string, label?: string) => void;
-  onDeleteSavedRoom: (code: string) => void;
   onForceSyncNow: () => void;
   onUpdateSettings: (next: AppSettings) => void;
   onUpdateProfile: (next: TrainerProfile) => void;
@@ -162,7 +156,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   }, [open]);
 
   const [editUsername, setEditUsername] = useState(profile.username);
-  const [editCity, setEditCity] = useState(profile.city);
   const [editLevel, setEditLevel] = useState(String(profile.trainerLevel ?? 40));
   const [editTeam, setEditTeam] = useState<TrainerTeam>(profile.team);
   const [newProtectedTag, setNewProtectedTag] = useState('');
@@ -181,7 +174,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
 
   useEffect(() => {
     setEditUsername(profile.username);
-    setEditCity(profile.city);
     setEditLevel(String(profile.trainerLevel ?? 40));
     setEditTeam(profile.team);
   }, [profile]);
@@ -396,10 +388,6 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     Compartir código
                   </button>
                 </div>
-
-                <p className="text-[11px] text-slate-400 text-center">
-                  Las salas quedan reservadas exclusivamente para <strong>Eventos → Competición 8h</strong>.
-                </p>
               </div>
             </>
           )}
@@ -445,24 +433,57 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     <span>{ES_STRINGS.theme.lightLabel}</span>
                   </button>
                 </div>
-                <p className="text-[10.5px] text-slate-400">{ES_STRINGS.theme.subtitle}</p>
+                <p className="text-[10.5px] text-slate-400">{getStrings(settings.language).theme.subtitle}</p>
+              </div>
+
+              {/* Language selector: Español / English (more locales reserved for v4.0.0) */}
+              <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+                <p className="text-xs font-bold text-slate-200">
+                  {getUiCopy(settings.language).languageTitle}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateSettings({ ...settings, language: 'es' });
+                      onToast('Idioma cambiado a Español');
+                    }}
+                    className={`py-2 px-2.5 rounded-xl border text-xs font-extrabold transition ${
+                      (settings.language ?? 'es') === 'es'
+                        ? 'segmented-active border-transparent shadow-xs'
+                        : 'bg-slate-900 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    Español
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateSettings({ ...settings, language: 'en' });
+                      onToast('Language switched to English');
+                    }}
+                    className={`py-2 px-2.5 rounded-xl border text-xs font-extrabold transition ${
+                      settings.language === 'en'
+                        ? 'segmented-active border-transparent shadow-xs'
+                        : 'bg-slate-900 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+                <p className="text-[10.5px] text-slate-400">
+                  {getUiCopy(settings.language).languageHint}
+                </p>
               </div>
 
               <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
                 <p className="text-xs font-bold text-slate-200">Tu perfil, nivel y equipo</p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={editUsername}
                     onChange={(e) => setEditUsername(e.target.value)}
                     placeholder="Nombre"
-                    className="px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={editCity}
-                    onChange={(e) => setEditCity(e.target.value)}
-                    placeholder="Ciudad"
                     className="px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs"
                   />
                   <input
@@ -502,7 +523,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     onUpdateProfile({
                       ...profile,
                       username: editUsername.trim(),
-                      city: editCity.trim() || 'España',
+                      city: '',
                       trainerLevel: lvl,
                       team: editTeam,
                     });
@@ -774,7 +795,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold flex items-center gap-1.5">
                     <Bell className="w-4 h-4 text-amber-400" />
-                    Notificaciones cuando tu amigo actualice
+                    Notificaciones de tus amigos
                   </span>
                   <input
                     type="checkbox"
@@ -785,14 +806,22 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     className="accent-cyan-500 w-4 h-4"
                   />
                 </div>
+                <p className="text-[10.5px] text-slate-400 leading-snug">
+                  Solo de amigos aceptados: indica el Pokémon exacto en cambios puntuales y agrupa automáticamente ediciones masivas para evitar spam.
+                </p>
                 <button
                   type="button"
                   onClick={async () => {
-                    await sendUpdateNotification(
-                      'PoGO Trade Sync — Prueba',
-                      '¡Las notificaciones en tiempo real están activas!'
+                    const sent = await sendUpdateNotification(
+                      'TradeSync PG — Prueba',
+                      '¡Notificaciones activas! Recibirás avisos agrupados de tus amigos.',
+                      'test-ping'
                     );
-                    onToast('Notificación de prueba enviada');
+                    onToast(
+                      sent
+                        ? 'Notificación de prueba enviada'
+                        : 'Revisa los permisos de notificaciones de TradeSync PG en Android'
+                    );
                   }}
                   className="text-xs text-amber-300 hover:text-amber-200 font-semibold"
                 >

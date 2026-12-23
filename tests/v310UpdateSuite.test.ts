@@ -45,8 +45,8 @@ import type { SavedShowcaseCandidate } from '../src/types/appTypes';
 
 describe('TradeSync PG v3.1.0 Verification Suite', () => {
   it('updates legal notice to Scopely, Inc. and removes Niantic affiliation text', () => {
-    expect(APP_INFO.versionName).toBe('3.5.2');
-    expect(APP_INFO.versionCode).toBe(37);
+    expect(APP_INFO.versionName).toBe('3.5.3');
+    expect(APP_INFO.versionCode).toBe(38);
     expect(APP_INFO.legalNotice).toContain('Scopely, Inc.');
     expect(APP_INFO.legalNotice).toContain('The Pokémon Company');
     expect(APP_INFO.legalNotice.toLowerCase()).not.toContain('niantic');

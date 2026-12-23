@@ -16,7 +16,7 @@ import { applyLiveRegionalLocationsPatch } from '../data/regionalLocations';
 
 const CACHE_KEY = 'tradesync_pg_catalog_cache_v1';
 const LAST_AUTO_REFRESH_KEY = 'tradesync_pg_catalog_last_refresh_v1';
-const AUTO_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const AUTO_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes for real-time live events
 const catalogListeners = new Set<() => void>();
 
 let liveFeaturedRaidBosses: LiveRaidBossEntry[] = [];

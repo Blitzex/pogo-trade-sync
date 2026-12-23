@@ -1,7 +1,9 @@
 export interface VivillonPattern {
   id: string;
   name: string;
+  enName?: string;
   defaultTag: string;
+  enTag?: string;
   aliases: string[];
   regionHint: string;
   colors: [string, string];
@@ -25,8 +27,10 @@ export const VIVILLON_PATTERNS: VivillonPattern[] = [
   {
     id: 'icy-snow',
     name: 'Polar',
+    enName: 'Icy Snow',
     defaultTag: 'Polar',
-    aliases: ['polar', 'icysnow', 'nieve', 'helado'],
+    enTag: 'Icy Snow',
+    aliases: ['polar', 'icysnow', 'icy snow', 'nieve', 'helado'],
     regionHint: 'Canadá, Rusia, Finlandia y Noruega',
     colors: ['#f1f5f9', '#94a3b8'],
     iconSlug: 'ICY_SNOW',
@@ -34,7 +38,9 @@ export const VIVILLON_PATTERNS: VivillonPattern[] = [
   {
     id: 'polar',
     name: 'Taiga',
+    enName: 'Polar',
     defaultTag: 'Taiga',
+    enTag: 'Polar',
     aliases: ['taiga'],
     regionHint: 'Canadá, Noruega, Suecia, EE. UU. (Alaska/NE) y Chile (Magallanes)',
     colors: ['#1d4ed8', '#0f172a'],
@@ -214,12 +220,63 @@ export function normalizeToken(raw: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+export function getVivillonEnglishTag(patternId: string): string | undefined {
+  const map: Record<string, string> = {
+    'icy-snow': 'Icy Snow',
+    polar: 'Polar',
+    tundra: 'Tundra',
+    continental: 'Continental',
+    garden: 'Garden',
+    elegant: 'Elegant',
+    meadow: 'Meadow',
+    modern: 'Modern',
+    marine: 'Marine',
+    archipelago: 'Archipelago',
+    'high-plains': 'High Plains',
+    sandstorm: 'Sandstorm',
+    river: 'River',
+    monsoon: 'Monsoon',
+    savanna: 'Savanna',
+    sun: 'Sun',
+    ocean: 'Ocean',
+    jungle: 'Jungle',
+    fancy: 'Fancy',
+    pokeball: 'Poké Ball',
+  };
+  return map[patternId];
+}
+
+/**
+ * Returns the Vivillon search tag adapted to the copying player's game language ('es' or 'en'),
+ * so copying a friend's list across different languages always produces a tag that works in YOUR game.
+ */
+export function getVivillonLocalizedTag(
+  patternId: string,
+  storedTag: string,
+  lang: 'es' | 'en'
+): string {
+  const enTag = getVivillonEnglishTag(patternId);
+  if (lang === 'en') {
+    return enTag ?? storedTag;
+  }
+  const pat = VIVILLON_PATTERNS.find((p) => p.id === patternId);
+  if (!pat) return storedTag;
+  const normStored = normalizeToken(storedTag);
+  const isSpanishAlready =
+    normStored === normalizeToken(pat.defaultTag) || normStored === normalizeToken(pat.name);
+  if (isSpanishAlready) return storedTag;
+  return pat.defaultTag;
+}
+
 export function findVivillonByTag(tag: string): VivillonPattern | undefined {
   const norm = normalizeToken(tag);
   return VIVILLON_PATTERNS.find(
     (p) =>
       normalizeToken(p.defaultTag) === norm ||
       normalizeToken(p.name) === norm ||
+      (p.enName && normalizeToken(p.enName) === norm) ||
+      (p.enTag && normalizeToken(p.enTag) === norm) ||
+      normalizeToken(getVivillonEnglishTag(p.id) ?? '') === norm ||
       p.aliases.some((a) => normalizeToken(a) === norm)
   );
 }

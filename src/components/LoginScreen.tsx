@@ -65,8 +65,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [city, setCity] = useState('');
-  const [trainerLevel, setTrainerLevel] = useState('40');
   const [team, setTeam] = useState<TrainerTeam>('mystic');
   const [listMode, setListMode] = useState<'empty' | 'paste'>('empty');
   const [initialHundoCode, setInitialHundoCode] = useState('');
@@ -181,14 +179,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       initialList = { kind: 'paste', hundoCode: initialHundoCode };
     }
 
-    const parsedLevel = Math.max(1, Math.min(80, parseInt(trainerLevel, 10) || 40));
     const profile: TrainerProfile = {
       id: createProfileId(trimmed),
       username: trimmed,
-      city: city.trim(),
+      city: '',
       team,
-      trainerLevel: parsedLevel,
+      trainerLevel: 40,
       friendCodes: [],
+      profileSetupCompleted: false,
       createdAt: Date.now(),
     };
 
@@ -451,45 +449,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 </button>
               </div>
               <p className="text-[11px] text-zinc-500">
-                Protege tu perfil y cifra tu copia privada en la nube para entrar desde cualquier móvil.
+                Protege tu perfil y cifra tu copia privada en la nube para entrar desde cualquier móvil. Justo al entrar podrás configurar tu avatar, equipo, nivel y Vivillon.
               </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="trainer-city"
-                  className="text-xs font-extrabold text-zinc-700 uppercase tracking-wider"
-                >
-                  Ciudad (opcional)
-                </label>
-                <input
-                  id="trainer-city"
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="Ciudad"
-                  className="w-full px-3 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[var(--team-accent)]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="trainer-level"
-                  className="text-xs font-extrabold text-zinc-700 uppercase tracking-wider"
-                >
-                  Nivel (1-80)
-                </label>
-                <input
-                  id="trainer-level"
-                  type="number"
-                  min={1}
-                  max={80}
-                  value={trainerLevel}
-                  onChange={(e) => setTrainerLevel(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm font-mono text-zinc-900 focus:outline-none focus:border-[var(--team-accent)]"
-                />
-              </div>
             </div>
 
             <div className="space-y-1.5">

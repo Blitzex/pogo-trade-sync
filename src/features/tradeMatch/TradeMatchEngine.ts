@@ -183,7 +183,7 @@ export function computeRoomTradeMatches(params: {
     summaries.push({
       friendId: id,
       friendName: member.profile.username,
-      friendCity: member.profile.city || '',
+      friendCity: '',
       iCanGiveThem,
       theyCanGiveMe,
       totalMatches: iCanGiveThem.length + theyCanGiveMe.length,

@@ -32,7 +32,7 @@ import type {
   FilterConfig,
   NamedFilterEntry,
 } from '../engine/pogoFilterEngine';
-import { normalizeToken } from '../data/vivillon';
+import { getVivillonSpriteUrl, normalizeToken } from '../data/vivillon';
 import {
   getGeographicRegionalCount,
   getSpeciesLocationHint,
@@ -41,6 +41,7 @@ import {
 } from '../data/regionalLocations';
 import {
   getRegionalSpawnsForLocation,
+  getVivillonPatternForLocation,
   type LocalRegionalSpawn,
 } from '../engine/regionalSpawnEngine';
 import type { PrivateGeoLocation } from '../types/appTypes';
@@ -337,6 +338,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     }
     return map;
   }, [privateGeoLocation]);
+
+  const localVivillonPattern = useMemo(
+    () => (privateGeoLocation ? getVivillonPatternForLocation(privateGeoLocation) : null),
+    [privateGeoLocation]
+  );
 
   useEffect(() => {
     if (focusLocalRegionalsNonce && focusLocalRegionalsNonce > 0 && privateGeoLocation) {
@@ -739,6 +745,13 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             .filter(Boolean)
             .join(' / ')
         : '';
+    const localGlobalLabel =
+      statusFilter === 'geoRegional' && localGeoOnly && localSpawns && localSpawns.length > 0
+        ? localSpawns
+            .map((s) => s.globalForms)
+            .filter(Boolean)
+            .join(', ')
+        : '';
 
     return (
       <div
@@ -817,6 +830,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           {localSpawnLabel && (
             <div className="mt-0.5 px-1.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[9px] font-bold truncate max-w-full">
               {localSpawnLabel}
+            </div>
+          )}
+          {localGlobalLabel && (
+            <div className="mt-0.5 px-1 text-zinc-500 text-[8.5px] font-semibold truncate max-w-full">
+              + {localGlobalLabel}
             </div>
           )}
           {!regionalContext &&
@@ -1008,61 +1026,77 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             </div>
 
             {statusFilter === 'geoRegional' && (
-              <div className="bg-zinc-50 px-2.5 py-2 border-t border-zinc-200/80 flex flex-wrap items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLocalGeoOnly(false);
-                      setVisibleLimit(80);
-                    }}
-                    className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition ${
-                      !localGeoOnly
-                        ? 'team-pill-active'
-                        : 'bg-white border-zinc-200 text-zinc-600'
-                    }`}
-                  >
-                    Todos ({getGeographicRegionalCount()})
-                  </button>
-                  {privateGeoLocation ? (
+              <div className="bg-zinc-50 px-2.5 py-2 border-t border-zinc-200/80 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
-                        setLocalGeoOnly(true);
+                        setLocalGeoOnly(false);
                         setVisibleLimit(80);
                       }}
-                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition flex items-center gap-1 ${
-                        localGeoOnly
-                          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-500'
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition ${
+                        !localGeoOnly
+                          ? 'team-pill-active'
                           : 'bg-white border-zinc-200 text-zinc-600'
                       }`}
                     >
-                      <MapPin className="w-3 h-3 shrink-0" />
-                      <span>
-                        En {privateGeoLocation.label} ({localSpawnsByDex.size})
-                      </span>
+                      Todos ({getGeographicRegionalCount()})
                     </button>
-                  ) : (
-                    onOpenProfile && (
+                    {privateGeoLocation ? (
                       <button
                         type="button"
-                        onClick={onOpenProfile}
-                        className="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-sky-500/15 border border-sky-500/35 text-sky-500 flex items-center gap-1"
+                        onClick={() => {
+                          setLocalGeoOnly(true);
+                          setVisibleLimit(80);
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition flex items-center gap-1 ${
+                          localGeoOnly
+                            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-500'
+                            : 'bg-white border-zinc-200 text-zinc-600'
+                        }`}
                       >
                         <MapPin className="w-3 h-3 shrink-0" />
-                        Elegir mi zona (privado)
+                        <span>
+                          En {privateGeoLocation.label} ({localSpawnsByDex.size})
+                        </span>
                       </button>
-                    )
+                    ) : (
+                      onOpenProfile && (
+                        <button
+                          type="button"
+                          onClick={onOpenProfile}
+                          className="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-sky-500/15 border border-sky-500/35 text-sky-500 flex items-center gap-1"
+                        >
+                          <MapPin className="w-3 h-3 shrink-0" />
+                          Elegir mi zona (privado)
+                        </button>
+                      )
+                    )}
+                  </div>
+                  {privateGeoLocation && onOpenProfile && (
+                    <button
+                      type="button"
+                      onClick={onOpenProfile}
+                      className="text-[10px] font-bold text-sky-500 hover:underline px-1.5"
+                    >
+                      Cambiar zona
+                    </button>
                   )}
                 </div>
-                {privateGeoLocation && onOpenProfile && (
-                  <button
-                    type="button"
-                    onClick={onOpenProfile}
-                    className="text-[10px] font-bold text-sky-500 hover:underline px-1.5"
-                  >
-                    Cambiar zona
-                  </button>
+
+                {privateGeoLocation && localGeoOnly && localVivillonPattern && (
+                  <div className="px-2.5 py-1.5 rounded-xl bg-white border border-zinc-200 flex items-center gap-2 text-[11px]">
+                    <img
+                      src={getVivillonSpriteUrl(localVivillonPattern, isShiny)}
+                      alt={`Vivillon ${localVivillonPattern.name}`}
+                      className="w-7 h-7 object-contain shrink-0"
+                    />
+                    <div className="min-w-0 leading-tight">
+                      <span className="text-zinc-500">Postales de {privateGeoLocation.label}: </span>
+                      <strong className="text-zinc-900">Vivillon {localVivillonPattern.name}</strong>
+                    </div>
+                  </div>
                 )}
               </div>
             )}
@@ -1443,20 +1477,29 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
 
             {editingRegionalRows.length > 0 && (
               <div className="rounded-2xl bg-sky-500/10 border border-sky-500/25 p-3 space-y-2">
-                {privateGeoLocation && localSpawnsByDex.has(editingSpecies.id) && (
-                  <div className="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[11px] font-extrabold flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      Sale en {privateGeoLocation.label}
-                      {(() => {
-                        const forms = (localSpawnsByDex.get(editingSpecies.id) ?? [])
-                          .map((s) => s.formLabel || (s.kind === 'egg' ? 'Huevos 5 km' : s.kind === 'raid' ? 'Incursión' : ''))
-                          .filter(Boolean);
-                        return forms.length > 0 ? `: ${forms.join(' · ')}` : '';
-                      })()}
-                    </span>
-                  </div>
-                )}
+                {privateGeoLocation && localSpawnsByDex.has(editingSpecies.id) && (() => {
+                  const spList = localSpawnsByDex.get(editingSpecies.id) ?? [];
+                  const localForms = spList
+                    .map((s) => s.formLabel || (s.kind === 'egg' ? 'Huevos 5 km' : s.kind === 'raid' ? 'Incursión' : ''))
+                    .filter(Boolean);
+                  const globalForms = spList.map((s) => s.globalForms).filter(Boolean);
+                  return (
+                    <div className="px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[11px] space-y-0.5">
+                      <div className="font-extrabold flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Sale en {privateGeoLocation.label}
+                          {localForms.length > 0 ? `: ${localForms.join(' · ')}` : ''}
+                        </span>
+                      </div>
+                      {globalForms.length > 0 && (
+                        <div className="text-[10.5px] text-zinc-600 pl-5">
+                          También globales: <strong className="text-zinc-800">{globalForms.join(', ')}</strong>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
                 {editingRegionalRows.length === 1 && !editingRegionalRows[0].form ? (
                   <div className="flex items-start gap-2 text-xs text-zinc-700 leading-snug">
                     <Globe className="w-3.5 h-3.5 text-sky-500 shrink-0 mt-0.5" />

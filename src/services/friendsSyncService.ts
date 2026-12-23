@@ -1,4 +1,6 @@
+import { Capacitor } from '@capacitor/core';
 import { DEFAULT_TRADESYNC_SERVER_URL } from './backend/BackendRegistry';
+import { FALLBACK_APP_VERSION } from './updaterService';
 import type { MemberSnapshot } from '../types/appTypes';
 import type { AccountSession } from './accountAuthService';
 
@@ -14,10 +16,29 @@ export interface ServerFriendRecord {
   addedAt: number;
 }
 
+export interface IncomingFriendRequest {
+  normalizedUsername: string;
+  username: string;
+  friendCode: string;
+  team?: string;
+  trainerLevel?: number;
+  vivillonPatternId?: string;
+  createdAt: number;
+}
+
+export interface OutgoingFriendRequest {
+  normalizedUsername: string;
+  username: string;
+  friendCode: string;
+  createdAt: number;
+}
+
 export interface FriendsStateResponse {
   ok: boolean;
   myFriendCode: string;
   friends: ServerFriendRecord[];
+  incomingRequests?: IncomingFriendRequest[];
+  outgoingRequests?: OutgoingFriendRequest[];
 }
 
 function isTestEnv(): boolean {
@@ -31,15 +52,82 @@ function getApiBase(serverUrl?: string): string {
   return (serverUrl?.trim() || DEFAULT_TRADESYNC_SERVER_URL).replace(/\/+$/, '');
 }
 
+/**
+ * Returns clean non-invasive client platform, device model label, and installed app version
+ * so the Developer Mode accounts view shows which device & APK/PWA version each profile runs on.
+ */
+export function getClientDeviceMetadata(appVersionName?: string): {
+  appVersion: string;
+  devicePlatform: 'android' | 'ios' | 'web';
+  deviceLabel: string;
+} {
+  const version = (appVersionName || FALLBACK_APP_VERSION.versionName || '').trim();
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const isStandalonePwa =
+    typeof window !== 'undefined' &&
+    (Boolean((navigator as unknown as { standalone?: boolean }).standalone) ||
+      Boolean(window.matchMedia?.('(display-mode: standalone)')?.matches));
+
+  const nativePlat = Capacitor.getPlatform();
+  if (nativePlat === 'android') {
+    const modelMatch = ua.match(/Android\s+([\d.]+);\s*([^;)]+?)(?:\s+Build\/|[;)])/i);
+    const androidVer = modelMatch?.[1] || '';
+    const model = modelMatch?.[2]?.trim() || '';
+    const cleanModel = model && model !== 'K' ? model : '';
+    const label = cleanModel
+      ? `Android ${androidVer ? `${androidVer} · ` : ''}${cleanModel}`
+      : androidVer
+        ? `Android ${androidVer} (APK)`
+        : 'Android (APK)';
+    return { appVersion: version, devicePlatform: 'android', deviceLabel: label.slice(0, 64) };
+  }
+
+  if (nativePlat === 'ios' || /iPhone|iPad|iPod/i.test(ua)) {
+    const isIpad = /iPad/i.test(ua);
+    const iosMatch = ua.match(/OS\s+([\d_]+)/i);
+    const iosVer = iosMatch ? iosMatch[1].replace(/_/g, '.') : '';
+    const dev = isIpad ? 'iPad' : 'iPhone';
+    const mode = isStandalonePwa ? 'PWA' : 'Safari';
+    const label = `${dev}${iosVer ? ` iOS ${iosVer}` : ''} (${mode})`;
+    return { appVersion: version, devicePlatform: 'ios', deviceLabel: label.slice(0, 64) };
+  }
+
+  if (/Android/i.test(ua)) {
+    return {
+      appVersion: version,
+      devicePlatform: 'android',
+      deviceLabel: isStandalonePwa ? 'Android (PWA)' : 'Android (Web)',
+    };
+  }
+
+  const os = /Windows/i.test(ua)
+    ? 'Windows'
+    : /Mac OS X|Macintosh/i.test(ua)
+      ? 'macOS'
+      : /Linux/i.test(ua)
+        ? 'Linux'
+        : 'Navegador';
+  return {
+    appVersion: version,
+    devicePlatform: 'web',
+    deviceLabel: `PC / Web (${os})`,
+  };
+}
+
 function buildAuthHeaders(params: {
   session: AccountSession | null;
   username: string;
   profileId: string;
+  appVersionName?: string;
 }): Record<string, string> {
+  const meta = getClientDeviceMetadata(params.appVersionName);
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'X-Trainer-Username': params.username,
     'X-Trainer-Profile-Id': params.profileId,
+    'X-App-Version': meta.appVersion,
+    'X-Device-Platform': meta.devicePlatform,
+    'X-Device-Label': meta.deviceLabel,
   };
   if (params.session?.sessionToken) {
     headers.Authorization = `Bearer ${params.session.sessionToken}`;
@@ -48,13 +136,14 @@ function buildAuthHeaders(params: {
 }
 
 /**
- * Fetches the user's permanent 8-digit TradeSync Friend Code (XXXX-XXXX) and ALL mutual friends
- * with their live synced snapshots in a single request (zero rooms needed).
+ * Fetches the user's permanent 8-digit TradeSync Friend Code (XXXX-XXXX), ALL accepted mutual
+ * friends with live snapshots, plus pending incoming & outgoing friend requests.
  */
 export async function fetchFriendsState(params: {
   session: AccountSession | null;
   username: string;
   profileId: string;
+  appVersionName?: string;
   legacyRoomCode?: string;
   serverUrl?: string;
 }): Promise<FriendsStateResponse | null> {
@@ -86,17 +175,22 @@ export async function pushMyFriendSnapshot(params: {
   username: string;
   profileId: string;
   snapshot: MemberSnapshot;
+  appVersionName?: string;
   legacyRoomCode?: string;
   serverUrl?: string;
 }): Promise<{ ok: boolean; myFriendCode?: string }> {
   if (isTestEnv()) return { ok: true };
   try {
+    const meta = getClientDeviceMetadata(params.appVersionName);
     const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/friends/my-snapshot`, {
       method: 'PUT',
       headers: buildAuthHeaders(params),
       body: JSON.stringify({
         snapshot: params.snapshot,
         legacyRoom: params.legacyRoomCode?.trim() || undefined,
+        appVersion: meta.appVersion,
+        devicePlatform: meta.devicePlatform,
+        deviceLabel: meta.deviceLabel,
       }),
     });
     if (!res.ok) return { ok: false };
@@ -108,8 +202,8 @@ export async function pushMyFriendSnapshot(params: {
 }
 
 /**
- * Adds a mutual friend by their 8-digit TradeSync Friend Code (XXXX-XXXX),
- * their @username, or their 12-digit Pokémon GO friend code.
+ * Sends a friend request by 8-digit TradeSync Friend Code (XXXX-XXXX), @username,
+ * or 12-digit Pokémon GO code. If the other trainer had already requested you, accepts automatically.
  */
 export async function addFriendByQuery(params: {
   session: AccountSession | null;
@@ -117,7 +211,13 @@ export async function addFriendByQuery(params: {
   profileId: string;
   query: string;
   serverUrl?: string;
-}): Promise<{ ok: boolean; friend?: ServerFriendRecord; message?: string }> {
+}): Promise<{
+  ok: boolean;
+  status?: 'requested' | 'accepted' | 'already_friends';
+  targetUsername?: string;
+  friend?: ServerFriendRecord;
+  message?: string;
+}> {
   if (isTestEnv()) {
     return { ok: false, message: 'No disponible en modo test.' };
   }
@@ -129,21 +229,75 @@ export async function addFriendByQuery(params: {
     });
     const data = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
+      status?: 'requested' | 'accepted' | 'already_friends';
+      targetUsername?: string;
       friend?: ServerFriendRecord;
       message?: string;
     };
     if (!res.ok || !data.ok) {
       return {
         ok: false,
-        message: data.message || 'No se pudo añadir al amigo. Comprueba el código o usuario.',
+        message: data.message || 'No se pudo enviar la solicitud. Comprueba el código o usuario.',
       };
     }
-    return { ok: true, friend: data.friend };
+    return {
+      ok: true,
+      status: data.status ?? (data.friend ? 'accepted' : 'requested'),
+      targetUsername: data.targetUsername,
+      friend: data.friend,
+      message: data.message,
+    };
   } catch {
     return {
       ok: false,
       message: 'Sin conexión con el servidor. Comprueba tu internet e inténtalo de nuevo.',
     };
+  }
+}
+
+/** Accepts a pending incoming friend request. */
+export async function acceptFriendRequest(params: {
+  session: AccountSession | null;
+  username: string;
+  profileId: string;
+  requesterNormalizedUsername: string;
+  serverUrl?: string;
+}): Promise<boolean> {
+  if (isTestEnv()) return true;
+  try {
+    const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/friends/requests/accept`, {
+      method: 'POST',
+      headers: buildAuthHeaders(params),
+      body: JSON.stringify({ requesterNormalizedUsername: params.requesterNormalizedUsername }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Declines an incoming friend request or cancels an outgoing request. */
+export async function declineFriendRequest(params: {
+  session: AccountSession | null;
+  username: string;
+  profileId: string;
+  targetNormalizedUsername: string;
+  direction: 'incoming' | 'outgoing';
+  serverUrl?: string;
+}): Promise<boolean> {
+  if (isTestEnv()) return true;
+  try {
+    const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/friends/requests/decline`, {
+      method: 'POST',
+      headers: buildAuthHeaders(params),
+      body: JSON.stringify({
+        username: params.targetNormalizedUsername,
+        direction: params.direction,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 

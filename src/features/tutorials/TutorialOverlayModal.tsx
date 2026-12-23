@@ -111,7 +111,7 @@ function renderGenericDemo(demoKind?: TutorialDemoKind): React.ReactNode {
           ● Amigo directo
         </span>
         <span className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 ml-auto">
-          Salas ▾
+          Amigos ▾
         </span>
       </div>
     );

@@ -13,6 +13,23 @@ export interface EventPokemonMeta {
   isMighty?: boolean;
 }
 
+export interface EventCustomEntry {
+  markKey: string;
+  dexId: number;
+  displayName: string;
+  subtitle?: string;
+  access?: EventPokemonAccess;
+  boostedShiny?: boolean;
+  shinyRateLabel?: string;
+  /** When true (e.g. new costumes or rare forms), defaults to Interesa even if base dex species is obtained */
+  defaultInterested?: boolean;
+  defaultTags?: ('100%' | 'Shiny' | 'Shundo' | 'PvP' | 'XXL')[];
+  /** Optional PokeMiners asset filename for form/costume icon */
+  iconFile?: string;
+  /** Optional direct sprite URL for brand-new event costumes synced in real time */
+  iconUrl?: string;
+}
+
 export interface EventSectionTemplate {
   id: string;
   title: string;
@@ -21,6 +38,8 @@ export interface EventSectionTemplate {
   dexIds: number[];
   /** Individual Unown letters (e.g. ['A','L','M','N','O','S','U']) synced one-by-one with the user's Unown list */
   unownLetters?: string[];
+  /** Distinct variant/costume entries (e.g. 4 Alola Pikachu hats, Dusk Rockruff, holiday costumes) */
+  customEntries?: EventCustomEntry[];
   pokemonMeta?: Record<number, EventPokemonMeta>;
 }
 
@@ -35,7 +54,13 @@ export interface EventTemplate {
   id: string;
   name: string;
   dateRange: string;
-  category: 'gofest' | 'gotour' | 'wildarea' | 'community' | 'custom';
+  category: 'gofest' | 'gotour' | 'wildarea' | 'weekly' | 'community' | 'raidday' | 'spotlight' | 'custom';
+  /** Local ISO start timestamp (e.g. '2026-12-22T10:00:00') */
+  startsAt?: string;
+  /** Local ISO end timestamp (e.g. '2026-12-28T20:00:00') */
+  endsAt?: string;
+  /** Temporary events auto-appear 24h before startsAt and auto-hide 2h after endsAt */
+  isTemporaryEvent?: boolean;
   /** True when the event awaits official announcement details (auto-updates via DataCatalogService) */
   awaitingOfficialInfo?: boolean;
   officialStatusNote?: string;
@@ -49,6 +74,8 @@ export const DEFAULT_EVENTS_CATALOG: readonly EventTemplate[] = [
     name: 'Tour de Pokémon GO: Alola (Global)',
     dateRange: '27–28 feb 2027 · 10:00–18:00',
     category: 'gotour',
+    startsAt: '2027-02-27T10:00:00',
+    endsAt: '2027-02-28T18:00:00',
     bonuses: {
       free: [
         '4 hábitats rotativos cada hora (Melemele, Akala, Ula-Ula, Poni)',
@@ -83,14 +110,59 @@ export const DEFAULT_EVENTS_CATALOG: readonly EventTemplate[] = [
       },
       {
         id: 'alola-exclusives-research',
-        title: 'Debuts Shiny, Disfraces e Investigación',
-        subtitle: 'Código Cero/Silvally shiny, Pikachu Elio/Selene y Poipole shiny (con entrada)',
+        title: 'Debuts Shiny, 4 Pikachu de Alola e Investigación',
+        subtitle: 'Código Cero/Silvally shiny, 4 disfraces nuevos de Pikachu (Raids 1★) y Poipole shiny (entrada)',
         access: 'free',
-        dexIds: [772, 773, 25, 803],
+        dexIds: [772, 773, 803],
+        customEntries: [
+          {
+            markKey: '25-alola-elio-cap',
+            dexId: 25,
+            displayName: 'Pikachu (Gorra de Elio)',
+            subtitle: 'Disfraz nuevo Tour Alola (Sol/Luna) · Raids 1★',
+            access: 'free',
+            boostedShiny: true,
+            shinyRateLabel: '1/64',
+            defaultInterested: true,
+            defaultTags: ['100%', 'Shiny'],
+          },
+          {
+            markKey: '25-alola-selene-beanie',
+            dexId: 25,
+            displayName: 'Pikachu (Gorro de Selene)',
+            subtitle: 'Disfraz nuevo Tour Alola (Sol/Luna) · Raids 1★',
+            access: 'free',
+            boostedShiny: true,
+            shinyRateLabel: '1/64',
+            defaultInterested: true,
+            defaultTags: ['100%', 'Shiny'],
+          },
+          {
+            markKey: '25-alola-elio-hat',
+            dexId: 25,
+            displayName: 'Pikachu (Sombrero de Elio)',
+            subtitle: 'Disfraz nuevo Tour Alola (Ultrasol) · Raids 1★',
+            access: 'free',
+            boostedShiny: true,
+            shinyRateLabel: '1/64',
+            defaultInterested: true,
+            defaultTags: ['100%', 'Shiny'],
+          },
+          {
+            markKey: '25-alola-selene-hat',
+            dexId: 25,
+            displayName: 'Pikachu (Sombrero de Selene)',
+            subtitle: 'Disfraz nuevo Tour Alola (Ultraluna) · Raids 1★',
+            access: 'free',
+            boostedShiny: true,
+            shinyRateLabel: '1/64',
+            defaultInterested: true,
+            defaultTags: ['100%', 'Shiny'],
+          },
+        ],
         pokemonMeta: {
           772: { access: 'free', boostedShiny: true, note: 'Debut Shiny' },
           773: { access: 'free', boostedShiny: true, note: 'Evolución Código Cero' },
-          25: { access: 'free', boostedShiny: true, note: 'Disfraz Elio / Selene' },
           803: { access: 'ticket', boostedShiny: true, note: 'Poipole ★ (Con entrada)' },
         },
       },
@@ -99,8 +171,27 @@ export const DEFAULT_EVENTS_CATALOG: readonly EventTemplate[] = [
         title: 'Hábitat 1 · Isla Melemele',
         access: 'free',
         dexIds: [722, 19, 52, 731, 734, 736, 742, 744],
+        customEntries: [
+          {
+            markKey: '744-dusk',
+            dexId: 744,
+            displayName: 'Rockruff (Forma Crepuscular)',
+            subtitle: 'Probabilidad ~5–10 % de los Rockruff (salvaje, raids 1★ y tareas)',
+            access: 'free',
+            boostedShiny: true,
+            shinyRateLabel: '1/64',
+            defaultInterested: true,
+            defaultTags: ['100%', 'Shiny'],
+            iconFile: 'pm744.fDUSK.icon.png',
+          },
+        ],
         pokemonMeta: {
-          744: { access: 'free', boostedShiny: true, shinyRateLabel: '1/64' },
+          744: {
+            access: 'free',
+            boostedShiny: true,
+            shinyRateLabel: '1/64',
+            note: 'Rockruff Normal (Diurno / Nocturno)',
+          },
         },
       },
       {

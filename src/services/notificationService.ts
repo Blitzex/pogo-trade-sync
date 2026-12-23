@@ -4,6 +4,19 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 const CHANNEL_ID = 'pogo-sync-updates';
 let channelInitialized = false;
 
+/** Deterministic positive 31-bit Android notification ID per friend/group to prevent alert flooding. */
+function stableNotificationId(groupKey?: string): number {
+  if (!groupKey) {
+    return Math.max(1000, Math.floor(Date.now() % 2_000_000_000));
+  }
+  let hash = 2166136261;
+  for (let i = 0; i < groupKey.length; i++) {
+    hash ^= groupKey.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return 10_000 + (Math.abs(hash) % 1_900_000_000);
+}
+
 export async function initNotifications(): Promise<boolean> {
   try {
     if (Capacitor.isNativePlatform()) {
@@ -16,8 +29,8 @@ export async function initNotifications(): Promise<boolean> {
       if (!channelInitialized) {
         await LocalNotifications.createChannel({
           id: CHANNEL_ID,
-          name: 'Actualizaciones de filtros Pokémon GO',
-          description: 'Avisos en tiempo real cuando un amigo actualiza su lista de Cienes, Shinies o disfraces',
+          name: 'Actualizaciones de amigos Pokémon GO',
+          description: 'Avisos agrupados cuando un amigo actualiza sus listas o envía una solicitud',
           importance: 4,
           visibility: 1,
           vibration: true,
@@ -40,14 +53,19 @@ export async function initNotifications(): Promise<boolean> {
   return false;
 }
 
-export async function sendUpdateNotification(title: string, body: string): Promise<boolean> {
+export async function sendUpdateNotification(
+  title: string,
+  body: string,
+  groupKey?: string
+): Promise<boolean> {
   try {
     if (Capacitor.isNativePlatform()) {
-      await initNotifications();
+      const granted = await initNotifications();
+      if (!granted) return false;
       await LocalNotifications.schedule({
         notifications: [
           {
-            id: Math.floor(Date.now() % 2147483640),
+            id: stableNotificationId(groupKey),
             title,
             body,
             channelId: CHANNEL_ID,
@@ -59,7 +77,7 @@ export async function sendUpdateNotification(title: string, body: string): Promi
     }
 
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-      new Notification(title, { body });
+      new Notification(title, { body, tag: groupKey || undefined });
       return true;
     }
   } catch {

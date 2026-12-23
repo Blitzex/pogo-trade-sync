@@ -16,7 +16,8 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
+import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
+import { UNOWN_ALPHABET, getFormAssetUrl } from '../../data/pokemonForms';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import { ES_STRINGS } from '../../i18n/es';
 import { copyTextToClipboard } from '../../services/storageService';
@@ -39,7 +40,10 @@ import { DEFAULT_EVENTS_CATALOG, type EventTemplate } from './eventsCatalog';
 import {
   autoMatchEventWithLists,
   buildEventSearchString,
+  getEventLiveStatus,
   getUnownMarkKey,
+  isEventCurrentlyLive,
+  isEventVisibleInPlanner,
   summarizeEventMarks,
   type EventMarkTag,
 } from './eventPlannerEngine';
@@ -53,6 +57,7 @@ interface EventPlannerPanelProps {
   playedEvents?: PlayedEventRecord[];
   customEvents: CustomEventPlan[];
   onChangeEventMarks: (eventId: string, marks: Record<string, EventTargetMark>) => void;
+  onMarkObtainedInList?: (category: 'hundo' | 'shiny', dexId: number, pokemonName: string) => void;
   onChangePlayedEvents?: (next: PlayedEventRecord[]) => void;
   onChangeCustomEvents: (next: CustomEventPlan[]) => void;
   onToast: (msg: string) => void;
@@ -74,6 +79,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   playedEvents = [],
   customEvents,
   onChangeEventMarks,
+  onMarkObtainedInList,
   onChangePlayedEvents,
   onChangeCustomEvents,
   onToast,
@@ -81,12 +87,25 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   const [viewMode, setViewMode] = useState<'planner' | 'history'>('planner');
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
   const [lastCatalogSyncLabel, setLastCatalogSyncLabel] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [liveRemovalPrompt, setLiveRemovalPrompt] = useState<{
+    markKey: string;
+    dexId: number;
+    displayName: string;
+    category: 'hundo' | 'shiny';
+  } | null>(null);
   const [remoteEvents, setRemoteEvents] = useState<EventTemplate[]>(() =>
     loadCachedRemoteEventsSync()
   );
 
-  const allEvents: EventTemplate[] = useMemo(
-    () => [
+  // Tick every 60s so temporary events activate/deactivate in real time without reinstalling
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const allEvents: EventTemplate[] = useMemo(() => {
+    const merged = [
       ...mergeCatalogEvents(DEFAULT_EVENTS_CATALOG, remoteEvents),
       ...customEvents.map((c) => ({
         id: c.id,
@@ -95,9 +114,19 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
         category: 'custom' as const,
         sections: c.sections,
       })),
-    ],
-    [customEvents, remoteEvents]
-  );
+    ].filter((ev) => isEventVisibleInPlanner(ev, nowMs));
+
+    const rank = (ev: EventTemplate): number => {
+      const st = getEventLiveStatus(ev, nowMs);
+      if (st === 'live') return 0;
+      if (st === 'soon') return 1;
+      if (ev.isTemporaryEvent) return 2;
+      if (ev.category === 'gotour') return 3;
+      if (ev.category === 'gofest' || ev.category === 'wildarea') return 4;
+      return 5;
+    };
+    return [...merged].sort((a, b) => rank(a) - rank(b));
+  }, [customEvents, remoteEvents, nowMs]);
 
   const [selectedEventId, setSelectedEventId] = useState<string>(allEvents[0]?.id ?? 'go-tour-alola-2027');
   const [hasTicket, setHasTicket] = useState<boolean>(false);
@@ -176,7 +205,13 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     });
   };
 
-  const toggleMarkTag = (markKey: string, dexId: number, tag: EventMarkTag) => {
+  const toggleMarkTag = (
+    markKey: string,
+    dexId: number,
+    tag: EventMarkTag,
+    displayName?: string,
+    isBaseDexEntry = true
+  ) => {
     const prev = marks[markKey] ?? { dexId, interest: 'interested', tags: [] };
     const has = prev.tags.includes(tag);
     const nextTags = has ? prev.tags.filter((t) => t !== tag) : [...prev.tags, tag];
@@ -184,13 +219,39 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       ...savedMarks,
       [markKey]: { ...prev, dexId, tags: nextTags },
     });
+
+    // ONLY during active event hours: if the user UNCHECKS 100% or Shiny on a species that is
+    // currently missing in their list, offer an optional (non-automatic!) prompt to mark it obtained.
+    if (
+      has &&
+      isBaseDexEntry &&
+      onMarkObtainedInList &&
+      (tag === '100%' || tag === 'Shiny') &&
+      isEventCurrentlyLive(activeEvent, nowMs)
+    ) {
+      const cat: 'hundo' | 'shiny' = tag === '100%' ? 'hundo' : 'shiny';
+      const missingInList =
+        cat === 'hundo'
+          ? myHundo.filter.dexEntries.some((e) => e.dexId === dexId)
+          : myShiny.filter.dexEntries.some((e) => e.dexId === dexId);
+      if (missingInList) {
+        setLiveRemovalPrompt({
+          markKey,
+          dexId,
+          displayName: displayName || POKEDEX_BY_ID.get(dexId)?.name || `#${dexId}`,
+          category: cat,
+        });
+      }
+    } else if (liveRemovalPrompt?.markKey === markKey) {
+      setLiveRemovalPrompt(null);
+    }
   };
 
   const handleAutoCrossMatch = () => {
-    const matched = autoMatchEventWithLists(activeEvent, myHundo, myShiny, savedMarks);
+    const matched = autoMatchEventWithLists(activeEvent, myHundo, myShiny, {});
     onChangeEventMarks(activeEvent.id, matched);
     const s = summarizeEventMarks(activeEvent, matched);
-    onToast(`Cruzado con tus listas: ${s.interested} interesan · ${s.priority} prioridades`);
+    onToast(`Recruzado con tus listas: ${s.interested} interesan · ${s.skip} paso`);
   };
 
   const handleCopyPrioritySearch = async () => {
@@ -283,6 +344,9 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     boostedShiny?: boolean;
     shinyRateLabel?: string;
     unownLetter?: string;
+    customIconFile?: string;
+    customIconUrl?: string;
+    isBaseDexEntry?: boolean;
   }) => {
     const {
       keyId,
@@ -294,6 +358,9 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       boostedShiny,
       shinyRateLabel,
       unownLetter,
+      customIconFile,
+      customIconUrl,
+      isBaseDexEntry = true,
     } = opts;
     const lockedByTicket = access === 'ticket' && !hasTicket;
     const mark = marks[markKey] ?? { dexId, interest: 'interested', tags: [] };
@@ -307,9 +374,39 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       >
         {/* Row 1: Full-width Sprite + Name + Access/Shiny Badges (ZERO squeezing or truncation!) */}
         <div className="flex items-center gap-2.5">
-          {unownLetter ? (
-            <div className="w-10 h-10 rounded-xl bg-violet-500/18 border border-violet-500/35 text-violet-400 flex items-center justify-center font-black text-base shrink-0">
-              {unownLetter}
+          {unownLetter ? (() => {
+            const unownEntry = UNOWN_ALPHABET.find(
+              (u) => u.label.toUpperCase() === unownLetter.toUpperCase()
+            );
+            const unownImg =
+              (unownEntry && getFormAssetUrl(unownEntry.iconFile, unownEntry.shinyIconFile, false)) ||
+              getPokemonSpriteUrl(201, false);
+            return (
+              <div className="w-11 h-11 rounded-xl bg-violet-500/12 border border-violet-500/30 flex items-center justify-center overflow-hidden shrink-0">
+                <img
+                  src={unownImg}
+                  alt={`Unown ${unownLetter}`}
+                  loading="lazy"
+                  className="w-11 h-11 object-contain scale-[1.25]"
+                />
+              </div>
+            );
+          })() : customIconUrl || customIconFile ? (
+            <div className="w-11 h-11 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src={
+                  customIconUrl ||
+                  (customIconFile ? getFormAssetUrl(customIconFile, null, false) : undefined) ||
+                  getPokemonSpriteUrl(dexId, false)
+                }
+                alt={displayName}
+                loading="lazy"
+                className="w-10 h-10 object-contain"
+                onError={(e) => {
+                  const fb = getPokemonSpriteUrl(dexId, false);
+                  if (e.currentTarget.src !== fb) e.currentTarget.src = fb;
+                }}
+              />
             </div>
           ) : (
             <CreatureAvatar dexId={dexId} name={displayName} size="sm" />
@@ -375,7 +472,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               <button
                 key={t}
                 type="button"
-                onClick={() => toggleMarkTag(markKey, dexId, t)}
+                onClick={() => toggleMarkTag(markKey, dexId, t, displayName, isBaseDexEntry)}
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition ${
                   active
                     ? t === 'Shundo'
@@ -389,6 +486,38 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
             );
           })}
         </div>
+
+        {liveRemovalPrompt && liveRemovalPrompt.markKey === markKey && onMarkObtainedInList && (
+          <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+            <span className="text-zinc-800 font-semibold">
+              ¿Ya conseguiste a <strong>{liveRemovalPrompt.displayName}</strong>{' '}
+              ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  onMarkObtainedInList(
+                    liveRemovalPrompt.category,
+                    liveRemovalPrompt.dexId,
+                    liveRemovalPrompt.displayName
+                  );
+                  setLiveRemovalPrompt(null);
+                }}
+                className="px-2.5 py-1 rounded-full bg-emerald-500 text-zinc-950 font-extrabold text-[10px]"
+              >
+                Quitar de mi lista
+              </button>
+              <button
+                type="button"
+                onClick={() => setLiveRemovalPrompt(null)}
+                className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 font-bold text-[10px]"
+              >
+                Mantener
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -535,22 +664,38 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               </div>
             )}
 
-            {/* Event Pills */}
+            {/* Event Pills (live/soon temporary events appear first automatically) */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              {allEvents.map((ev) => (
-                <button
-                  key={ev.id}
-                  type="button"
-                  onClick={() => setSelectedEventId(ev.id)}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
-                    ev.id === activeEvent.id
-                      ? 'team-pill-active'
-                      : 'bg-zinc-100 border-zinc-200 text-zinc-700'
-                  }`}
-                >
-                  {ev.name}
-                </button>
-              ))}
+              {allEvents.map((ev) => {
+                const liveState = getEventLiveStatus(ev, nowMs);
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedEventId(ev.id);
+                      setLiveRemovalPrompt(null);
+                    }}
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
+                      ev.id === activeEvent.id
+                        ? 'team-pill-active'
+                        : 'bg-zinc-100 border-zinc-200 text-zinc-700'
+                    }`}
+                  >
+                    {liveState === 'live' && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 text-[9px] font-black uppercase">
+                        En curso
+                      </span>
+                    )}
+                    {liveState === 'soon' && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-500 text-[9px] font-black uppercase">
+                        Pronto
+                      </span>
+                    )}
+                    <span>{ev.name}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Custom Event Form */}
@@ -592,31 +737,42 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
             {/* Global Gratis vs. Entrada Bonus Block (collapsible to save vertical space!) */}
             {activeEvent.bonuses && (
               <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setBonusesExpanded((v) => !v)}
-                    aria-expanded={bonusesExpanded}
-                    className="flex-1 min-w-0 text-left text-[11px] font-black text-zinc-900 flex items-center gap-1.5"
-                  >
-                    <Ticket className="w-3.5 h-3.5 team-text shrink-0" />
-                    <span className="truncate">
-                      {ES_STRINGS.events.bonusBlockTitle} · {activeEvent.dateRange}
-                    </span>
-                    <span className="ml-auto inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold shrink-0">
-                      {bonusesExpanded ? (
-                        <>
-                          Ocultar
-                          <ChevronUp className="w-3 h-3" />
-                        </>
-                      ) : (
-                        <>
-                          Ver ({activeEvent.bonuses.free.length + activeEvent.bonuses.ticket.length})
-                          <ChevronDown className="w-3 h-3" />
-                        </>
-                      )}
-                    </span>
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => setBonusesExpanded((v) => !v)}
+                  aria-expanded={bonusesExpanded}
+                  className="w-full text-left flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex items-start gap-1.5">
+                    <Ticket className="w-3.5 h-3.5 team-text shrink-0 mt-0.5" />
+                    <div className="min-w-0 leading-tight">
+                      <div className="text-[11.5px] font-black text-zinc-900">
+                        {ES_STRINGS.events.bonusBlockTitle}
+                      </div>
+                      <div className="text-[10px] text-zinc-500 mt-0.5">
+                        {activeEvent.dateRange}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold shrink-0">
+                    {bonusesExpanded ? (
+                      <>
+                        Ocultar
+                        <ChevronUp className="w-3 h-3" />
+                      </>
+                    ) : (
+                      <>
+                        Ver ({activeEvent.bonuses.free.length + activeEvent.bonuses.ticket.length})
+                        <ChevronDown className="w-3 h-3" />
+                      </>
+                    )}
+                  </span>
+                </button>
+
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-zinc-200/70">
+                  <span className="text-[10.5px] text-zinc-500">
+                    {hasTicket ? 'Modo con entrada activo' : 'Modo gratuito activo'}
+                  </span>
                   <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-zinc-300 text-[11px] font-extrabold text-zinc-900 cursor-pointer shrink-0">
                     <input
                       type="checkbox"
@@ -690,7 +846,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 disabled={activeEvent.awaitingOfficialInfo}
                 className="py-1.5 px-3 rounded-full team-btn text-xs font-extrabold disabled:opacity-50"
               >
-                Guardar cruce
+                Recruzar listas
               </button>
               <button
                 type="button"
@@ -736,17 +892,20 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               )}
             </div>
 
-            {/* Summary Counters */}
+            {/* Summary Counters (uniform 2-line layout across all 3 cards) */}
             {!activeEvent.awaitingOfficialInfo && (
-              <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
-                <div className="p-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                  🔥 {summary.priority} Prioridad
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="py-2 px-1.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                  <div className="text-xs font-black leading-tight">🔥 {summary.priority}</div>
+                  <div className="text-[10px] font-bold mt-0.5 opacity-90">Prioridad</div>
                 </div>
-                <div className="p-2 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
-                  ⭐ {summary.interested} Interesa
+                <div className="py-2 px-1.5 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
+                  <div className="text-xs font-black leading-tight">⭐ {summary.interested}</div>
+                  <div className="text-[10px] font-bold mt-0.5 opacity-90">Interesa</div>
                 </div>
-                <div className="p-2 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400">
-                  ✕ {summary.skip} Paso
+                <div className="py-2 px-1.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400">
+                  <div className="text-xs font-black leading-tight">✕ {summary.skip}</div>
+                  <div className="text-[10px] font-bold mt-0.5 opacity-90">Paso</div>
                 </div>
               </div>
             )}
@@ -806,7 +965,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 type="text"
                 value={playedNotes}
                 onChange={(e) => setPlayedNotes(e.target.value)}
-                placeholder="Notas del día (ej: jugado en Retiro con Escopeta, salió Poipole ★...)"
+                placeholder="Notas del día (ej: parque, amigos, capturas destacadas...)"
                 className="w-full px-3 py-2 rounded-xl bg-zinc-100 text-xs text-zinc-900"
               />
               <button
@@ -863,39 +1022,57 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  {unownLetters && unownLetters.length > 0
-                    ? unownLetters.map((letter) => {
-                        const meta = section.pokemonMeta?.[201];
-                        const access = meta?.access ?? section.access ?? 'ticket';
-                        const has100 = Boolean(
-                          myHundo.unownObtained?.[letter] ||
-                            myHundo.unownObtained?.[letter.toLowerCase()]
-                        );
-                        const hasShiny = Boolean(
-                          myShiny.unownObtained?.[letter] ||
-                            myShiny.unownObtained?.[letter.toLowerCase()]
-                        );
-                        const syncLabel =
-                          has100 && hasShiny
-                            ? 'Ya obtenido (100% y Shiny)'
-                            : has100
-                              ? 'Tienes 100% · Falta Shiny'
-                              : hasShiny
-                                ? 'Tienes Shiny · Falta 100%'
-                                : 'Falta en tus listas de Unown';
+                  {unownLetters && unownLetters.length > 0 ? (
+                    unownLetters.map((letter) => {
+                      const meta = section.pokemonMeta?.[201];
+                      const access = meta?.access ?? section.access ?? 'ticket';
+                      const has100 = Boolean(
+                        myHundo.unownObtained?.[letter] ||
+                          myHundo.unownObtained?.[letter.toLowerCase()]
+                      );
+                      const hasShiny = Boolean(
+                        myShiny.unownObtained?.[letter] ||
+                          myShiny.unownObtained?.[letter.toLowerCase()]
+                      );
+                      const syncLabel =
+                        has100 && hasShiny
+                          ? 'Ya obtenido (100% y Shiny)'
+                          : has100
+                            ? 'Tienes 100% · Falta Shiny'
+                            : hasShiny
+                              ? 'Tienes Shiny · Falta 100%'
+                              : 'Falta en tus listas de Unown';
+                      return renderEntryCard({
+                        keyId: `${section.id}-unown-${letter}`,
+                        markKey: getUnownMarkKey(letter),
+                        dexId: 201,
+                        displayName: `Unown ${letter}`,
+                        subtitle: `#201 · ${syncLabel}`,
+                        access,
+                        boostedShiny: meta?.boostedShiny,
+                        shinyRateLabel: meta?.shinyRateLabel,
+                        unownLetter: letter,
+                      });
+                    })
+                  ) : (
+                    <>
+                      {(section.customEntries ?? []).map((custom) => {
+                        const access = custom.access ?? section.access ?? 'free';
                         return renderEntryCard({
-                          keyId: `${section.id}-unown-${letter}`,
-                          markKey: getUnownMarkKey(letter),
-                          dexId: 201,
-                          displayName: `Unown ${letter}`,
-                          subtitle: `#201 · ${syncLabel}`,
+                          keyId: `${section.id}-custom-${custom.markKey}`,
+                          markKey: custom.markKey,
+                          dexId: custom.dexId,
+                          displayName: custom.displayName,
+                          subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${custom.subtitle}` : ''}`,
                           access,
-                          boostedShiny: meta?.boostedShiny,
-                          shinyRateLabel: meta?.shinyRateLabel,
-                          unownLetter: letter,
+                          boostedShiny: custom.boostedShiny,
+                          shinyRateLabel: custom.shinyRateLabel,
+                          customIconFile: custom.iconFile,
+                          customIconUrl: custom.iconUrl,
+                          isBaseDexEntry: false,
                         });
-                      })
-                    : section.dexIds.map((dexId) => {
+                      })}
+                      {section.dexIds.map((dexId) => {
                         const sp = POKEDEX_BY_ID.get(dexId);
                         const meta = section.pokemonMeta?.[dexId];
                         const access = meta?.access ?? section.access ?? 'free';
@@ -910,6 +1087,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                           shinyRateLabel: meta?.shinyRateLabel,
                         });
                       })}
+                    </>
+                  )}
                 </div>
               </div>
             );
