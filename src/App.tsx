@@ -38,6 +38,8 @@ import {
   Sun,
   Moon,
   Share2,
+  Shield,
+  ChevronRight,
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
 import { IosInstallBanner } from './components/IosInstallBanner';
@@ -360,6 +362,7 @@ export default function App() {
   const [subTab, setSubTab] = useState<SubTab>('home');
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [focusLocalRegionalsNonce, setFocusLocalRegionalsNonce] = useState(0);
   const [appInfoOpen, setAppInfoOpen] = useState(false);
   const [shareAppModalOpen, setShareAppModalOpen] = useState(false);
   const [bugReportOpen, setBugReportOpen] = useState(false);
@@ -864,10 +867,19 @@ export default function App() {
 
   const buildMySnapshot = useCallback((s: PersistedAppState): MemberSnapshot | null => {
     if (!s.activeProfile) return null;
+    // Strip personal excluded tags (`customTags`) from shared snapshots: each trainer
+    // always applies ONLY their own personal excluded tags when copying any search code.
+    const stripPersonalTags = (cat: CategoryState): CategoryState => ({
+      ...cat,
+      filter: {
+        ...cat.filter,
+        customTags: [],
+      },
+    });
     return {
       profile: s.activeProfile,
-      hundo: s.myHundo,
-      shiny: s.myShiny,
+      hundo: stripPersonalTags(s.myHundo),
+      shiny: stripPersonalTags(s.myShiny),
       shundos: s.myShundos ?? [],
       shundoForms: s.myShundoForms ?? {},
       nundos: s.myNundos ?? [],
@@ -1370,24 +1382,34 @@ export default function App() {
     ? viewingRemote.profile.username
     : state.activeProfile?.username ?? 'Mi lista';
 
+  const myOwnCategoryState: CategoryState =
+    category === 'hundo' ? state.myHundo : state.myShiny;
+
   const activeCategoryState: CategoryState = viewingRemote
     ? category === 'hundo'
       ? viewingRemote.hundo
       : viewingRemote.shiny
-    : category === 'hundo'
-    ? state.myHundo
-    : state.myShiny;
+    : myOwnCategoryState;
+
+  // Always apply MY OWN personal excluded custom tags whether copying my own code or a friend's code
+  const effectiveCodeFilter = useMemo<FilterConfig>(() => {
+    if (!viewingRemote) return activeCategoryState.filter;
+    return {
+      ...activeCategoryState.filter,
+      customTags: myOwnCategoryState.filter.customTags,
+    };
+  }, [viewingRemote, activeCategoryState.filter, myOwnCategoryState.filter.customTags]);
 
   const generatedCode = useMemo(
     () =>
-      serializePogoFilter(activeCategoryState.filter, {
+      serializePogoFilter(effectiveCodeFilter, {
         appendProtectedTags:
           isReadOnly && state.settings.autoAppendProtectedTags
             ? state.settings.protectedStorageTags
             : undefined,
       }),
     [
-      activeCategoryState.filter,
+      effectiveCodeFilter,
       isReadOnly,
       state.settings.autoAppendProtectedTags,
       state.settings.protectedStorageTags,
@@ -2230,7 +2252,8 @@ export default function App() {
           <ProfileModal
             open={profileModalOpen}
             profile={state.activeProfile}
-            onSave={(nextProfile) => {
+            privateGeoLocation={state.settings.privateGeoLocation}
+            onSave={(nextProfile, nextPrivateGeo) => {
               pushUpdate(
                 (prev) => ({
                   ...prev,
@@ -2238,12 +2261,25 @@ export default function App() {
                   savedProfiles: prev.savedProfiles.map((p) =>
                     p.id === nextProfile.id ? nextProfile : p
                   ),
+                  settings:
+                    nextPrivateGeo !== undefined
+                      ? {
+                          ...prev.settings,
+                          privateGeoLocation: nextPrivateGeo ?? undefined,
+                        }
+                      : prev.settings,
                 }),
                 `Perfil actualizado (${nextProfile.username})`,
                 'sync'
               );
               setProfileModalOpen(false);
               showToast('Perfil de entrenador guardado');
+            }}
+            onViewLocalRegionals={() => {
+              setProfileModalOpen(false);
+              setSelectedOwnerId('me');
+              setSubTab('pokedex');
+              setFocusLocalRegionalsNonce((n) => n + 1);
             }}
             onClose={() => setProfileModalOpen(false)}
             onToast={showToast}
@@ -2765,6 +2801,29 @@ export default function App() {
                 );
               })}
             </div>
+
+            {isDeveloperAccount(state.activeProfile.username) && (
+              <button
+                type="button"
+                onClick={() => setDevModeOpen(true)}
+                className="w-full soft-card rounded-3xl p-3.5 border border-indigo-500/35 hover:border-indigo-400/60 transition flex items-center justify-between gap-3 text-left active:scale-[0.99]"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-black text-zinc-900">
+                      Panel de Desarrollador
+                    </div>
+                    <div className="text-[11px] text-zinc-500 truncate">
+                      Cuentas, telemetría OCR, catálogo vivo y bugs (solo Blitzex)
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-indigo-400 shrink-0" />
+              </button>
+            )}
           </div>
         )}
 
@@ -2845,6 +2904,7 @@ export default function App() {
                 );
               })}
             </div>
+
           </div>
         )}
 
@@ -2953,6 +3013,9 @@ export default function App() {
             readOnly={isReadOnly}
             onChange={updateActiveFilter}
             onRequestImportCode={() => setImportModalTrigger((n) => n + 1)}
+            privateGeoLocation={state.settings.privateGeoLocation}
+            onOpenProfile={() => setProfileModalOpen(true)}
+            focusLocalRegionalsNonce={focusLocalRegionalsNonce}
           />
         )}
 
@@ -3238,8 +3301,9 @@ export default function App() {
 
         {subTab === 'tags' && (
           <TagsAndFiltersPanel
-            config={activeCategoryState.filter}
+            config={effectiveCodeFilter}
             readOnly={isReadOnly}
+            viewingOwnerName={viewingRemote?.profile.username}
             unknownItemsCount={activeOwnUnknownItems.length}
             onOpenUnknownResolver={() => {
               if (isReadOnly || activeOwnUnknownItems.length === 0) return;
@@ -3251,6 +3315,27 @@ export default function App() {
               });
             }}
             onChange={updateActiveFilter}
+            onChangeOwnCustomTags={(nextCustomTags, summary) => {
+              pushUpdate(
+                (prev) => {
+                  const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+                  return {
+                    ...prev,
+                    [key]: {
+                      ...prev[key],
+                      filter: {
+                        ...prev[key].filter,
+                        customTags: nextCustomTags,
+                      },
+                      updatedAt: Date.now(),
+                      lastChangeNote: summary,
+                    },
+                  };
+                },
+                summary,
+                category
+              );
+            }}
           />
         )}
 

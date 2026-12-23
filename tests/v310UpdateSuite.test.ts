@@ -45,8 +45,8 @@ import type { SavedShowcaseCandidate } from '../src/types/appTypes';
 
 describe('TradeSync PG v3.1.0 Verification Suite', () => {
   it('updates legal notice to Scopely, Inc. and removes Niantic affiliation text', () => {
-    expect(APP_INFO.versionName).toBe('3.5.1');
-    expect(APP_INFO.versionCode).toBe(36);
+    expect(APP_INFO.versionName).toBe('3.5.2');
+    expect(APP_INFO.versionCode).toBe(37);
     expect(APP_INFO.legalNotice).toContain('Scopely, Inc.');
     expect(APP_INFO.legalNotice).toContain('The Pokémon Company');
     expect(APP_INFO.legalNotice.toLowerCase()).not.toContain('niantic');
@@ -483,10 +483,10 @@ describe('TradeSync PG v3.1.0 Verification Suite', () => {
     base.myShiny.unownObtained = { A: true, L: false };
     const matched = autoMatchEventWithLists(alola, base.myHundo, base.myShiny, {});
     expect(matched['201-A'].interest).toBe('skip'); // already have Unown A in 100% and Shiny
-    expect(matched['201-L'].interest).toBe('priority'); // missing Unown L
+    expect(matched['201-L'].interest).toBe('interested'); // missing Unown L defaults to Interesa
     expect(matched['201-L'].tags).toContain('100%');
     expect(matched['201-L'].tags).toContain('Shiny');
-    expect(matched['201-U'].interest).toBe('priority');
+    expect(matched['201-U'].interest).toBe('interested');
 
     // Full tutorial coverage across ALL tabs & utility modals
     expect(SECTION_TUTORIALS.length).toBeGreaterThanOrEqual(24);

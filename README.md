@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.2 (Zona privada de regionales, Planificador mejorado y Etiquetas personales)
+- **Regionales ordenados por forma y 100 % en español:** el detalle de cada Pokémon regional muestra una fila clara por forma y su zona geográfica sin textos en inglés ni encabezados redundantes.
+- **Mi zona privada para regionales (desde Perfil):** introduce cualquier ciudad o región (p. ej. Ceuta, Madrid, Canarias, Tokio…) de forma estrictamente privada para filtrar en `Pokédex → Regionales` qué especies y formas salen ahí mismo.
+- **Planificador de Eventos (`Interesa` automático, `Prioridad` personal y bonus plegables):** los Pokémon que te faltan se marcan por defecto como `Interesa`, `Prioridad` queda para tu elección manual, todos los estados (`Prioridad`, `Interesa`, `Paso`) se cambian libremente con estado visual claro y los bonus del evento se pueden desplegar y plegar.
+- **Etiquetas excluidas estrictamente personales:** al copiar tu código o el de un amigo se aplican siempre tus propias `!etiqueta` y nunca las de otros entrenadores.
+
 ### v3.5.1 (Pokémon exclusivos regionales del mundo, filtro rápido y auto-sincronización diaria)
 - **Indicador de regionales geográficos en toda la Pokédex:** los Pokémon exclusivos de ciertas regiones del planeta muestran un icono de globo terráqueo en `Cienes`, `Shinies`, `Shundos` y `0%`, y una insignia con su zona exacta al abrirlos.
 - **Filtro rápido `Regionales` y búsqueda por zona:** nueva pastilla en la barra de Pokédex para listar de un toque los exclusivos del mundo y búsqueda directa por país, continente o hemisferio (`europa`, `japón`, `reino unido`, `hemisferio`, `regional`).

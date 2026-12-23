@@ -294,7 +294,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     expect(parsed.counts.lucky_egg).toBe(5);
   });
 
-  it('plans events by auto cross-matching missing 100% and Shiny lists', () => {
+  it('plans events by auto cross-matching missing 100% and Shiny lists to Interesa while preserving manual Prioridad/Paso', () => {
     const evt = DEFAULT_EVENTS_CATALOG[0]; // Tour de Pokémon GO: Alola (Global)
     const hundo = createEmptyHundoState();
     hundo.filter = parsePogoFilter('785,791').config;
@@ -302,13 +302,24 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     shiny.filter = parsePogoFilter('25,785').config;
 
     const marks = autoMatchEventWithLists(evt, hundo, shiny);
-    expect(marks[785]?.interest).toBe('priority');
+    expect(marks[785]?.interest).toBe('interested');
     expect(marks[785]?.tags).toEqual(expect.arrayContaining(['100%', 'Shiny']));
-    expect(marks[25]?.interest).toBe('priority');
+    expect(marks[25]?.interest).toBe('interested');
 
     const summary = summarizeEventMarks(evt, marks);
-    expect(summary.priority).toBe(10); // 3 species (25, 785, 791) + 7 individual Unown letters (A,L,M,N,O,S,U)
-    expect(buildEventSearchString(summary.priorityDexIds)).toBe('25,201,785,791');
+    expect(summary.priority).toBe(0);
+    expect(summary.interested).toBe(10); // 3 species (25, 785, 791) + 7 individual Unown letters (A,L,M,N,O,S,U)
+
+    // Manual override to priority or skip must NEVER be clobbered by autoMatchEventWithLists
+    const manualMarks = autoMatchEventWithLists(evt, hundo, shiny, {
+      '785': { dexId: 785, interest: 'priority', tags: ['100%', 'Shiny'] },
+      '25': { dexId: 25, interest: 'skip', tags: ['Shiny'] },
+    });
+    expect(manualMarks['785']?.interest).toBe('priority');
+    expect(manualMarks['25']?.interest).toBe('skip');
+    const summaryManual = summarizeEventMarks(evt, manualMarks);
+    expect(summaryManual.priority).toBe(1);
+    expect(buildEventSearchString(summaryManual.priorityDexIds)).toBe('785');
   });
 
   it('builds safe Inventory Cleaner queries (!#, edad, optional stars, multi-word tags) and inverts search strings', () => {
@@ -389,7 +400,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
 
   it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
     expect(APP_INFO.appName).toBe('TradeSync PG');
-    expect(APP_INFO.versionName).toBe('3.5.1');
+    expect(APP_INFO.versionName).toBe('3.5.2');
     expect(APP_INFO.showDeveloperCredits).toBe(false);
     expect(isDeveloperAccount('Blitzex')).toBe(true);
     expect(isDeveloperAccount('  blitz ex ')).toBe(true);

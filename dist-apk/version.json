@@ -1,12 +1,13 @@
 {
-  "versionName": "3.5.1",
-  "versionCode": 36,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.1/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Indicador de globo terráqueo para Pokémon exclusivos regionales del planeta en toda la Pokédex (Cienes, Shinies, Shundos y 0%), pastilla de filtro rápido Regionales, búsqueda por país/hemisferio y auto-sincronización diaria de exclusivos regionales (Mime Jr., Minior, Squawkabilly, Tauros de Paldea y Heatmor/Durant corregidos).",
+  "versionName": "3.5.2",
+  "versionCode": 37,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.2/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Regionales ordenados por forma y 100 % en español, selector privado de ciudad/zona en Perfil para ver qué regionales salen donde estás, Planificador de Eventos con Interesa automático, Prioridad personal y bonus plegables, y etiquetas excluidas estrictamente personales por cuenta.",
   "highlights": [
-    "Globo terráqueo en tarjetas y badge de zona exacta para todos los Pokémon exclusivos regionales del mundo (Cienes, Shinies, Shundos y 0%)",
-    "Nuevo filtro rápido «Regionales» y búsqueda directa por país, continente o hemisferio (europa, japón, reino unido, regional...)",
-    "Listado completo actualizado (Mime Jr., Minior, Squawkabilly, Tauros de Paldea y Heatmor/Durant corregidos) con auto-sincronización diaria en el servidor"
+    "Regionales por forma y 100 % en español: filas separadas por forma y zona sin textos en inglés ni cabeceras redundantes",
+    "Mi zona privada para regionales (desde Perfil): elige cualquier ciudad (Ceuta, Madrid, Canarias, Tokio...) y filtra en Pokédex → Regionales qué especies y formas salen ahí",
+    "Planificador de Eventos: Interesa por defecto para tus faltantes, Prioridad solo para tu elección manual, cambio libre entre Prioridad/Interesa/Paso (con estado visible) y bonus plegables",
+    "Etiquetas excluidas estrictamente personales: al copiar tu código o el de un amigo se aplican siempre tus !etiqueta y nunca las de los demás"
   ],
-  "publishedAt": "2026-12-23T00:47:00Z"
+  "publishedAt": "2026-12-23T08:43:00Z"
 }

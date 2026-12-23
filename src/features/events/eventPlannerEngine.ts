@@ -21,8 +21,12 @@ function isUnownLetterObtained(cat: CategoryState, letter: string): boolean {
 
 /**
  * Automatically cross-matches all Pokémon (and individual Unown letters) in an event
- * against the user's missing 100% and missing Shiny lists, assigning `priority` when
- * missing in either list (with tags), while preserving manual targets like `Shundo`.
+ * against the user's missing 100% and missing Shiny lists:
+ * - Missing in either list defaults to `'interested'` (Interesa) with `100%` / `Shiny` tags.
+ * - Already obtained in both lists defaults to `'skip'` (Paso).
+ * - `'priority'` (Prioridad) is reserved for the user's own manual choice.
+ * - Any explicit manual choice already saved in `existingMarks` is ALWAYS preserved so the
+ *   user can freely switch any Pokémon between Prioridad, Interesa, and Paso at any time.
  */
 export function autoMatchEventWithLists(
   event: EventTemplate,
@@ -41,20 +45,22 @@ export function autoMatchEventWithLists(
         const wantsHundo = !isUnownLetterObtained(myHundo, letter);
         const wantsShiny = !isUnownLetterObtained(myShiny, letter);
         const prev = next[key];
-        const tags = new Set<EventMarkTag>(prev?.tags ?? []);
-        if (wantsHundo) tags.add('100%');
-        if (wantsShiny) tags.add('Shiny');
+        if (prev) {
+          // Respect user's saved manual interest & tags completely
+          next[key] = prev;
+          continue;
+        }
+        const tags: EventMarkTag[] = [];
+        if (wantsHundo) tags.push('100%');
+        if (wantsShiny) tags.push('Shiny');
 
-        const hasManualShundo = tags.has('Shundo');
         const interest: EventInterestLevel =
-          wantsHundo || wantsShiny || hasManualShundo
-            ? 'priority'
-            : prev?.interest ?? 'skip';
+          wantsHundo || wantsShiny ? 'interested' : 'skip';
 
         next[key] = {
           dexId: 201,
           interest,
-          tags: Array.from(tags),
+          tags,
         };
       }
       continue;
@@ -65,20 +71,22 @@ export function autoMatchEventWithLists(
       const wantsHundo = hundoWanted.has(dexId);
       const wantsShiny = shinyWanted.has(dexId);
       const prev = next[key];
-      const tags = new Set<EventMarkTag>(prev?.tags ?? []);
-      if (wantsHundo) tags.add('100%');
-      if (wantsShiny) tags.add('Shiny');
+      if (prev) {
+        // Respect user's saved manual interest & tags completely
+        next[key] = prev;
+        continue;
+      }
+      const tags: EventMarkTag[] = [];
+      if (wantsHundo) tags.push('100%');
+      if (wantsShiny) tags.push('Shiny');
 
-      const hasManualShundo = tags.has('Shundo');
       const interest: EventInterestLevel =
-        wantsHundo || wantsShiny || hasManualShundo
-          ? 'priority'
-          : prev?.interest ?? 'skip';
+        wantsHundo || wantsShiny ? 'interested' : 'skip';
 
       next[key] = {
         dexId,
         interest,
-        tags: Array.from(tags),
+        tags,
       };
     }
   }

@@ -13,6 +13,8 @@ import {
   History,
   BookmarkCheck,
   X,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
@@ -57,9 +59,9 @@ interface EventPlannerPanelProps {
 }
 
 const INTEREST_OPTIONS: { id: EventInterestLevel; label: string; style: string }[] = [
-  { id: 'priority', label: 'Prioridad', style: 'bg-amber-500/20 text-amber-400 border-amber-500/50' },
-  { id: 'interested', label: 'Interesa', style: 'bg-sky-500/20 text-sky-400 border-sky-500/50' },
-  { id: 'skip', label: 'Paso', style: 'bg-zinc-200 text-zinc-900 border-zinc-300' },
+  { id: 'priority', label: '🔥 Prioridad', style: 'bg-amber-500/22 text-amber-400 border-amber-500/60 shadow-xs' },
+  { id: 'interested', label: '⭐ Interesa', style: 'bg-sky-500/22 text-sky-400 border-sky-500/60 shadow-xs' },
+  { id: 'skip', label: '✕ Paso', style: 'bg-rose-500/20 text-rose-400 border-rose-500/55 shadow-xs' },
 ];
 
 const TAG_OPTIONS: EventMarkTag[] = ['100%', 'Shiny', 'Shundo', 'PvP', 'XXL'];
@@ -99,6 +101,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
 
   const [selectedEventId, setSelectedEventId] = useState<string>(allEvents[0]?.id ?? 'go-tour-alola-2027');
   const [hasTicket, setHasTicket] = useState<boolean>(false);
+  const [bonusesExpanded, setBonusesExpanded] = useState<boolean>(false);
   const [autoCrossEnabled, setAutoCrossEnabled] = useState<boolean>(true);
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [newName, setNewName] = useState('');
@@ -168,26 +171,26 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   const setMarkInterest = (markKey: string, dexId: number, interest: EventInterestLevel) => {
     const prev = marks[markKey] ?? { dexId, interest: 'interested', tags: [] };
     onChangeEventMarks(activeEvent.id, {
-      ...marks,
-      [markKey]: { ...prev, interest },
+      ...savedMarks,
+      [markKey]: { ...prev, dexId, interest },
     });
   };
 
   const toggleMarkTag = (markKey: string, dexId: number, tag: EventMarkTag) => {
-    const prev = marks[markKey] ?? { dexId, interest: 'priority', tags: [] };
+    const prev = marks[markKey] ?? { dexId, interest: 'interested', tags: [] };
     const has = prev.tags.includes(tag);
     const nextTags = has ? prev.tags.filter((t) => t !== tag) : [...prev.tags, tag];
     onChangeEventMarks(activeEvent.id, {
-      ...marks,
-      [markKey]: { ...prev, tags: nextTags },
+      ...savedMarks,
+      [markKey]: { ...prev, dexId, tags: nextTags },
     });
   };
 
   const handleAutoCrossMatch = () => {
-    const matched = autoMatchEventWithLists(activeEvent, myHundo, myShiny, marks);
+    const matched = autoMatchEventWithLists(activeEvent, myHundo, myShiny, savedMarks);
     onChangeEventMarks(activeEvent.id, matched);
     const s = summarizeEventMarks(activeEvent, matched);
-    onToast(`Cruzado con tus listas: ${s.priority} prioridades detectadas`);
+    onToast(`Cruzado con tus listas: ${s.interested} interesan · ${s.priority} prioridades`);
   };
 
   const handleCopyPrioritySearch = async () => {
@@ -586,16 +589,34 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               </form>
             )}
 
-            {/* Global Gratis vs. Entrada Bonus Block + Live Ticket Toggle (HIGH CONTRAST!) */}
+            {/* Global Gratis vs. Entrada Bonus Block (collapsible to save vertical space!) */}
             {activeEvent.bonuses && (
               <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-[11px] font-black text-zinc-900 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setBonusesExpanded((v) => !v)}
+                    aria-expanded={bonusesExpanded}
+                    className="flex-1 min-w-0 text-left text-[11px] font-black text-zinc-900 flex items-center gap-1.5"
+                  >
                     <Ticket className="w-3.5 h-3.5 team-text shrink-0" />
-                    <span>
+                    <span className="truncate">
                       {ES_STRINGS.events.bonusBlockTitle} · {activeEvent.dateRange}
                     </span>
-                  </div>
+                    <span className="ml-auto inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold shrink-0">
+                      {bonusesExpanded ? (
+                        <>
+                          Ocultar
+                          <ChevronUp className="w-3 h-3" />
+                        </>
+                      ) : (
+                        <>
+                          Ver ({activeEvent.bonuses.free.length + activeEvent.bonuses.ticket.length})
+                          <ChevronDown className="w-3 h-3" />
+                        </>
+                      )}
+                    </span>
+                  </button>
                   <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-zinc-300 text-[11px] font-extrabold text-zinc-900 cursor-pointer shrink-0">
                     <input
                       type="checkbox"
@@ -607,43 +628,47 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   </label>
                 </div>
 
-                <div className="px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-[11px] font-bold text-amber-400 flex flex-wrap items-center justify-between gap-1">
-                  <span>{ES_STRINGS.events.shinyRateGeneral}:</span>
-                  <span className="font-mono text-[10.5px]">
-                    {hasTicket
-                      ? activeEvent.bonuses.ticketShinyRate
-                      : activeEvent.bonuses.freeShinyRate}
-                  </span>
-                </div>
+                {bonusesExpanded && (
+                  <>
+                    <div className="px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-[11px] font-bold text-amber-400 flex flex-wrap items-center justify-between gap-1">
+                      <span>{ES_STRINGS.events.shinyRateGeneral}:</span>
+                      <span className="font-mono text-[10.5px]">
+                        {hasTicket
+                          ? activeEvent.bonuses.ticketShinyRate
+                          : activeEvent.bonuses.freeShinyRate}
+                      </span>
+                    </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                  <div className="p-2.5 rounded-xl bg-white border border-emerald-500/30 space-y-1">
-                    <div className="text-[10px] font-black uppercase tracking-wider text-emerald-500">
-                      {ES_STRINGS.events.freeBonuses}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                      <div className="p-2.5 rounded-xl bg-white border border-emerald-500/30 space-y-1">
+                        <div className="text-[10px] font-black uppercase tracking-wider text-emerald-500">
+                          {ES_STRINGS.events.freeBonuses}
+                        </div>
+                        <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
+                          {activeEvent.bonuses.free.map((b, i) => (
+                            <li key={i}>{b}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div
+                        className={`p-2.5 rounded-xl border space-y-1 transition ${
+                          hasTicket
+                            ? 'bg-violet-500/15 border-violet-500/45'
+                            : 'bg-white border-zinc-200 opacity-80'
+                        }`}
+                      >
+                        <div className="text-[10px] font-black uppercase tracking-wider text-violet-400">
+                          {ES_STRINGS.events.ticketBonuses} {hasTicket ? '· Activo' : '· Inactivo'}
+                        </div>
+                        <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
+                          {activeEvent.bonuses.ticket.map((b, i) => (
+                            <li key={i}>{b}</li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
-                    <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
-                      {activeEvent.bonuses.free.map((b, i) => (
-                        <li key={i}>{b}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div
-                    className={`p-2.5 rounded-xl border space-y-1 transition ${
-                      hasTicket
-                        ? 'bg-violet-500/15 border-violet-500/45'
-                        : 'bg-white border-zinc-200 opacity-80'
-                    }`}
-                  >
-                    <div className="text-[10px] font-black uppercase tracking-wider text-violet-400">
-                      {ES_STRINGS.events.ticketBonuses} {hasTicket ? '· Activo' : '· Inactivo'}
-                    </div>
-                    <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
-                      {activeEvent.bonuses.ticket.map((b, i) => (
-                        <li key={i}>{b}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -720,8 +745,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 <div className="p-2 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
                   ⭐ {summary.interested} Interesa
                 </div>
-                <div className="p-2 rounded-2xl bg-zinc-100 border border-zinc-200 text-zinc-600">
-                  ✓ {summary.skip} Paso
+                <div className="p-2 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400">
+                  ✕ {summary.skip} Paso
                 </div>
               </div>
             )}

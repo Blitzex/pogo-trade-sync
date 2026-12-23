@@ -264,6 +264,15 @@ export interface BugReportItem {
   resolved?: boolean;
 }
 
+export interface PrivateGeoLocation {
+  label: string;
+  lat: number;
+  lon: number;
+  countryCode?: string;
+  admin1?: string;
+  updatedAt?: number;
+}
+
 export interface AppSettings {
   notificationsEnabled: boolean;
   protectedStorageTags: string[];
@@ -281,6 +290,8 @@ export interface AppSettings {
   homeStatCards?: HomeStatCardId[];
   /** Up to 3 pinned favorite shortcut IDs displayed in the bottom floating bar (default: ['home', 'iv', 'xxl']) */
   pinnedShortcuts?: string[];
+  /** Strictly private geographic location (NEVER shared with friends/directory) used to list local regionals */
+  privateGeoLocation?: PrivateGeoLocation;
 }
 
 export interface PersistedAppState {

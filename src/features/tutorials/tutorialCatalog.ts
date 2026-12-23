@@ -301,13 +301,20 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'tags',
     menuGroup: 'codigo',
     title: 'Filtros y Etiquetas del Código',
-    version: '3.1.1',
+    version: '3.5.2',
     steps: [
       {
         id: 'tags-editor',
         sinceVersion: '3.1.1',
         title: 'Ajuste fino de tu cadena',
         body: 'Activa o desactiva filtros nativos del juego, añade etiquetas personalizadas y revisa cualquier token no reconocido de códigos pegados.',
+        icon: 'pokedex',
+      },
+      {
+        id: 'tags-personal-only',
+        sinceVersion: '3.5.2',
+        title: 'Etiquetas excluidas solo para tu cuenta',
+        body: 'Tus !etiqueta excluidas son personales: se aplican automáticamente cuando copias tu código o el de un amigo, y nunca se envían a los demás. Cada entrenador usa solo las suyas.',
         icon: 'pokedex',
       },
     ],
@@ -493,15 +500,22 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'events',
     menuGroup: 'eventos',
     title: 'Planificador de Eventos',
-    version: '3.1.3',
+    version: '3.5.2',
     steps: [
       {
         id: 'events-ticket-cross',
         sinceVersion: '3.1.0',
         title: 'Cruce automático y modo Gratis vs. Entrada',
-        body: 'Los eventos se cruzan por defecto con tus faltantes 100% y Shiny. Activa «Tengo entrada» para actualizar bonus, spawns exclusivos y probabilidad shiny al instante.',
+        body: 'Activa «Tengo entrada» y despliega o pliega los bonus del evento cuando quieras para ver spawns exclusivos y probabilidad shiny sin ocupar espacio.',
         icon: 'events',
         demoKind: 'events-ticket-demo',
+      },
+      {
+        id: 'events-priority-vs-interested',
+        sinceVersion: '3.5.2',
+        title: 'Interesa automático y Prioridad personal',
+        body: 'Los Pokémon que te faltan en 100% o Shiny se marcan solos como «Interesa». Reserva «Prioridad» para los que tú quieras priorizar en raids o búsqueda, y cambia libremente cualquier tarjeta entre Prioridad, Interesa o Paso.',
+        icon: 'events',
       },
       {
         id: 'events-unown-history',
@@ -546,13 +560,20 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'profile',
     menuGroup: 'utilidades',
     title: 'Perfil de Entrenador y QR',
-    version: '3.1.2',
+    version: '3.5.2',
     steps: [
       {
         id: 'profile-guide',
         sinceVersion: '3.1.2',
         title: 'Tu motivo Vivillon, código y QR',
         body: 'Guarda tu código de amigo con QR escaneable, elige tu motivo de Vivillon y decide si quieres ser visible en el Buscador de Amigos (sin ubicación ni país).',
+        icon: 'profile',
+      },
+      {
+        id: 'profile-private-geo',
+        sinceVersion: '3.5.2',
+        title: 'Mi zona exacta privada para regionales',
+        body: 'Escribe tu ciudad o zona actual (ej. Ceuta, Madrid, Canarias...) para ver en Pokédex → Regionales exactamente qué Pokémon y formas salen ahí. Es 100 % privada y nadie más puede verla.',
         icon: 'profile',
       },
     ],

@@ -10,16 +10,33 @@ import {
   ShieldCheck,
   User,
   Bug,
+  Lock,
+  MapPin,
+  Search,
+  Globe,
 } from 'lucide-react';
 import { VIVILLON_PATTERNS } from '../../data/vivillon';
 import { copyTextToClipboard, formatFriendCode } from '../../services/storageService';
 import { ES_STRINGS } from '../../i18n/es';
-import type { FriendCodeEntry, TrainerProfile, TrainerTeam } from '../../types/appTypes';
+import {
+  getRegionalSpawnsForLocation,
+  searchGeoPlaces,
+  searchOfflineGeoPlaces,
+  type GeoPlaceSuggestion,
+} from '../../engine/regionalSpawnEngine';
+import type {
+  FriendCodeEntry,
+  PrivateGeoLocation,
+  TrainerProfile,
+  TrainerTeam,
+} from '../../types/appTypes';
 
 interface ProfileModalProps {
   open: boolean;
   profile: TrainerProfile;
-  onSave: (next: TrainerProfile) => void;
+  privateGeoLocation?: PrivateGeoLocation;
+  onSave: (next: TrainerProfile, nextPrivateGeo?: PrivateGeoLocation | null) => void;
+  onViewLocalRegionals?: () => void;
   onClose: () => void;
   onToast: (msg: string) => void;
 }
@@ -33,7 +50,9 @@ const TEAMS: { id: TrainerTeam; label: string; color: string }[] = [
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   open,
   profile,
+  privateGeoLocation,
   onSave,
+  onViewLocalRegionals,
   onClose,
   onToast,
 }) => {
@@ -42,6 +61,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [team, setTeam] = useState<TrainerTeam>(profile.team);
   const [vivillonId, setVivillonId] = useState(profile.vivillonPatternId ?? '');
   const [vivillonDirOptIn, setVivillonDirOptIn] = useState(Boolean(profile.vivillonDirectoryOptIn));
+  const [geoLocation, setGeoLocation] = useState<PrivateGeoLocation | undefined>(privateGeoLocation);
+  const [geoQuery, setGeoQuery] = useState('');
+  const [geoResults, setGeoResults] = useState<GeoPlaceSuggestion[]>([]);
+  const [geoSearching, setGeoSearching] = useState(false);
   const [friendCodes, setFriendCodes] = useState<FriendCodeEntry[]>(() =>
     profile.friendCodes && profile.friendCodes.length > 0
       ? profile.friendCodes
@@ -58,13 +81,40 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     setTeam(profile.team);
     setVivillonId(profile.vivillonPatternId ?? '');
     setVivillonDirOptIn(Boolean(profile.vivillonDirectoryOptIn));
+    setGeoLocation(privateGeoLocation);
+    setGeoQuery('');
+    setGeoResults([]);
     setFriendCodes(
       profile.friendCodes && profile.friendCodes.length > 0
         ? profile.friendCodes
         : [{ id: 'primary', code: '', label: '' }]
     );
     setQrCodeIdx(null);
-  }, [open, profile]);
+  }, [open, profile, privateGeoLocation]);
+
+  useEffect(() => {
+    const q = geoQuery.trim();
+    if (q.length < 2) {
+      setGeoResults([]);
+      setGeoSearching(false);
+      return;
+    }
+    setGeoResults(searchOfflineGeoPlaces(q));
+    let cancelled = false;
+    setGeoSearching(true);
+    const timer = setTimeout(() => {
+      void searchGeoPlaces(q).then((res) => {
+        if (!cancelled) {
+          setGeoResults(res);
+          setGeoSearching(false);
+        }
+      });
+    }, 280);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [geoQuery]);
 
   useEffect(() => {
     if (qrCodeIdx === null) {
@@ -139,15 +189,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       .map((f) => ({ ...f, code: formatFriendCode(f.code), label: f.label?.trim() || undefined }))
       .filter((f) => f.code.length > 0);
 
-    onSave({
-      ...profile,
-      city: city.trim(),
-      trainerLevel: Math.max(1, Math.min(80, parseInt(level, 10) || 40)),
-      team,
-      vivillonPatternId: vivillonId || undefined,
-      vivillonDirectoryOptIn: vivillonDirOptIn,
-      friendCodes: cleanedCodes,
-    });
+    onSave(
+      {
+        ...profile,
+        city: city.trim(),
+        trainerLevel: Math.max(1, Math.min(80, parseInt(level, 10) || 40)),
+        team,
+        vivillonPatternId: vivillonId || undefined,
+        vivillonDirectoryOptIn: vivillonDirOptIn,
+        friendCodes: cleanedCodes,
+      },
+      geoLocation ?? null
+    );
     onToast('Perfil de entrenador actualizado');
     onClose();
   };
@@ -239,6 +292,129 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-mono font-bold text-zinc-900"
               />
             </div>
+          </div>
+
+          {/* Private Geo Zone for Local Regionals (strictly hidden from all other users) */}
+          <div className="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/25 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-black text-sky-500">
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <span>Mi zona exacta para regionales</span>
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 text-[9.5px] font-bold">
+                Solo tú la ves
+              </span>
+            </div>
+            <p className="text-[10.5px] text-zinc-600 leading-snug">
+              Indica tu ciudad o zona (ej. Ceuta, Madrid, Canarias, Tokio…) para saber exactamente qué Pokémon y formas regionales salen ahí. Nunca se comparte con amigos ni en el buscador.
+            </p>
+
+            {geoLocation && (
+              <div className="p-2.5 rounded-xl bg-white border border-sky-500/30 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1 truncate">
+                    <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                    <span className="truncate">{geoLocation.label}</span>
+                  </div>
+                  <div className="text-[10px] text-zinc-500 mt-0.5">
+                    {new Set(getRegionalSpawnsForLocation(geoLocation).map((s) => s.dexId)).size} especies regionales en esta zona
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  {onViewLocalRegionals && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSave(
+                          {
+                            ...profile,
+                            city: city.trim(),
+                            trainerLevel: Math.max(1, Math.min(80, parseInt(level, 10) || 40)),
+                            team,
+                            vivillonPatternId: vivillonId || undefined,
+                            vivillonDirectoryOptIn: vivillonDirOptIn,
+                            friendCodes: friendCodes
+                              .map((f) => ({
+                                ...f,
+                                code: formatFriendCode(f.code),
+                                label: f.label?.trim() || undefined,
+                              }))
+                              .filter((f) => f.code.length > 0),
+                          },
+                          geoLocation
+                        );
+                        onViewLocalRegionals();
+                      }}
+                      className="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-500 text-[10px] font-extrabold flex items-center gap-1"
+                    >
+                      <Globe className="w-3 h-3" />
+                      Ver aquí
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setGeoLocation(undefined)}
+                    aria-label="Quitar zona privada"
+                    className="p-1.5 rounded-full bg-zinc-200 text-zinc-600"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={geoQuery}
+                onChange={(e) => setGeoQuery(e.target.value)}
+                placeholder={
+                  geoLocation
+                    ? `Cambiar ciudad (actual: ${geoLocation.label})...`
+                    : 'Buscar ciudad o zona (ej: Ceuta, Madrid, Tokio)...'
+                }
+                className="w-full pl-8 pr-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900"
+              />
+            </div>
+
+            {geoQuery.trim().length >= 2 && (
+              <div className="rounded-xl bg-white border border-zinc-200 divide-y divide-zinc-200/70 max-h-40 overflow-y-auto">
+                {geoResults.length > 0 ? (
+                  geoResults.map((place, idx) => (
+                    <button
+                      key={`${place.label}-${place.countryCode}-${idx}`}
+                      type="button"
+                      onClick={() => {
+                        setGeoLocation({
+                          label: place.label,
+                          lat: place.lat,
+                          lon: place.lon,
+                          countryCode: place.countryCode,
+                          admin1: place.admin1,
+                          updatedAt: Date.now(),
+                        });
+                        setGeoQuery('');
+                        setGeoResults([]);
+                      }}
+                      className="w-full px-3 py-2 text-left hover:bg-zinc-100 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-zinc-900 truncate">{place.label}</div>
+                        <div className="text-[10px] text-zinc-500 truncate">{place.subtitle}</div>
+                      </div>
+                      <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                        {place.countryCode}
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="px-3 py-2 text-[11px] text-zinc-500">
+                    {geoSearching ? 'Buscando ubicación...' : 'Sin resultados. Prueba con otra ciudad cercana.'}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Vivillon Region Selector (18 official patterns) */}

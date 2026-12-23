@@ -384,6 +384,12 @@ function cleanWikiRegionDescriptionToSpanish(raw: string): string {
 
   s = s.replace(/^Exclusive for\s+(the\s+)?/i, '').trim();
   const replacements: Array<[RegExp, string]> = [
+    [/Oceanic\s+region\s+within\s+the\s+UTC\+13:00\s+timezone\s+including\s+New\s+Zealand\s+and\s+Fiji/gi, 'Oceanía (Nueva Zelanda, Fiyi e islas del Pacífico Sur)'],
+    [/South\s+Asian\s+region\s+including\s+India,\s*Malaysia,\s*Indonesia,\s*Thailand,?\s*and\s*(the\s+)?United\s+Arab\s+Emirates/gi, 'Sur de Asia (India, Malasia, Indonesia, Tailandia y Emiratos Árabes)'],
+    [/African,\s*Asian,\s*Pacific\s+and\s+Caribbean\s+islands/gi, 'Islas de África, Asia, Pacífico, Caribe y Canarias'],
+    [/Mexico,\s*Central\s+and\s+South\s+America\s+regions\.?\s*Can\s+be\s+found\s+as\s+far\s+north\s+as\s+deep-south\s+Texas\s+and\s+southern\s+Florida/gi, 'México, Centroamérica, Sudamérica y sur de Texas y Florida'],
+    [/Southern\s+United\s+States,\s*Mexico,\s*Central\s+America,\s*(the\s+)?Caribbean,?\s*and\s+South\s+America/gi, 'Sur de EE. UU., México, Centroamérica, el Caribe y Sudamérica'],
+    [/Africa,\s*(the\s+)?Levant,\s*Malta\s+and\s+southern\s+Spain/gi, 'África, Oriente Medio, Malta, Canarias y sur de España (Andalucía)'],
     [/Europe,\s*(the\s+)?Middle East,\s*Africa,?\s*and\s*India/gi, 'Europa, Oriente Medio, África e India'],
     [/Europe,\s*(the\s+)?Middle East,?\s*and\s*Africa/gi, 'Europa, Oriente Medio y África'],
     [/Europe,\s*Asia,?\s*and\s*Australia/gi, 'Europa, Asia y Australia'],
@@ -405,16 +411,25 @@ function cleanWikiRegionDescriptionToSpanish(raw: string): string {
     [/Australia\s+region/gi, 'Australia'],
     [/Egypt\s+and\s+Greece/gi, 'Egipto, Grecia e Israel'],
     [/New\s+York\s+and\s+surrounding\s+areas/gi, 'Nueva York y alrededores (EE. UU.)'],
-    [/Mexico/gi, 'México'],
-    [/France/gi, 'Francia'],
-    [/Hawaii/gi, 'Hawái'],
-    [/New\s+Zealand/gi, 'Nueva Zelanda'],
-    [/South\s+America/gi, 'Sudamérica'],
-    [/Central\s+America/gi, 'Centroamérica'],
-    [/Southern\s+United\s+States/gi, 'Sur de EE. UU.'],
-    [/Spain/gi, 'España'],
-    [/Africa/gi, 'África'],
     [/tropical\s+regions.*/gi, 'Zonas tropicales (Canarias, Caribe, SE Asia)'],
+    [/\bthe\s+Caribbean\b/gi, 'el Caribe'],
+    [/\bCaribbean\b/gi, 'Caribe'],
+    [/\bUnited\s+Arab\s+Emirates\b/gi, 'Emiratos Árabes Unidos'],
+    [/\bSouthern\s+United\s+States\b/gi, 'Sur de EE. UU.'],
+    [/\bUnited\s+States\b/gi, 'EE. UU.'],
+    [/\bSouth\s+America\b/gi, 'Sudamérica'],
+    [/\bCentral\s+America\b/gi, 'Centroamérica'],
+    [/\bNew\s+Zealand\b/gi, 'Nueva Zelanda'],
+    [/\bThailand\b/gi, 'Tailandia'],
+    [/\bMalaysia\b/gi, 'Malasia'],
+    [/\bFiji\b/gi, 'Fiyi'],
+    [/\bMexico\b/gi, 'México'],
+    [/\bFrance\b/gi, 'Francia'],
+    [/\bHawaii\b/gi, 'Hawái'],
+    [/\bSpain\b/gi, 'España'],
+    [/\bAfrica\b/gi, 'África'],
+    [/\bregions?\b/gi, 'región'],
+    [/\band\b/gi, 'y'],
   ];
   for (const [pat, rep] of replacements) {
     s = s.replace(pat, rep);
@@ -1741,6 +1756,282 @@ export default {
           .bind(a, b)
           .run();
         return jsonResponse({ ok: true });
+      }
+
+      // 8. Developer-Only Internal Dashboard (strictly gated to authenticated `blitzex` session)
+      if (path.startsWith('/api/v1/dev/')) {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (!auth || auth.normalizedUsername !== 'blitzex') {
+          return jsonResponse({ error: 'forbidden' }, 403);
+        }
+
+        if (path === '/api/v1/dev/dashboard' && request.method === 'GET') {
+          const now = Date.now();
+          const [
+            accountsRes,
+            sessionsRes,
+            friendProfilesRes,
+            friendshipsRow,
+            vivillonRow,
+            catalogRow,
+            telemetrySummaryRow,
+            telemetryModesRes,
+            telemetryVersionsRes,
+            telemetryFailsRes,
+            telemetryRecentRes,
+            bugsRes,
+          ] = await Promise.all([
+            env.DB.prepare(
+              `SELECT normalized_username, display_username, profile_id,
+                      CASE WHEN vault_cipher IS NOT NULL AND length(vault_cipher) > 0 THEN 1 ELSE 0 END AS has_vault,
+                      vault_updated_at, created_at
+               FROM user_accounts ORDER BY created_at DESC LIMIT 200`
+            ).all<{
+              normalized_username: string;
+              display_username: string;
+              profile_id: string;
+              has_vault: number;
+              vault_updated_at: number;
+              created_at: number;
+            }>(),
+            env.DB.prepare(
+              'SELECT normalized_username, COUNT(*) AS cnt FROM auth_sessions WHERE expires_at >= ? GROUP BY normalized_username'
+            )
+              .bind(now)
+              .all<{ normalized_username: string; cnt: number }>(),
+            env.DB.prepare(
+              'SELECT normalized_username, display_username, friend_code, last_online_at, snapshot_updated_at FROM user_friend_profiles ORDER BY last_online_at DESC LIMIT 200'
+            ).all<{
+              normalized_username: string;
+              display_username: string;
+              friend_code: string;
+              last_online_at: number;
+              snapshot_updated_at: number;
+            }>(),
+            env.DB.prepare('SELECT COUNT(*) AS cnt FROM friendships').first<{ cnt: number }>(),
+            env.DB.prepare('SELECT COUNT(*) AS cnt FROM vivillon_directory WHERE last_active_at >= ?')
+              .bind(now - THIRTY_DAYS_MS)
+              .first<{ cnt: number }>(),
+            env.DB.prepare('SELECT manifest_json, updated_at FROM catalog_state WHERE id = ?')
+              .bind('live')
+              .first<{ manifest_json: string; updated_at: number }>(),
+            env.DB.prepare(
+              `SELECT COUNT(*) AS total,
+                      SUM(CASE WHEN ok = 1 THEN 1 ELSE 0 END) AS ok_count,
+                      SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END) AS fail_count,
+                      COALESCE(MAX(id), 0) AS max_id
+               FROM telemetry_events`
+            ).first<{ total: number; ok_count: number | null; fail_count: number | null; max_id: number }>(),
+            env.DB.prepare(
+              'SELECT mode, COUNT(*) AS cnt, SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END) AS fails FROM telemetry_events GROUP BY mode ORDER BY cnt DESC'
+            ).all<{ mode: string; cnt: number; fails: number | null }>(),
+            env.DB.prepare(
+              'SELECT app_version, COUNT(*) AS cnt, SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END) AS fails FROM telemetry_events GROUP BY app_version ORDER BY cnt DESC LIMIT 12'
+            ).all<{ app_version: string; cnt: number; fails: number | null }>(),
+            env.DB.prepare(
+              `SELECT CASE WHEN species = '' THEN '(sin detectar)' ELSE species END AS sp, COUNT(*) AS fails
+               FROM telemetry_events WHERE ok = 0 GROUP BY sp ORDER BY fails DESC LIMIT 10`
+            ).all<{ sp: string; fails: number }>(),
+            env.DB.prepare(
+              'SELECT id, app_version, sent_at, mode, dex_id, species, ok, entry_json FROM telemetry_events ORDER BY id DESC LIMIT 40'
+            ).all<{
+              id: number;
+              app_version: string;
+              sent_at: number;
+              mode: string;
+              dex_id: number;
+              species: string;
+              ok: number;
+              entry_json: string;
+            }>(),
+            env.DB.prepare(
+              'SELECT payload_json, resolved FROM bug_reports ORDER BY created_at DESC LIMIT 40'
+            ).all<{ payload_json: string; resolved: number }>(),
+          ]);
+
+          const sessionByUser = new Map<string, number>();
+          let totalActiveSessions = 0;
+          for (const s of sessionsRes.results ?? []) {
+            sessionByUser.set(s.normalized_username, s.cnt);
+            totalActiveSessions += s.cnt;
+          }
+          const fpByUser = new Map<
+            string,
+            { friend_code: string; last_online_at: number; snapshot_updated_at: number }
+          >();
+          for (const fp of friendProfilesRes.results ?? []) {
+            fpByUser.set(fp.normalized_username, fp);
+          }
+
+          const accounts = (accountsRes.results ?? []).map((a) => {
+            const fp = fpByUser.get(a.normalized_username);
+            return {
+              username: a.display_username,
+              normalizedUsername: a.normalized_username,
+              createdAt: a.created_at,
+              hasVault: Boolean(a.has_vault),
+              vaultUpdatedAt: a.vault_updated_at,
+              activeSessions: sessionByUser.get(a.normalized_username) ?? 0,
+              friendCode: fp?.friend_code || '',
+              lastOnlineAt: fp?.last_online_at || 0,
+              snapshotUpdatedAt: fp?.snapshot_updated_at || 0,
+            };
+          });
+
+          // Include any friend profiles that haven't set up a password account yet
+          const accountNorms = new Set(accounts.map((a) => a.normalizedUsername));
+          const legacyOnlyProfiles = (friendProfilesRes.results ?? [])
+            .filter((fp) => !accountNorms.has(fp.normalized_username))
+            .map((fp) => ({
+              username: fp.display_username,
+              normalizedUsername: fp.normalized_username,
+              createdAt: 0,
+              hasVault: false,
+              vaultUpdatedAt: 0,
+              activeSessions: 0,
+              friendCode: fp.friend_code || '',
+              lastOnlineAt: fp.last_online_at || 0,
+              snapshotUpdatedAt: fp.snapshot_updated_at || 0,
+              pendingPasswordSetup: true,
+            }));
+
+          let catalogSummary: {
+            catalogVersion: string;
+            updatedAt: string;
+            costumeAdditions: number;
+            geographicRegionals: number;
+            featuredRaidBosses: number;
+            events: number;
+          } | null = null;
+          if (catalogRow?.manifest_json) {
+            try {
+              const c = JSON.parse(catalogRow.manifest_json) as {
+                catalogVersion?: string;
+                updatedAt?: string;
+                costumeAdditions?: unknown[];
+                regionalLocations?: { species?: Record<string, string> };
+                featuredRaidBosses?: unknown[];
+                events?: unknown[];
+              };
+              catalogSummary = {
+                catalogVersion: c.catalogVersion || '',
+                updatedAt: c.updatedAt || '',
+                costumeAdditions: Array.isArray(c.costumeAdditions) ? c.costumeAdditions.length : 0,
+                geographicRegionals: c.regionalLocations?.species
+                  ? Object.keys(c.regionalLocations.species).length
+                  : 0,
+                featuredRaidBosses: Array.isArray(c.featuredRaidBosses) ? c.featuredRaidBosses.length : 0,
+                events: Array.isArray(c.events) ? c.events.length : 0,
+              };
+            } catch {
+              catalogSummary = null;
+            }
+          }
+
+          const bugs = (bugsRes.results ?? [])
+            .map((r) => {
+              try {
+                return { ...JSON.parse(r.payload_json), resolved: Boolean(r.resolved) };
+              } catch {
+                return null;
+              }
+            })
+            .filter(Boolean);
+          const openBugs = bugs.filter((b: { resolved?: boolean }) => !b.resolved).length;
+          const resolvedBugs = bugs.length - openBugs;
+
+          const totalTel = telemetrySummaryRow?.total ?? 0;
+          const okTel = telemetrySummaryRow?.ok_count ?? 0;
+          const failTel = telemetrySummaryRow?.fail_count ?? 0;
+
+          return jsonResponse(
+            {
+              ok: true,
+              generatedAt: now,
+              stats: {
+                totalAccounts: accounts.length,
+                legacyOnlyProfiles: legacyOnlyProfiles.length,
+                activeSessions: totalActiveSessions,
+                totalFriendships: friendshipsRow?.cnt ?? 0,
+                vivillonDirectoryCount: vivillonRow?.cnt ?? 0,
+                openBugs,
+                resolvedBugs,
+              },
+              accounts: [...accounts, ...legacyOnlyProfiles],
+              catalog: catalogSummary,
+              telemetry: {
+                total: totalTel,
+                okCount: okTel,
+                failCount: failTel,
+                successRatePct: totalTel > 0 ? Math.round((okTel / totalTel) * 100) : 100,
+                maxId: telemetrySummaryRow?.max_id ?? 0,
+                byMode: (telemetryModesRes.results ?? []).map((m) => ({
+                  mode: m.mode || 'unknown',
+                  count: m.cnt,
+                  fails: m.fails ?? 0,
+                })),
+                byVersion: (telemetryVersionsRes.results ?? []).map((v) => ({
+                  version: v.app_version || 'unknown',
+                  count: v.cnt,
+                  fails: v.fails ?? 0,
+                })),
+                topFailingSpecies: (telemetryFailsRes.results ?? []).map((f) => ({
+                  species: f.sp,
+                  fails: f.fails,
+                })),
+                recent: (telemetryRecentRes.results ?? []).map((item) => {
+                  let parsed: Record<string, unknown> = {};
+                  try {
+                    parsed = JSON.parse(item.entry_json) as Record<string, unknown>;
+                  } catch {
+                    parsed = {};
+                  }
+                  return {
+                    id: item.id,
+                    appVersion: item.app_version,
+                    sentAt: item.sent_at,
+                    mode: item.mode,
+                    dexId: item.dex_id,
+                    species: item.species,
+                    ok: Boolean(item.ok),
+                    iv: typeof parsed.iv === 'string' ? parsed.iv : undefined,
+                    res: typeof parsed.res === 'string' ? parsed.res : undefined,
+                    h: typeof parsed.h === 'number' ? parsed.h : undefined,
+                    w: typeof parsed.w === 'number' ? parsed.w : undefined,
+                    priorNick: typeof parsed.priorNick === 'string' ? parsed.priorNick : undefined,
+                    errOcr: typeof parsed.errOcr === 'string' ? parsed.errOcr : undefined,
+                  };
+                }),
+              },
+              bugs,
+            },
+            200,
+            { 'Cache-Control': 'no-store' }
+          );
+        }
+
+        if (path === '/api/v1/dev/catalog/sync' && request.method === 'POST') {
+          const summary = await syncLiveCatalogFromUpstream(env);
+          return jsonResponse(summary);
+        }
+
+        if (path === '/api/v1/dev/telemetry' && request.method === 'DELETE') {
+          const upToIdRaw = url.searchParams.get('upToId');
+          if (upToIdRaw) {
+            const upToId = Number(upToIdRaw);
+            if (!Number.isInteger(upToId) || upToId <= 0) {
+              return jsonResponse({ error: 'invalid_upToId' }, 400);
+            }
+            const res = await env.DB.prepare('DELETE FROM telemetry_events WHERE id <= ?')
+              .bind(upToId)
+              .run();
+            return jsonResponse({ ok: true, deleted: res.meta?.changes ?? 0, upToId });
+          }
+          const res = await env.DB.prepare('DELETE FROM telemetry_events').run();
+          return jsonResponse({ ok: true, deleted: res.meta?.changes ?? 0 });
+        }
+
+        return jsonResponse({ error: 'not_found', path }, 404);
       }
 
       return jsonResponse({ error: 'not_found', path }, 404);

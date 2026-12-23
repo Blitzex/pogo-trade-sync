@@ -13,9 +13,11 @@ import { normalizeToken } from '../data/vivillon';
 interface TagsAndFiltersPanelProps {
   config: FilterConfig;
   readOnly: boolean;
+  viewingOwnerName?: string;
   unknownItemsCount?: number;
   onOpenUnknownResolver?: () => void;
   onChange: (next: FilterConfig, changeSummary: string) => void;
+  onChangeOwnCustomTags?: (nextCustomTags: string[], changeSummary: string) => void;
 }
 
 const SIMULATOR_PRESETS: { label: string; mon: SimulatedPokemon }[] = [
@@ -28,9 +30,11 @@ const SIMULATOR_PRESETS: { label: string; mon: SimulatedPokemon }[] = [
 export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
   config,
   readOnly,
+  viewingOwnerName,
   unknownItemsCount = 0,
   onOpenUnknownResolver,
   onChange,
+  onChangeOwnCustomTags,
 }) => {
   const [newTag, setNewTag] = useState('');
   const [showSim, setShowSim] = useState(false);
@@ -59,28 +63,34 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
     );
   };
 
+  const canEditPersonalTags = !readOnly || Boolean(onChangeOwnCustomTags);
+
   const addCustomTag = (e: React.FormEvent) => {
     e.preventDefault();
-    if (readOnly) return;
+    if (!canEditPersonalTags) return;
     const clean = newTag.replace(/^!+/, '').trim();
     if (!clean) return;
     if (config.customTags.some((t) => normalizeToken(t) === normalizeToken(clean))) {
       setNewTag('');
       return;
     }
-    onChange(
-      { ...config, customTags: [...config.customTags, clean] },
-      `Añadida etiqueta !${clean}`
-    );
+    const nextTags = [...config.customTags, clean];
+    if (readOnly && onChangeOwnCustomTags) {
+      onChangeOwnCustomTags(nextTags, `Añadida etiqueta personal !${clean}`);
+    } else {
+      onChange({ ...config, customTags: nextTags }, `Añadida etiqueta !${clean}`);
+    }
     setNewTag('');
   };
 
   const removeCustomTag = (tag: string) => {
-    if (readOnly) return;
-    onChange(
-      { ...config, customTags: config.customTags.filter((t) => t !== tag) },
-      `Quitada etiqueta !${tag}`
-    );
+    if (!canEditPersonalTags) return;
+    const nextTags = config.customTags.filter((t) => t !== tag);
+    if (readOnly && onChangeOwnCustomTags) {
+      onChangeOwnCustomTags(nextTags, `Quitada etiqueta personal !${tag}`);
+    } else {
+      onChange({ ...config, customTags: nextTags }, `Quitada etiqueta !${tag}`);
+    }
   };
 
   const simResult = useMemo(() => {
@@ -151,17 +161,29 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
       </div>
 
       <div className="soft-card rounded-3xl p-4 space-y-3">
-        <div className="text-xs font-extrabold text-zinc-900">
-          Etiquetas excluidas ({config.customTags.length})
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-extrabold text-zinc-900">
+              Tus etiquetas excluidas ({config.customTags.length})
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 text-[9.5px] font-bold">
+              Solo para ti
+            </span>
+          </div>
+          <p className="text-[10.5px] text-zinc-500 leading-snug">
+            {viewingOwnerName
+              ? `Se añadirán automáticamente tus !etiqueta al copiar el código de ${viewingOwnerName}. Cada entrenador usa solo las suyas al buscar en su juego.`
+              : 'Se añaden como !etiqueta cada vez que copias tu código o el de un amigo, para ocultar tus Pokémon protegidos en Pokémon GO. Nunca se comparten con los demás.'}
+          </p>
         </div>
 
-        {!readOnly && (
+        {canEditPersonalTags && (
           <form onSubmit={addCustomTag} className="flex gap-2">
             <input
               type="text"
               value={newTag}
               onChange={(e) => setNewTag(e.target.value)}
-              placeholder="Ej: pvp, alfredo, lucky..."
+              placeholder="Ej: pvp, intercambio, favorito..."
               className="flex-1 px-3.5 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-300"
             />
             <button
@@ -187,7 +209,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
                   className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-zinc-100 text-xs font-mono font-semibold text-zinc-800"
                 >
                   {display}
-                  {!readOnly && (
+                  {canEditPersonalTags && (
                     <button
                       type="button"
                       onClick={() => removeCustomTag(tag)}

@@ -233,7 +233,21 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       return;
     }
     const prefix = matchCategoryFilter === 'shiny' ? 'variocolor&' : '';
-    const query = `${prefix}${ids.join(',')}&!4*&!favorito`;
+    const myPersonalTags = Array.from(
+      new Set(
+        (matchCategoryFilter === 'hundo'
+          ? myHundo.filter.customTags
+          : matchCategoryFilter === 'shiny'
+            ? myShiny.filter.customTags
+            : [...myHundo.filter.customTags, ...myShiny.filter.customTags]
+        )
+          .filter((t) => !t.startsWith('='))
+          .map((t) => t.replace(/^!+/, '').trim())
+          .filter(Boolean)
+      )
+    );
+    const extraExclusions = myPersonalTags.map((t) => `&!${t}`).join('');
+    const query = `${prefix}${ids.join(',')}&!4*&!favorito${extraExclusions}`;
     await copyTextToClipboard(query);
     onToast(ES_STRINGS.trades.copiedGoSearch(friendName));
   };

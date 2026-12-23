@@ -7,23 +7,23 @@ export const REGIONAL_SPECIES_LOCATIONS: Record<number, string> = {
   83: 'Kanto: Asia Oriental (Japón, Corea, Taiwán) · Galar: Huevos 7 km',
   115: 'Australia',
   122: 'Kanto: Europa · Galar: Eventos / Investigación',
-  128: 'Kanto: Norteamérica · Paldea Combate: España/Portugal · Ardiente: Hemisferio Oriental · Acuática: Hemisferio Occidental',
-  214: 'Centroamérica, Sudamérica y sur de Florida/Texas',
+  128: 'Kanto: Norteamérica · Paldea Combate: Península Ibérica (España y Portugal) · Paldea Ardiente: Hemisferio Oriental · Paldea Acuática: Hemisferio Occidental',
+  214: 'México, Centroamérica, Sudamérica y sur de Texas/Florida',
   222: 'Johto: Zonas tropicales (Canarias, Caribe, SE Asia) · Galar: Huevos 7 km',
   313: 'Europa, Asia y Australia',
   314: 'América y África',
-  324: 'India, Oriente Medio y Sudeste Asiático',
+  324: 'Sur de Asia (India, Malasia, Indonesia, Tailandia y Emiratos Árabes)',
   335: 'Europa, Asia y Australia',
   336: 'América y África',
   337: 'Hemisferio Occidental (América)',
-  338: 'Hemisferio Oriental (Europa, Asia, África, Oceanía)',
-  357: 'África, Oriente Medio, Canarias y sur de España (Andalucía)',
-  369: 'Nueva Zelanda e islas del Pacífico Sur',
+  338: 'Hemisferio Oriental (Europa, Asia, África y Oceanía)',
+  357: 'África, Oriente Medio, Malta, Canarias y sur de España (Andalucía)',
+  369: 'Oceanía (Nueva Zelanda, Fiyi e islas del Pacífico Sur)',
   417: 'Canadá, Alaska y Rusia',
-  422: 'Oeste (Rosa): Oeste meridiano Greenwich · Este (Azul): Este meridiano',
-  423: 'Oeste (Rosa): Oeste meridiano Greenwich · Este (Azul): Este meridiano',
+  422: 'Oeste (Rosa): Hemisferio Occidental · Este (Azul): Hemisferio Oriental',
+  423: 'Oeste (Rosa): Hemisferio Occidental · Este (Azul): Hemisferio Oriental',
   439: 'Europa (Huevos 5 km)',
-  441: 'Hemisferio Sur (Sudamérica, Sudáfrica, Australia, NZ)',
+  441: 'Hemisferio Sur (Sudamérica, Sudáfrica, Australia y Nueva Zelanda)',
   455: 'Sureste de EE. UU. y Bahamas',
   480: 'Asia-Pacífico (Incursiones)',
   481: 'Europa, Oriente Medio, África e India (Incursiones)',
@@ -36,19 +36,19 @@ export const REGIONAL_SPECIES_LOCATIONS: Record<number, string> = {
   516: 'América y Groenlandia (evolución de Panpour)',
   538: 'América y África',
   539: 'Europa, Asia y Australia',
-  550: 'Raya Roja: Hemisferio Oriental · Raya Azul: Occidental · Blanca: Rutas Mateo',
-  556: 'Centroamérica, Sudamérica, México y sur de EE. UU.',
+  550: 'Raya Roja: Hemisferio Oriental · Raya Azul: Hemisferio Occidental · Raya Blanca: Huevos 7 km de Mateo (Rutas)',
+  556: 'Sur de EE. UU., México, Centroamérica, el Caribe y Sudamérica',
   561: 'Egipto, Grecia e Israel',
   626: 'Nueva York y alrededores (EE. UU.)',
   631: 'Europa, Asia y Australia',
   632: 'América y África',
-  669: 'Roja: Europa/África · Amarilla: América · Azul: Asia-Pacífico',
-  670: 'Roja: Europa/África · Amarilla: América · Azul: Asia-Pacífico',
-  671: 'Roja: Europa/África · Amarilla: América · Azul: Asia-Pacífico',
-  676: 'Cortes regionales (Rombo: Europa, Estrella: Asia, Señorita: América, Faraón: Egipto, Kabuki: Japón, Aristócrata: Francia)',
+  669: 'Roja: Europa, Oriente Medio, África e India · Amarilla: América · Azul: Asia-Pacífico',
+  670: 'Roja: Europa, Oriente Medio, África e India · Amarilla: América · Azul: Asia-Pacífico',
+  671: 'Roja: Europa, Oriente Medio, África e India · Amarilla: América · Azul: Asia-Pacífico',
+  676: 'Rombo: Europa, Oriente Medio y África · Estrella: Asia-Pacífico · Señorita: América · Aristócrata: Francia · Kabuki: Japón · Faraón: Egipto · Corazón: San Valentín',
   701: 'México',
   707: 'Francia (y zonas fronterizas)',
-  741: 'Apasionado: Europa/África · Animado: América · Plácido: Islas/Canarias · Refinado: Asia-Pacífico',
+  741: 'Apasionado: Europa, Oriente Medio, África e India · Animado: América · Plácido: Islas de África, Asia, Pacífico, Caribe y Canarias · Refinado: Asia-Pacífico',
   764: 'Hawái',
   774: 'Núcleo Rojo: Hemisferio Norte · Núcleo Azul: Hemisferio Sur',
   795: 'Europa, Oriente Medio, África e India (Ultraente)',
@@ -60,8 +60,13 @@ export const REGIONAL_SPECIES_LOCATIONS: Record<number, string> = {
   806: 'Hemisferio Occidental (Ultraente)',
   874: 'Reino Unido e Irlanda',
   931: 'Plumaje Verde: Hemisferio Oriental · Plumaje Azul: Hemisferio Occidental',
-  978: 'Curvada: Europa/África · Lánguida: América · Recta: Asia-Pacífico',
+  978: 'Curvada: Europa, Oriente Medio y África · Lánguida: América y Groenlandia · Recta: Asia-Pacífico',
 };
+
+/** Dex IDs whose Spanish regional descriptions are hand-curated and must not be overwritten by raw wiki syncs. */
+const CURATED_REGIONAL_SPECIES_IDS = new Set<number>(
+  Object.keys(REGIONAL_SPECIES_LOCATIONS).map((k) => Number(k))
+);
 
 /**
  * Specific spawn locations per form variant ID (matches IDs generated in pokemonForms.ts).
@@ -153,6 +158,49 @@ export function getGeographicRegionalCount(): number {
   return Object.keys(REGIONAL_SPECIES_LOCATIONS).length;
 }
 
+export interface RegionalBreakdownRow {
+  form?: string;
+  region: string;
+}
+
+/**
+ * Returns a clean per-form list of geographic regions for a species (e.g., Tauros, Furfrou,
+ * Oricorio, Flabébé, Tatsugiri) so modals can render one readable row per form instead of a
+ * run-on wall of text.
+ */
+export function getSpeciesRegionalBreakdown(dexId: number): RegionalBreakdownRow[] {
+  const hint = REGIONAL_SPECIES_LOCATIONS[dexId];
+  if (!hint) return [];
+  const segments = hint
+    .split(/\s*·\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (segments.length <= 1) {
+    const colonIdx = hint.indexOf(':');
+    if (colonIdx > 0 && colonIdx < 28) {
+      return [
+        {
+          form: hint.slice(0, colonIdx).trim(),
+          region: hint.slice(colonIdx + 1).trim(),
+        },
+      ];
+    }
+    return [{ region: hint }];
+  }
+
+  return segments.map((seg) => {
+    const colonIdx = seg.indexOf(':');
+    if (colonIdx > 0 && colonIdx < 32) {
+      return {
+        form: seg.slice(0, colonIdx).trim(),
+        region: seg.slice(colonIdx + 1).trim(),
+      };
+    }
+    return { region: seg };
+  });
+}
+
 export function getFormLocationHint(formId: string): string | undefined {
   return REGIONAL_FORM_LOCATIONS[formId];
 }
@@ -167,6 +215,8 @@ export function applyLiveRegionalLocationsPatch(patch?: {
     for (const [k, v] of Object.entries(patch.species)) {
       const dexId = Number(k);
       if (Number.isInteger(dexId) && dexId > 0 && typeof v === 'string' && v.trim()) {
+        // Preserve hand-curated Spanish descriptions for known species; accept live updates for new ones
+        if (CURATED_REGIONAL_SPECIES_IDS.has(dexId)) continue;
         if (REGIONAL_SPECIES_LOCATIONS[dexId] !== v.trim()) {
           REGIONAL_SPECIES_LOCATIONS[dexId] = v.trim();
           changes++;

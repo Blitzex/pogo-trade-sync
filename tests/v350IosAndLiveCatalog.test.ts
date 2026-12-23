@@ -10,7 +10,12 @@ import { POKEDEX_BY_ID } from '../src/data/pokedex';
 import { FORM_GROUPS_BY_DEX, classifyDexEntryRegionalStatus } from '../src/data/pokemonForms';
 import { getPokemonSizeData } from '../src/data/showcaseSizes';
 import { getCombatStats } from '../src/data/pokemonCombatStats';
-import { getSpeciesLocationHint, isGeographicRegionalSpecies } from '../src/data/regionalLocations';
+import {
+  getSpeciesLocationHint,
+  getSpeciesRegionalBreakdown,
+  isGeographicRegionalSpecies,
+} from '../src/data/regionalLocations';
+import { getRegionalSpawnsForLocation, OFFLINE_GEO_PLACES } from '../src/engine/regionalSpawnEngine';
 import {
   applyManifestToRuntimeCatalogs,
   getLiveFeaturedRaidBosses,
@@ -158,5 +163,39 @@ describe('TradeSync PG v3.5.0 — iPhone/iOS Compatibility & Unified Live Catalo
     expect(getSpeciesLocationHint(631)).toContain('Europa'); // Heatmor
     expect(getSpeciesLocationHint(632)).toContain('América'); // Durant
     expect(getLiveFeaturedRaidBosses().some((b) => b.dexId === 362)).toBe(true);
+  });
+
+  it('splits multi-form geographic regionals into clean per-form rows and computes accurate local spawns (Ceuta vs Madrid vs Barcelona)', () => {
+    const taurosRows = getSpeciesRegionalBreakdown(128);
+    expect(taurosRows.length).toBe(4);
+    expect(taurosRows[0]).toEqual({ form: 'Kanto', region: 'Norteamérica' });
+    expect(taurosRows[1].form).toBe('Paldea Combate');
+    expect(taurosRows[1].region).toContain('España');
+
+    const furfrouRows = getSpeciesRegionalBreakdown(676);
+    expect(furfrouRows.length).toBeGreaterThanOrEqual(6);
+    expect(furfrouRows.some((r) => r.form === 'Faraón' && r.region === 'Egipto')).toBe(true);
+
+    const ceuta = OFFLINE_GEO_PLACES.find((p) => p.label === 'Ceuta')!;
+    const madrid = OFFLINE_GEO_PLACES.find((p) => p.label === 'Madrid')!;
+    const barcelona = OFFLINE_GEO_PLACES.find((p) => p.label === 'Barcelona')!;
+    const tenerife = OFFLINE_GEO_PLACES.find((p) => p.label === 'Tenerife')!;
+
+    const ceutaSpawns = getRegionalSpawnsForLocation(ceuta);
+    const madridSpawns = getRegionalSpawnsForLocation(madrid);
+    const bcnSpawns = getRegionalSpawnsForLocation(barcelona);
+    const tfSpawns = getRegionalSpawnsForLocation(tenerife);
+
+    // Ceuta gets Tropius (#357) + Paldea Combat Tauros + Shellos West; Madrid does NOT get Tropius
+    expect(ceutaSpawns.some((s) => s.dexId === 357)).toBe(true);
+    expect(madridSpawns.some((s) => s.dexId === 357)).toBe(false);
+    expect(madridSpawns.some((s) => s.dexId === 128 && s.formLabel === 'Paldea Combate')).toBe(true);
+    expect(madridSpawns.find((s) => s.dexId === 422)?.formLabel).toContain('Oeste');
+    // Barcelona is East of Greenwich -> Shellos East (Blue)
+    expect(bcnSpawns.find((s) => s.dexId === 422)?.formLabel).toContain('Este');
+    // Tenerife (Canarias) gets Corsola + Tropius + Oricorio Plácido
+    expect(tfSpawns.some((s) => s.dexId === 222)).toBe(true);
+    expect(tfSpawns.some((s) => s.dexId === 357)).toBe(true);
+    expect(tfSpawns.find((s) => s.dexId === 741)?.formLabel).toBe('Plácido');
   });
 });

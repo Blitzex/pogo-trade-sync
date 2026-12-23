@@ -14,6 +14,7 @@ import {
   ArrowUpDown,
   Layers,
   Globe,
+  MapPin,
 } from 'lucide-react';
 import {
   EVOLUTION_CHAINS,
@@ -35,8 +36,14 @@ import { normalizeToken } from '../data/vivillon';
 import {
   getGeographicRegionalCount,
   getSpeciesLocationHint,
+  getSpeciesRegionalBreakdown,
   isGeographicRegionalSpecies,
 } from '../data/regionalLocations';
+import {
+  getRegionalSpawnsForLocation,
+  type LocalRegionalSpawn,
+} from '../engine/regionalSpawnEngine';
+import type { PrivateGeoLocation } from '../types/appTypes';
 import {
   POKEMON_FORM_GROUPS,
   classifyDexEntryRegionalStatus,
@@ -279,6 +286,9 @@ interface PokedexGridProps {
   readOnly: boolean;
   onChange: (next: FilterConfig, changeSummary: string) => void;
   onRequestImportCode?: () => void;
+  privateGeoLocation?: PrivateGeoLocation;
+  onOpenProfile?: () => void;
+  focusLocalRegionalsNonce?: number;
 }
 
 type HomeDexTab = 'generaciones' | 'nacional' | 'otros';
@@ -295,6 +305,9 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   readOnly,
   onChange,
   onRequestImportCode,
+  privateGeoLocation,
+  onOpenProfile,
+  focusLocalRegionalsNonce,
 }) => {
   const [homeTab, setHomeTab] = useState<HomeDexTab>('nacional');
   const [expandedOthersKeys, setExpandedOthersKeys] = useState<Record<string, boolean>>({});
@@ -303,6 +316,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
     config.dexEntries.length === 0 && !readOnly ? 'all' : 'wanted'
   );
+  const [localGeoOnly, setLocalGeoOnly] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('dex');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [expandedGens, setExpandedGens] = useState<Record<string, boolean>>({ kanto: true });
@@ -312,6 +326,32 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   const [newNamedToken, setNewNamedToken] = useState('');
   const [newNamedNote, setNewNamedNote] = useState('');
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const localSpawnsByDex = useMemo(() => {
+    const map = new Map<number, LocalRegionalSpawn[]>();
+    if (!privateGeoLocation) return map;
+    for (const sp of getRegionalSpawnsForLocation(privateGeoLocation)) {
+      const list = map.get(sp.dexId) ?? [];
+      list.push(sp);
+      map.set(sp.dexId, list);
+    }
+    return map;
+  }, [privateGeoLocation]);
+
+  useEffect(() => {
+    if (focusLocalRegionalsNonce && focusLocalRegionalsNonce > 0 && privateGeoLocation) {
+      setHomeTab('nacional');
+      setStatusFilter('geoRegional');
+      setLocalGeoOnly(true);
+      setVisibleLimit(80);
+    }
+  }, [focusLocalRegionalsNonce, privateGeoLocation]);
+
+  useEffect(() => {
+    if (!privateGeoLocation && localGeoOnly) {
+      setLocalGeoOnly(false);
+    }
+  }, [privateGeoLocation, localGeoOnly]);
 
   useEffect(() => {
     setStatusFilter(config.dexEntries.length === 0 && !readOnly ? 'all' : 'wanted');
@@ -386,7 +426,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       if (statusFilter === 'wanted' && !entry) return false;
       if (statusFilter === 'obtained' && baseMissing) return false;
       if (statusFilter === 'noted' && (!entry || entry.notes.length === 0)) return false;
-      if (statusFilter === 'geoRegional' && !isGeographicRegionalSpecies(p.id)) return false;
+      if (statusFilter === 'geoRegional') {
+        if (!isGeographicRegionalSpecies(p.id)) return false;
+        if (localGeoOnly && privateGeoLocation && !localSpawnsByDex.has(p.id)) return false;
+      }
 
       return matchesSearch(p, entry, q);
     });
@@ -403,7 +446,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       }
       return a.id - b.id;
     });
-  }, [homeTab, search, region, statusFilter, sortMode, wantedMap, regionalStatusByDex]);
+  }, [homeTab, search, region, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, wantedMap, regionalStatusByDex]);
 
   const generationSections = useMemo(() => {
     const q = normalizeToken(search);
@@ -424,7 +467,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           if (statusFilter === 'obtained' && baseMissing) return false;
           if (statusFilter === 'noted' && (!entry || entry.notes.length === 0 || !baseMissing))
             return false;
-          if (statusFilter === 'geoRegional' && !isGeographicRegionalSpecies(p.id)) return false;
+          if (statusFilter === 'geoRegional') {
+            if (!isGeographicRegionalSpecies(p.id)) return false;
+            if (localGeoOnly && privateGeoLocation && !localSpawnsByDex.has(p.id)) return false;
+          }
           return matchesSearch(p, entry, q);
         })
         .map((species) => ({ species }));
@@ -477,7 +523,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         items: combined,
       };
     });
-  }, [config.dexEntries, search, statusFilter, sortMode, wantedMap, regionalStatusByDex]);
+  }, [config.dexEntries, search, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, wantedMap, regionalStatusByDex]);
 
   const allGensExpanded = useMemo(
     () => GENERATIONS.every((g) => Boolean(expandedGens[g.id])),
@@ -645,7 +691,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
 
   const editingSpecies = editingDex ? POKEDEX_BY_ID.get(editingDex) ?? null : null;
   const editingEntry = editingDex ? wantedMap.get(editingDex) : undefined;
-  const editingLocation = editingDex ? getSpeciesLocationHint(editingDex) : undefined;
+  const editingRegionalRows = editingDex ? getSpeciesRegionalBreakdown(editingDex) : [];
   const isShiny = category === 'shiny';
 
   const renderSpeciesCard = (
@@ -685,6 +731,14 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     const visualRegion: RegionName = regionalContext ?? p.region;
     const genTheme = REGION_VISUAL_THEMES[visualRegion] ?? REGION_VISUAL_THEMES.Kanto;
     const geoHint = getSpeciesLocationHint(p.id);
+    const localSpawns = localSpawnsByDex.get(p.id);
+    const localSpawnLabel =
+      statusFilter === 'geoRegional' && localGeoOnly && localSpawns && localSpawns.length > 0
+        ? localSpawns
+            .map((s) => s.formLabel || (s.kind === 'egg' ? 'Huevos 5 km' : s.kind === 'raid' ? 'Incursión' : ''))
+            .filter(Boolean)
+            .join(' / ')
+        : '';
 
     return (
       <div
@@ -760,6 +814,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-0.5 px-0.5">
             {p.name}
           </div>
+          {localSpawnLabel && (
+            <div className="mt-0.5 px-1.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[9px] font-bold truncate max-w-full">
+              {localSpawnLabel}
+            </div>
+          )}
           {!regionalContext &&
             (options?.inNativeGen || statusFilter === 'obtained') &&
             isBaseObtainedOnlyAltMissing && (
@@ -947,6 +1006,66 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 </button>
               )}
             </div>
+
+            {statusFilter === 'geoRegional' && (
+              <div className="bg-zinc-50 px-2.5 py-2 border-t border-zinc-200/80 flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocalGeoOnly(false);
+                      setVisibleLimit(80);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition ${
+                      !localGeoOnly
+                        ? 'team-pill-active'
+                        : 'bg-white border-zinc-200 text-zinc-600'
+                    }`}
+                  >
+                    Todos ({getGeographicRegionalCount()})
+                  </button>
+                  {privateGeoLocation ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLocalGeoOnly(true);
+                        setVisibleLimit(80);
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition flex items-center gap-1 ${
+                        localGeoOnly
+                          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-500'
+                          : 'bg-white border-zinc-200 text-zinc-600'
+                      }`}
+                    >
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span>
+                        En {privateGeoLocation.label} ({localSpawnsByDex.size})
+                      </span>
+                    </button>
+                  ) : (
+                    onOpenProfile && (
+                      <button
+                        type="button"
+                        onClick={onOpenProfile}
+                        className="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-sky-500/15 border border-sky-500/35 text-sky-500 flex items-center gap-1"
+                      >
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        Elegir mi zona (privado)
+                      </button>
+                    )
+                  )}
+                </div>
+                {privateGeoLocation && onOpenProfile && (
+                  <button
+                    type="button"
+                    onClick={onOpenProfile}
+                    className="text-[10px] font-bold text-sky-500 hover:underline px-1.5"
+                  >
+                    Cambiar zona
+                  </button>
+                )}
+              </div>
+            )}
 
             {homeTab === 'nacional' && filtersOpen && (
               <div className="bg-zinc-50 px-2.5 py-2 border-t border-zinc-200/80 flex gap-1.5 overflow-x-auto no-scrollbar">
@@ -1290,11 +1409,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           onClick={() => setEditingDex(null)}
         >
           <div
-            className="w-full max-w-md bg-white border border-zinc-200 rounded-3xl p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md max-h-[88vh] overflow-y-auto bg-white border border-zinc-200 rounded-3xl p-5 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
                 <img
                   src={getSpeciesSpriteForNotes(
                     editingSpecies.id,
@@ -1302,31 +1421,73 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                     isShiny
                   )}
                   alt={editingSpecies.name}
-                  className="w-12 h-12 object-contain"
+                  className="w-12 h-12 object-contain shrink-0"
                 />
-                <div>
-                  <h3 className="text-base font-extrabold text-zinc-900">
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold text-zinc-900 truncate">
                     N.° {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
                   </h3>
                   <p className="text-xs text-zinc-500">
                     {editingSpecies.region}
                   </p>
-                  {editingLocation && (
-                    <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/12 border border-sky-500/25 text-sky-700 text-[10px] font-bold">
-                      <Globe className="w-3 h-3 shrink-0" />
-                      <span>Regional: {editingLocation}</span>
-                    </div>
-                  )}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingDex(null)}
-                className="p-2 rounded-full bg-zinc-100 text-zinc-600"
+                className="p-2 rounded-full bg-zinc-100 text-zinc-600 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {editingRegionalRows.length > 0 && (
+              <div className="rounded-2xl bg-sky-500/10 border border-sky-500/25 p-3 space-y-2">
+                {privateGeoLocation && localSpawnsByDex.has(editingSpecies.id) && (
+                  <div className="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[11px] font-extrabold flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      Sale en {privateGeoLocation.label}
+                      {(() => {
+                        const forms = (localSpawnsByDex.get(editingSpecies.id) ?? [])
+                          .map((s) => s.formLabel || (s.kind === 'egg' ? 'Huevos 5 km' : s.kind === 'raid' ? 'Incursión' : ''))
+                          .filter(Boolean);
+                        return forms.length > 0 ? `: ${forms.join(' · ')}` : '';
+                      })()}
+                    </span>
+                  </div>
+                )}
+                {editingRegionalRows.length === 1 && !editingRegionalRows[0].form ? (
+                  <div className="flex items-start gap-2 text-xs text-zinc-700 leading-snug">
+                    <Globe className="w-3.5 h-3.5 text-sky-500 shrink-0 mt-0.5" />
+                    <span>{editingRegionalRows[0].region}</span>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-sky-500/15">
+                    {editingRegionalRows.map((row, idx) => (
+                      <div
+                        key={idx}
+                        className="py-1.5 first:pt-0 last:pb-0 flex items-start justify-between gap-2.5 text-[11px] leading-snug"
+                      >
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {idx === 0 && (
+                            <Globe className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                          )}
+                          {row.form && (
+                            <span className="px-2 py-0.5 rounded-lg bg-sky-500/18 text-sky-500 font-extrabold text-[10px]">
+                              {row.form}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-zinc-700 text-right flex-1">
+                          {row.region}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex gap-2">
               <button

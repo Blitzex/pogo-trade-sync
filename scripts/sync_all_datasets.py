@@ -969,6 +969,12 @@ def main() -> int:
                 clean = re.sub(r"\[\[([^\]]+)\]\]", r"\1", clean)
                 clean = re.sub(r"^Exclusive for\s+(?:the\s+)?", "", clean, flags=re.I).strip().rstrip(".")
                 for pat_en, rep_es in (
+                    (r"Oceanic\s+region\s+within\s+the\s+UTC\+13:00\s+timezone\s+including\s+New\s+Zealand\s+and\s+Fiji", "Oceanía (Nueva Zelanda, Fiyi e islas del Pacífico Sur)"),
+                    (r"South\s+Asian\s+region\s+including\s+India,\s*Malaysia,\s*Indonesia,\s*Thailand,?\s*and\s*(?:the\s+)?United\s+Arab\s+Emirates", "Sur de Asia (India, Malasia, Indonesia, Tailandia y Emiratos Árabes)"),
+                    (r"African,\s*Asian,\s*Pacific\s+and\s+Caribbean\s+islands", "Islas de África, Asia, Pacífico, Caribe y Canarias"),
+                    (r"Mexico,\s*Central\s+and\s+South\s+America\s+regions\.?\s*Can\s+be\s+found\s+as\s+far\s+north\s+as\s+deep-south\s+Texas\s+and\s+southern\s+Florida", "México, Centroamérica, Sudamérica y sur de Texas y Florida"),
+                    (r"Southern\s+United\s+States,\s*Mexico,\s*Central\s+America,\s*(?:the\s+)?Caribbean,?\s*and\s+South\s+America", "Sur de EE. UU., México, Centroamérica, el Caribe y Sudamérica"),
+                    (r"Africa,\s*(?:the\s+)?Levant,\s*Malta\s+and\s+southern\s+Spain", "África, Oriente Medio, Malta, Canarias y sur de España (Andalucía)"),
                     (r"Europe,\s*(?:the\s+)?Middle East,\s*Africa,?\s*and\s*India", "Europa, Oriente Medio, África e India"),
                     (r"Europe,\s*(?:the\s+)?Middle East,?\s*and\s*Africa", "Europa, Oriente Medio y África"),
                     (r"Europe,\s*Asia,?\s*and\s*Australia", "Europa, Asia y Australia"),
@@ -990,11 +996,14 @@ def main() -> int:
                     (r"Australia\s+region", "Australia"),
                     (r"Egypt\s+and\s+Greece", "Egipto, Grecia e Israel"),
                     (r"New\s+York\s+and\s+surrounding\s+areas", "Nueva York y alrededores (EE. UU.)"),
-                    (r"Mexico", "México"),
-                    (r"France", "Francia"),
-                    (r"Hawaii", "Hawái"),
-                    (r"New\s+Zealand", "Nueva Zelanda"),
                     (r"tropical\s+regions.*", "Zonas tropicales (Canarias, Caribe, SE Asia)"),
+                    (r"\bthe\s+Caribbean\b", "el Caribe"),
+                    (r"\bMexico\b", "México"),
+                    (r"\bFrance\b", "Francia"),
+                    (r"\bHawaii\b", "Hawái"),
+                    (r"\bNew\s+Zealand\b", "Nueva Zelanda"),
+                    (r"\bFiji\b", "Fiyi"),
+                    (r"\band\b", "y"),
                 ):
                     clean = re.sub(pat_en, rep_es, clean, flags=re.I)
                 label = ""
