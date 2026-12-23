@@ -101,14 +101,12 @@ import {
 import { initNotifications, sendUpdateNotification } from './services/notificationService';
 import type { ConnectionState } from './sync/syncEngine';
 import {
-  parsePogoFilter,
   serializePogoFilter,
   type FilterCategory,
   type FilterConfig,
 } from './engine/pogoFilterEngine';
 import {
   applyUnknownTokenResolutions,
-  detectUnknownTokensFromParsed,
   detectUnknownTokensInConfig,
   type UnknownCodeItem,
 } from './engine/unknownTokenEngine';
@@ -1392,22 +1390,37 @@ export default function App() {
     passwordSetupOpen,
   ]);
 
+  // Unified personal excluded !tags from Filtros (Cienes + Shinies) + any legacy protectedStorageTags
+  // so Limpiar Inventario and the floating overlay reuse them automatically without duplicating tag editors.
+  const unifiedPersonalTags = useMemo(() => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const add = (raw: string) => {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.startsWith('=')) return;
+      const clean = trimmed.replace(/^!+/, '').trim();
+      if (!clean) return;
+      const low = clean.toLowerCase();
+      if (seen.has(low)) return;
+      seen.add(low);
+      out.push(clean);
+    };
+    for (const t of state.myHundo.filter.customTags) add(t);
+    for (const t of state.myShiny.filter.customTags) add(t);
+    for (const t of state.settings.protectedStorageTags) add(t);
+    return out;
+  }, [
+    state.myHundo.filter.customTags,
+    state.myShiny.filter.customTags,
+    state.settings.protectedStorageTags,
+  ]);
+
   const generatedCode = useMemo(
     () =>
       serializePogoFilter(effectiveCodeFilter, {
-        appendProtectedTags:
-          isReadOnly && state.settings.autoAppendProtectedTags
-            ? state.settings.protectedStorageTags
-            : undefined,
         language: appLang,
       }),
-    [
-      effectiveCodeFilter,
-      isReadOnly,
-      state.settings.autoAppendProtectedTags,
-      state.settings.protectedStorageTags,
-      appLang,
-    ]
+    [effectiveCodeFilter, appLang]
   );
 
   // Sync quick data (search code, bag cleaner code, Top 5 XXL map, telemetry opt-out) to native Android overlay
@@ -1416,7 +1429,7 @@ export default function App() {
     const cleanerCode = buildBagCleanerQuery(
       {
         ...DEFAULT_BAG_CLEANER_OPTIONS,
-        customProtectedTags: state.settings.protectedStorageTags,
+        customProtectedTags: unifiedPersonalTags,
       },
       appLang
     );
@@ -1436,7 +1449,7 @@ export default function App() {
     hydrated,
     state.activeProfile,
     generatedCode,
-    state.settings.protectedStorageTags,
+    unifiedPersonalTags,
     state.settings.telemetryOptOut,
     state.showcaseCandidates,
   ]);
@@ -1489,8 +1502,29 @@ export default function App() {
     pushUpdate(
       (prev) => {
         const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+        const prevTags = prev[key].filter.customTags;
+        const nextTags = nextFilter.customTags;
+        const removedTagSet = new Set(
+          prevTags
+            .filter((t) => !nextTags.some((n) => n.toLowerCase() === t.toLowerCase()))
+            .map((t) => t.replace(/^!+/, '').trim().toLowerCase())
+        );
+        const prunedLegacyProtected =
+          removedTagSet.size > 0 && prev.settings.protectedStorageTags.length > 0
+            ? prev.settings.protectedStorageTags.filter(
+                (t) => !removedTagSet.has(t.replace(/^!+/, '').trim().toLowerCase())
+              )
+            : prev.settings.protectedStorageTags;
         return {
           ...prev,
+          ...(prunedLegacyProtected !== prev.settings.protectedStorageTags
+            ? {
+                settings: {
+                  ...prev.settings,
+                  protectedStorageTags: prunedLegacyProtected,
+                },
+              }
+            : {}),
           [key]: syncFilterChangeToCategoryState(prev[key], nextFilter, changeSummary),
         };
       },
@@ -2145,7 +2179,6 @@ export default function App() {
         <Suspense fallback={null}>
           <RoomManagementModal
             open={roomMenuOpen}
-            myFriendCode={myFriendCode}
             serverFriends={serverFriends}
             incomingRequests={incomingRequests}
             outgoingRequests={outgoingRequests}
@@ -2380,19 +2413,11 @@ export default function App() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setRoomMenuOpen(true)}
-                  className="relative shrink-0 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 text-[11px] font-extrabold text-zinc-800 flex items-center gap-1 transition active:scale-95"
-                >
-                  <Users className="w-3 h-3 team-text" />
-                  <span>{totalFriendsCount > 0 ? ui.allFriends(totalFriendsCount) : 'Añadir'}</span>
-                  {incomingRequests.length > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black leading-tight">
-                      {incomingRequests.length}
-                    </span>
-                  )}
-                </button>
+                <span className="shrink-0 text-[10.5px] font-bold text-zinc-500">
+                  {totalFriendsCount > 0
+                    ? `${totalFriendsCount} amigo${totalFriendsCount === 1 ? '' : 's'}`
+                    : 'Solo tú'}
+                </span>
               </div>
 
               {/* Instagram-Stories-inspired circular avatar strip (fits 5-6 friends comfortably) */}
@@ -2879,32 +2904,9 @@ export default function App() {
           </div>
         )}
 
-        {/* Sub-menu: Pokédex y Código (all 6 features that affect the Pokémon GO code / collection) */}
+        {/* Sub-menu: Pokédex y Código (context switch already lives in the sticky header bar above) */}
         {subTab === 'dexHub' && (
           <div className="space-y-4">
-            <div className="flex justify-center">
-              <div className="inline-flex p-1 rounded-full bg-zinc-200/80 border border-zinc-300/40">
-                <button
-                  type="button"
-                  onClick={() => setCategory('hundo')}
-                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
-                    category === 'hundo' ? 'segmented-active shadow-xs' : 'text-zinc-600'
-                  }`}
-                >
-                  Cienes (100%)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCategory('shiny')}
-                  className={`px-5 py-1.5 rounded-full text-xs font-bold transition ${
-                    category === 'shiny' ? 'segmented-active shadow-xs' : 'text-zinc-600'
-                  }`}
-                >
-                  Shinies
-                </button>
-              </div>
-            </div>
-
             <div className={`grid ${hubGridColsClass} gap-3`}>
               {dexHubCards.map((card) => {
                 const Icon = card.icon;
@@ -3388,14 +3390,9 @@ export default function App() {
 
         {subTab === 'bagCleaner' && (
           <BagCleanerPanel
-            protectedTags={state.settings.protectedStorageTags}
+            protectedTags={unifiedPersonalTags}
             presets={state.bagCleanerPresets ?? []}
-            onChangeProtectedTags={(nextTags) =>
-              setState((prev) => ({
-                ...prev,
-                settings: { ...prev.settings, protectedStorageTags: nextTags },
-              }))
-            }
+            onOpenFilters={() => setSubTab('tags')}
             onChangePresets={(next) =>
               setState((prev) => ({ ...prev, bagCleanerPresets: next }))
             }
@@ -3456,8 +3453,28 @@ export default function App() {
               pushUpdate(
                 (prev) => {
                   const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+                  const prevTags = prev[key].filter.customTags;
+                  const removedTagSet = new Set(
+                    prevTags
+                      .filter((t) => !nextCustomTags.some((n) => n.toLowerCase() === t.toLowerCase()))
+                      .map((t) => t.replace(/^!+/, '').trim().toLowerCase())
+                  );
+                  const prunedLegacyProtected =
+                    removedTagSet.size > 0 && prev.settings.protectedStorageTags.length > 0
+                      ? prev.settings.protectedStorageTags.filter(
+                          (t) => !removedTagSet.has(t.replace(/^!+/, '').trim().toLowerCase())
+                        )
+                      : prev.settings.protectedStorageTags;
                   return {
                     ...prev,
+                    ...(prunedLegacyProtected !== prev.settings.protectedStorageTags
+                      ? {
+                          settings: {
+                            ...prev.settings,
+                            protectedStorageTags: prunedLegacyProtected,
+                          },
+                        }
+                      : {}),
                     [key]: {
                       ...prev[key],
                       filter: {
@@ -3737,18 +3754,7 @@ export default function App() {
                 readOnly={isReadOnly}
                 ownerName={displayedOwnerName}
                 categoryLabel={categoryLabel}
-                protectedTagsCount={state.settings.protectedStorageTags.length}
-                autoAppendProtected={state.settings.autoAppendProtectedTags}
                 openImportTrigger={importModalTrigger}
-                onToggleAutoAppendProtected={() =>
-                  setState((prev) => ({
-                    ...prev,
-                    settings: {
-                      ...prev.settings,
-                      autoAppendProtectedTags: !prev.settings.autoAppendProtectedTags,
-                    },
-                  }))
-                }
                 onImportCode={(nextConfig, warnings, unknownItems) => {
                   if (unknownItems.length > 0) {
                     setPendingUnknownReview({
@@ -3936,16 +3942,7 @@ export default function App() {
               return { ok: res.ok, message: res.message };
             }}
             onToast={showToast}
-            checkingUpdate={checkingUpdate}
-            isDeveloperProfile={isDeveloperAccount(state.activeProfile.username)}
-            onCheckUpdate={() =>
-              void handleCheckUpdate(
-                state.settings.updateSourceUrl?.trim() || DEFAULT_UPDATE_SOURCE,
-                false
-              )
-            }
             onOpenBugReport={() => setBugReportOpen(true)}
-            onOpenDevMode={() => setSubTab('devHub')}
             onClose={() => setAppInfoOpen(false)}
           />
         </Suspense>
@@ -4014,65 +4011,13 @@ export default function App() {
         onUpdateSettings={(next) => {
           setState((prev) => ({ ...prev, settings: next }));
         }}
-        onUpdateProfile={(nextProfile) =>
-          pushUpdate(
-            (prev) => ({
-              ...prev,
-              activeProfile: nextProfile,
-              savedProfiles: prev.savedProfiles.map((p) =>
-                p.id === nextProfile.id ? nextProfile : p
-              ),
-            }),
-            `Perfil actualizado (${nextProfile.username})`,
-            'sync'
-          )
-        }
         onRestoreBackup={handleRestoreBackup}
-        onImportCustomFilter={(targetCategory, rawCode) => {
-          const parsed = parsePogoFilter(rawCode);
-          const unknownItems = detectUnknownTokensFromParsed(parsed);
-          if (unknownItems.length > 0) {
-            setModalOpen(false);
-            setPendingUnknownReview({
-              targetCategory,
-              baseConfig: parsed.config,
-              items: unknownItems,
-              isNewImport: true,
-            });
-            return;
-          }
-          pushUpdate(
-            (prev) => {
-              const key = targetCategory === 'hundo' ? 'myHundo' : 'myShiny';
-              return {
-                ...prev,
-                [key]: {
-                  ...prev[key],
-                  filter: parsed.config,
-                  updatedAt: Date.now(),
-                  lastChangeNote: `Código personalizado importado (${parsed.config.dexEntries.length} Pokémon)`,
-                },
-              };
-            },
-            `Importado código personalizado en ${targetCategory === 'hundo' ? 'Cienes' : 'Shinies'} (${parsed.config.dexEntries.length} Pokémon)`,
-            targetCategory
-          );
-          setCategory(targetCategory);
-          setSelectedOwnerId('me');
-          showToast(
-            `Código cargado en ${targetCategory === 'hundo' ? 'Cienes (100%)' : 'Shinies'} (${parsed.config.dexEntries.length} Pokémon)`
-          );
-        }}
         onResetTutorials={() =>
           setState((prev) => ({
             ...prev,
             tutorialProgress: {},
           }))
         }
-        onOpenShareApp={() => {
-          setModalOpen(false);
-          setShareAppModalOpen(true);
-        }}
         onOpenAppInfo={() => {
           setModalOpen(false);
           setAppInfoOpen(true);

@@ -516,12 +516,19 @@ interface LiveEventCustomEntry {
   dexId: number;
   displayName: string;
   subtitle?: string;
+  missionTask?: string;
+  maxCp100?: number;
   access?: 'free' | 'ticket' | 'exclusive';
   boostedShiny?: boolean;
   shinyRateLabel?: string;
   defaultInterested?: boolean;
   defaultTags?: ('100%' | 'Shiny' | 'Shundo' | 'PvP' | 'XXL')[];
   iconUrl?: string;
+}
+
+interface LiveEventMissionItemReward {
+  task: string;
+  rewards: string[];
 }
 
 interface LiveEventSection {
@@ -531,6 +538,7 @@ interface LiveEventSection {
   access?: 'free' | 'ticket' | 'exclusive';
   dexIds: number[];
   customEntries?: LiveEventCustomEntry[];
+  missionItemRewards?: LiveEventMissionItemReward[];
   pokemonMeta?: Record<
     number,
     { access?: 'free' | 'ticket' | 'exclusive'; boostedShiny?: boolean; shinyRateLabel?: string; note?: string }
@@ -653,9 +661,213 @@ function translateBonusToSpanish(raw: string): string {
     .replace(/\bIncreased chance of encountering Shiny\b/gi, 'Mayor probabilidad de variocolor en');
 }
 
-function translateCostumeNameToSpanish(raw: string): string {
+function decodeHtmlEntities(raw: string): string {
   return raw
-    .trim()
+    .replace(/&#8209;|&#x2011;/gi, '-')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;|&#8217;|&rsquo;/gi, "'")
+    .replace(/&#8211;|&ndash;/gi, '–')
+    .replace(/&#8212;|&mdash;/gi, '—')
+    .replace(/&times;/gi, '×')
+    .replace(/&#(\d+);/g, (_m, dec) => {
+      const code = Number(dec);
+      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : '';
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const POKEMON_TYPE_ES_MAP: Record<string, string> = {
+  bug: 'Bicho',
+  dark: 'Siniestro',
+  dragon: 'Dragón',
+  electric: 'Eléctrico',
+  fairy: 'Hada',
+  fighting: 'Lucha',
+  fire: 'Fuego',
+  flying: 'Volador',
+  ghost: 'Fantasma',
+  grass: 'Planta',
+  ground: 'Tierra',
+  ice: 'Hielo',
+  normal: 'Normal',
+  poison: 'Veneno',
+  psychic: 'Psíquico',
+  rock: 'Roca',
+  steel: 'Acero',
+  water: 'Agua',
+};
+
+function translateTypeToSpanish(rawType: string): string {
+  return POKEMON_TYPE_ES_MAP[rawType.trim().toLowerCase()] ?? rawType.trim();
+}
+
+function translateThrowQualityEs(rawQuality: string, plural: boolean): string {
+  const low = rawQuality.trim().toLowerCase();
+  if (low === 'nice') return plural ? 'Buenos' : 'Bueno';
+  if (low === 'great') return plural ? 'Grandes' : 'Grande';
+  if (low === 'excellent') return plural ? 'Excelentes' : 'Excelente';
+  return rawQuality;
+}
+
+function translateResearchTaskToSpanish(rawTask: string): string {
+  const s = decodeHtmlEntities(rawTask);
+  if (!s || /^\?+$/.test(s)) return 'Misión por confirmar';
+
+  let out = s
+    .replace(
+      /^Catch\s+(\d+)\s+([A-Za-z]+)-?\s+or\s+([A-Za-z]+)-type\s+Pok[eé]mon$/i,
+      (_m, n, t1, t2) =>
+        `Captura ${n} Pokémon de tipo ${translateTypeToSpanish(t1)} o ${translateTypeToSpanish(t2)}`
+    )
+    .replace(
+      /^Catch\s+(\d+)\s+([A-Za-z]+)-type\s+Pok[eé]mon$/i,
+      (_m, n, t) => `Captura ${n} Pokémon de tipo ${translateTypeToSpanish(t)}`
+    )
+    .replace(/^Catch\s+(\d+)\s+Pok[eé]mon\s+while\s+in\s+a\s+Party$/i, 'Captura $1 Pokémon en equipo')
+    .replace(/^Catch\s+(\d+)\s+Pok[eé]mon\s+with\s+Weather\s+Boost$/i, 'Captura $1 Pokémon potenciados por el clima')
+    .replace(/^Catch\s+(\d+)\s+different\s+species\s+of\s+Pok[eé]mon$/i, 'Captura $1 especies distintas de Pokémon')
+    .replace(/^Catch\s+a\s+Pok[eé]mon$/i, 'Captura un Pokémon')
+    .replace(/^Catch\s+(\d+)\s+Pok[eé]mon$/i, 'Captura $1 Pokémon')
+    .replace(/^Catch\s+(\d+)\s+(.+)$/i, 'Captura $1 $2')
+    .replace(/^Spin\s+a\s+Pok[eé]Stop\s+or\s+Gym$/i, 'Gira una Poképarada o Gimnasio')
+    .replace(/^Spin\s+(\d+)\s+Pok[eé]Stops?\s+or\s+Gyms?$/i, 'Gira $1 Poképaradas o Gimnasios')
+    .replace(/^Spin\s+(\d+)\s+Pok[eé]Stops?$/i, 'Gira $1 Poképaradas')
+    .replace(/^Spin\s+Pok[eé]Stops?$/i, 'Gira Poképaradas')
+    .replace(/^Send\s+(\d+)\s+Gifts?\s+and\s+add\s+a\s+sticker\s+to\s+each$/i, 'Envía $1 regalos con pegatina')
+    .replace(/^Send\s+(\d+)\s+Gifts?\s+to\s+friends$/i, 'Envía $1 regalos a amigos')
+    .replace(/^Send\s+(\d+)\s+Gifts?$/i, 'Envía $1 regalos')
+    .replace(/^Open\s+(\d+)\s+Gifts?$/i, 'Abre $1 regalos')
+    .replace(
+      /^Power\s+up\s+([A-Za-z]+)-type\s+Pok[eé]mon\s+(\d+)\s+times?$/i,
+      (_m, t, n) => `Da más poder a Pokémon de tipo ${translateTypeToSpanish(t)} ${n} veces`
+    )
+    .replace(/^Power\s+up\s+Pok[eé]mon\s+(\d+)\s+times?$/i, 'Da más poder a un Pokémon $1 veces')
+    .replace(/^Win\s+a\s+(\d+)-star\s+or\s+higher\s+raid$/i, 'Gana una incursión de $1★ o superior')
+    .replace(/^Win\s+a\s+raid$/i, 'Gana una incursión')
+    .replace(/^Win\s+(\d+)\s+raids?$/i, 'Gana $1 incursiones')
+    .replace(/^Battle\s+in\s+a\s+raid$/i, 'Combate en una incursión')
+    .replace(/^Battle\s+in\s+(\d+)\s+raids?$/i, 'Combate en $1 incursiones')
+    .replace(/^Win\s+a\s+Max\s+Battle$/i, 'Gana un Combate Max')
+    .replace(/^Win\s+(\d+)\s+Max\s+Battles?$/i, 'Gana $1 Combates Max')
+    .replace(/^Hatch\s+an\s+Egg$/i, 'Eclosiona un Huevo')
+    .replace(/^Hatch\s+(\d+)\s+Eggs?$/i, 'Eclosiona $1 Huevos')
+    .replace(/^(?:Explore|Walk)\s+(\d+(?:\.\d+)?)\s*km$/i, 'Explora $1 km')
+    .replace(
+      /^Make\s+(\d+)\s+(Nice|Great|Excellent)\s+Curveball\s+Throws?\s+in\s+a\s+row$/i,
+      (_m, n, q) =>
+        `Haz ${n} ${Number(n) === 1 ? 'lanzamiento' : 'lanzamientos'} ${translateThrowQualityEs(q, Number(n) !== 1)} de bola curva ${Number(n) === 1 ? 'seguido' : 'seguidos'}`
+    )
+    .replace(
+      /^Make\s+(\d+)\s+(Nice|Great|Excellent)\s+Curveball\s+Throws?$/i,
+      (_m, n, q) =>
+        `Haz ${n} ${Number(n) === 1 ? 'lanzamiento' : 'lanzamientos'} ${translateThrowQualityEs(q, Number(n) !== 1)} de bola curva`
+    )
+    .replace(
+      /^Make\s+(\d+)\s+(Nice|Great|Excellent)\s+Throws?\s+in\s+a\s+row$/i,
+      (_m, n, q) =>
+        `Haz ${n} ${Number(n) === 1 ? 'lanzamiento' : 'lanzamientos'} ${translateThrowQualityEs(q, Number(n) !== 1)} ${Number(n) === 1 ? 'seguido' : 'seguidos'}`
+    )
+    .replace(
+      /^Make\s+(\d+)\s+(Nice|Great|Excellent)\s+Throws?$/i,
+      (_m, n, q) =>
+        `Haz ${n} ${Number(n) === 1 ? 'lanzamiento' : 'lanzamientos'} ${translateThrowQualityEs(q, Number(n) !== 1)}`
+    )
+    .replace(/^Make\s+(\d+)\s+Curveball\s+Throws?\s+in\s+a\s+row$/i, 'Haz $1 lanzamientos de bola curva seguidos')
+    .replace(/^Make\s+(\d+)\s+Curveball\s+Throws?$/i, 'Haz $1 lanzamientos de bola curva')
+    .replace(/^Throw\s+Curveballs$/i, 'Lanza bolas curvas')
+    .replace(/^Use\s+(\d+)\s+Pinap\s+Berries\s+to\s+help\s+catch\s+Pok[eé]mon$/i, 'Usa $1 bayas Pinia para capturar Pokémon')
+    .replace(/^Use\s+(\d+)\s+Razz\s+Berries\s+to\s+help\s+catch\s+Pok[eé]mon$/i, 'Usa $1 bayas Frambu para capturar Pokémon')
+    .replace(/^Use\s+(\d+)\s+Berries\s+to\s+(?:help\s+)?catch\s+Pok[eé]mon$/i, 'Usa $1 bayas para capturar Pokémon')
+    .replace(/^Use\s+Berries\s+to\s+(?:help\s+)?catch\s+Pok[eé]mon$/i, 'Usa bayas para capturar Pokémon')
+    .replace(
+      /^Evolve\s+(\d+)\s+([A-Za-z]+)-type\s+Pok[eé]mon$/i,
+      (_m, n, t) => `Evoluciona ${n} Pokémon de tipo ${translateTypeToSpanish(t)}`
+    )
+    .replace(/^Evolve\s+a\s+Pok[eé]mon$/i, 'Evoluciona un Pokémon')
+    .replace(/^Evolve\s+(\d+)\s+Pok[eé]mon$/i, 'Evoluciona $1 Pokémon')
+    .replace(/^Trade\s+a\s+Pok[eé]mon$/i, 'Intercambia un Pokémon')
+    .replace(/^Trade\s+(\d+)\s+Pok[eé]mon$/i, 'Intercambia $1 Pokémon')
+    .replace(/^Earn\s+(\d+)\s+Cand(?:y|ies)\s+walking\s+with\s+your\s+buddy$/i, 'Consigue $1 caramelos caminando con tu compañero')
+    .replace(/^Earn\s+(\d+)\s+Hearts?\s+with\s+your\s+buddy$/i, 'Consigue $1 corazones con tu compañero')
+    .replace(/^Take\s+a\s+snapshot\s+of\s+a\s+wild\s+Pok[eé]mon$/i, 'Saca una instantánea de un Pokémon salvaje')
+    .replace(/^Take\s+(\d+)\s+snapshots?\s+of\s+wild\s+Pok[eé]mon$/i, 'Saca $1 instantáneas de Pokémon salvajes')
+    .replace(/^Take\s+(\d+)\s+snapshots?\s+of\s+(.+)$/i, 'Saca $1 instantáneas de $2')
+    .replace(/^Defeat\s+(\d+)\s+Team\s+GO\s+Rocket\s+Grunts?$/i, 'Derrota a $1 Reclutas del Team GO Rocket')
+    .replace(/^Purify\s+(\d+)\s+Shadow\s+Pok[eé]mon$/i, 'Purifica $1 Pokémon oscuros')
+    .replace(/^Transfer\s+(\d+)\s+Pok[eé]mon$/i, 'Transfiere $1 Pokémon')
+    .replace(/^Earn\s+([\d,]+)\s+Stardust$/i, 'Consigue $1 Polvos Estelares')
+    .replace(/^Earn\s+([\d,]+)\s+XP$/i, 'Consigue $1 PX')
+    .replace(/^Complete\s+(\d+)\s+Field\s+Research\s+tasks?$/i, 'Completa $1 tareas de investigación de campo')
+    .replace(/^Complete\s+(\d+)\s+Party\s+Challenges?$/i, 'Completa $1 desafíos en equipo')
+    .replace(/^Use\s+an\s+Incense$/i, 'Usa un Incienso')
+    .replace(/^Make\s+a\s+new\s+friend$/i, 'Haz un nuevo amigo')
+    .replace(/^Make\s+(\d+)\s+new\s+friends?$/i, 'Haz $1 nuevos amigos')
+    .replace(/^Give\s+your\s+buddy\s+(\d+)\s+treats?$/i, 'Da $1 golosinas a tu compañero')
+    .replace(/^Play\s+with\s+your\s+buddy$/i, 'Juega con tu compañero');
+
+  out = out
+    .replace(/\b1 veces\b/g, '1 vez')
+    .replace(/\b1 regalos\b/g, '1 regalo')
+    .replace(/\b1 incursiones\b/g, '1 incursión')
+    .replace(/\b1 Huevos\b/g, '1 Huevo')
+    .replace(/\b1 bayas\b/g, '1 baya')
+    .replace(/\b1 caramelos\b/g, '1 caramelo')
+    .replace(/\b1 corazones\b/g, '1 corazón')
+    .replace(/\b1 instantáneas\b/g, '1 instantánea')
+    .replace(/\b1 golosinas\b/g, '1 golosina')
+    .replace(/\b1 nuevos amigos\b/g, '1 nuevo amigo')
+    .replace(/\b1 Combates Max\b/g, '1 Combate Max')
+    .replace(/\b1 Poképaradas\b/g, '1 Poképarada');
+
+  return out;
+}
+
+function translateItemRewardToSpanish(rawReward: string): string {
+  const s = decodeHtmlEntities(rawReward);
+  if (!s) return '';
+  return s
+    .replace(/^(.+?)\s+Mega\s+Energy(\s*×\s*[\d,]+)?$/i, (_m, mon, qty) => `Megaenergía de ${mon.trim()}${qty || ''}`)
+    .replace(/\bStardust\b/gi, 'Polvos Estelares')
+    .replace(/\bRare Candy XL\b/gi, 'Caramelo Raro ++')
+    .replace(/\bRare Candy\b/gi, 'Caramelo Raro')
+    .replace(/\bPremium Battle Pass\b/gi, 'Pase de combate prémium')
+    .replace(/\bRemote Raid Pass\b/gi, 'Pase de incursión remota')
+    .replace(/\bSuper Incubator\b/gi, 'Superincubadora')
+    .replace(/\bEgg Incubator\b/gi, 'Incubadora')
+    .replace(/\bIncubator\b/gi, 'Incubadora')
+    .replace(/\bStar Piece\b/gi, 'Trozo Estrella')
+    .replace(/\bLucky Egg\b/gi, 'Huevo Suerte')
+    .replace(/\bGolden Razz Berry\b/gi, 'Baya Frambu Dorada')
+    .replace(/\bSilver Pinap Berry\b/gi, 'Baya Pinia Plateada')
+    .replace(/\bPinap Berry\b/gi, 'Baya Pinia')
+    .replace(/\bRazz Berry\b/gi, 'Baya Frambu')
+    .replace(/\bNanab Berry\b/gi, 'Baya Latano')
+    .replace(/\bGreat Ball\b/gi, 'Super Ball')
+    .replace(/\bElite Fast TM\b/gi, 'MT élite rápido')
+    .replace(/\bElite Charged TM\b/gi, 'MT élite cargado')
+    .replace(/\bFast TM\b/gi, 'MT ataque rápido')
+    .replace(/\bCharged TM\b/gi, 'MT ataque cargado')
+    .replace(/\bXP\b/g, 'PX');
+}
+
+function buildCustomMarkKey(dexId: number, rawName: string): string {
+  const slug = rawName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 28);
+  return slug ? `${dexId}-${slug}` : String(dexId);
+}
+
+function translateCostumeNameToSpanish(raw: string): string {
+  return decodeHtmlEntities(raw)
     .replace(/^Winter Attire\s+Paldean\s+(.+)$/i, '$1 de Paldea (Atuendo invernal)')
     .replace(/^Holiday Attire\s+Paldean\s+(.+)$/i, '$1 de Paldea (Atuendo festivo)')
     .replace(/^Winter Attire\s+(.+)$/i, '$1 (Atuendo invernal)')
@@ -710,7 +922,7 @@ async function parseLeekDuckEventPage(
     // Extract bonuses
     const seenBonuses = new Set<string>();
     for (const bm of html.matchAll(/class="bonus-text"[^>]*>([\s\S]*?)<\/div>/gi)) {
-      const txt = bm[1].replace(/<[^>]+>/g, '').trim();
+      const txt = decodeHtmlEntities(bm[1].replace(/<[^>]+>/g, ''));
       const es = translateBonusToSpanish(txt);
       if (es && !seenBonuses.has(es) && bonuses.length < 8) {
         seenBonuses.add(es);
@@ -721,7 +933,7 @@ async function parseLeekDuckEventPage(
     // Split page by <h2> headings
     const h2Matches = [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)];
     for (let i = 0; i < h2Matches.length; i++) {
-      const headingRaw = h2Matches[i][1].replace(/<[^>]+>/g, '').trim();
+      const headingRaw = decodeHtmlEntities(h2Matches[i][1].replace(/<[^>]+>/g, ''));
       const headingLower = headingRaw.toLowerCase();
       const startIdx = (h2Matches[i].index ?? 0) + h2Matches[i][0].length;
       const endIdx = i + 1 < h2Matches.length ? (h2Matches[i + 1].index ?? html.length) : html.length;
@@ -729,8 +941,10 @@ async function parseLeekDuckEventPage(
 
       let sectionTitle = '';
       let sectionSubtitle = '';
+      let sectionAccess: 'free' | 'ticket' | 'exclusive' = 'free';
       let isShinyBoostedSection = false;
       let rateLabel: string | undefined;
+      let isResearchSection = false;
 
       if (/debut|costume/.test(headingLower) && !/shiny.*debut/.test(headingLower)) {
         sectionTitle = 'Estrenos y Disfraces del evento';
@@ -753,7 +967,29 @@ async function parseLeekDuckEventPage(
         sectionSubtitle = 'Eclosiones destacadas durante el evento';
       } else if (/field research/.test(headingLower)) {
         sectionTitle = 'Investigación de campo';
-        sectionSubtitle = 'Recompensas de tareas de Poképaradas';
+        sectionSubtitle = 'Qué sale en cada tarea de Poképaradas (Nv. 15)';
+        isResearchSection = true;
+      } else if (
+        /timed research|special research|masterwork research/.test(headingLower) ||
+        (headingLower === 'research' &&
+          (/event-field-research-list|special-research-list/i.test(block)))
+      ) {
+        isResearchSection = true;
+        const isTicketed = /premium|paid|ticket|us\$|\$\d/i.test(
+          `${headingRaw} ${block.slice(0, 700).replace(/<[^>]+>/g, ' ')}`
+        );
+        sectionAccess = isTicketed ? 'ticket' : 'free';
+        if (/special research|masterwork/.test(headingLower)) {
+          sectionTitle = 'Investigación especial';
+          sectionSubtitle = isTicketed
+            ? 'Recompensas por tarea de investigación especial (con entrada)'
+            : 'Recompensas por tarea de investigación especial';
+        } else {
+          sectionTitle = 'Investigación temporal';
+          sectionSubtitle = isTicketed
+            ? 'Recompensas por tarea de investigación temporal (con entrada)'
+            : 'Recompensas por tarea de investigación temporal';
+        }
       } else if (/max battle|dynamax|gigantamax/.test(headingLower)) {
         sectionTitle = 'Combates Max';
         sectionSubtitle = 'Jefes Dinamax / Gigamax destacados';
@@ -765,58 +1001,251 @@ async function parseLeekDuckEventPage(
       const seenDex = new Set<number>();
       const customEntries: LiveEventCustomEntry[] = [];
       const seenCustom = new Set<string>();
+      const missionItemMap = new Map<string, string[]>();
       const pokemonMeta: LiveEventSection['pokemonMeta'] = {};
 
-      for (const li of block.matchAll(/<li[^>]*class="[^"]*pkmn-list-item[^"]*"[^>]*>([\s\S]*?)<\/li>/gi)) {
-        const inner = li[1];
-        const imgM = inner.match(/<img[^>]*src="([^"]+)"/i);
-        const nameM = inner.match(/class="pkmn-name"[^>]*>([\s\S]*?)<\/div>/i);
-        const imgUrl = imgM?.[1] || '';
-        const rawName = (nameM?.[1] || '').replace(/<[^>]+>/g, '').trim();
-        const dexId = extractDexIdFromImageUrl(imgUrl);
-        if (!dexId) continue;
-        const canBeShiny = /pokemon-cutout-shiny|shiny-icon|Can be Shiny/i.test(inner);
+      const addMissionItemReward = (taskEs: string, rawRewardLabel: string) => {
+        const rewardEs = translateItemRewardToSpanish(rawRewardLabel);
+        if (!rewardEs) return;
+        const list = missionItemMap.get(taskEs) ?? [];
+        if (!list.includes(rewardEs)) list.push(rewardEs);
+        missionItemMap.set(taskEs, list);
+      };
 
-        const isCostume = isCostumeOrSpecialImage(imgUrl, rawName);
-        const isRegionalForm = isRegionalFormImageOrName(imgUrl, rawName);
+      const pushMissionPokemon = (opts: {
+        missionTaskEs: string;
+        imgUrl: string;
+        rawName: string;
+        canBeShiny: boolean;
+        maxCp100?: number;
+      }) => {
+        const dexId = extractDexIdFromImageUrl(opts.imgUrl);
+        if (!dexId) return false;
+        const cleanName = decodeHtmlEntities(opts.rawName);
+        const isCostume = isCostumeOrSpecialImage(opts.imgUrl, cleanName);
+        const isRegionalForm = isRegionalFormImageOrName(opts.imgUrl, cleanName);
+        const markKey =
+          isCostume || isRegionalForm
+            ? buildCustomMarkKey(dexId, cleanName)
+            : String(dexId);
+        const dedupKey = `${opts.missionTaskEs}::${markKey}`;
+        if (seenCustom.has(dedupKey)) return true;
+        seenCustom.add(dedupKey);
+        customEntries.push({
+          markKey,
+          dexId,
+          displayName: translateCostumeNameToSpanish(cleanName || `#${dexId}`),
+          subtitle: isCostume
+            ? 'Disfraz en misión'
+            : isRegionalForm
+              ? 'Forma regional en misión'
+              : 'Encuentro de misión',
+          missionTask: opts.missionTaskEs,
+          ...(opts.maxCp100 && opts.maxCp100 > 0 ? { maxCp100: opts.maxCp100 } : {}),
+          access: sectionAccess,
+          boostedShiny: opts.canBeShiny && isShinyBoostedSection,
+          shinyRateLabel: opts.canBeShiny ? rateLabel : undefined,
+          defaultInterested: isCostume,
+          ...(isCostume ? { defaultTags: opts.canBeShiny ? ['100%', 'Shiny'] : ['100%'] } : {}),
+          iconUrl: opts.imgUrl || undefined,
+        });
+        return true;
+      };
 
-        if (isCostume || isRegionalForm || sectionTitle.startsWith('Estrenos')) {
-          const slug = `${dexId}-${rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28)}`;
-          if (!seenCustom.has(slug)) {
-            seenCustom.add(slug);
-            customEntries.push({
-              markKey: slug,
-              dexId,
-              displayName: translateCostumeNameToSpanish(rawName || `#${dexId}`),
-              subtitle: isCostume
-                ? sectionTitle === 'Incursiones'
-                  ? 'Incursión del evento (disfraz/especial)'
-                  : 'Disfraz o estreno del evento'
-                : isRegionalForm
-                  ? 'Forma regional del evento'
-                  : 'Estreno del evento',
-              access: 'free',
-              boostedShiny: canBeShiny && isShinyBoostedSection,
-              shinyRateLabel: canBeShiny ? rateLabel : undefined,
-              defaultInterested: isCostume || sectionTitle.startsWith('Estrenos'),
-              defaultTags: canBeShiny ? ['100%', 'Shiny'] : ['100%'],
-              iconUrl: imgUrl || undefined,
-            });
-          }
-        } else if (!seenDex.has(dexId)) {
-          seenDex.add(dexId);
-          dexIds.push(dexId);
-          if (canBeShiny && isShinyBoostedSection) {
-            pokemonMeta[dexId] = {
-              access: 'free',
-              boostedShiny: true,
-              shinyRateLabel: rateLabel,
-            };
+      // Format A: Field Research tasks (<ul class="event-field-research-list">)
+      if (/event-field-research-list/i.test(block)) {
+        for (const ulM of block.matchAll(/<ul[^>]*class="[^"]*event-field-research-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/gi)) {
+          for (const liM of ulM[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
+            const liInner = liM[1];
+            const taskM = liInner.match(/<span[^>]*class="[^"]*\btask\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+            const missionTaskEs = translateResearchTaskToSpanish(
+              (taskM?.[1] || '').replace(/<[^>]+>/g, '')
+            );
+
+            // Split cleanly on each <div class="reward ..."> (avoids nested <div>Max CP</div> truncation)
+            const rewardChunks = liInner
+              .split(/<div[^>]*class="[^"]*\breward\b(?![-\w])[^"]*"[^>]*>/i)
+              .slice(1);
+            for (const chunk of rewardChunks) {
+              const imgM =
+                chunk.match(/<img[^>]*class="[^"]*reward-image[^"]*"[^>]*src="([^"]+)"/i) ||
+                chunk.match(/<img[^>]*src="([^"]+)"[^>]*class="[^"]*reward-image[^"]*"/i);
+              const labelM = chunk.match(
+                /class="[^"]*reward-label[^"]*"[^>]*>([\s\S]*?)(?:<span[^>]*class="[^"]*cp-values|<\/div>|$)/i
+              );
+              const maxCpM = chunk.match(/class="[^"]*max-cp[^"]*"[^>]*>[\s\S]*?(\d{2,4})/i);
+              const imgUrl = imgM?.[1] || '';
+              const rawLabel = decodeHtmlEntities((labelM?.[1] || '').replace(/<[^>]+>/g, ''));
+              const isResourceReward =
+                /\bresource-reward\b|\/mega_energy\/|\/items\/|\bMega\s+Energy\b|\bCandy\b|\bStardust\b/i.test(
+                  `${chunk} ${rawLabel}`
+                );
+              const canBeShiny = /shiny-icon|Can be Shiny/i.test(chunk);
+              const maxCp100 = maxCpM ? Number(maxCpM[1]) : undefined;
+
+              const addedMon = isResourceReward
+                ? false
+                : pushMissionPokemon({
+                    missionTaskEs,
+                    imgUrl,
+                    rawName: rawLabel,
+                    canBeShiny,
+                    maxCp100,
+                  });
+              if (!addedMon && rawLabel) {
+                addMissionItemReward(missionTaskEs, rawLabel);
+              }
+            }
           }
         }
       }
 
-      if (dexIds.length > 0 || customEntries.length > 0) {
+      // Format B: Timed / Special Research steps (<div class="special-research-list">)
+      if (/special-research-list/i.test(block)) {
+        const stepChunks = block
+          .split(/<div[^>]*class="[^"]*\bstep-item\b[^"]*"[^>]*>/i)
+          .slice(1);
+        for (let sIdx = 0; sIdx < stepChunks.length; sIdx++) {
+          const stepChunk = stepChunks[sIdx];
+          const stepNameM = stepChunk.match(/class="[^"]*step-name[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+          const stepNameRaw = decodeHtmlEntities((stepNameM?.[1] || '').replace(/<[^>]+>/g, ''));
+          const fracM = stepNameRaw.match(/\((\d+)\/(\d+)\)/);
+          const showStepPrefix =
+            stepChunks.length > 1 || (fracM && Number(fracM[2]) > 1);
+          const stepPrefix = showStepPrefix
+            ? `Paso ${fracM ? fracM[1] : sIdx + 1} · `
+            : '';
+
+          const trChunks = stepChunk
+            .split(/<div[^>]*class="[^"]*\btask-reward\b(?![-\w])[^"]*"[^>]*>/i)
+            .slice(1);
+          for (const rawTr of trChunks) {
+            const trChunk = rawTr.split(/<div[^>]*class="[^"]*page-reward/i)[0] || rawTr;
+            const taskM = trChunk.match(/class="[^"]*task-text[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+            const taskBase = translateResearchTaskToSpanish(
+              (taskM?.[1] || '').replace(/<[^>]+>/g, '')
+            );
+            const missionTaskEs = `${stepPrefix}${taskBase}`;
+            const imgM =
+              trChunk.match(/<img[^>]*class="[^"]*reward-image[^"]*"[^>]*src="([^"]+)"/i) ||
+              trChunk.match(/<img[^>]*src="([^"]+)"[^>]*class="[^"]*reward-image[^"]*"/i);
+            const labelM = trChunk.match(
+              /class="[^"]*reward-label[^"]*"[^>]*>([\s\S]*?)(?:<span[^>]*class="[^"]*cp-values|<\/div>|$)/i
+            );
+            const maxCpM = trChunk.match(/class="[^"]*max-cp[^"]*"[^>]*>[\s\S]*?(\d{2,4})/i);
+            const imgUrl = imgM?.[1] || '';
+            const rawLabel = decodeHtmlEntities((labelM?.[1] || '').replace(/<[^>]+>/g, ''));
+            const isResourceReward =
+              /\bresource-reward\b|\/mega_energy\/|\/items\/|\bMega\s+Energy\b|\bCandy\b|\bStardust\b/i.test(
+                `${trChunk} ${rawLabel}`
+              );
+            const canBeShiny = /shiny-icon|Can be Shiny/i.test(trChunk);
+            const maxCp100 = maxCpM ? Number(maxCpM[1]) : undefined;
+
+            const addedMon = isResourceReward
+              ? false
+              : pushMissionPokemon({
+                  missionTaskEs,
+                  imgUrl,
+                  rawName: rawLabel,
+                  canBeShiny,
+                  maxCp100,
+                });
+            if (!addedMon && rawLabel) {
+              addMissionItemReward(missionTaskEs, rawLabel);
+            }
+          }
+        }
+      }
+
+      // Format C: Branching Timed Research (<h3>Path</h3> + <li class="pkmn-list-item">)
+      if (isResearchSection && customEntries.length === 0 && /pkmn-list-item/i.test(block)) {
+        const h3Matches = [...block.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/gi)];
+        if (h3Matches.length > 0) {
+          for (let hIdx = 0; hIdx < h3Matches.length; hIdx++) {
+            const branchRaw = decodeHtmlEntities(h3Matches[hIdx][1].replace(/<[^>]+>/g, ''));
+            const branchTask = `Ruta: ${translateResearchTaskToSpanish(branchRaw)}`;
+            const bStart = (h3Matches[hIdx].index ?? 0) + h3Matches[hIdx][0].length;
+            const bEnd =
+              hIdx + 1 < h3Matches.length
+                ? (h3Matches[hIdx + 1].index ?? block.length)
+                : block.length;
+            const bChunk = block.slice(bStart, bEnd);
+            for (const li of bChunk.matchAll(/<li[^>]*class="[^"]*pkmn-list-item[^"]*"[^>]*>([\s\S]*?)<\/li>/gi)) {
+              const inner = li[1];
+              const imgM = inner.match(/<img[^>]*src="([^"]+)"/i);
+              const nameM = inner.match(/class="pkmn-name"[^>]*>([\s\S]*?)<\/div>/i);
+              pushMissionPokemon({
+                missionTaskEs: branchTask,
+                imgUrl: imgM?.[1] || '',
+                rawName: (nameM?.[1] || '').replace(/<[^>]+>/g, ''),
+                canBeShiny: /pokemon-cutout-shiny|shiny-icon|Can be Shiny/i.test(inner),
+              });
+            }
+          }
+        }
+      }
+
+      // Format D: Standard Pokémon cards (<li class="pkmn-list-item">) for Wild, Raids, Eggs, Debuts, Max
+      if (!isResearchSection || customEntries.length === 0) {
+        for (const li of block.matchAll(/<li[^>]*class="[^"]*pkmn-list-item[^"]*"[^>]*>([\s\S]*?)<\/li>/gi)) {
+          const inner = li[1];
+          const imgM = inner.match(/<img[^>]*src="([^"]+)"/i);
+          const nameM = inner.match(/class="pkmn-name"[^>]*>([\s\S]*?)<\/div>/i);
+          const imgUrl = imgM?.[1] || '';
+          const rawName = decodeHtmlEntities((nameM?.[1] || '').replace(/<[^>]+>/g, ''));
+          const dexId = extractDexIdFromImageUrl(imgUrl);
+          if (!dexId) continue;
+          const canBeShiny = /pokemon-cutout-shiny|shiny-icon|Can be Shiny/i.test(inner);
+
+          const isCostume = isCostumeOrSpecialImage(imgUrl, rawName);
+          const isRegionalForm = isRegionalFormImageOrName(imgUrl, rawName);
+
+          if (isCostume || isRegionalForm || sectionTitle.startsWith('Estrenos')) {
+            const markKey = buildCustomMarkKey(dexId, rawName);
+            if (!seenCustom.has(markKey)) {
+              seenCustom.add(markKey);
+              const shouldDefaultInterested = isCostume || sectionTitle.startsWith('Estrenos');
+              customEntries.push({
+                markKey,
+                dexId,
+                displayName: translateCostumeNameToSpanish(rawName || `#${dexId}`),
+                subtitle: isCostume
+                  ? sectionTitle === 'Incursiones'
+                    ? 'Incursión del evento (disfraz/especial)'
+                    : 'Disfraz o estreno del evento'
+                  : isRegionalForm
+                    ? 'Forma regional del evento'
+                    : 'Estreno del evento',
+                access: sectionAccess,
+                boostedShiny: canBeShiny && isShinyBoostedSection,
+                shinyRateLabel: canBeShiny ? rateLabel : undefined,
+                defaultInterested: shouldDefaultInterested,
+                ...(shouldDefaultInterested
+                  ? { defaultTags: canBeShiny ? ['100%', 'Shiny'] : ['100%'] }
+                  : {}),
+                iconUrl: imgUrl || undefined,
+              });
+            }
+          } else if (!seenDex.has(dexId)) {
+            seenDex.add(dexId);
+            dexIds.push(dexId);
+            if (canBeShiny && isShinyBoostedSection) {
+              pokemonMeta[dexId] = {
+                access: sectionAccess,
+                boostedShiny: true,
+                shinyRateLabel: rateLabel,
+              };
+            }
+          }
+        }
+      }
+
+      const missionItemRewards: LiveEventMissionItemReward[] = Array.from(missionItemMap.entries()).map(
+        ([task, rewards]) => ({ task, rewards })
+      );
+
+      if (dexIds.length > 0 || customEntries.length > 0 || missionItemRewards.length > 0) {
         // Merge into existing section of same title if already added
         const existing = sections.find((s) => s.title === sectionTitle);
         if (existing) {
@@ -826,8 +1255,25 @@ async function parseLeekDuckEventPage(
           if (customEntries.length > 0) {
             existing.customEntries = existing.customEntries ?? [];
             for (const c of customEntries) {
-              if (!existing.customEntries.some((x) => x.markKey === c.markKey)) {
+              if (
+                !existing.customEntries.some(
+                  (x) => x.markKey === c.markKey && (x.missionTask || '') === (c.missionTask || '')
+                )
+              ) {
                 existing.customEntries.push(c);
+              }
+            }
+          }
+          if (missionItemRewards.length > 0) {
+            existing.missionItemRewards = existing.missionItemRewards ?? [];
+            for (const item of missionItemRewards) {
+              const prevItem = existing.missionItemRewards.find((x) => x.task === item.task);
+              if (prevItem) {
+                for (const r of item.rewards) {
+                  if (!prevItem.rewards.includes(r)) prevItem.rewards.push(r);
+                }
+              } else {
+                existing.missionItemRewards.push(item);
               }
             }
           }
@@ -836,9 +1282,10 @@ async function parseLeekDuckEventPage(
             id: `${eventId}-sec-${sections.length + 1}`,
             title: sectionTitle,
             subtitle: sectionSubtitle,
-            access: 'free',
+            access: sectionAccess,
             dexIds,
             ...(customEntries.length > 0 ? { customEntries } : {}),
+            ...(missionItemRewards.length > 0 ? { missionItemRewards } : {}),
             ...(Object.keys(pokemonMeta).length > 0 ? { pokemonMeta } : {}),
           });
         }
@@ -1026,12 +1473,24 @@ async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
       }
     }
 
-    // 4. For weekly events, Hatch Days, Raid Hours, Max Days: scrape LeekDuck event page (up to 6 imminent events)
+    // 4. Scrape LeekDuck event page for full sections + Field/Timed/Special Research missions
+    // (also runs on Community Days / Raid Days so they get their Field & Special Research tasks!)
     const startMs = Date.parse(e.start || '');
-    if (sections.length === 0 && e.link && detailFetches < 6 && startMs < now + 5 * 86400 * 1000) {
+    const wantsDetailPage =
+      sections.length === 0 ||
+      typeLow === 'community-day' ||
+      typeLow === 'raid-day' ||
+      typeLow === 'event';
+    if (wantsDetailPage && e.link && detailFetches < 8 && startMs < now + 7 * 86400 * 1000) {
       detailFetches++;
       const parsed = await parseLeekDuckEventPage(e.link, id);
-      sections.push(...parsed.sections);
+      const hasStructuredWild = sections.some((s) => s.title.startsWith('Salvaje'));
+      const hasStructuredRaids = sections.some((s) => s.title.includes('Incursiones'));
+      for (const sec of parsed.sections) {
+        if (hasStructuredWild && sec.title === 'Salvaje') continue;
+        if (hasStructuredRaids && sec.title === 'Incursiones') continue;
+        sections.push(sec);
+      }
       for (const b of parsed.bonuses) {
         if (!freeBonuses.includes(b)) freeBonuses.push(b);
       }

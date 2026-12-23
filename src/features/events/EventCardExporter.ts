@@ -35,38 +35,54 @@ export async function generateEventCardPngDataUrl(params: {
     148
   );
 
-  const uniqueDex: number[] = [];
+  const uniqueEntries = new Map<string, { dexId: number; label: string }>();
   for (const s of params.event.sections) {
+    for (const custom of s.customEntries ?? []) {
+      if (!uniqueEntries.has(custom.markKey)) {
+        uniqueEntries.set(custom.markKey, { dexId: custom.dexId, label: custom.displayName });
+      }
+    }
     for (const id of s.dexIds) {
-      if (!uniqueDex.includes(id)) uniqueDex.push(id);
+      const key = String(id);
+      if (!uniqueEntries.has(key)) {
+        uniqueEntries.set(key, {
+          dexId: id,
+          label: POKEDEX_BY_ID.get(id)?.name ?? `#${id}`,
+        });
+      }
     }
   }
 
-  const priorities = uniqueDex.filter((id) => params.marks[String(id)]?.interest === 'priority');
-  const interested = uniqueDex.filter((id) => params.marks[String(id)]?.interest === 'interested');
+  const allEntries = Array.from(uniqueEntries.entries()).map(([markKey, info]) => ({
+    markKey,
+    dexId: info.dexId,
+    label: info.label,
+  }));
+  const priorities = allEntries.filter((e) => params.marks[e.markKey]?.interest === 'priority');
+  const interested = allEntries.filter((e) => params.marks[e.markKey]?.interest === 'interested');
 
   const drawSection = (
     title: string,
-    ids: number[],
+    items: Array<{ markKey: string; dexId: number; label: string }>,
     startY: number,
     badgeColor: string
   ): number => {
     ctx.fillStyle = badgeColor;
     ctx.font = '800 30px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`${title} (${ids.length})`, 56, startY);
+    ctx.fillText(`${title} (${items.length})`, 56, startY);
 
     let y = startY + 26;
     const colWidth = 468;
     const cols = 2;
 
-    if (ids.length === 0) {
+    if (items.length === 0) {
       ctx.fillStyle = '#6c7385';
       ctx.font = '500 24px system-ui, -apple-system, sans-serif';
       ctx.fillText('Ninguno marcado', 56, y + 32);
       return y + 72;
     }
 
-    ids.slice(0, 14).forEach((dexId, idx) => {
+    items.slice(0, 14).forEach((item, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
       const x = 56 + col * (colWidth + 32);
@@ -77,11 +93,10 @@ export async function generateEventCardPngDataUrl(params: {
       ctx.fillStyle = badgeColor;
       ctx.fillRect(x, cardY, 8, 56);
 
-      const name = POKEDEX_BY_ID.get(dexId)?.name ?? `#${dexId}`;
-      const tags = params.marks[dexId]?.tags ?? [];
+      const tags = params.marks[item.markKey]?.tags ?? [];
       ctx.fillStyle = '#f2f3f5';
-      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`#${formatDexNumber(dexId)} ${name}`, x + 22, cardY + 36);
+      ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`#${formatDexNumber(item.dexId)} ${item.label.slice(0, 22)}`, x + 22, cardY + 36);
 
       if (tags.length > 0) {
         ctx.fillStyle = '#c5cad6';
@@ -91,7 +106,7 @@ export async function generateEventCardPngDataUrl(params: {
       }
     });
 
-    const rowsUsed = Math.ceil(Math.min(ids.length, 14) / cols);
+    const rowsUsed = Math.ceil(Math.min(items.length, 14) / cols);
     return y + rowsUsed * 68 + 40;
   };
 

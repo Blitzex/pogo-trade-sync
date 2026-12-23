@@ -1,13 +1,12 @@
 {
-  "versionName": "3.5.5",
-  "versionCode": 40,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.5/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Amigos en Inicio estilo Stories, Planificador de Eventos por fichas (con Darumaka de Galar y rotaciones agrupadas), burbuja flotante con memoria de posición y pulido visual de Ajustes y Menú rápido.",
+  "versionName": "3.5.6",
+  "versionCode": 41,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.6/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Misiones de cada evento en el Planificador (con tareas, PC 100% y formas/disfraces), etiquetas personales unificadas en Filtros y limpieza total de elementos duplicados en Ajustes, Info, Pokédex, Inicio y Amigos.",
   "highlights": [
-    "Amigos en Inicio estilo Stories: carrusel de avatares cómodo incluso con 10+ amigos y retirada de la pestaña redundante Amigos y Sync en Ajustes",
-    "Planificador de Eventos por fichas: elige cada evento sin barras recortadas, rotaciones activas agrupadas en una ficha y formas regionales/Mega exactas (como Darumaka de Galar)",
-    "Burbuja flotante con memoria: recuerda su última posición en cada dispositivo al volver a abrirse",
-    "Interfaz más ordenada: Exhibiciones XXL en Valoración, PvP y XXL, botón Compartir junto a tu nick, Menú rápido 4×4 sin recortes y acceso directo a Aviso legal y privacidad en Ajustes"
+    "Misiones en el Planificador de Eventos: muestra qué Pokémon sale y en qué tarea exacta (Investigación de campo, temporal y especial), su PC 100% (Nv. 15), formas/disfraces y objetos, cruzado con tus listas",
+    "Etiquetas personales sin duplicados: se gestionan solo desde Filtros y se reutilizan automáticamente en tus códigos, los de tus amigos y Limpiar Inventario",
+    "Interfaz más limpia: eliminadas las opciones repetidas en Ajustes, el selector doble de Cienes/Shinies en Pokédex y Código, y botones duplicados en Info, Inicio y Amigos"
   ],
-  "publishedAt": "2026-12-23T13:27:00Z"
+  "publishedAt": "2026-12-23T14:28:00Z"
 }

@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.6 (Misiones de eventos y limpieza total de redundancias)
+- **Misiones en el Planificador de Eventos:** cada evento muestra ahora sus tareas de Investigación de campo, temporal y especial traducidas al español, agrupando los Pokémon que salen en cada misión, su **PC 100% (Nv. 15)**, formas regionales/disfraces y recompensas de objetos, cruzadas con tus listas.
+- **Etiquetas personales en un único sitio:** eliminada la duplicidad de etiquetas en Ajustes y en la barra de código; ahora se gestionan solo desde **Filtros** y **Limpiar Inventario** las reutiliza automáticamente.
+- **Interfaz sin duplicados:** limpiados los accesos repetidos en Ajustes (perfil recortado, pegar código y compartir), el selector duplicado de `Cienes | Shinies` en Pokédex y Código, y botones redundantes en Info, Inicio y Amigos.
+
 ### v3.5.5 (Amigos estilo Stories, Submenú de Eventos, Burbuja con memoria y pulido visual)
 - **Amigos en Inicio estilo *Stories*:** carrusel compacto de avatares circulares escalable para 10+ amigos sin textos cortados y retirada de la pestaña redundante *Amigos y Sync* en Ajustes.
 - **Planificador de Eventos por fichas:** cada evento en una tarjeta clara en submenú, rotaciones activas agrupadas en una sola ficha y formas regionales/Mega exactas (como **Darumaka de Galar** y **Mega Glalie**).

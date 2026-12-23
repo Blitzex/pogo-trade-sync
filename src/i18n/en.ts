@@ -136,6 +136,10 @@ export const EN_STRINGS = {
     tagFree: 'Free',
     tagExclusive: 'Exclusive',
     tagShundoTarget: 'Shundo Target',
+    missionLabel: 'Task',
+    missionAlsoRewards: 'Can also reward',
+    missionItemOnly: 'Item reward',
+    missionsCount: (n: number) => `${n} task${n === 1 ? '' : 's'}`,
   },
   competition: {
     quickRoomTitle: 'Live with Friends',
@@ -251,7 +255,7 @@ export const CORE_UI_COPY: Record<AppLanguage, CoreUiCopy> = {
     home: 'Inicio',
     sections: {
       dexHub: 'Pokédex y Código',
-      dexHubSub: (count) => `${count} Pokémon · 7 secciones`,
+      dexHubSub: (count) => `${count} Pokémon · 9 secciones`,
       evalHub: 'Valoración, PvP y XXL',
       evalHubSub: 'Escáner IV, PvP, XXL y Raids',
       xxl: 'Exhibiciones XXL',
@@ -291,7 +295,7 @@ export const CORE_UI_COPY: Record<AppLanguage, CoreUiCopy> = {
     home: 'Home',
     sections: {
       dexHub: 'Pokédex & Code',
-      dexHubSub: (count) => `${count} Pokémon · 7 sections`,
+      dexHubSub: (count) => `${count} Pokémon · 9 sections`,
       evalHub: 'IV, PvP & XXL',
       evalHubSub: 'IV Scanner, PvP, XXL & Raids',
       xxl: 'XXL Showcases',

@@ -173,7 +173,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
           <p className="text-[10.5px] text-zinc-500 leading-snug">
             {viewingOwnerName
               ? `Se añadirán automáticamente tus !etiqueta al copiar el código de ${viewingOwnerName}. Cada entrenador usa solo las suyas al buscar en su juego.`
-              : 'Se añaden como !etiqueta cada vez que copias tu código o el de un amigo, para ocultar tus Pokémon protegidos en Pokémon GO. Nunca se comparten con los demás.'}
+              : 'Se añaden como !etiqueta al copiar tu código, el de un amigo y al limpiar tu inventario. Nunca se comparten con los demás.'}
           </p>
         </div>
 

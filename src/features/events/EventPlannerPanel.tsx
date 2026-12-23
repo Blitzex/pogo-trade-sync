@@ -17,6 +17,8 @@ import {
   ChevronUp,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
+  Gift,
 } from 'lucide-react';
 import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
 import { UNOWN_ALPHABET, getFormAssetUrl } from '../../data/pokemonForms';
@@ -42,9 +44,11 @@ import { DEFAULT_EVENTS_CATALOG, type EventTemplate } from './eventsCatalog';
 import {
   autoMatchEventWithLists,
   buildEventSearchString,
+  countEventMissionTasks,
   getEventLiveStatus,
   getUnownMarkKey,
   groupEventsForPlanner,
+  groupSectionMissions,
   isEventCurrentlyLive,
   summarizeEventMarks,
   type EventMarkTag,
@@ -347,6 +351,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     access: 'free' | 'ticket' | 'exclusive';
     boostedShiny?: boolean;
     shinyRateLabel?: string;
+    maxCp100?: number;
     unownLetter?: string;
     customIconFile?: string;
     customIconUrl?: string;
@@ -361,6 +366,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       access,
       boostedShiny,
       shinyRateLabel,
+      maxCp100,
       unownLetter,
       customIconFile,
       customIconUrl,
@@ -438,6 +444,11 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               {(boostedShiny || (hasTicket && access !== 'free')) && (
                 <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/35 text-[9.5px] font-extrabold shrink-0">
                   ★ {shinyRateLabel || 'Shiny ↑'}
+                </span>
+              )}
+              {maxCp100 && maxCp100 > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 border border-indigo-500/30 text-[9.5px] font-extrabold font-mono shrink-0">
+                  100% PC {maxCp100}
                 </span>
               )}
             </div>
@@ -634,7 +645,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 <div className="min-w-0">
                   <div className="text-sm font-black text-zinc-900">Planificador de Eventos</div>
                   <div className="text-[11px] text-zinc-500">
-                    Elige un evento para cruzar hábitats, Unown y raids con tus listas
+                    Elige un evento para cruzar hábitats, misiones, Unown y raids con tus listas
                   </div>
                 </div>
               </div>
@@ -719,6 +730,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   ? autoMatchEventWithLists(ev, myHundo, myShiny, eventPlans[ev.id] ?? {})
                   : eventPlans[ev.id] ?? {};
               const evSummary = ev.awaitingOfficialInfo ? null : summarizeEventMarks(ev, evMarks);
+              const missionCount = countEventMissionTasks(ev);
               const isBundle = ev.id === 'active-rotations-bundle';
 
               return (
@@ -773,6 +785,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                           )}
                           <span className="text-sky-400">⭐ {evSummary.interested} interesan</span>
                           <span>· {evSummary.total} Pokémon</span>
+                          {missionCount > 0 && (
+                            <span className="inline-flex items-center gap-0.5 text-emerald-400">
+                              <ClipboardList className="w-3 h-3 shrink-0" />
+                              {ES_STRINGS.events.missionsCount(missionCount)}
+                            </span>
+                          )}
                         </>
                       ) : null}
                     </div>
@@ -1100,6 +1118,9 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
           {activeEvent.sections.map((section) => {
             const sectionRequiresTicket = section.access === 'ticket';
             const unownLetters = section.unownLetters;
+            const { groups: missionGroups, nonMissionCustomEntries } =
+              groupSectionMissions(section);
+            const hasMissions = missionGroups.length > 0;
 
             return (
               <div
@@ -1111,7 +1132,11 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 team-text shrink-0" />
+                      {hasMissions ? (
+                        <ClipboardList className="w-3.5 h-3.5 team-text shrink-0" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5 team-text shrink-0" />
+                      )}
                       <span>{section.title}</span>
                     </div>
                     {section.subtitle && (
@@ -1125,7 +1150,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   )}
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {unownLetters && unownLetters.length > 0 ? (
                     unownLetters.map((letter) => {
                       const meta = section.pokemonMeta?.[201];
@@ -1160,7 +1185,64 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                     })
                   ) : (
                     <>
-                      {(section.customEntries ?? []).map((custom) => {
+                      {missionGroups.map((group, gIdx) => (
+                        <div
+                          key={`${section.id}-mission-${gIdx}`}
+                          className="rounded-2xl bg-zinc-100/80 border border-zinc-200/80 p-2.5 space-y-2"
+                        >
+                          <div className="flex items-start justify-between gap-2 px-0.5">
+                            <div className="flex items-start gap-1.5 min-w-0">
+                              <ClipboardList className="w-3.5 h-3.5 team-text shrink-0 mt-0.5" />
+                              <div className="text-[11.5px] font-black text-zinc-900 leading-snug">
+                                {group.task}
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[9.5px] font-extrabold shrink-0">
+                              {group.entries.length > 0
+                                ? `${group.entries.length} Pokémon`
+                                : ES_STRINGS.events.missionItemOnly}
+                            </span>
+                          </div>
+
+                          {group.entries.length > 0 && (
+                            <div className="space-y-2">
+                              {group.entries.map((custom, eIdx) => {
+                                const access = custom.access ?? section.access ?? 'free';
+                                return renderEntryCard({
+                                  keyId: `${section.id}-m${gIdx}-e${eIdx}-${custom.markKey}`,
+                                  markKey: custom.markKey,
+                                  dexId: custom.dexId,
+                                  displayName: custom.displayName,
+                                  subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${custom.subtitle}` : ''}`,
+                                  access,
+                                  boostedShiny: custom.boostedShiny,
+                                  shinyRateLabel: custom.shinyRateLabel,
+                                  maxCp100: custom.maxCp100,
+                                  customIconFile: custom.iconFile,
+                                  customIconUrl: custom.iconUrl,
+                                  isBaseDexEntry: !custom.defaultInterested,
+                                });
+                              })}
+                            </div>
+                          )}
+
+                          {group.itemRewards.length > 0 && (
+                            <div className="px-2.5 py-2 rounded-xl bg-white border border-zinc-200/90 flex items-start gap-1.5 text-[11px] text-zinc-700">
+                              <Gift className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                              <span className="leading-snug">
+                                {group.entries.length > 0 && (
+                                  <strong className="text-zinc-900">
+                                    {ES_STRINGS.events.missionAlsoRewards}:{' '}
+                                  </strong>
+                                )}
+                                {group.itemRewards.join(' · ')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+
+                      {nonMissionCustomEntries.map((custom) => {
                         const access = custom.access ?? section.access ?? 'free';
                         return renderEntryCard({
                           keyId: `${section.id}-custom-${custom.markKey}`,
@@ -1171,9 +1253,10 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                           access,
                           boostedShiny: custom.boostedShiny,
                           shinyRateLabel: custom.shinyRateLabel,
+                          maxCp100: custom.maxCp100,
                           customIconFile: custom.iconFile,
                           customIconUrl: custom.iconUrl,
-                          isBaseDexEntry: false,
+                          isBaseDexEntry: !custom.defaultInterested,
                         });
                       })}
                       {section.dexIds.map((dexId) => {

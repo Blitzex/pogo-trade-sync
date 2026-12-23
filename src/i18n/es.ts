@@ -133,6 +133,10 @@ export const ES_STRINGS = {
     tagFree: 'Gratis',
     tagExclusive: 'Exclusivo',
     tagShundoTarget: 'Objetivo Shundo',
+    missionLabel: 'Misión',
+    missionAlsoRewards: 'También puede dar',
+    missionItemOnly: 'Recompensa de objeto',
+    missionsCount: (n: number) => `${n} misión${n === 1 ? '' : 'es'}`,
   },
   competition: {
     quickRoomTitle: 'Crear o unirse en 1 toque',

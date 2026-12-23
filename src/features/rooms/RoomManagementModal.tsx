@@ -6,7 +6,6 @@ import {
   UserPlus,
   Search,
   Trash2,
-  Check,
   Wifi,
   Bug,
   Clock,
@@ -32,7 +31,6 @@ import type {
 
 interface RoomManagementModalProps {
   open: boolean;
-  myFriendCode: string;
   serverFriends?: ServerFriendRecord[];
   incomingRequests?: IncomingFriendRequest[];
   outgoingRequests?: OutgoingFriendRequest[];
@@ -57,7 +55,6 @@ interface RoomManagementModalProps {
 
 export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
   open,
-  myFriendCode,
   serverFriends = [],
   incomingRequests = [],
   outgoingRequests = [],
@@ -81,7 +78,6 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
   const [addQueryInput, setAddQueryInput] = useState('');
   const [addingBusy, setAddingBusy] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
   const [busyReqUser, setBusyReqUser] = useState<string | null>(null);
 
   const liveRemoteEntries = useMemo(() => Object.entries(remoteMembers), [remoteMembers]);
@@ -204,20 +200,8 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
 
   const friendsCount = totalFriendsCount;
   const totalRequestsCount = incomingRequests.length + outgoingRequests.length;
-  const displayFriendCode = myFriendCode || 'Conectando...';
   const pinnedSet = new Set((pinnedFriendUsernames ?? []).map((x) => x.toLowerCase()));
   const hasExplicitPins = Array.isArray(pinnedFriendUsernames);
-
-  const handleCopyMyCode = async () => {
-    if (!myFriendCode) {
-      onToast('Esperando conexión con el servidor para generar tu código...');
-      return;
-    }
-    await copyTextToClipboard(myFriendCode);
-    setCopiedCode(true);
-    onToast(`Tu código de amigo ${myFriendCode} copiado`);
-    setTimeout(() => setCopiedCode(false), 1500);
-  };
 
   const handleAddFriendSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -650,26 +634,8 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                 {addingBusy ? 'Enviando solicitud...' : 'Enviar solicitud de amistad'}
               </button>
               <p className="text-[10.5px] text-zinc-500 text-center">
-                Por privacidad, vuestras listas y códigos de Pokémon GO solo se comparten cuando la solicitud es aceptada.
+                Por privacidad, vuestras listas y códigos de Pokémon GO solo se comparten cuando la solicitud es aceptada. Tu propio código de amigo está en <strong>Mi Perfil</strong>.
               </p>
-              <div className="pt-2 border-t border-zinc-200/80 flex items-center justify-between gap-2 text-[11px]">
-                <span className="text-zinc-500">
-                  Tu código (en Perfil):{' '}
-                  <strong className="font-mono text-zinc-800">{displayFriendCode}</strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyMyCode()}
-                  className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-800 font-bold inline-flex items-center gap-1 shrink-0"
-                >
-                  {copiedCode ? (
-                    <Check className="w-3 h-3 text-emerald-500" />
-                  ) : (
-                    <Copy className="w-3 h-3" />
-                  )}
-                  {copiedCode ? 'Copiado' : 'Copiar'}
-                </button>
-              </div>
             </form>
           )}
         </div>

@@ -32,6 +32,8 @@ import { DEFAULT_EVENTS_CATALOG } from '../src/features/events/eventsCatalog';
 import {
   autoMatchEventWithLists,
   buildEventSearchString,
+  countEventMissionTasks,
+  groupSectionMissions,
   summarizeEventMarks,
 } from '../src/features/events/eventPlannerEngine';
 import {
@@ -328,6 +330,77 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
     expect(buildEventSearchString(summaryManual.priorityDexIds)).toBe('785');
   });
 
+  it('groups event Field Research missions by task, keeps item rewards, and avoids double-counting shared species', () => {
+    const evt = {
+      id: 'test-missions-evt',
+      name: 'Evento de prueba con misiones',
+      dateRange: '22–28 dic',
+      category: 'weekly' as const,
+      sections: [
+        {
+          id: 'wild',
+          title: 'Salvaje',
+          dexIds: [220],
+        },
+        {
+          id: 'research',
+          title: 'Investigación de campo',
+          dexIds: [],
+          customEntries: [
+            {
+              markKey: '220',
+              dexId: 220,
+              displayName: 'Swinub',
+              missionTask: 'Captura 10 Pokémon de tipo Hielo',
+              maxCp100: 317,
+            },
+            {
+              markKey: '554-galarian-darumaka',
+              dexId: 554,
+              displayName: 'Darumaka de Galar',
+              missionTask: 'Captura 10 Pokémon de tipo Hielo',
+              maxCp100: 618,
+            },
+            {
+              markKey: '225-holiday-delibird',
+              dexId: 225,
+              displayName: 'Delibird (Atuendo festivo)',
+              missionTask: 'Envía 5 regalos a amigos',
+              defaultInterested: true,
+              defaultTags: ['100%' as const, 'Shiny' as const],
+            },
+          ],
+          missionItemRewards: [
+            {
+              task: 'Da más poder a un Pokémon 15 veces',
+              rewards: ['Megaenergía de Glalie ×25'],
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(countEventMissionTasks(evt)).toBe(3);
+    const { groups, nonMissionCustomEntries } = groupSectionMissions(evt.sections[1]);
+    expect(nonMissionCustomEntries).toHaveLength(0);
+    expect(groups).toHaveLength(3);
+    expect(groups[0].task).toBe('Captura 10 Pokémon de tipo Hielo');
+    expect(groups[0].entries.map((e) => e.displayName)).toEqual(['Swinub', 'Darumaka de Galar']);
+    expect(groups[2].task).toBe('Da más poder a un Pokémon 15 veces');
+    expect(groups[2].entries).toHaveLength(0);
+    expect(groups[2].itemRewards).toEqual(['Megaenergía de Glalie ×25']);
+
+    const hundo = createEmptyHundoState();
+    hundo.filter = parsePogoFilter('220').config;
+    const shiny = createEmptyShinyState();
+    const marks = autoMatchEventWithLists(evt, hundo, shiny);
+    // Swinub shared between Salvaje and Field Research must count ONCE (3 unique entries total)
+    const sum = summarizeEventMarks(evt, marks);
+    expect(sum.total).toBe(3);
+    expect(sum.interested).toBe(2); // Swinub (missing hundo) + Holiday Delibird (defaultInterested)
+    expect(sum.skip).toBe(1); // Galarian Darumaka (owned)
+  });
+
   it('builds safe Inventory Cleaner queries (!#, edad, optional stars, multi-word tags) and inverts search strings', () => {
     const query = buildBagCleanerQuery({
       ...DEFAULT_BAG_CLEANER_OPTIONS,
@@ -406,7 +479,7 @@ describe('TradeSync PG v3.0 — Comprehensive Feature & Regression Suite', () =>
 
   it('keeps Developer Credits hidden by default and gates Developer Mode strictly to Blitzex', () => {
     expect(APP_INFO.appName).toBe('TradeSync PG');
-    expect(APP_INFO.versionName).toBe('3.5.5');
+    expect(APP_INFO.versionName).toBe('3.5.6');
     expect(APP_INFO.showDeveloperCredits).toBe(false);
     expect(isDeveloperAccount('Blitzex')).toBe(true);
     expect(isDeveloperAccount('  blitz ex ')).toBe(true);

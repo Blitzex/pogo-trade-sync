@@ -1,8 +1,14 @@
 import type { CategoryState, EventInterestLevel, EventTargetMark } from '../../types/appTypes';
-import type { EventTemplate } from './eventsCatalog';
+import type { EventCustomEntry, EventSectionTemplate, EventTemplate } from './eventsCatalog';
 
 export type EventMarkTag = '100%' | 'Shiny' | 'Shundo' | 'PvP' | 'XXL';
 export type EventLiveStatus = 'live' | 'soon' | 'upcoming' | 'ended';
+
+export interface EventMissionGroup {
+  task: string;
+  entries: EventCustomEntry[];
+  itemRewards: string[];
+}
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
@@ -222,9 +228,11 @@ export function autoMatchEventWithLists(
     if (sec.customEntries && sec.customEntries.length > 0) {
       for (const custom of sec.customEntries) {
         const key = custom.markKey;
-        const prev = next[key];
-        if (prev) {
-          next[key] = prev;
+        if (existingMarks[key]) {
+          next[key] = existingMarks[key];
+          continue;
+        }
+        if (next[key] && !custom.defaultInterested) {
           continue;
         }
         const wantsHundo = hundoWanted.has(custom.dexId);
@@ -246,14 +254,16 @@ export function autoMatchEventWithLists(
 
     for (const dexId of sec.dexIds) {
       const key = String(dexId);
-      const wantsHundo = hundoWanted.has(dexId);
-      const wantsShiny = shinyWanted.has(dexId);
-      const prev = next[key];
-      if (prev) {
+      if (existingMarks[key]) {
         // Respect user's saved manual interest & tags completely
-        next[key] = prev;
+        next[key] = existingMarks[key];
         continue;
       }
+      if (next[key]) {
+        continue;
+      }
+      const wantsHundo = hundoWanted.has(dexId);
+      const wantsShiny = shinyWanted.has(dexId);
       const tags: EventMarkTag[] = [];
       if (wantsHundo) tags.push('100%');
       if (wantsShiny) tags.push('Shiny');
@@ -320,4 +330,67 @@ export function buildEventSearchString(priorityDexIds: number[]): string {
     .sort((a, b) => a - b)
     .map((id) => String(id))
     .join(',');
+}
+
+/**
+ * Groups mission-based Pokémon encounters (`missionTask`) and non-Pokémon item rewards
+ * (`missionItemRewards`) inside a section in their original display order.
+ */
+export function groupSectionMissions(section: EventSectionTemplate): {
+  groups: EventMissionGroup[];
+  nonMissionCustomEntries: EventCustomEntry[];
+} {
+  const groupMap = new Map<string, EventMissionGroup>();
+  const nonMissionCustomEntries: EventCustomEntry[] = [];
+
+  for (const entry of section.customEntries ?? []) {
+    const task = entry.missionTask?.trim();
+    if (!task) {
+      nonMissionCustomEntries.push(entry);
+      continue;
+    }
+    let grp = groupMap.get(task);
+    if (!grp) {
+      grp = { task, entries: [], itemRewards: [] };
+      groupMap.set(task, grp);
+    }
+    grp.entries.push(entry);
+  }
+
+  for (const item of section.missionItemRewards ?? []) {
+    const task = item.task?.trim();
+    const validRewards = (item.rewards ?? []).map((r) => r.trim()).filter(Boolean);
+    if (!task || validRewards.length === 0) continue;
+    let grp = groupMap.get(task);
+    if (!grp) {
+      grp = { task, entries: [], itemRewards: [] };
+      groupMap.set(task, grp);
+    }
+    for (const rew of validRewards) {
+      if (!grp.itemRewards.includes(rew)) {
+        grp.itemRewards.push(rew);
+      }
+    }
+  }
+
+  return {
+    groups: Array.from(groupMap.values()),
+    nonMissionCustomEntries,
+  };
+}
+
+/** Counts distinct Field/Timed/Special Research tasks across an event. */
+export function countEventMissionTasks(event: EventTemplate): number {
+  const tasks = new Set<string>();
+  for (const sec of event.sections) {
+    for (const entry of sec.customEntries ?? []) {
+      const t = entry.missionTask?.trim();
+      if (t) tasks.add(`${sec.id}::${t}`);
+    }
+    for (const item of sec.missionItemRewards ?? []) {
+      const t = item.task?.trim();
+      if (t) tasks.add(`${sec.id}::${t}`);
+    }
+  }
+  return tasks.size;
 }

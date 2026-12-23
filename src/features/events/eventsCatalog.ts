@@ -18,6 +18,10 @@ export interface EventCustomEntry {
   dexId: number;
   displayName: string;
   subtitle?: string;
+  /** Specific Field/Timed/Special Research task that rewards this Pokémon */
+  missionTask?: string;
+  /** Optional 100% IV CP for Lv. 15 research encounter */
+  maxCp100?: number;
   access?: EventPokemonAccess;
   boostedShiny?: boolean;
   shinyRateLabel?: string;
@@ -30,6 +34,11 @@ export interface EventCustomEntry {
   iconUrl?: string;
 }
 
+export interface EventMissionItemReward {
+  task: string;
+  rewards: string[];
+}
+
 export interface EventSectionTemplate {
   id: string;
   title: string;
@@ -38,8 +47,10 @@ export interface EventSectionTemplate {
   dexIds: number[];
   /** Individual Unown letters (e.g. ['A','L','M','N','O','S','U']) synced one-by-one with the user's Unown list */
   unownLetters?: string[];
-  /** Distinct variant/costume entries (e.g. 4 Alola Pikachu hats, Dusk Rockruff, holiday costumes) */
+  /** Distinct variant/costume/mission entries (e.g. 4 Alola Pikachu hats, Dusk Rockruff, Field Research encounters) */
   customEntries?: EventCustomEntry[];
+  /** Optional non-Pokémon mission rewards (e.g. Mega Energy, Stardust) grouped by task */
+  missionItemRewards?: EventMissionItemReward[];
   pokemonMeta?: Record<number, EventPokemonMeta>;
 }
 

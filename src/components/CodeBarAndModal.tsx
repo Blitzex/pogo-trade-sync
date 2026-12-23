@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Copy, Check, Share2, ClipboardPaste, Code2, X, ShieldCheck, ArrowLeftRight, AlertTriangle } from 'lucide-react';
+import { Copy, Check, Share2, ClipboardPaste, Code2, X, ArrowLeftRight, AlertTriangle } from 'lucide-react';
 import { copyTextToClipboard, shareTextNative } from '../services/storageService';
 import { invertPogoSearch, parsePogoFilter, type FilterConfig } from '../engine/pogoFilterEngine';
 import { detectUnknownTokensFromParsed, type UnknownCodeItem } from '../engine/unknownTokenEngine';
@@ -10,10 +10,7 @@ interface CodeBarAndModalProps {
   readOnly: boolean;
   ownerName: string;
   categoryLabel: string;
-  protectedTagsCount: number;
-  autoAppendProtected: boolean;
   openImportTrigger?: number;
-  onToggleAutoAppendProtected: () => void;
   onImportCode: (
     nextConfig: FilterConfig,
     warnings: string[],
@@ -28,10 +25,7 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
   readOnly,
   ownerName,
   categoryLabel,
-  protectedTagsCount,
-  autoAppendProtected,
   openImportTrigger,
-  onToggleAutoAppendProtected,
   onImportCode,
   onToast,
 }) => {
@@ -104,21 +98,6 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
     <>
       {/* Stacked cleanly inside the single unified bottom container -> ZERO overlap on any phone */}
       <div className="w-full max-w-2xl mx-auto px-3 space-y-1.5">
-        {readOnly && protectedTagsCount > 0 && (
-          <label className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-white/95 border border-zinc-200/80 text-[11px] text-zinc-700 cursor-pointer shadow-xs">
-            <span className="flex items-center gap-1.5 truncate">
-              <ShieldCheck className="w-3.5 h-3.5 team-text shrink-0" />
-              Añadir mis {protectedTagsCount} etiquetas protegidas
-            </span>
-            <input
-              type="checkbox"
-              checked={autoAppendProtected}
-              onChange={onToggleAutoAppendProtected}
-              className="accent-zinc-900"
-            />
-          </label>
-        )}
-
         <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white/95 backdrop-blur-md border border-zinc-200/90 shadow-md">
           <button
             type="button"

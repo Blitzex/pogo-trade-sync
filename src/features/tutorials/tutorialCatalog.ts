@@ -292,7 +292,7 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
         id: 'bag-cleaner-safe',
         sinceVersion: '3.1.1',
         title: 'Cadena segura para transferir',
-        body: 'Activa filtros como !4*, !variocolor, !xxl, !#, edad0 y tus propias etiquetas protegidas para generar una cadena limpia sin riesgo de borrar nada importante.',
+        body: 'Activa filtros como !4*, !variocolor, !xxl, !#, edad0 y reutiliza automáticamente tus etiquetas personales de Filtros para limpiar la bolsa sin borrar nada importante.',
         icon: 'pokedex',
       },
     ],
@@ -500,8 +500,15 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     sectionId: 'events',
     menuGroup: 'eventos',
     title: 'Planificador de Eventos',
-    version: '3.5.2',
+    version: '3.5.6',
     steps: [
+      {
+        id: 'events-missions',
+        sinceVersion: '3.5.6',
+        title: 'Misiones del evento (qué sale y en cuál)',
+        body: 'Cada evento muestra ahora sus tareas de Investigación de campo, temporal y especial agrupadas por misión exacta, con cada Pokémon que puede salir, su PC 100% (Nv. 15) y el mismo cruce automático con tus listas.',
+        icon: 'events',
+      },
       {
         id: 'events-ticket-cross',
         sinceVersion: '3.1.0',

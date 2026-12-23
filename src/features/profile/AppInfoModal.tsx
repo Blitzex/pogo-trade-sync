@@ -5,8 +5,6 @@ import {
   ShieldCheck,
   Scale,
   Bug,
-  RefreshCw,
-  Code2,
 } from 'lucide-react';
 import { APP_INFO } from '../../config/appInfo';
 import type { AppVersionInfo } from '../../services/updaterService';
@@ -27,11 +25,7 @@ interface AppInfoModalProps {
   requestSentToDev?: boolean;
   onSendFriendRequest?: (query: string) => Promise<{ ok: boolean; message?: string }>;
   onToast?: (msg: string) => void;
-  checkingUpdate: boolean;
-  onCheckUpdate: () => void;
   onOpenBugReport: () => void;
-  onOpenDevMode?: () => void;
-  isDeveloperProfile: boolean;
   onClose: () => void;
 }
 
@@ -45,11 +39,7 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
   requestSentToDev = false,
   onSendFriendRequest,
   onToast,
-  checkingUpdate,
-  onCheckUpdate,
   onOpenBugReport,
-  onOpenDevMode,
-  isDeveloperProfile,
   onClose,
 }) => {
   const [remoteDevCard, setRemoteDevCard] = useState<PublicDeveloperCard | null>(null);
@@ -124,29 +114,18 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
           </button>
         </div>
 
-        {/* Quick Actions: Update Check & Bug Report */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={checkingUpdate}
-            onClick={onCheckUpdate}
-            className="py-2.5 px-3 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-xs font-extrabold text-zinc-800 flex items-center justify-center gap-1.5"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
-            {checkingUpdate ? 'Buscando...' : 'Buscar actualización'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenBugReport();
-            }}
-            className="py-2.5 px-3 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5"
-          >
-            <Bug className="w-3.5 h-3.5" />
-            Reportar un fallo
-          </button>
-        </div>
+        {/* Direct Bug Report Action (Updates live in Ajustes; Dev Panel lives on Home for Blitzex) */}
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onOpenBugReport();
+          }}
+          className="w-full py-2.5 px-3 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5"
+        >
+          <Bug className="w-3.5 h-3.5" />
+          Reportar un fallo
+        </button>
 
         {/* Developer Credits Card (controlled in real time from Blitzex's Developer Panel; hidden by default) */}
         {shouldShowCredits && cardToDisplay && (
@@ -189,21 +168,6 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
             ))}
           </ul>
         </div>
-
-        {/* Developer Mode entry ONLY visible for normalized profile "blitzex" */}
-        {isDeveloperProfile && onOpenDevMode && (
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenDevMode();
-            }}
-            className="w-full py-2.5 rounded-2xl bg-zinc-100 border border-zinc-300/60 text-xs font-extrabold text-zinc-700 flex items-center justify-center gap-1.5"
-          >
-            <Code2 className="w-4 h-4" />
-            Abrir Modo Desarrollador
-          </button>
-        )}
       </div>
     </div>
   );
