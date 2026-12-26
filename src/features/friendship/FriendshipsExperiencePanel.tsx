@@ -10,8 +10,6 @@ import {
   Trash2,
   Plus,
   Users,
-  Bug,
-  Compass,
   MapPin,
   RefreshCw,
   UserPlus,
@@ -79,7 +77,10 @@ import {
   type PostcardVivillonMatch,
 } from './postcardVivillonEngine';
 
+export type FriendshipExperienceSection = 'xp' | 'postcards' | 'vivillon' | 'discover';
+
 interface FriendshipsExperiencePanelProps {
+  section: FriendshipExperienceSection;
   profile: TrainerProfile;
   session: AccountSession | null;
   rules?: IvRenameRules;
@@ -134,6 +135,7 @@ function formatRelativeOnline(ts: number, isEn: boolean): string {
 }
 
 export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProps> = ({
+  section,
   profile,
   session,
   rules = DEFAULT_IV_RENAME_RULES,
@@ -159,7 +161,6 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
   const { isEn, lang, t } = useI18n();
   const isNativeAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
-  const [activeTab, setActiveTab] = useState<'xp' | 'vivillon' | 'discover'>('xp');
   const [overlayStatus, setOverlayStatus] = useState<OverlayStatus>({
     running: false,
     hasOverlayPermission: false,
@@ -289,11 +290,11 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
   };
 
   useEffect(() => {
-    if (activeTab === 'discover' && !discoverLoadedOnce) {
+    if (section === 'discover' && !discoverLoadedOnce) {
       void loadDiscover();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, discoverLoadedOnce]);
+  }, [section, discoverLoadedOnce]);
 
   // Re-evaluate postcard input whenever overrideTick changes
   useEffect(() => {
@@ -850,45 +851,8 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
 
   return (
     <div className="space-y-3.5">
-      {/* 3-Tab Segmented Switcher */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-zinc-100">
-        <button
-          type="button"
-          onClick={() => setActiveTab('xp')}
-          data-testid="friendships-tab-xp"
-          className={`py-2 px-2 rounded-full text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1 truncate ${
-            activeTab === 'xp' ? 'segmented-active shadow-xs' : 'text-zinc-500'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">{t('XP y Huevo', 'XP & Egg')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('vivillon')}
-          data-testid="friendships-tab-vivillon"
-          className={`py-2 px-2 rounded-full text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1 truncate ${
-            activeTab === 'vivillon' ? 'segmented-active shadow-xs' : 'text-zinc-500'
-          }`}
-        >
-          <Bug className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Vivillon</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('discover')}
-          data-testid="friendships-tab-discover"
-          className={`py-2 px-2 rounded-full text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1 truncate ${
-            activeTab === 'discover' ? 'segmented-active shadow-xs' : 'text-zinc-500'
-          }`}
-        >
-          <Compass className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">{t('Descubrir', 'Discover')}</span>
-        </button>
-      </div>
-
-      {/* TAB 1: XP & LUCKY EGG (OCR-FIRST) */}
-      {activeTab === 'xp' && (
+      {/* SECTION 1: XP & LUCKY EGG (OCR-FIRST) */}
+      {section === 'xp' && (
         <div className="space-y-3.5">
           {/* Primary Hero Card: OCR Friendship Scanner */}
           <div className="soft-card rounded-3xl p-4 space-y-3">
@@ -1174,8 +1138,8 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
         </div>
       )}
 
-      {/* TAB 2: VIVILLON POSTCARD OCR SCANNER + EXISTING VIVILLON FINDER */}
-      {activeTab === 'vivillon' && (
+      {/* SECTION 2: VIVILLON POSTCARD OCR SCANNER */}
+      {section === 'postcards' && (
         <div className="space-y-3.5">
           {/* Postcard Location -> Vivillon Pattern OCR Scanner */}
           <div className="soft-card rounded-3xl p-4 space-y-3">
@@ -1358,32 +1322,34 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
               </div>
             ) : null}
           </div>
-
-          {/* Existing Vivillon Friend Finder (100% preserved) */}
-          <VivillonFinderPanel
-            profile={profile}
-            myHundo={myHundo}
-            myShiny={myShiny}
-            myOffers={myOffers}
-            serverFriends={serverFriends}
-            incomingRequests={incomingRequests}
-            outgoingRequests={outgoingRequests}
-            hiddenUserIds={hiddenUserIds}
-            activeRoomCode={activeRoomCode}
-            backendMode={backendMode}
-            customBackendUrl={customBackendUrl}
-            onSendFriendRequest={onSendFriendRequest}
-            onAcceptFriendRequest={onAcceptFriendRequest}
-            onHideUser={onHideUser}
-            onRestoreHidden={onRestoreHidden}
-            onOpenProfile={onOpenProfile}
-            onToast={onToast}
-          />
         </div>
       )}
 
-      {/* TAB 3: DISCOVER TRAINERS (FRIENDS OF FRIENDS + MOST ACTIVE) */}
-      {activeTab === 'discover' && (
+      {/* SECTION 3: EXISTING VIVILLON FRIEND FINDER */}
+      {section === 'vivillon' && (
+        <VivillonFinderPanel
+          profile={profile}
+          myHundo={myHundo}
+          myShiny={myShiny}
+          myOffers={myOffers}
+          serverFriends={serverFriends}
+          incomingRequests={incomingRequests}
+          outgoingRequests={outgoingRequests}
+          hiddenUserIds={hiddenUserIds}
+          activeRoomCode={activeRoomCode}
+          backendMode={backendMode}
+          customBackendUrl={customBackendUrl}
+          onSendFriendRequest={onSendFriendRequest}
+          onAcceptFriendRequest={onAcceptFriendRequest}
+          onHideUser={onHideUser}
+          onRestoreHidden={onRestoreHidden}
+          onOpenProfile={onOpenProfile}
+          onToast={onToast}
+        />
+      )}
+
+      {/* SECTION 4: DISCOVER TRAINERS (FRIENDS OF FRIENDS + MOST ACTIVE) */}
+      {section === 'discover' && (
         <div className="space-y-3.5">
           <div className="soft-card rounded-3xl p-4 flex items-center justify-between gap-2">
             <div>

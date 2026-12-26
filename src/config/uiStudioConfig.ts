@@ -17,7 +17,9 @@ import {
   Inbox,
   Layers,
   ListChecks,
+  MapPin,
   Package,
+  Radar,
   ScanLine,
   Search,
   Shield,
@@ -35,9 +37,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ThemeMode } from '../types/appTypes';
+import { getAppLanguage } from '../i18n/es';
 import rawStudioConfig from './uiStudioConfig.json';
 
-export type StudioHubId = 'home' | 'dexHub' | 'evalHub' | 'eventsHub';
+export type StudioHubId = 'home' | 'dexHub' | 'evalHub' | 'eventsHub' | 'friendsHub';
 
 export type StudioPastelKey =
   | 'sky'
@@ -170,6 +173,8 @@ export const STUDIO_ICON_MAP: Record<string, LucideIcon> = {
   Flag,
   Terminal,
   Users,
+  MapPin,
+  Radar,
 };
 
 export const STUDIO_PASTEL_CLASS: Record<StudioPastelKey, string> = {
@@ -255,6 +260,7 @@ export function resolveStudioMenuCards(
   const result: ResolvedHubCard[] = [];
   const seen = new Set<string>();
 
+  const isEn = getAppLanguage() === 'en';
   for (const item of configured) {
     const base = baseById.get(item.id);
     if (!base) continue;
@@ -262,8 +268,8 @@ export function resolveStudioMenuCards(
     if (item.visible === false) continue;
     result.push({
       key: base.key,
-      title: item.title?.trim() ? item.title : base.title,
-      subtitle: item.subtitle?.trim() ? item.subtitle : base.subtitle,
+      title: !isEn && item.title?.trim() ? item.title : base.title,
+      subtitle: !isEn && item.subtitle?.trim() ? item.subtitle : base.subtitle,
       icon: resolveStudioIcon(item.icon, base.icon),
       pastel: resolveStudioPastel(item.pastel, base.pastel),
     });

@@ -4,6 +4,10 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.9 (Amistades y Experiencia como submenú coherente y ajustes visuales)
+- **Amistades y Experiencia en formato de submenú oficial:** actualizado el nombre real en Inicio (y en `uiStudioConfig.json`) y estructurado como submenú de 4 tarjetas idéntico al resto de hubs (**XP y Huevo Suerte**, **Escáner de Postales**, **Buscador Vivillon** y **Descubrir Entrenadores**), eliminando las pestañas internas.
+- **Coherencia en Eventos y burbuja flotante:** registrado **Radar y Avistamientos** en el submenú oficial de *Eventos y Competición*, respetado el idioma inglés sobre las etiquetas de estudio y ajustadas las 5 pestañas de la burbuja flotante en una sola línea sin saltos.
+
 ### v3.5.8 (Escáner PvP + PvPoke + Mote automático, Amistades y Experiencia OCR, Postales Vivillon y Radar de Avistamientos)
 - **Escáner PvP inteligente (app + burbuja flotante Android):** distingue en qué liga sirve cada Pokémon (**Súper**, **Ultra** o **Máster**), muestra su **rango de IVs de especie** junto al **ranking global oficial de PvPoke** (auto-actualizable en vivo) y copia automáticamente el **mote PvP** de ≤ 12 caracteres (ej. `PvP #1 Ultra`, `PvP #12 Sup`).
 - **Amistades y Experiencia (OCR prioritario + Postales Vivillon + Descubrir):** escanea en vivo o en lote tus pantallas de amistad (Buena, Gran, Ultra, Sin Igual, **Amistad Inquebrantable +150k XP** y repeticiones de barra de 90 pts + Suerte) con previsión de **Huevo Suerte (×2)**, fecha de última actualización, sincronización mutua vinculando cuentas de amigos en la app, **escáner OCR de postales Vivillon** con aprendizaje de correcciones y pestaña **Descubrir** (*Amigos de amigos* y *Más activos*).

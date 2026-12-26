@@ -1,13 +1,11 @@
 {
-  "versionName": "3.5.8",
-  "versionCode": 43,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.8/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Escáner PvP inteligente con ranking global PvPoke y mote automático, nuevo apartado Amistades y Experiencia con OCR de XP/Huevo Suerte y Postales Vivillon que aprende correcciones, Radar de Avistamientos entre amigos, PC 100% en Incursiones y Huevos de eventos, y pulido visual.",
+  "versionName": "3.5.9",
+  "versionCode": 44,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.9/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Amistades y Experiencia reestructurado en formato de submenú oficial de 4 tarjetas (XP y Huevo Suerte, Escáner de Postales, Buscador Vivillon y Descubrir Entrenadores), título actualizado en Inicio y ajustes visuales en Eventos y burbuja flotante.",
   "highlights": [
-    "Escáner PvP + PvPoke + Mote automático: distingue en qué liga sirve cada Pokémon (Súper, Ultra o Máster), muestra rango IV de especie y ranking global PvPoke, y copia el mote PvP (ej. PvP #1 Ultra)",
-    "Amistades y Experiencia (OCR + Postales + Descubrir): escanea amistades en vivo o en lote (incluyendo Amistad Inquebrantable +150k XP) con previsión de Huevo Suerte ×2, vinculación entre amigos de la app, escáner OCR de postales Vivillon con aprendizaje y pestaña Descubrir",
-    "Radar de Avistamientos entre amigos: comparte 100% salvajes (30 min) o misiones de Poképarada (hasta 00:00) con alertas solo para tus faltantes en tu radio + comprobador de coordenadas",
-    "Eventos y pulido visual: PC 100% en Raids (Nv. 20/25) y Huevos (Nv. 20), todos tus amigos deslizables (favoritos primero), revisión de nivel real, planeta regional sin solapes en Generaciones y versión limpia sin número de build"
+    "Amistades y Experiencia como submenú oficial: nombre corregido en Inicio y 4 subapartados independientes (XP y Huevo Suerte, Escáner de Postales, Buscador Vivillon y Descubrir Entrenadores) sin pestañas internas",
+    "Coherencia total en menús y flotante: Radar y Avistamientos registrado en Eventos y Competición, respeto del idioma inglés en menús y burbuja flotante en una sola línea"
   ],
-  "publishedAt": "2026-12-26T16:41:00Z"
+  "publishedAt": "2026-12-26T16:52:00Z"
 }

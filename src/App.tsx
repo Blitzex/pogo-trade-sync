@@ -44,6 +44,8 @@ import {
   Flag,
   Terminal,
   Radar,
+  MapPin,
+  Compass,
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
 import { IosInstallBanner } from './components/IosInstallBanner';
@@ -279,6 +281,7 @@ type BuiltinSubTab =
   | 'dexHub'
   | 'evalHub'
   | 'eventsHub'
+  | 'friendsHub'
   | 'pokedex'
   | 'vivillon'
   | 'unown'
@@ -297,7 +300,10 @@ type BuiltinSubTab =
   | 'tags'
   | 'shundos'
   | 'nundos'
+  | 'friendshipXp'
+  | 'postcardVivillon'
   | 'vivillonFinder'
+  | 'discoverTrainers'
   | 'devHub'
   | 'devOverview'
   | 'devFeedback'
@@ -314,6 +320,7 @@ const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   dexHub: 'Pokédex y Código',
   evalHub: 'Valoración, PvP y XXL',
   eventsHub: 'Eventos y Competición',
+  friendsHub: 'Amistades y Experiencia',
   pokedex: 'Pokédex',
   vivillon: 'Vivillon',
   unown: 'Unown',
@@ -332,7 +339,10 @@ const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   xxl: 'Exhibiciones XXL',
   shundos: 'Shundos (100% ★)',
   nundos: 'Nundos (0%)',
-  vivillonFinder: 'Amistades y Experiencia',
+  friendshipXp: 'XP y Huevo Suerte',
+  postcardVivillon: 'Escáner de Postales',
+  vivillonFinder: 'Buscador Vivillon',
+  discoverTrainers: 'Descubrir Entrenadores',
   devHub: 'Desarrollador',
   devOverview: 'Resumen y Catálogo',
   devFeedback: 'Buzón de comentarios',
@@ -348,6 +358,7 @@ const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
   dexHub: 'Pokédex & Code',
   evalHub: 'IV, PvP & XXL',
   eventsHub: 'Events & Competition',
+  friendsHub: 'Friendships & XP',
   pokedex: 'Pokédex',
   vivillon: 'Vivillon',
   unown: 'Unown',
@@ -366,7 +377,10 @@ const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
   xxl: 'XXL Showcases',
   shundos: 'Shundos (100% ★)',
   nundos: 'Nundos (0%)',
-  vivillonFinder: 'Friendships & XP',
+  friendshipXp: 'XP & Lucky Egg',
+  postcardVivillon: 'Postcard Scanner',
+  vivillonFinder: 'Vivillon Finder',
+  discoverTrainers: 'Discover Trainers',
   devHub: 'Developer',
   devOverview: 'Overview & Catalog',
   devFeedback: 'Feedback Mailbox',
@@ -402,7 +416,11 @@ const PARENT_HUB: Partial<Record<BuiltinSubTab, BuiltinSubTab>> = {
   events: 'eventsHub',
   radar: 'eventsHub',
   competition: 'eventsHub',
-  vivillonFinder: 'home',
+  friendsHub: 'home',
+  friendshipXp: 'friendsHub',
+  postcardVivillon: 'friendsHub',
+  vivillonFinder: 'friendsHub',
+  discoverTrainers: 'friendsHub',
   devHub: 'home',
   devOverview: 'devHub',
   devFeedback: 'devHub',
@@ -435,6 +453,7 @@ const SUBTAB_TO_TUTORIAL_ID: Partial<Record<BuiltinSubTab, string>> = {
   dexHub: 'dex_hub',
   evalHub: 'eval_hub',
   eventsHub: 'events_hub',
+  friendsHub: 'vivillon_finder',
   pokedex: 'pokedex',
   forms: 'forms',
   vivillon: 'vivillon',
@@ -1028,7 +1047,7 @@ export default function App() {
         if (!sec) return;
         if (sec === 'pokedex') setSubTab('pokedex');
         else if (sec === 'trades') setSubTab('tradeMatch');
-        else if (sec === 'vivillon') setSubTab('vivillonFinder');
+        else if (sec === 'vivillon') setSubTab('friendsHub');
         else if (sec === 'cleaner') setSubTab('bagCleaner');
         else if (sec === 'home') setSubTab('home');
       });
@@ -1982,6 +2001,7 @@ export default function App() {
     subTab.startsWith('custom:') ||
     subTab === 'evalHub' ||
     subTab === 'eventsHub' ||
+    subTab === 'friendsHub' ||
     subTab === 'iv' ||
     subTab === 'xxl' ||
     subTab === 'competition' ||
@@ -1994,7 +2014,10 @@ export default function App() {
     subTab === 'raids' ||
     subTab === 'shundos' ||
     subTab === 'nundos' ||
+    subTab === 'friendshipXp' ||
+    subTab === 'postcardVivillon' ||
     subTab === 'vivillonFinder' ||
+    subTab === 'discoverTrainers' ||
     subTab === 'devHub' ||
     Boolean(DEV_SUBTAB_TO_SECTION[subTab as BuiltinSubTab]);
   const isHome = subTab === 'home';
@@ -2004,6 +2027,7 @@ export default function App() {
     dexHub: t('Código', 'Code'),
     evalHub: t('Valorar', 'Eval'),
     eventsHub: t('Eventos', 'Events'),
+    friendsHub: t('Amistades', 'Friends'),
     devHub: 'Dev',
   };
   const backLabel = SHORT_BACK_LABELS[backTarget] ?? getSectionTitle(backTarget, appLang);
@@ -2088,10 +2112,10 @@ export default function App() {
       pastel: 'bg-cyan-100 text-cyan-700',
     },
     {
-      key: 'vivillonFinder',
+      key: 'friendsHub',
       title: ui.sections.vivillonFinder,
       subtitle: ui.sections.vivillonFinderSub,
-      icon: Bug,
+      icon: Users,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
@@ -2307,6 +2331,37 @@ export default function App() {
       subtitle: `${myCompTotals.total} pts · ${activeCompetition.eventName}`,
       icon: Flame,
       pastel: 'bg-amber-100 text-amber-700',
+    },
+  ]);
+
+  const friendsHubCards = resolveStudioMenuCards('friendsHub', [
+    {
+      key: 'friendshipXp',
+      title: t('XP y Huevo Suerte', 'XP & Lucky Egg'),
+      subtitle: t('Escáner OCR y sincronización', 'OCR scanner & mutual sync'),
+      icon: Sparkles,
+      pastel: 'bg-indigo-100 text-indigo-700',
+    },
+    {
+      key: 'postcardVivillon',
+      title: t('Escáner de Postales', 'Postcard Scanner'),
+      subtitle: t('Motivo Vivillon por postal', 'Vivillon pattern from postcards'),
+      icon: MapPin,
+      pastel: 'bg-emerald-100 text-emerald-700',
+    },
+    {
+      key: 'vivillonFinder',
+      title: t('Buscador Vivillon', 'Vivillon Finder'),
+      subtitle: t('Amigos por motivo (sin ubicación)', 'Friends by pattern (no location)'),
+      icon: Bug,
+      pastel: 'bg-teal-100 text-teal-700',
+    },
+    {
+      key: 'discoverTrainers',
+      title: t('Descubrir Entrenadores', 'Discover Trainers'),
+      subtitle: t('Amigos en común y activos', 'Mutual & active trainers'),
+      icon: Compass,
+      pastel: 'bg-sky-100 text-sky-700',
     },
   ]);
 
@@ -3401,6 +3456,50 @@ export default function App() {
           </div>
         )}
 
+        {/* Sub-menu: Amistades y Experiencia */}
+        {subTab === 'friendsHub' && (
+          <div className={`grid ${hubGridColsClass} gap-3`}>
+            {friendsHubCards.map((card) => {
+              const Icon = card.icon;
+              const cardKey = card.key as SubTab;
+              const isPinned = pinnedShortcuts.includes(cardKey);
+              return (
+                <div
+                  key={card.key}
+                  className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSubTab(cardKey)}
+                    className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
+                  >
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
+                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
+                    onClick={() => togglePinnedShortcut(cardKey)}
+                    title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
+                    className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
+                      isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
+                    }`}
+                  >
+                    <Pin className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* Sub-menu: Desarrollador (strictly visible ONLY to Blitzex, structured identically to Pokédex y Código) */}
         {subTab === 'devHub' && isDevUser && (
           <div className={`grid ${hubGridColsClass} gap-3`}>
@@ -3608,8 +3707,20 @@ export default function App() {
           />
         )}
 
-        {subTab === 'vivillonFinder' && (
+        {(subTab === 'friendshipXp' ||
+          subTab === 'postcardVivillon' ||
+          subTab === 'vivillonFinder' ||
+          subTab === 'discoverTrainers') && (
           <FriendshipsExperiencePanel
+            section={
+              subTab === 'friendshipXp'
+                ? 'xp'
+                : subTab === 'postcardVivillon'
+                  ? 'postcards'
+                  : subTab === 'discoverTrainers'
+                    ? 'discover'
+                    : 'vivillon'
+            }
             profile={state.activeProfile}
             session={accountSession}
             rules={state.settings.ivRenameRules ?? DEFAULT_IV_RENAME_RULES}
@@ -4292,6 +4403,7 @@ export default function App() {
                 dexHub: { label: getSectionTitle('dexHub', appLang), icon: Grid },
                 evalHub: { label: getSectionTitle('evalHub', appLang), icon: Gauge },
                 eventsHub: { label: getSectionTitle('eventsHub', appLang), icon: Flame },
+                friendsHub: { label: getSectionTitle('friendsHub', appLang), icon: Users },
                 pokedex: { label: getSectionTitle('pokedex', appLang), icon: Grid },
                 vivillon: { label: getSectionTitle('vivillon', appLang), icon: Bug },
                 unown: { label: getSectionTitle('unown', appLang), icon: HelpCircle },
@@ -4310,7 +4422,10 @@ export default function App() {
                 tags: { label: getSectionTitle('tags', appLang), icon: SlidersHorizontal },
                 shundos: { label: getSectionTitle('shundos', appLang), icon: Sparkles },
                 nundos: { label: getSectionTitle('nundos', appLang), icon: Award },
+                friendshipXp: { label: getSectionTitle('friendshipXp', appLang), icon: Sparkles },
+                postcardVivillon: { label: getSectionTitle('postcardVivillon', appLang), icon: MapPin },
                 vivillonFinder: { label: getSectionTitle('vivillonFinder', appLang), icon: Bug },
+                discoverTrainers: { label: getSectionTitle('discoverTrainers', appLang), icon: Compass },
                 devHub: { label: getSectionTitle('devHub', appLang), icon: Shield },
                 devOverview: { label: getSectionTitle('devOverview', appLang), icon: Activity },
                 devFeedback: { label: getSectionTitle('devFeedback', appLang), icon: Inbox },

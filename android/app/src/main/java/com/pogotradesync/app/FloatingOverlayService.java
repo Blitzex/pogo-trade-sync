@@ -1851,8 +1851,9 @@ public class FloatingOverlayService extends Service {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(11);
-        b.setPadding(dp(4), 0, dp(4), 0);
+        b.setSingleLine(true);
+        b.setTextSize(10.2f);
+        b.setPadding(dp(2), 0, dp(2), 0);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setTextColor(active ? Color.parseColor("#0F1117") : Color.parseColor("#B5BAC1"));
         GradientDrawable bg = new GradientDrawable();
