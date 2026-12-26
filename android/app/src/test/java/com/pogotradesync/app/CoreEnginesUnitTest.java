@@ -428,4 +428,51 @@ public class CoreEnginesUnitTest {
             assertEquals("Sta at topY=" + topY, 0, sr.sta);
         }
     }
+
+    @Test
+    public void testV358PvpNicknameAndFriendshipPostcardOcr() {
+        // 1. <=12-char PvP nickname formatter
+        assertEquals("PvP #1 Ultra", PvpQuickRank.formatPvpNickname("ultra", 1));
+        assertEquals("PvP #1 Super", PvpQuickRank.formatPvpNickname("great", 1));
+        assertEquals("PvP #1 Mast", PvpQuickRank.formatPvpNickname("master", 1));
+        assertEquals("PvP #12 Sup", PvpQuickRank.formatPvpNickname("great", 12));
+        assertEquals("PvP#1234 Ult", PvpQuickRank.formatPvpNickname("ultra", 1234));
+        assertTrue(PvpQuickRank.formatPvpNickname("master", 4096).length() <= 12);
+
+        // 2. Friendship OCR parser across all Spanish 2026 screens (including Forever + repeat + Lucky)
+        FriendshipOcrParser.FriendshipScanResult fBest = FriendshipOcrParser.parse(
+            "TrainerBest\nAmistad sin Igual\n¡Consigue 1 punto de amistad más jugando en compañía para alcanzar una Amistad sin Igual!"
+        );
+        assertTrue(fBest.found);
+        assertEquals("TrainerBest", fBest.trainerName);
+        assertEquals("best", fBest.targetTier);
+        assertEquals(1, fBest.pointsRemaining);
+        assertEquals(100_000, fBest.baseXp());
+
+        FriendshipOcrParser.FriendshipScanResult fRepeat = FriendshipOcrParser.parse(
+            "TrainerMax\namistad con suerte\nJugad juntos para ganar 13 puntos de amistad más y obtener bonus adicionales."
+        );
+        assertTrue(fRepeat.found);
+        assertEquals("forever_repeat", fRepeat.targetTier);
+        assertEquals(13, fRepeat.pointsRemaining);
+        assertTrue(fRepeat.isLuckyFriend);
+        assertEquals(150_000, fRepeat.baseXp());
+
+        // 3. Postcard Vivillon resolver (exact vs border possibilities)
+        PostcardVivillonResolver.PostcardResult pSpain = PostcardVivillonResolver.parse(
+            "Saludos desde\nMercado Municipal\nFuengirola, Andalucía,\nEspaña\nSenderOne"
+        );
+        assertTrue(pSpain.found);
+        assertEquals("Marino", pSpain.primaryPatternEs);
+        assertTrue(pSpain.exact);
+        assertEquals("SenderOne", pSpain.senderName);
+
+        PostcardVivillonResolver.PostcardResult pBavaria = PostcardVivillonResolver.parse(
+            "Saludos desde\nFlurnamen\nBrand, Bayern, Alemania\nSenderTwo"
+        );
+        assertTrue(pBavaria.found);
+        assertEquals("Continental", pBavaria.primaryPatternEs);
+        assertFalse(pBavaria.exact);
+        assertTrue(pBavaria.alternativesEs.contains("Floral"));
+    }
 }

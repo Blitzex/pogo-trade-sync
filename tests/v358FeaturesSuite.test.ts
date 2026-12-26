@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest';
+import { getPvpMetaRank, classifyPvpMetaTier } from '../src/data/pvpMetaRankings';
+import {
+  evaluateMultiLeaguePvpViability,
+  formatPvpPokemonNickname,
+} from '../src/features/pvp/pvpRankEngine';
+import {
+  calculateDistanceKm,
+  evaluateFriendSightings,
+  parseCoordinatesAndSpecies,
+} from '../src/features/radar/sightingsEngine';
+import {
+  advanceEntryAfterLevelUp,
+  attachPostcardVivillonToFriend,
+  computeLuckyEggSummary,
+  formatLastUpdatedFreshness,
+  parseFriendshipOcrText,
+  resolveEffectiveFriendshipVivillon,
+} from '../src/features/friendship/friendshipXpEngine';
+import {
+  resolveVivillonFromPostcardText,
+  saveLearnedPostcardOverride,
+} from '../src/features/friendship/postcardVivillonEngine';
+import { parsePogoFilter } from '../src/engine/pogoFilterEngine';
+import type { CategoryState, FriendshipTrackerEntry } from '../src/types/appTypes';
+
+function makeCategory(wantedDexIds: number[]): CategoryState {
+  const base = parsePogoFilter('').config;
+  return {
+    filter: {
+      ...base,
+      dexEntries: wantedDexIds.map((dexId) => ({ dexId, notes: [] })),
+    },
+    costumeStatuses: {},
+    customCostumes: [],
+    updatedAt: Date.now(),
+  };
+}
+
+describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships XP/Postcard OCR', () => {
+  it('identifies best league and PvPoke global meta rank across Great, Ultra & Master', () => {
+    // Azumarill 0/15/15 -> Great League recommended
+    const azu = evaluateMultiLeaguePvpViability({
+      dexId: 184,
+      atkIv: 0,
+      defIv: 15,
+      staIv: 15,
+    });
+    expect(azu.recommendedLeague).toBe('great');
+    expect(azu.leagues.great?.bestMember.spread.rank).toBe(1);
+    expect(azu.leagues.great?.metaRank?.rank).toBeGreaterThan(0);
+    expect(classifyPvpMetaTier(getPvpMetaRank(184, 'great')?.rank)).toBe('strong');
+
+    // Origin Palkia 15/15/15 -> Master League recommended (PvPoke #1)
+    const palkia = evaluateMultiLeaguePvpViability({
+      dexId: 484,
+      formId: 'origin',
+      atkIv: 15,
+      defIv: 15,
+      staIv: 15,
+    });
+    expect(palkia.recommendedLeague).toBe('master');
+    expect(palkia.leagues.master?.metaRank?.rank).toBe(1);
+    expect(palkia.leagues.master?.bestMember.spread.rank).toBe(1);
+  });
+
+  it('formats <=12-char Pokémon GO PvP nicknames across all rank digits and leagues', () => {
+    expect(formatPvpPokemonNickname('ultra', 1)).toBe('PvP #1 Ultra');
+    expect(formatPvpPokemonNickname('great', 1)).toBe('PvP #1 Super');
+    expect(formatPvpPokemonNickname('master', 1)).toBe('PvP #1 Mast');
+    expect(formatPvpPokemonNickname('great', 12)).toBe('PvP #12 Sup');
+    expect(formatPvpPokemonNickname('ultra', 123)).toBe('PvP #123 Ult');
+    expect(formatPvpPokemonNickname('master', 1234)).toBe('PvP#1234 Mst');
+    for (const lg of ['little', 'great', 'ultra', 'master'] as const) {
+      for (const r of [1, 9, 10, 99, 100, 999, 1000, 4096]) {
+        expect(formatPvpPokemonNickname(lg, r, false).length).toBeLessThanOrEqual(12);
+        expect(formatPvpPokemonNickname(lg, r, true).length).toBeLessThanOrEqual(12);
+      }
+    }
+  });
+
+  it('parses pasted coordinates + species and filters friend sightings by missing list & radius', () => {
+    const parsed = parseCoordinatesAndSpecies('Gible 100% 40.416800, -3.703800');
+    expect(parsed.dexId).toBe(443);
+    expect(parsed.lat).toBeCloseTo(40.4168, 4);
+    expect(parsed.lng).toBeCloseTo(-3.7038, 4);
+    expect(parsed.suggestedKind).toBe('hundo');
+
+    const dist = calculateDistanceKm(40.4168, -3.7038, 40.4268, -3.7038);
+    expect(dist).toBeGreaterThan(1.0);
+    expect(dist).toBeLessThan(1.2);
+
+    const now = Date.now();
+    const res = evaluateFriendSightings({
+      sightings: [
+        {
+          id: 's1',
+          reporterNormalized: 'friend1',
+          reporterUsername: 'Friend1',
+          kind: 'hundo',
+          dexId: 443,
+          pokemonName: 'Gible',
+          lat: 40.42,
+          lng: -3.7038,
+          createdAt: now - 60_000,
+          expiresAt: now + 20 * 60_000,
+        },
+        {
+          id: 's2',
+          reporterNormalized: 'friend1',
+          reporterUsername: 'Friend1',
+          kind: 'hundo',
+          dexId: 443,
+          pokemonName: 'Gible',
+          lat: 41.3851,
+          lng: 2.1734, // far away (~500 km)
+          createdAt: now - 60_000,
+          expiresAt: now + 20 * 60_000,
+        },
+      ],
+      myHundo: makeCategory([443]),
+      myShiny: makeCategory([]),
+      radarSettings: {
+        homeLat: 40.4168,
+        homeLng: -3.7038,
+        radiusKm: 5,
+        includeShinyWanted: false,
+        notifyMatches: true,
+      },
+      myNormalizedUsername: 'tester',
+      nowMs: now,
+    });
+    expect(res.matched.length).toBe(1);
+    expect(res.matched[0].sighting.id).toBe('s1');
+  });
+
+  it('parses all 2026 Spanish friendship OCR screens including Amistad Inquebrantable & 90-pt repeat + Lucky Egg XP', () => {
+    const ultra = parseFriendshipOcrText(
+      '17:12\nTrainerUltra\nUltraamistad\n¡Consigue 1 punto de amistad más jugando en compañía para alcanzar una Ultraamistad!'
+    );
+    expect(ultra).toEqual({
+      trainerName: 'TrainerUltra',
+      targetTier: 'ultra',
+      pointsRemaining: 1,
+      isLuckyFriend: false,
+    });
+
+    const foreverLucky = parseFriendshipOcrText(
+      'TrainerLucky\namistad con suerte\n¡Consigue 2 puntos de amistad más jugando en compañía para alcanzar una Amistad Inquebrantable!\n¡Tu próximo intercambio con esta persona será con suerte!'
+    );
+    expect(foreverLucky).toEqual({
+      trainerName: 'TrainerLucky',
+      targetTier: 'forever',
+      pointsRemaining: 2,
+      isLuckyFriend: true,
+    });
+
+    const repeatBonus = parseFriendshipOcrText(
+      'TrainerMax\nAmistad Inquebrantable\nJugad juntos para ganar 1 punto de amistad más y obtener bonus adicionales.'
+    );
+    expect(repeatBonus).toEqual({
+      trainerName: 'TrainerMax',
+      targetTier: 'forever_repeat',
+      pointsRemaining: 1,
+      isLuckyFriend: false,
+    });
+
+    const entries: FriendshipTrackerEntry[] = [
+      {
+        id: 'trainerultra',
+        trainerName: 'TrainerUltra',
+        targetTier: 'ultra',
+        pointsRemaining: 1,
+        isLuckyFriend: false,
+        updatedAt: Date.now(),
+        source: 'ocr_screenshot',
+      },
+      {
+        id: 'trainermax',
+        trainerName: 'TrainerMax',
+        targetTier: 'forever_repeat',
+        pointsRemaining: 1,
+        isLuckyFriend: false,
+        updatedAt: Date.now() - 4 * 86_400_000,
+        source: 'ocr_screenshot',
+      },
+    ];
+    const summary = computeLuckyEggSummary(entries);
+    expect(summary.readyCount).toBe(2);
+    expect(summary.readyBaseXp).toBe(200_000); // 50k + 150k repeat!
+    expect(summary.readyLuckyEggXp).toBe(400_000);
+    expect(formatLastUpdatedFreshness(entries[1].updatedAt, Date.now(), false).staleLevel).toBe('stale');
+
+    const advanced = advanceEntryAfterLevelUp(entries[0]);
+    expect(advanced.targetTier).toBe('best');
+    expect(advanced.pointsRemaining).toBe(60);
+  });
+
+  it('resolves postcard Vivillon exact vs border possibilities, learns corrections, and respects linked profile precedence', () => {
+    const spain = resolveVivillonFromPostcardText(
+      'Saludos desde\nMercado Municipal\nFuengirola, Andalucía,\nEspaña\nSenderOne'
+    );
+    expect(spain?.primary.id).toBe('marine');
+    expect(spain?.confidence).toBe('exact');
+    expect(spain?.senderName).toBe('SenderOne');
+
+    const bavaria = resolveVivillonFromPostcardText(
+      'Saludos desde\nFlurnamen\nBrand, Bayern, Alemania\nSenderTwo'
+    );
+    expect(bavaria?.primary.id).toBe('continental');
+    expect(bavaria?.confidence).toBe('possible');
+    expect(bavaria?.alternatives.some((a) => a.id === 'meadow')).toBe(true);
+
+    // Teach the app that Brand, Bayern gave Meadow -> subsequent resolution is exact & learned!
+    saveLearnedPostcardOverride('Brand, Bayern, Alemania', 'meadow');
+    const bavariaLearned = resolveVivillonFromPostcardText('Brand, Bayern, Alemania');
+    expect(bavariaLearned?.primary.id).toBe('meadow');
+    expect(bavariaLearned?.confidence).toBe('exact');
+    expect(bavariaLearned?.learnedFromCorrection).toBe(true);
+
+    // Postcard Vivillon attaches to internal friendship entry, but linked app profile predominates!
+    const list = attachPostcardVivillonToFriend([], 'SenderOne', 'marine');
+    expect(list[0].vivillonPatternId).toBe('marine');
+    expect(resolveEffectiveFriendshipVivillon(list[0], null)).toEqual({
+      patternId: 'marine',
+      fromAccountProfile: false,
+    });
+    expect(resolveEffectiveFriendshipVivillon(list[0], 'meadow')).toEqual({
+      patternId: 'meadow',
+      fromAccountProfile: true,
+    });
+  });
+});

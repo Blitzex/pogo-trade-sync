@@ -519,8 +519,18 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     menuGroup: 'valoracion',
     title: 'Evaluador de Rangos PvP',
     enTitle: 'PvP Rank Evaluator',
-    version: '3.1.1',
+    version: '3.5.8',
     steps: [
+      {
+        id: 'pvp-smart-viability',
+        sinceVersion: '3.5.8',
+        title: 'Liga recomendada, ranking PvPoke y mote automático',
+        enTitle: 'Recommended league, PvPoke rank & auto nickname',
+        body: 'El escáner (en la app y en la pestaña PvP del flotante) indica para qué liga sirve tu Pokémon (Súper, Ultra o Máster), su rango IV de especie, su posición global en PvPoke y copia automáticamente un mote listo para pegar (ej. PvP #1 Ultra).',
+        enBody:
+          'The scanner (in-app and on the floating PvP tab) identifies which league fits your Pokémon (Great, Ultra, or Master), shows species IV rank plus global PvPoke rank, and auto-copies a ready-to-paste nickname (e.g. PvP #1 Ultra).',
+        icon: 'scanner',
+      },
       {
         id: 'pvp-ranks',
         sinceVersion: '3.1.1',
@@ -594,10 +604,20 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
   {
     sectionId: 'vivillon_finder',
     menuGroup: 'intercambios',
-    title: 'Buscador de Amigos por Vivillon',
-    enTitle: 'Vivillon Friend Finder',
-    version: '3.1.1',
+    title: 'Amistades y Experiencia',
+    enTitle: 'Friendships & XP',
+    version: '3.5.8',
     steps: [
+      {
+        id: 'friendship-xp-ocr',
+        sinceVersion: '3.5.8',
+        title: 'Escáner OCR de Amistad, Huevo Suerte y Postales',
+        enTitle: 'Friendship XP, Lucky Egg & Postcard OCR',
+        body: 'Escanea en vivo o por capturas tus amistades para calcular cuánta XP ganas (×2 con Huevo Suerte, incluyendo Amistad Inquebrantable +150k XP), escanea postales para conocer su motivo de Vivillon y descubre amigos de amigos.',
+        enBody:
+          'Scan friend screens live or in batch to calculate Lucky Egg XP (including Forever Friends +150k XP), scan postcards for their Vivillon pattern, and discover mutual/active trainers.',
+        icon: 'vivillon',
+      },
       {
         id: 'vivillon-finder-privacy',
         sinceVersion: '3.1.0',
@@ -626,8 +646,18 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     menuGroup: 'eventos',
     title: 'Eventos y Competición',
     enTitle: 'Events & Competition',
-    version: '3.1.1',
+    version: '3.5.8',
     steps: [
+      {
+        id: 'events-hub-radar',
+        sinceVersion: '3.5.8',
+        title: 'Nuevo Radar de Avistamientos entre amigos',
+        enTitle: 'New Friend Sightings Radar',
+        body: 'Comparte avisos de 100% salvajes (30 min) o misiones de Poképarada (hasta las 00:00) y recibe alertas solo cuando te falte el Pokémon y esté dentro de tu radio local.',
+        enBody:
+          'Share wild 100% spawns (30 min) or PokéStop quests (until midnight) and get alerted only for Pokémon you still need within your local radius.',
+        icon: 'events',
+      },
       {
         id: 'events-hub-overview',
         sinceVersion: '3.1.1',

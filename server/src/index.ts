@@ -286,6 +286,12 @@ interface LivePokedexAddition {
   regionalForms?: string[];
 }
 
+interface LivePvpMetaPayload {
+  updatedAt?: string;
+  totals?: { great: number; ultra: number; master: number };
+  entries: Record<string, { g?: [number, number]; u?: [number, number]; m?: [number, number] }>;
+}
+
 interface LiveCatalogManifest {
   catalogVersion?: string;
   updatedAt?: string;
@@ -295,6 +301,7 @@ interface LiveCatalogManifest {
     species?: Record<string, string>;
     forms?: Record<string, string>;
   };
+  pvpMetaRankings?: LivePvpMetaPayload;
   [key: string]: unknown;
 }
 
@@ -1609,6 +1616,110 @@ function humanizeCostumeToken(token: string): { label: string; event: string; ye
 }
 
 /**
+ * Fetches live official PvPoke global rankings (Great 1500, Ultra 2500, Master ∞)
+ * and packs them into the compact dex/form dictionary consumed by the client.
+ */
+async function fetchLivePvpMetaRankings(): Promise<LivePvpMetaPayload | null> {
+  const baseUrl = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data';
+  const headers = { 'User-Agent': 'TradeSyncPG-Worker/3.5' };
+  const [gmRes, gRes, uRes, mRes] = await Promise.all([
+    fetch(`${baseUrl}/gamemaster/pokemon.json`, { headers }),
+    fetch(`${baseUrl}/rankings/all/overall/rankings-1500.json`, { headers }),
+    fetch(`${baseUrl}/rankings/all/overall/rankings-2500.json`, { headers }),
+    fetch(`${baseUrl}/rankings/all/overall/rankings-10000.json`, { headers }),
+  ]);
+  if (!gmRes.ok || !gRes.ok || !uRes.ok || !mRes.ok) return null;
+
+  const gm = (await gmRes.json()) as Array<{ speciesId?: string; dex?: number }>;
+  const dexBySpeciesId = new Map<string, number>();
+  for (const p of gm) {
+    if (p.speciesId && typeof p.dex === 'number' && p.dex > 0) {
+      dexBySpeciesId.set(p.speciesId, p.dex);
+    }
+  }
+
+  const formSuffixMap: Record<string, string> = {
+    alolan: 'alola',
+    galarian: 'galar',
+    hisuian: 'hisui',
+    paldean: 'paldea',
+    paldean_combat: 'paldea_combat',
+    paldean_blaze: 'paldea_blaze',
+    paldean_aqua: 'paldea_aqua',
+    armored: 'armored',
+    attack: 'attack',
+    defense: 'defense',
+    speed: 'speed',
+    origin: 'origin',
+    sky: 'sky',
+    therian: 'therian',
+    black: 'black',
+    white: 'white',
+    unbound: 'unbound',
+    dawn_wings: 'dawn_wings',
+    dusk_mane: 'dusk_mane',
+    crowned_sword: 'crowned',
+    crowned_shield: 'crowned',
+    midday: 'midday',
+    midnight: 'midnight',
+    dusk: 'dusk',
+    female: 'female',
+    small: 'small',
+    average: 'average',
+    large: 'large',
+    super: 'super',
+  };
+
+  const toKey = (speciesId: string): string | null => {
+    if (speciesId.endsWith('_shadow') || speciesId.includes('_mega')) return null;
+    const dex = dexBySpeciesId.get(speciesId);
+    if (!dex) return null;
+    for (const [suffix, formId] of Object.entries(formSuffixMap)) {
+      if (speciesId.endsWith(`_${suffix}`)) {
+        return `${dex}:${formId}`;
+      }
+    }
+    return String(dex);
+  };
+
+  const entries: Record<string, { g?: [number, number]; u?: [number, number]; m?: [number, number] }> = {};
+  const ingest = (
+    list: Array<{ speciesId?: string; score?: number }>,
+    slot: 'g' | 'u' | 'm'
+  ): number => {
+    for (let i = 0; i < list.length; i++) {
+      const sid = list[i]?.speciesId;
+      const score = list[i]?.score;
+      if (!sid || typeof score !== 'number') continue;
+      const key = toKey(sid);
+      if (!key) continue;
+      const rec = entries[key] ?? (entries[key] = {});
+      if (!rec[slot]) {
+        rec[slot] = [i + 1, Math.round(score * 10) / 10];
+      }
+    }
+    return list.length;
+  };
+
+  const greatList = (await gRes.json()) as Array<{ speciesId?: string; score?: number }>;
+  const ultraList = (await uRes.json()) as Array<{ speciesId?: string; score?: number }>;
+  const masterList = (await mRes.json()) as Array<{ speciesId?: string; score?: number }>;
+
+  const totals = {
+    great: ingest(greatList, 'g'),
+    ultra: ingest(ultraList, 'u'),
+    master: ingest(masterList, 'm'),
+  };
+
+  if (Object.keys(entries).length < 100) return null;
+  return {
+    updatedAt: new Date().toISOString(),
+    totals,
+    entries,
+  };
+}
+
+/**
  * Automatic daily catalog refresher (invoked by Cloudflare Cron `0 6 * * *` and admin sync endpoint).
  * Non-destructively merges newly released PokeMiners 2026+ costume icons (and upgrades placeholders
  * like Winter Holiday 2026 Tangela/Paldean Wooper as soon as official assets drop) plus any #1026+
@@ -1681,6 +1792,7 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
   let liveEventsCount = 0;
   let liveRaidsCount = 0;
   let eventsOrRaidsChanged = false;
+  let pvpMetaChanged = false;
 
   // 1. Scan PokeMiners Addressable Assets tree for 2026+ costumes & icon upgrades
   try {
@@ -1838,12 +1950,28 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
     // Non-fatal: preserve existing live events/raids if upstream is temporarily unavailable
   }
 
+  // 5. Refresh live PvPoke global meta rankings (Great 1500, Ultra 2500, Master ∞)
+  try {
+    const livePvpMeta = await fetchLivePvpMetaRankings();
+    if (livePvpMeta) {
+      const prevEntries = JSON.stringify(manifest.pvpMetaRankings?.entries ?? {});
+      const nextEntries = JSON.stringify(livePvpMeta.entries);
+      if (prevEntries !== nextEntries) {
+        manifest.pvpMetaRankings = livePvpMeta;
+        pvpMetaChanged = true;
+      }
+    }
+  } catch {
+    // Non-fatal: preserve existing PvPoke rankings if upstream is temporarily unavailable
+  }
+
   const changed =
     upgradedIcons > 0 ||
     addedCostumes > 0 ||
     addedSpecies > 0 ||
     updatedRegionals > 0 ||
-    eventsOrRaidsChanged;
+    eventsOrRaidsChanged ||
+    pvpMetaChanged;
   const now = new Date();
   const baseVersion = (manifest.catalogVersion || '3.5.0').split('-')[0] || '3.5.0';
   const nextVersion = changed ? `${baseVersion}-${formatCatalogStamp(now)}` : (manifest.catalogVersion || `${baseVersion}-${formatCatalogStamp(now)}`);
@@ -3293,6 +3421,571 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
           .bind(a, b)
           .run();
         return jsonResponse({ ok: true });
+      }
+
+      // 7a. Discover Trainers (Friends-of-Friends with mutual counts + Most Active Trainers)
+      if (path === '/api/v1/friends/discover' && request.method === 'GET') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        await ensureFriendRequestsTable(env);
+
+        const [allLinksRes, allProfilesRes, outgoingRes] = await Promise.all([
+          env.DB.prepare('SELECT user_a, user_b FROM friendships').all<{
+            user_a: string;
+            user_b: string;
+          }>(),
+          env.DB.prepare(
+            `SELECT normalized_username, display_username, friend_code, snapshot_json, last_online_at
+             FROM user_friend_profiles
+             WHERE normalized_username != ?
+             ORDER BY last_online_at DESC
+             LIMIT 120`
+          )
+            .bind(caller.normalizedUsername)
+            .all<{
+              normalized_username: string;
+              display_username: string;
+              friend_code: string;
+              snapshot_json: string | null;
+              last_online_at: number;
+            }>(),
+          env.DB.prepare(
+            'SELECT recipient FROM friend_requests WHERE requester = ?'
+          )
+            .bind(caller.normalizedUsername)
+            .all<{ recipient: string }>(),
+        ]);
+
+        const myFriends = new Set<string>();
+        const adj = new Map<string, Set<string>>();
+        for (const row of allLinksRes.results ?? []) {
+          const a = row.user_a;
+          const b = row.user_b;
+          if (!a || !b) continue;
+          if (!adj.has(a)) adj.set(a, new Set());
+          if (!adj.has(b)) adj.set(b, new Set());
+          adj.get(a)!.add(b);
+          adj.get(b)!.add(a);
+          if (a === caller.normalizedUsername) myFriends.add(b);
+          if (b === caller.normalizedUsername) myFriends.add(a);
+        }
+
+        const pendingOut = new Set<string>((outgoingRes.results ?? []).map((r) => r.recipient));
+        const displayByNorm = new Map<string, string>();
+        for (const p of allProfilesRes.results ?? []) {
+          displayByNorm.set(p.normalized_username, p.display_username);
+        }
+
+        const mutualMap = new Map<string, string[]>();
+        for (const fNorm of myFriends) {
+          const fofSet = adj.get(fNorm);
+          if (!fofSet) continue;
+          const fDisplay = displayByNorm.get(fNorm) || fNorm;
+          for (const cand of fofSet) {
+            if (cand === caller.normalizedUsername || myFriends.has(cand)) continue;
+            const list = mutualMap.get(cand) ?? [];
+            if (!list.includes(fDisplay)) list.push(fDisplay);
+            mutualMap.set(cand, list);
+          }
+        }
+
+        interface DiscoverItem {
+          normalizedUsername: string;
+          username: string;
+          friendCode: string;
+          team?: string;
+          trainerLevel?: number;
+          vivillonPatternId?: string;
+          avatarId?: string;
+          lastOnlineAt: number;
+          mutualFriendsCount: number;
+          mutualFriendNames: string[];
+          wantedHundoCount: number;
+          wantedShinyCount: number;
+          requestPending: boolean;
+        }
+
+        const buildItem = (p: {
+          normalized_username: string;
+          display_username: string;
+          friend_code: string;
+          snapshot_json: string | null;
+          last_online_at: number;
+        }): DiscoverItem | null => {
+          if (myFriends.has(p.normalized_username)) return null;
+          if (p.normalized_username.includes('studio')) return null;
+          let team: string | undefined;
+          let trainerLevel: number | undefined;
+          let vivillonPatternId: string | undefined;
+          let avatarId: string | undefined;
+          let wantedHundoCount = 0;
+          let wantedShinyCount = 0;
+          if (p.snapshot_json) {
+            try {
+              const snap = JSON.parse(p.snapshot_json) as {
+                profile?: {
+                  team?: string;
+                  trainerLevel?: number;
+                  vivillonPatternId?: string;
+                  avatarId?: string;
+                };
+                hundo?: { filter?: { dexEntries?: unknown[] } };
+                shiny?: { filter?: { dexEntries?: unknown[] } };
+              };
+              team = snap.profile?.team;
+              trainerLevel = snap.profile?.trainerLevel;
+              vivillonPatternId = snap.profile?.vivillonPatternId;
+              avatarId = snap.profile?.avatarId;
+              wantedHundoCount = Array.isArray(snap.hundo?.filter?.dexEntries)
+                ? snap.hundo!.filter!.dexEntries!.length
+                : 0;
+              wantedShinyCount = Array.isArray(snap.shiny?.filter?.dexEntries)
+                ? snap.shiny!.filter!.dexEntries!.length
+                : 0;
+            } catch {
+              // ignore snapshot parse errors
+            }
+          }
+          const mutualNames = mutualMap.get(p.normalized_username) ?? [];
+          return {
+            normalizedUsername: p.normalized_username,
+            username: p.display_username,
+            friendCode: p.friend_code,
+            team,
+            trainerLevel,
+            vivillonPatternId,
+            avatarId,
+            lastOnlineAt: Number(p.last_online_at || 0),
+            mutualFriendsCount: mutualNames.length,
+            mutualFriendNames: mutualNames.slice(0, 3),
+            wantedHundoCount,
+            wantedShinyCount,
+            requestPending: pendingOut.has(p.normalized_username),
+          };
+        };
+
+        const candidates: DiscoverItem[] = [];
+        for (const p of allProfilesRes.results ?? []) {
+          const item = buildItem(p);
+          if (item) candidates.push(item);
+        }
+
+        const friendsOfFriends = candidates
+          .filter((c) => c.mutualFriendsCount > 0)
+          .sort((a, b) => b.mutualFriendsCount - a.mutualFriendsCount || b.lastOnlineAt - a.lastOnlineAt)
+          .slice(0, 25);
+
+        const mostActive = [...candidates]
+          .sort((a, b) => b.lastOnlineAt - a.lastOnlineAt)
+          .slice(0, 30);
+
+        return jsonResponse({ ok: true, friendsOfFriends, mostActive });
+      }
+
+      // 7b. Friend-Only Collaborative Sightings Radar (100% wild & PokéStop quests; auto-expiring)
+      if (path === '/api/v1/sightings' && request.method === 'GET') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS friend_sightings (
+             id TEXT PRIMARY KEY,
+             reporter_norm TEXT NOT NULL,
+             reporter_username TEXT NOT NULL,
+             kind TEXT NOT NULL,
+             dex_id INTEGER NOT NULL,
+             pokemon_name TEXT NOT NULL,
+             lat REAL NOT NULL,
+             lng REAL NOT NULL,
+             task_text TEXT NOT NULL DEFAULT '',
+             stop_name TEXT NOT NULL DEFAULT '',
+             note TEXT NOT NULL DEFAULT '',
+             created_at INTEGER NOT NULL,
+             expires_at INTEGER NOT NULL
+           )`
+        ).run();
+
+        const now = Date.now();
+        await env.DB.prepare('DELETE FROM friend_sightings WHERE expires_at <= ?')
+          .bind(now)
+          .run();
+
+        const linksRes = await env.DB.prepare(
+          `SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END AS friend_norm
+           FROM friendships
+           WHERE user_a = ? OR user_b = ?`
+        )
+          .bind(caller.normalizedUsername, caller.normalizedUsername, caller.normalizedUsername)
+          .all<{ friend_norm: string }>();
+
+        const allowed = new Set<string>([caller.normalizedUsername]);
+        for (const r of linksRes.results ?? []) {
+          if (r.friend_norm) allowed.add(r.friend_norm);
+        }
+
+        const allowedList = Array.from(allowed).slice(0, 120);
+        const placeholders = allowedList.map(() => '?').join(',');
+        const rows = await env.DB.prepare(
+          `SELECT id, reporter_norm, reporter_username, kind, dex_id, pokemon_name, lat, lng,
+                  task_text, stop_name, note, created_at, expires_at
+           FROM friend_sightings
+           WHERE expires_at > ? AND reporter_norm IN (${placeholders})
+           ORDER BY created_at DESC
+           LIMIT 100`
+        )
+          .bind(now, ...allowedList)
+          .all<{
+            id: string;
+            reporter_norm: string;
+            reporter_username: string;
+            kind: string;
+            dex_id: number;
+            pokemon_name: string;
+            lat: number;
+            lng: number;
+            task_text: string;
+            stop_name: string;
+            note: string;
+            created_at: number;
+            expires_at: number;
+          }>();
+
+        const sightings = (rows.results ?? []).map((r) => ({
+          id: r.id,
+          reporterNormalized: r.reporter_norm,
+          reporterUsername: r.reporter_username,
+          kind: r.kind === 'mission' ? 'mission' : 'hundo',
+          dexId: Number(r.dex_id),
+          pokemonName: r.pokemon_name,
+          lat: Number(r.lat),
+          lng: Number(r.lng),
+          taskText: r.task_text || '',
+          stopName: r.stop_name || '',
+          note: r.note || '',
+          createdAt: Number(r.created_at),
+          expiresAt: Number(r.expires_at),
+        }));
+
+        return jsonResponse({ ok: true, sightings });
+      }
+
+      if (path === '/api/v1/sightings' && request.method === 'POST') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS friend_sightings (
+             id TEXT PRIMARY KEY,
+             reporter_norm TEXT NOT NULL,
+             reporter_username TEXT NOT NULL,
+             kind TEXT NOT NULL,
+             dex_id INTEGER NOT NULL,
+             pokemon_name TEXT NOT NULL,
+             lat REAL NOT NULL,
+             lng REAL NOT NULL,
+             task_text TEXT NOT NULL DEFAULT '',
+             stop_name TEXT NOT NULL DEFAULT '',
+             note TEXT NOT NULL DEFAULT '',
+             created_at INTEGER NOT NULL,
+             expires_at INTEGER NOT NULL
+           )`
+        ).run();
+
+        const body = (await request.json().catch(() => null)) as {
+          kind?: string;
+          dexId?: number;
+          pokemonName?: string;
+          lat?: number;
+          lng?: number;
+          taskText?: string;
+          stopName?: string;
+          note?: string;
+          expiresAt?: number;
+        } | null;
+
+        const kind = body?.kind === 'mission' ? 'mission' : 'hundo';
+        const dexId = Number(body?.dexId);
+        const pokemonName = String(body?.pokemonName || '').trim().slice(0, 48);
+        const lat = Number(body?.lat);
+        const lng = Number(body?.lng);
+        if (
+          !Number.isInteger(dexId) ||
+          dexId < 1 ||
+          dexId > 2000 ||
+          !pokemonName ||
+          !Number.isFinite(lat) ||
+          !Number.isFinite(lng) ||
+          Math.abs(lat) > 90 ||
+          Math.abs(lng) > 180
+        ) {
+          return jsonResponse({ error: 'invalid_sighting' }, 400);
+        }
+
+        const now = Date.now();
+        const maxTtlMs = kind === 'mission' ? 24 * 3_600_000 : 45 * 60_000;
+        const defaultTtlMs = kind === 'mission' ? 12 * 3_600_000 : 30 * 60_000;
+        const requestedExp = Number(body?.expiresAt);
+        const expiresAt =
+          Number.isFinite(requestedExp) && requestedExp > now + 60_000
+            ? Math.min(now + maxTtlMs, Math.round(requestedExp))
+            : now + defaultTtlMs;
+
+        const taskText = String(body?.taskText || '').trim().slice(0, 120);
+        const stopName = String(body?.stopName || '').trim().slice(0, 80);
+        const note = String(body?.note || '').trim().slice(0, 140);
+        const id = `sg-${now}-${Math.random().toString(36).slice(2, 8)}`;
+
+        await env.DB.prepare('DELETE FROM friend_sightings WHERE expires_at <= ?')
+          .bind(now)
+          .run();
+
+        await env.DB.prepare(
+          `INSERT INTO friend_sightings
+             (id, reporter_norm, reporter_username, kind, dex_id, pokemon_name, lat, lng,
+              task_text, stop_name, note, created_at, expires_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            caller.normalizedUsername,
+            caller.displayUsername,
+            kind,
+            dexId,
+            pokemonName,
+            Number(lat.toFixed(6)),
+            Number(lng.toFixed(6)),
+            taskText,
+            stopName,
+            note,
+            now,
+            expiresAt
+          )
+          .run();
+
+        // Keep at most 25 active sightings per reporter to avoid clutter
+        await env.DB.prepare(
+          `DELETE FROM friend_sightings
+           WHERE reporter_norm = ?
+             AND id NOT IN (
+               SELECT id FROM friend_sightings
+               WHERE reporter_norm = ?
+               ORDER BY created_at DESC LIMIT 25
+             )`
+        )
+          .bind(caller.normalizedUsername, caller.normalizedUsername)
+          .run();
+
+        return jsonResponse(
+          {
+            ok: true,
+            sighting: {
+              id,
+              reporterNormalized: caller.normalizedUsername,
+              reporterUsername: caller.displayUsername,
+              kind,
+              dexId,
+              pokemonName,
+              lat: Number(lat.toFixed(6)),
+              lng: Number(lng.toFixed(6)),
+              taskText,
+              stopName,
+              note,
+              createdAt: now,
+              expiresAt,
+            },
+          },
+          201
+        );
+      }
+
+      const sightingDelMatch = path.match(/^\/api\/v1\/sightings\/([^/]+)$/);
+      if (sightingDelMatch && request.method === 'DELETE') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        const sightingId = decodeURIComponent(sightingDelMatch[1]);
+        await env.DB.prepare(
+          'DELETE FROM friend_sightings WHERE id = ? AND reporter_norm = ?'
+        )
+          .bind(sightingId, caller.normalizedUsername)
+          .run();
+        return jsonResponse({ ok: true });
+      }
+
+      // 7c. Learned Postcard Location -> Vivillon Pattern Overrides (strictly anonymous location_key -> pattern_id)
+      if (path === '/api/v1/vivillon/overrides' && request.method === 'GET') {
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS postcard_vivillon_overrides (
+             location_key TEXT PRIMARY KEY,
+             pattern_id TEXT NOT NULL,
+             votes INTEGER NOT NULL DEFAULT 1,
+             updated_at INTEGER NOT NULL
+           )`
+        ).run();
+        const rows = await env.DB.prepare(
+          'SELECT location_key, pattern_id FROM postcard_vivillon_overrides ORDER BY updated_at DESC LIMIT 500'
+        ).all<{ location_key: string; pattern_id: string }>();
+        const overrides: Record<string, string> = {};
+        for (const r of rows.results ?? []) {
+          if (r.location_key && r.pattern_id) overrides[r.location_key] = r.pattern_id;
+        }
+        return jsonResponse({ ok: true, overrides });
+      }
+
+      if (path === '/api/v1/vivillon/overrides' && request.method === 'POST') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        const body = (await request.json().catch(() => null)) as {
+          locationKey?: string;
+          patternId?: string;
+        } | null;
+        const locationKey = String(body?.locationKey || '')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .slice(0, 120);
+        const patternId = String(body?.patternId || '').trim().toLowerCase().slice(0, 24);
+        const validPatterns = new Set([
+          'icy-snow', 'polar', 'tundra', 'continental', 'garden', 'elegant',
+          'meadow', 'modern', 'marine', 'archipelago', 'high-plains', 'sandstorm',
+          'river', 'monsoon', 'savanna', 'sun', 'ocean', 'jungle',
+        ]);
+        if (locationKey.length < 3 || !validPatterns.has(patternId)) {
+          return jsonResponse({ error: 'invalid_override' }, 400);
+        }
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS postcard_vivillon_overrides (
+             location_key TEXT PRIMARY KEY,
+             pattern_id TEXT NOT NULL,
+             votes INTEGER NOT NULL DEFAULT 1,
+             updated_at INTEGER NOT NULL
+           )`
+        ).run();
+        await env.DB.prepare(
+          `INSERT INTO postcard_vivillon_overrides (location_key, pattern_id, votes, updated_at)
+           VALUES (?, ?, 1, ?)
+           ON CONFLICT(location_key) DO UPDATE SET
+             pattern_id = excluded.pattern_id,
+             votes = postcard_vivillon_overrides.votes + 1,
+             updated_at = excluded.updated_at`
+        )
+          .bind(locationKey, patternId, Date.now())
+          .run();
+        return jsonResponse({ ok: true, locationKey, patternId });
+      }
+
+      // 7d. Shared Bidirectional Friendship XP Progress between linked TradeSync PG friends
+      if (path === '/api/v1/friends/xp-sync' && request.method === 'GET') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS shared_friendship_progress (
+             pair_key TEXT PRIMARY KEY,
+             user_a TEXT NOT NULL,
+             user_b TEXT NOT NULL,
+             target_tier TEXT NOT NULL,
+             points_remaining INTEGER NOT NULL,
+             is_lucky INTEGER NOT NULL DEFAULT 0,
+             updated_at INTEGER NOT NULL,
+             updated_by TEXT NOT NULL
+           )`
+        ).run();
+        const rows = await env.DB.prepare(
+          `SELECT user_a, user_b, target_tier, points_remaining, is_lucky, updated_at, updated_by
+           FROM shared_friendship_progress
+           WHERE user_a = ? OR user_b = ?`
+        )
+          .bind(caller.normalizedUsername, caller.normalizedUsername)
+          .all<{
+            user_a: string;
+            user_b: string;
+            target_tier: string;
+            points_remaining: number;
+            is_lucky: number;
+            updated_at: number;
+            updated_by: string;
+          }>();
+        const items = (rows.results ?? []).map((r) => ({
+          friendNormalizedUsername:
+            r.user_a === caller.normalizedUsername ? r.user_b : r.user_a,
+          targetTier: r.target_tier,
+          pointsRemaining: Number(r.points_remaining),
+          isLuckyFriend: Boolean(r.is_lucky),
+          updatedAt: Number(r.updated_at),
+          updatedBy: r.updated_by,
+        }));
+        return jsonResponse({ ok: true, items });
+      }
+
+      if (path === '/api/v1/friends/xp-sync' && request.method === 'PUT') {
+        const caller = await resolveFriendCaller(request, env);
+        if (!caller) return jsonResponse({ error: 'unauthorized' }, 401);
+        const body = (await request.json().catch(() => null)) as {
+          friendNormalizedUsername?: string;
+          targetTier?: string;
+          pointsRemaining?: number;
+          isLuckyFriend?: boolean;
+          updatedAt?: number;
+        } | null;
+        const targetNorm = normalizeUsername(body?.friendNormalizedUsername || '');
+        const validTiers = new Set(['good', 'great', 'ultra', 'best', 'forever', 'forever_repeat']);
+        const tier = String(body?.targetTier || '');
+        const pts = Number(body?.pointsRemaining);
+        if (
+          targetNorm.length < 2 ||
+          targetNorm === caller.normalizedUsername ||
+          !validTiers.has(tier) ||
+          !Number.isFinite(pts) ||
+          pts < 1 ||
+          pts > 90
+        ) {
+          return jsonResponse({ error: 'invalid_payload' }, 400);
+        }
+        const [a, b] = canonicalFriendPair(caller.normalizedUsername, targetNorm);
+        const isFriend = await env.DB.prepare(
+          'SELECT 1 AS ok FROM friendships WHERE user_a = ? AND user_b = ?'
+        )
+          .bind(a, b)
+          .first<{ ok: number }>();
+        if (!isFriend) {
+          return jsonResponse({ error: 'not_friends' }, 403);
+        }
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS shared_friendship_progress (
+             pair_key TEXT PRIMARY KEY,
+             user_a TEXT NOT NULL,
+             user_b TEXT NOT NULL,
+             target_tier TEXT NOT NULL,
+             points_remaining INTEGER NOT NULL,
+             is_lucky INTEGER NOT NULL DEFAULT 0,
+             updated_at INTEGER NOT NULL,
+             updated_by TEXT NOT NULL
+           )`
+        ).run();
+        const pairKey = `${a}|${b}`;
+        const updatedAt = Number.isFinite(Number(body?.updatedAt))
+          ? Math.min(Date.now() + 60_000, Math.max(0, Number(body!.updatedAt)))
+          : Date.now();
+        await env.DB.prepare(
+          `INSERT INTO shared_friendship_progress
+             (pair_key, user_a, user_b, target_tier, points_remaining, is_lucky, updated_at, updated_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(pair_key) DO UPDATE SET
+             target_tier = CASE WHEN excluded.updated_at >= shared_friendship_progress.updated_at THEN excluded.target_tier ELSE shared_friendship_progress.target_tier END,
+             points_remaining = CASE WHEN excluded.updated_at >= shared_friendship_progress.updated_at THEN excluded.points_remaining ELSE shared_friendship_progress.points_remaining END,
+             is_lucky = CASE WHEN excluded.updated_at >= shared_friendship_progress.updated_at THEN excluded.is_lucky ELSE shared_friendship_progress.is_lucky END,
+             updated_at = MAX(shared_friendship_progress.updated_at, excluded.updated_at),
+             updated_by = CASE WHEN excluded.updated_at >= shared_friendship_progress.updated_at THEN excluded.updated_by ELSE shared_friendship_progress.updated_by END`
+        )
+          .bind(
+            pairKey,
+            a,
+            b,
+            tier,
+            Math.round(pts),
+            body?.isLuckyFriend ? 1 : 0,
+            updatedAt,
+            caller.displayUsername
+          )
+          .run();
+        return jsonResponse({ ok: true, updatedAt });
       }
 
       // 8. Developer-Only Internal Dashboard (strictly gated to authenticated `blitzex` session)

@@ -1,12 +1,13 @@
 {
-  "versionName": "3.5.7",
-  "versionCode": 42,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.7/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Traducción completa al inglés (100 %, incluido Teselia → Unova), nueva ficha de Perfil de amigo con códigos QR y resumen de colección, solicitudes reales en el Buscador de Vivillon, limpieza de herencias obsoletas y Planificador de Eventos con secciones plegables y filtro de interés.",
+  "versionName": "3.5.8",
+  "versionCode": 43,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.8/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Escáner PvP inteligente con ranking global PvPoke y mote automático, nuevo apartado Amistades y Experiencia con OCR de XP/Huevo Suerte y Postales Vivillon que aprende correcciones, Radar de Avistamientos entre amigos, PC 100% en Incursiones y Huevos de eventos, y pulido visual.",
   "highlights": [
-    "Inglés al 100 %: todas las pantallas, modales, filtros, escáneres, tutoriales, eventos/misiones, formas, disfraces, Vivillon y regionales cambian al instante al inglés (Teselia → Unova y Código Cero → Type: Null)",
-    "Perfil de amigo y solicitudes reales: ficha de perfil de cualquier amigo (avatar, equipo, nivel, Vivillon, códigos Pokémon GO con QR y resumen sin código ni ubicación), solicitudes reales desde el Buscador de Vivillon y retirada de amigos fantasma y herencias obsoletas",
-    "Planificador de Eventos más limpio: secciones plegables/desplegables (Salvajes, Misiones, Incursiones…) con botón Plegar todo y filtro rápido Todos | Interesa / Prioridad | Solo Prioridad"
+    "Escáner PvP + PvPoke + Mote automático: distingue en qué liga sirve cada Pokémon (Súper, Ultra o Máster), muestra rango IV de especie y ranking global PvPoke, y copia el mote PvP (ej. PvP #1 Ultra)",
+    "Amistades y Experiencia (OCR + Postales + Descubrir): escanea amistades en vivo o en lote (incluyendo Amistad Inquebrantable +150k XP) con previsión de Huevo Suerte ×2, vinculación entre amigos de la app, escáner OCR de postales Vivillon con aprendizaje y pestaña Descubrir",
+    "Radar de Avistamientos entre amigos: comparte 100% salvajes (30 min) o misiones de Poképarada (hasta 00:00) con alertas solo para tus faltantes en tu radio + comprobador de coordenadas",
+    "Eventos y pulido visual: PC 100% en Raids (Nv. 20/25) y Huevos (Nv. 20), todos tus amigos deslizables (favoritos primero), revisión de nivel real, planeta regional sin solapes en Generaciones y versión limpia sin número de build"
   ],
-  "publishedAt": "2026-12-26T13:55:00Z"
+  "publishedAt": "2026-12-26T16:41:00Z"
 }

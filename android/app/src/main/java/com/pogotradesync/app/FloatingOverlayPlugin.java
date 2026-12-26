@@ -3,10 +3,13 @@ package com.pogotradesync.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -198,6 +201,92 @@ public class FloatingOverlayPlugin extends Plugin {
             res.put("granted", false);
             res.put("message", "Permiso de escaneo cancelado. Puedes seguir usando el modo manual flotante.");
             call.resolve(res);
+        }
+    }
+
+    @PluginMethod
+    public void recognizeFriendshipImage(PluginCall call) {
+        String base64 = call.getString("base64", "");
+        if (base64 == null || base64.isEmpty()) {
+            JSObject empty = new JSObject();
+            empty.put("found", false);
+            call.resolve(empty);
+            return;
+        }
+        try {
+            int commaIdx = base64.indexOf(',');
+            String pure = commaIdx >= 0 ? base64.substring(commaIdx + 1) : base64;
+            byte[] bytes = Base64.decode(pure, Base64.DEFAULT);
+            Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bmp == null) {
+                JSObject empty = new JSObject();
+                empty.put("found", false);
+                call.resolve(empty);
+                return;
+            }
+            FriendshipOcrParser.scanBitmap(bmp, parsed -> {
+                try {
+                    if (!bmp.isRecycled()) bmp.recycle();
+                } catch (Exception ignored) {}
+                JSObject out = new JSObject();
+                out.put("found", parsed.found);
+                out.put("trainerName", parsed.trainerName);
+                out.put("targetTier", parsed.targetTier);
+                out.put("pointsRemaining", parsed.pointsRemaining);
+                out.put("isLuckyFriend", parsed.isLuckyFriend);
+                out.put("rawText", parsed.rawText);
+                call.resolve(out);
+            });
+        } catch (Exception e) {
+            JSObject empty = new JSObject();
+            empty.put("found", false);
+            call.resolve(empty);
+        }
+    }
+
+    @PluginMethod
+    public void consumePendingFriendshipScans(PluginCall call) {
+        String scansJson = FriendshipOcrParser.consumePendingScansJson(getContext());
+        JSObject res = new JSObject();
+        res.put("scansJson", scansJson);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void recognizePostcardImage(PluginCall call) {
+        String base64 = call.getString("base64", "");
+        if (base64 == null || base64.isEmpty()) {
+            JSObject empty = new JSObject();
+            empty.put("found", false);
+            call.resolve(empty);
+            return;
+        }
+        try {
+            int commaIdx = base64.indexOf(',');
+            String pure = commaIdx >= 0 ? base64.substring(commaIdx + 1) : base64;
+            byte[] bytes = Base64.decode(pure, Base64.DEFAULT);
+            Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bmp == null) {
+                JSObject empty = new JSObject();
+                empty.put("found", false);
+                call.resolve(empty);
+                return;
+            }
+            PostcardVivillonResolver.scanBitmap(bmp, parsed -> {
+                try {
+                    if (!bmp.isRecycled()) bmp.recycle();
+                } catch (Exception ignored) {}
+                JSObject out = new JSObject();
+                out.put("found", parsed.found);
+                out.put("locationText", parsed.locationText);
+                out.put("senderName", parsed.senderName);
+                out.put("rawText", parsed.rawText);
+                call.resolve(out);
+            });
+        } catch (Exception e) {
+            JSObject empty = new JSObject();
+            empty.put("found", false);
+            call.resolve(empty);
         }
     }
 

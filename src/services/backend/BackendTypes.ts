@@ -12,6 +12,7 @@ import type { PokemonSpecies } from '../../data/pokedex';
 import type { LiveRegionalFormAddition, PokemonFormGroup } from '../../data/pokemonForms';
 import type { PokemonCombatStats, PokemonFormVariantStats } from '../../data/pokemonCombatStats';
 import type { LiveShowcaseSizePatch } from '../../data/showcaseSizes';
+import type { LivePvpMetaPayload } from '../../data/pvpMetaRankings';
 
 /** Reserved developer handle protected across profile registration */
 export const RESERVED_DEVELOPER_HANDLE = 'blitzex';
@@ -106,6 +107,8 @@ export interface DataCatalogManifest {
     species?: Record<string, string>;
     forms?: Record<string, string>;
   };
+  /** Optional live PvPoke global meta rankings (Great / Ultra / Master) */
+  pvpMetaRankings?: LivePvpMetaPayload;
 }
 
 export interface DataCatalogProvider {

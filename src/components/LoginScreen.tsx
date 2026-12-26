@@ -125,7 +125,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         username: res.session.username,
         city: '',
         team,
-        trainerLevel: 40,
         friendCodes: [],
         createdAt: Date.now(),
       };
@@ -197,7 +196,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       username: trimmed,
       city: '',
       team,
-      trainerLevel: 40,
       friendCodes: [],
       profileSetupCompleted: false,
       createdAt: Date.now(),
@@ -310,10 +308,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         <div className="font-bold text-sm text-zinc-900">{p.username}</div>
                         <div className="text-xs text-zinc-500">
                           {hasLiveSession
-                            ? t(
-                                `Sesión activa · Nv. ${p.trainerLevel ?? 40}`,
-                                `Active session · Lv. ${p.trainerLevel ?? 40}`
-                              )
+                            ? p.trainerLevel
+                              ? t(
+                                  `Sesión activa · Nv. ${p.trainerLevel}`,
+                                  `Active session · Lv. ${p.trainerLevel}`
+                                )
+                              : t('Sesión activa', 'Active session')
                             : t(
                                 'Toca para iniciar sesión con tu contraseña',
                                 'Tap to sign in with your password'

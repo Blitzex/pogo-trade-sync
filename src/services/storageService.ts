@@ -143,7 +143,10 @@ export function migrateProfile(raw: Partial<TrainerProfile> | null | undefined):
     city: raw.city?.trim() || '',
     team: raw.team === 'valor' || raw.team === 'instinct' || raw.team === 'mystic' ? raw.team : 'mystic',
     avatarId: typeof raw.avatarId === 'string' && raw.avatarId.trim() ? raw.avatarId.trim() : undefined,
-    trainerLevel: typeof raw.trainerLevel === 'number' ? raw.trainerLevel : 40,
+    trainerLevel:
+      typeof raw.trainerLevel === 'number' && raw.trainerLevel >= 1
+        ? Math.min(80, Math.round(raw.trainerLevel))
+        : undefined,
     vivillonPatternId: raw.vivillonPatternId,
     vivillonDirectoryOptIn: Boolean(raw.vivillonDirectoryOptIn),
     friendCodes,
@@ -193,6 +196,7 @@ export function createInitialAppState(): PersistedAppState {
     playedEvents: [],
     customEvents: [],
     competition: createDefaultCompetitionState(),
+    friendshipEntries: [],
     hiddenDirectoryUserIds: [],
     tutorialProgress: {},
     formsSyncMigratedV310: true,
@@ -352,6 +356,7 @@ export function migratePersistedState(parsed: Partial<PersistedAppState>): Persi
     playedEvents: Array.isArray(parsed.playedEvents) ? parsed.playedEvents : [],
     customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
     competition: parsed.competition ?? base.competition,
+    friendshipEntries: Array.isArray(parsed.friendshipEntries) ? parsed.friendshipEntries : [],
     hiddenDirectoryUserIds: Array.isArray(parsed.hiddenDirectoryUserIds) ? parsed.hiddenDirectoryUserIds : [],
     tutorialProgress:
       parsed.tutorialProgress && typeof parsed.tutorialProgress === 'object'
@@ -428,6 +433,7 @@ export function buildBackupPayload(state: PersistedAppState): AccountBackupPaylo
     playedEvents: state.playedEvents ?? [],
     customEvents: state.customEvents ?? [],
     bagCleanerPresets: state.bagCleanerPresets ?? [],
+    friendshipEntries: state.friendshipEntries ?? [],
     roomConfig: state.roomConfig,
     settings: state.settings,
   };

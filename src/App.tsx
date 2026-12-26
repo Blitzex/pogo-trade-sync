@@ -43,6 +43,7 @@ import {
   ScanLine,
   Flag,
   Terminal,
+  Radar,
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
 import { IosInstallBanner } from './components/IosInstallBanner';
@@ -134,6 +135,7 @@ import {
   addFriendByQuery,
   declineFriendRequest,
   fetchFriendsState,
+  fetchSharedFriendshipXp,
   pushMyFriendSnapshot,
   removeServerFriend,
   type IncomingFriendRequest,
@@ -178,8 +180,27 @@ const AccountPasswordSetupModal = lazy(() =>
     default: m.AccountPasswordSetupModal,
   }))
 );
-import type { ProfileSetupMode } from './features/profile/ProfileModal';
+import {
+  DEFAULT_RADAR_SETTINGS,
+  evaluateFriendSightings,
+  formatDistanceLabel,
+  type FriendSighting,
+} from './features/radar/sightingsEngine';
+import {
+  FRIENDSHIP_TIER_ORDER,
+  upsertFriendshipEntry,
+} from './features/friendship/friendshipXpEngine';
+import {
+  consumePendingFriendshipScansNative,
+} from './services/floatingOverlayService';
+import type { FriendshipTargetTier } from './types/appTypes';
+import {
+  deleteFriendSighting,
+  fetchFriendSightings,
+  postFriendSighting,
+} from './services/sightingsService';
 
+import type { ProfileSetupMode } from './features/profile/ProfileModal';
 const ProfileModal = lazy(() =>
   import('./features/profile/ProfileModal').then((m) => ({ default: m.ProfileModal }))
 );
@@ -197,6 +218,11 @@ const BoxValuePanel = lazy(() =>
 );
 const EventPlannerPanel = lazy(() =>
   import('./features/events/EventPlannerPanel').then((m) => ({ default: m.EventPlannerPanel }))
+);
+const RadarSightingsPanel = lazy(() =>
+  import('./features/radar/RadarSightingsPanel').then((m) => ({
+    default: m.RadarSightingsPanel,
+  }))
 );
 const BagCleanerPanel = lazy(() =>
   import('./features/bagCleaner/BagCleanerPanel').then((m) => ({ default: m.BagCleanerPanel }))
@@ -220,9 +246,9 @@ const ShundosPanel = lazy(() =>
 const NundosPanel = lazy(() =>
   import('./features/shundos/ShundosPanel').then((m) => ({ default: m.NundosPanel }))
 );
-const VivillonFinderPanel = lazy(() =>
-  import('./features/vivillonFinder/VivillonFinderPanel').then((m) => ({
-    default: m.VivillonFinderPanel,
+const FriendshipsExperiencePanel = lazy(() =>
+  import('./features/friendship/FriendshipsExperiencePanel').then((m) => ({
+    default: m.FriendshipsExperiencePanel,
   }))
 );
 const TutorialOverlayModal = lazy(() =>
@@ -263,6 +289,7 @@ type BuiltinSubTab =
   | 'pvp'
   | 'boxValue'
   | 'events'
+  | 'radar'
   | 'bagCleaner'
   | 'raids'
   | 'iv'
@@ -297,6 +324,7 @@ const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   pvp: 'Evaluador PvP',
   boxValue: 'Calculadora de Cajas',
   events: 'Planificador de Eventos',
+  radar: 'Radar y Avistamientos',
   bagCleaner: 'Limpiar Inventario',
   raids: 'Chuleta de Raids',
   tags: 'Filtros',
@@ -304,7 +332,7 @@ const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   xxl: 'Exhibiciones XXL',
   shundos: 'Shundos (100% ★)',
   nundos: 'Nundos (0%)',
-  vivillonFinder: 'Buscador Vivillon',
+  vivillonFinder: 'Amistades y Experiencia',
   devHub: 'Desarrollador',
   devOverview: 'Resumen y Catálogo',
   devFeedback: 'Buzón de comentarios',
@@ -330,6 +358,7 @@ const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
   pvp: 'PvP Evaluator',
   boxValue: 'Box Calculator',
   events: 'Event Planner',
+  radar: 'Sightings Radar',
   bagCleaner: 'Bag Cleaner',
   raids: 'Raid Cheatsheet',
   tags: 'Filters',
@@ -337,7 +366,7 @@ const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
   xxl: 'XXL Showcases',
   shundos: 'Shundos (100% ★)',
   nundos: 'Nundos (0%)',
-  vivillonFinder: 'Vivillon Finder',
+  vivillonFinder: 'Friendships & XP',
   devHub: 'Developer',
   devOverview: 'Overview & Catalog',
   devFeedback: 'Feedback Mailbox',
@@ -371,6 +400,7 @@ const PARENT_HUB: Partial<Record<BuiltinSubTab, BuiltinSubTab>> = {
   xxl: 'evalHub',
   raids: 'evalHub',
   events: 'eventsHub',
+  radar: 'eventsHub',
   competition: 'eventsHub',
   vivillonFinder: 'home',
   devHub: 'home',
@@ -465,6 +495,8 @@ export default function App() {
     }
   });
   const [serverFriends, setServerFriends] = useState<ServerFriendRecord[]>([]);
+  const [friendSightings, setFriendSightings] = useState<FriendSighting[]>([]);
+  const [loadingSightings, setLoadingSightings] = useState(false);
   const [incomingRequests, setIncomingRequests] = useState<IncomingFriendRequest[]>([]);
   const [outgoingRequests, setOutgoingRequests] = useState<OutgoingFriendRequest[]>([]);
   const [passwordSetupOpen, setPasswordSetupOpen] = useState(false);
@@ -1152,6 +1184,153 @@ export default function App() {
         ...prev,
         remoteMembers: syncedFromFriends,
       }));
+
+      // Piggyback mutual shared friendship XP progress for linked TradeSync PG friends
+      try {
+        const sharedXp = await fetchSharedFriendshipXp({
+          session: accountSession,
+          username: curr.activeProfile.username,
+          profileId: curr.activeProfile.id,
+          serverUrl: curr.settings.customBackendUrl,
+        });
+        if (sharedXp && sharedXp.length > 0) {
+          setState((prev) => {
+            let changed = false;
+            const list = [...(prev.friendshipEntries ?? [])];
+            for (const item of sharedXp) {
+              if (!FRIENDSHIP_TIER_ORDER.includes(item.targetTier as FriendshipTargetTier)) continue;
+              const fNorm = item.friendNormalizedUsername.toLowerCase();
+              const idx = list.findIndex(
+                (e) =>
+                  (e.linkedAccountUsername && e.linkedAccountUsername.toLowerCase() === fNorm) ||
+                  e.id === fNorm
+              );
+              const serverMatch = res.friends.find((f) => f.normalizedUsername.toLowerCase() === fNorm);
+              if (idx >= 0) {
+                if (item.updatedAt > list[idx].updatedAt) {
+                  list[idx] = {
+                    ...list[idx],
+                    targetTier: item.targetTier as FriendshipTargetTier,
+                    pointsRemaining: item.pointsRemaining,
+                    isLuckyFriend: item.isLuckyFriend,
+                    updatedAt: item.updatedAt,
+                    linkedAccountUsername: fNorm,
+                    lastSyncedBy: item.updatedBy,
+                    source: 'shared_sync',
+                  };
+                  changed = true;
+                }
+              } else if (serverMatch) {
+                list.unshift({
+                  id: fNorm,
+                  trainerName: serverMatch.username,
+                  targetTier: item.targetTier as FriendshipTargetTier,
+                  pointsRemaining: item.pointsRemaining,
+                  isLuckyFriend: item.isLuckyFriend,
+                  updatedAt: item.updatedAt,
+                  linkedAccountUsername: fNorm,
+                  lastSyncedBy: item.updatedBy,
+                  source: 'shared_sync',
+                });
+                changed = true;
+              }
+            }
+            return changed ? { ...prev, friendshipEntries: list } : prev;
+          });
+        }
+      } catch {
+        // Non-fatal
+      }
+
+      // Piggyback Android floating overlay friendship OCR scans on foreground sync
+      try {
+        const pendingScans = await consumePendingFriendshipScansNative();
+        if (pendingScans.length > 0) {
+          setState((prev) => {
+            let nextList = [...(prev.friendshipEntries ?? [])];
+            for (const item of pendingScans) {
+              if (!item.trainerName) continue;
+              const tier = FRIENDSHIP_TIER_ORDER.includes(item.targetTier as FriendshipTargetTier)
+                ? (item.targetTier as FriendshipTargetTier)
+                : 'good';
+              nextList = upsertFriendshipEntry(nextList, {
+                trainerName: item.trainerName,
+                targetTier: tier,
+                pointsRemaining: item.pointsRemaining,
+                isLuckyFriend: item.isLuckyFriend,
+                updatedAt: item.updatedAt || Date.now(),
+                source: 'ocr_overlay',
+              });
+            }
+            return { ...prev, friendshipEntries: nextList };
+          });
+          showToast(
+            tr(
+              `Importadas ${pendingScans.length} amistades del escáner flotante`,
+              `Imported ${pendingScans.length} friendships from floating scanner`,
+              curr.settings.language ?? 'es'
+            )
+          );
+        }
+      } catch {
+        // Non-fatal
+      }
+
+      // Piggyback friend sightings refresh on the same foreground sync cycle (zero extra background timers)
+      try {
+        const list = await fetchFriendSightings({
+          session: accountSession,
+          username: curr.activeProfile.username,
+          profileId: curr.activeProfile.id,
+          serverUrl: curr.settings.customBackendUrl,
+        });
+        if (list) {
+          setFriendSightings(list);
+          const radarCfg = {
+            ...DEFAULT_RADAR_SETTINGS,
+            ...(curr.settings.radarSettings ?? {}),
+          };
+          if (radarCfg.notifyMatches && curr.settings.notificationsEnabled) {
+            const evalRes = evaluateFriendSightings({
+              sightings: list,
+              myHundo: curr.myHundo,
+              myShiny: curr.myShiny,
+              radarSettings: radarCfg,
+              myNormalizedUsername: curr.activeProfile.username,
+            });
+            const seenKey = 'tradesync_notified_sightings_v1';
+            const seenIds = new Set<string>(
+              JSON.parse(localStorage.getItem(seenKey) || '[]') as string[]
+            );
+            let added = false;
+            const isEnNow = (curr.settings.language ?? 'es') === 'en';
+            for (const item of evalRes.matched) {
+              if (item.isOwnReport || seenIds.has(item.sighting.id)) continue;
+              seenIds.add(item.sighting.id);
+              added = true;
+              const distTxt = formatDistanceLabel(item.distanceKm, isEnNow);
+              const title =
+                item.sighting.kind === 'mission'
+                  ? isEnNow
+                    ? `Quest nearby: ${item.sighting.pokemonName}`
+                    : `Misión cerca: ${item.sighting.pokemonName}`
+                  : isEnNow
+                    ? `100% IV nearby: ${item.sighting.pokemonName}`
+                    : `¡100% cerca!: ${item.sighting.pokemonName}`;
+              const body = isEnNow
+                ? `@${item.sighting.reporterUsername} reported ${item.sighting.pokemonName} (${distTxt})`
+                : `@${item.sighting.reporterUsername} avisó de ${item.sighting.pokemonName} (${distTxt})`;
+              showToast(`📍 ${title} · ${distTxt}`);
+              void sendUpdateNotification(title, body, `sighting-${item.sighting.id}`);
+            }
+            if (added) {
+              localStorage.setItem(seenKey, JSON.stringify(Array.from(seenIds).slice(-80)));
+            }
+          }
+        }
+      } catch {
+        // Non-fatal: keep previous sightings cache
+      }
     },
     [accountSession, buildMySnapshot]
   );
@@ -1461,20 +1640,30 @@ export default function App() {
       return;
     }
     if (profileModalOpen || passwordSetupOpen) return;
-    if (state.settings.profileSetupPromptedV353) return;
-    if (state.activeProfile.profileSetupCompleted === false) {
-      setProfileSetupMode('register');
-      setProfileModalOpen(true);
-      return;
+    if (!state.settings.profileSetupPromptedV353) {
+      if (state.activeProfile.profileSetupCompleted === false) {
+        setProfileSetupMode('register');
+        setProfileModalOpen(true);
+        return;
+      }
+      if (isTrainerProfileIncomplete(state.activeProfile)) {
+        setProfileSetupMode('complete_existing');
+        setProfileModalOpen(true);
+        return;
+      }
     }
-    if (isTrainerProfileIncomplete(state.activeProfile)) {
-      setProfileSetupMode('complete_existing');
+    if (
+      !state.settings.level40ReviewPromptedV358 &&
+      state.activeProfile.trainerLevel === 40
+    ) {
+      setProfileSetupMode('review_level');
       setProfileModalOpen(true);
     }
   }, [
     hydrated,
     state.activeProfile,
     state.settings.profileSetupPromptedV353,
+    state.settings.level40ReviewPromptedV358,
     profileModalOpen,
     passwordSetupOpen,
   ]);
@@ -1800,6 +1989,7 @@ export default function App() {
     subTab === 'pvp' ||
     subTab === 'boxValue' ||
     subTab === 'events' ||
+    subTab === 'radar' ||
     subTab === 'bagCleaner' ||
     subTab === 'raids' ||
     subTab === 'shundos' ||
@@ -1820,19 +2010,17 @@ export default function App() {
   const pinnedFriendSet = new Set(
     (state.settings.pinnedFriendUsernames ?? []).map((u) => u.trim().toLowerCase())
   );
-  const hasExplicitFriendPins = Array.isArray(state.settings.pinnedFriendUsernames);
-  const pinnedRemoteBase = hasExplicitFriendPins
-    ? remoteList.filter(([, snap]) =>
-        pinnedFriendSet.has(snap.profile.username.trim().toLowerCase())
-      )
-    : remoteList.slice(0, 3);
-  const pinnedRemoteList =
-    selectedOwnerId !== 'me' && !pinnedRemoteBase.some(([id]) => id === selectedOwnerId)
-      ? (() => {
-          const current = remoteList.find(([id]) => id === selectedOwnerId);
-          return current ? [...pinnedRemoteBase, current] : pinnedRemoteBase;
-        })()
-      : pinnedRemoteBase;
+  // Show ALL synced friends in the swipeable Stories carousel & quick bar,
+  // with starred favorites first, then online friends, then alphabetical.
+  const orderedRemoteList = [...remoteList].sort(([, a], [, b]) => {
+    const aPin = pinnedFriendSet.has(a.profile.username.trim().toLowerCase()) ? 0 : 1;
+    const bPin = pinnedFriendSet.has(b.profile.username.trim().toLowerCase()) ? 0 : 1;
+    if (aPin !== bPin) return aPin - bPin;
+    const aOnline = getFriendPresenceInfo(a, Date.now(), appLang).isOnline ? 0 : 1;
+    const bOnline = getFriendPresenceInfo(b, Date.now(), appLang).isOnline ? 0 : 1;
+    if (aOnline !== bOnline) return aOnline - bOnline;
+    return a.profile.username.localeCompare(b.profile.username, appLang === 'en' ? 'en' : 'es');
+  });
 
   const totalFriendsCount = Math.max(serverFriends.length, remoteList.length);
 
@@ -1841,18 +2029,18 @@ export default function App() {
     setState((prev) => {
       const current = Array.isArray(prev.settings.pinnedFriendUsernames)
         ? prev.settings.pinnedFriendUsernames.map((u) => u.trim().toLowerCase())
-        : remoteList.slice(0, 3).map(([, s]) => s.profile.username.trim().toLowerCase());
+        : [];
       const exists = current.includes(norm);
       const next = exists ? current.filter((u) => u !== norm) : [...current, norm];
       showToast(
         exists
           ? t(
-              `${displayName} quitado de destacados en Inicio`,
-              `${displayName} unpinned from Home`
+              `${displayName} quitado de favoritos`,
+              `${displayName} removed from favorites`
             )
           : t(
-              `★ ${displayName} destacado en Inicio y barra rápida`,
-              `★ ${displayName} pinned to Home & quick bar`
+              `★ ${displayName} marcado como favorito (saldrá primero)`,
+              `★ ${displayName} marked as favorite (shown first)`
             )
       );
       return {
@@ -2107,6 +2295,13 @@ export default function App() {
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
+      key: 'radar',
+      title: t('Radar y Avistamientos', 'Sightings Radar'),
+      subtitle: t('100% y misiones de amigos en tu radio', 'Friend 100% & quests within your radius'),
+      icon: Radar,
+      pastel: 'bg-emerald-100 text-emerald-700',
+    },
+    {
       key: 'competition',
       title: t('Competición 8h', '8h Competition'),
       subtitle: `${myCompTotals.total} pts · ${activeCompetition.eventName}`,
@@ -2261,7 +2456,7 @@ export default function App() {
               >
                 {ui.myList}
               </button>
-              {pinnedRemoteList.map(([id, snap]) => (
+              {orderedRemoteList.map(([id, snap]) => (
                 <button
                   key={id}
                   type="button"
@@ -2279,15 +2474,6 @@ export default function App() {
                   {snap.profile.username}
                 </button>
               ))}
-              {remoteList.length > pinnedRemoteList.length && (
-                <button
-                  type="button"
-                  onClick={() => setRoomMenuOpen(true)}
-                  className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-700 border border-zinc-200"
-                >
-                  +{remoteList.length - pinnedRemoteList.length} {t('más', 'more')}
-                </button>
-              )}
             </div>
           </div>
         )}
@@ -2434,18 +2620,18 @@ export default function App() {
             setupMode={profileSetupMode}
             onSave={(nextProfile, nextPrivateGeo) => {
               const wasRegister = profileSetupMode === 'register';
+              const savedProfile: TrainerProfile = { ...nextProfile, profileSetupCompleted: true };
               pushUpdate(
                 (prev) => ({
                   ...prev,
-                  activeProfile: { ...nextProfile, profileSetupCompleted: true },
+                  activeProfile: savedProfile,
                   savedProfiles: prev.savedProfiles.map((p) =>
-                    p.id === nextProfile.id
-                      ? { ...nextProfile, profileSetupCompleted: true }
-                      : p
+                    p.id === nextProfile.id ? savedProfile : p
                   ),
                   settings: {
                     ...prev.settings,
                     profileSetupPromptedV353: true,
+                    level40ReviewPromptedV358: true,
                     ...(nextPrivateGeo !== undefined
                       ? { privateGeoLocation: nextPrivateGeo ?? undefined }
                       : {}),
@@ -2454,6 +2640,21 @@ export default function App() {
                 `Perfil actualizado (${nextProfile.username})`,
                 'sync'
               );
+              // Push updated profile (level, avatar, team, Vivillon, GO code) immediately to friends
+              const immediateSnap = buildMySnapshot({
+                ...stateRef.current,
+                activeProfile: savedProfile,
+              });
+              if (immediateSnap && savedProfile.id !== 'studio-preview-local') {
+                void pushMyFriendSnapshot({
+                  session: accountSession,
+                  username: savedProfile.username,
+                  profileId: savedProfile.id,
+                  snapshot: immediateSnap,
+                  appVersionName: appVersion.versionName,
+                  serverUrl: stateRef.current.settings.customBackendUrl,
+                });
+              }
               setProfileSetupMode('edit');
               setProfileModalOpen(false);
               if (wasRegister) {
@@ -2474,6 +2675,11 @@ export default function App() {
                 setState((prev) => ({
                   ...prev,
                   settings: { ...prev.settings, profileSetupPromptedV353: true },
+                }));
+              } else if (profileSetupMode === 'review_level') {
+                setState((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, level40ReviewPromptedV358: true },
                 }));
               }
               setProfileSetupMode('edit');
@@ -2618,8 +2824,8 @@ export default function App() {
                   </span>
                 </button>
 
-                {/* Pinned / Favorite Synced Friends */}
-                {pinnedRemoteList.map(([id, snap]) => {
+                {/* All Synced Friends (swipe horizontally; favorites appear first) */}
+                {orderedRemoteList.map(([id, snap]) => {
                   const pres = getFriendPresenceInfo(snap, Date.now(), appLang);
                   const isViewingThis = selectedOwnerId === id;
                   return (
@@ -2674,11 +2880,14 @@ export default function App() {
                         ([, s]) =>
                           s.profile.id === sf.profileId ||
                           s.profile.username.trim().toLowerCase() === sf.username.trim().toLowerCase()
-                      ) &&
-                      (!hasExplicitFriendPins ||
-                        pinnedFriendSet.has(sf.normalizedUsername.toLowerCase()))
+                      )
                   )
-                  .slice(0, 2)
+                  .sort((a, b) => {
+                    const aPin = pinnedFriendSet.has(a.normalizedUsername.toLowerCase()) ? 0 : 1;
+                    const bPin = pinnedFriendSet.has(b.normalizedUsername.toLowerCase()) ? 0 : 1;
+                    if (aPin !== bPin) return aPin - bPin;
+                    return a.username.localeCompare(b.username, appLang === 'en' ? 'en' : 'es');
+                  })
                   .map((sf) => ({ id: sf.normalizedUsername, username: sf.username }))
                   .map((pendingFriend) => (
                   <button
@@ -2706,7 +2915,7 @@ export default function App() {
                   </button>
                 ))}
 
-                {/* Compact trailing "+" / "Más" Story circle to open Friends section */}
+                {/* Compact trailing "+" Story circle to open Friends section */}
                 <button
                   type="button"
                   onClick={() => setRoomMenuOpen(true)}
@@ -2714,16 +2923,10 @@ export default function App() {
                   title={t('Gestionar amigos, favoritos y solicitudes', 'Manage friends, favorites & requests')}
                 >
                   <div className="w-[49px] h-[49px] rounded-full bg-zinc-100 border border-dashed border-zinc-300 text-zinc-500 flex items-center justify-center">
-                    {remoteList.length > pinnedRemoteList.length ? (
-                      <span className="text-xs font-black text-zinc-700">
-                        +{remoteList.length - pinnedRemoteList.length}
-                      </span>
-                    ) : (
-                      <Plus className="w-5 h-5" />
-                    )}
+                    <Plus className="w-5 h-5" />
                   </div>
                   <span className="w-full text-center text-[10.5px] font-bold text-zinc-500 truncate leading-tight">
-                    {remoteList.length > pinnedRemoteList.length ? t('Más', 'More') : t('Añadir', 'Add')}
+                    {t('Añadir', 'Add')}
                   </span>
                 </button>
               </div>
@@ -3406,11 +3609,14 @@ export default function App() {
         )}
 
         {subTab === 'vivillonFinder' && (
-          <VivillonFinderPanel
+          <FriendshipsExperiencePanel
             profile={state.activeProfile}
+            session={accountSession}
+            rules={state.settings.ivRenameRules ?? DEFAULT_IV_RENAME_RULES}
             myHundo={state.myHundo}
             myShiny={state.myShiny}
             myOffers={state.myOffers ?? []}
+            friendshipEntries={state.friendshipEntries ?? []}
             serverFriends={serverFriends}
             incomingRequests={incomingRequests}
             outgoingRequests={outgoingRequests}
@@ -3418,6 +3624,12 @@ export default function App() {
             activeRoomCode={state.roomConfig.roomCode}
             backendMode={state.settings.backendMode}
             customBackendUrl={state.settings.customBackendUrl}
+            onChangeFriendshipEntries={(nextEntries) =>
+              setState((prev) => ({
+                ...prev,
+                friendshipEntries: nextEntries,
+              }))
+            }
             onSendFriendRequest={async (query) => {
               const res = await addFriendByQuery({
                 session: accountSession,
@@ -3527,7 +3739,13 @@ export default function App() {
           />
         )}
 
-        {subTab === 'pvp' && <PvpEvaluatorPanel />}
+        {subTab === 'pvp' && (
+          <PvpEvaluatorPanel
+            rules={state.settings.ivRenameRules ?? DEFAULT_IV_RENAME_RULES}
+            team={state.activeProfile.team}
+            onToast={showToast}
+          />
+        )}
 
         {subTab === 'boxValue' && <BoxValuePanel onToast={showToast} />}
 
@@ -3575,6 +3793,79 @@ export default function App() {
             onChangeCustomEvents={(next) =>
               setState((prev) => ({ ...prev, customEvents: next }))
             }
+            onToast={showToast}
+          />
+        )}
+
+        {subTab === 'radar' && (
+          <RadarSightingsPanel
+            myUsername={state.activeProfile.username}
+            myHundo={state.myHundo}
+            myShiny={state.myShiny}
+            radarSettings={state.settings.radarSettings}
+            sightings={friendSightings}
+            loadingSightings={loadingSightings}
+            onUpdateRadarSettings={(nextRadar) =>
+              setState((prev) => ({
+                ...prev,
+                settings: {
+                  ...prev.settings,
+                  radarSettings: nextRadar,
+                },
+              }))
+            }
+            onRefreshSightings={async () => {
+              setLoadingSightings(true);
+              try {
+                const list = await fetchFriendSightings({
+                  session: accountSession,
+                  username: state.activeProfile!.username,
+                  profileId: state.activeProfile!.id,
+                  serverUrl: state.settings.customBackendUrl,
+                });
+                if (list) {
+                  setFriendSightings(list);
+                  showToast(t('Avistamientos actualizados', 'Sightings refreshed'));
+                } else {
+                  showToast(t('No se pudieron cargar los avistamientos', 'Could not load sightings'));
+                }
+              } finally {
+                setLoadingSightings(false);
+              }
+            }}
+            onReportSighting={async (payload) => {
+              const res = await postFriendSighting({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                serverUrl: state.settings.customBackendUrl,
+                ...payload,
+              });
+              if (res.ok && res.sighting) {
+                setFriendSightings((prev) => [res.sighting!, ...prev]);
+                showToast(
+                  payload.kind === 'mission'
+                    ? t('Misión compartida con tus amigos (hasta las 00:00)', 'Quest shared with friends (until midnight)')
+                    : t('100% compartido con tus amigos (~30 min)', '100% shared with friends (~30 min)')
+                );
+                return true;
+              }
+              showToast(t('No se pudo publicar el avistamiento', 'Could not publish sighting'));
+              return false;
+            }}
+            onDeleteSighting={async (sightingId) => {
+              const ok = await deleteFriendSighting({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                sightingId,
+                serverUrl: state.settings.customBackendUrl,
+              });
+              if (ok) {
+                setFriendSightings((prev) => prev.filter((s) => s.id !== sightingId));
+                showToast(t('Avistamiento eliminado', 'Sighting deleted'));
+              }
+            }}
             onToast={showToast}
           />
         )}
@@ -4011,6 +4302,7 @@ export default function App() {
                 pvp: { label: getSectionTitle('pvp', appLang), icon: Swords },
                 boxValue: { label: getSectionTitle('boxValue', appLang), icon: Package },
                 events: { label: getSectionTitle('events', appLang), icon: Calendar },
+                radar: { label: getSectionTitle('radar', appLang), icon: Radar },
                 bagCleaner: { label: getSectionTitle('bagCleaner', appLang), icon: Sparkles },
                 raids: { label: getSectionTitle('raids', appLang), icon: ShieldAlert },
                 iv: { label: getSectionTitle('iv', appLang), icon: Gauge },

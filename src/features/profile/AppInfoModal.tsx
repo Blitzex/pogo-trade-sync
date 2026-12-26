@@ -112,7 +112,7 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
             <div>
               <h2 className="text-base font-black text-zinc-900">{APP_INFO.appName}</h2>
               <p className="text-xs font-mono text-zinc-500">
-                v{appVersion.versionName} (build {appVersion.versionCode}) · {APP_INFO.releaseDate}
+                v{appVersion.versionName} · {APP_INFO.releaseDate}
               </p>
             </div>
           </div>

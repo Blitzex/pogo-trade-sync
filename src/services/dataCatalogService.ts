@@ -13,6 +13,7 @@ import { DEFAULT_COSTUMES, applyLiveCostumesPatch } from '../data/costumes';
 import { POKEMON_FORM_VARIANTS, applyLiveCombatStatsPatch } from '../data/pokemonCombatStats';
 import { applyLiveShowcaseSizesPatch } from '../data/showcaseSizes';
 import { applyLiveRegionalLocationsPatch } from '../data/regionalLocations';
+import { applyLivePvpMetaRankingsPatch } from '../data/pvpMetaRankings';
 import { tr } from '../i18n/es';
 
 const CACHE_KEY = 'tradesync_pg_catalog_cache_v1';
@@ -85,6 +86,7 @@ export function applyManifestToRuntimeCatalogs(manifest: DataCatalogManifest): n
   );
   totalChanges += applyLiveShowcaseSizesPatch(manifest.showcaseSizeAdditions);
   totalChanges += applyLiveRegionalLocationsPatch(manifest.regionalLocations);
+  totalChanges += applyLivePvpMetaRankingsPatch(manifest.pvpMetaRankings);
 
   if (Array.isArray(manifest.featuredRaidBosses)) {
     const validBosses = manifest.featuredRaidBosses.filter(isValidRaidBossEntry);
@@ -322,6 +324,13 @@ export async function refreshDataCatalog(
       regionalLocations:
         manifest.regionalLocations && typeof manifest.regionalLocations === 'object'
           ? manifest.regionalLocations
+          : undefined,
+      pvpMetaRankings:
+        manifest.pvpMetaRankings &&
+        typeof manifest.pvpMetaRankings === 'object' &&
+        manifest.pvpMetaRankings.entries &&
+        typeof manifest.pvpMetaRankings.entries === 'object'
+          ? manifest.pvpMetaRankings
           : undefined,
     };
 

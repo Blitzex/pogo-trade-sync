@@ -114,3 +114,41 @@ CREATE TABLE IF NOT EXISTS dev_feedback (
 );
 CREATE INDEX IF NOT EXISTS idx_dev_feedback_created ON dev_feedback(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_dev_feedback_read ON dev_feedback(is_read, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS friend_sightings (
+  id TEXT PRIMARY KEY,
+  reporter_norm TEXT NOT NULL,
+  reporter_username TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  dex_id INTEGER NOT NULL,
+  pokemon_name TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  task_text TEXT NOT NULL DEFAULT '',
+  stop_name TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sightings_expires ON friend_sightings(expires_at);
+CREATE INDEX IF NOT EXISTS idx_sightings_reporter ON friend_sightings(reporter_norm, expires_at);
+
+CREATE TABLE IF NOT EXISTS postcard_vivillon_overrides (
+  location_key TEXT PRIMARY KEY,
+  pattern_id TEXT NOT NULL,
+  votes INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS shared_friendship_progress (
+  pair_key TEXT PRIMARY KEY,
+  user_a TEXT NOT NULL,
+  user_b TEXT NOT NULL,
+  target_tier TEXT NOT NULL,
+  points_remaining INTEGER NOT NULL,
+  is_lucky INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL,
+  updated_by TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sfp_user_a ON shared_friendship_progress(user_a);
+CREATE INDEX IF NOT EXISTS idx_sfp_user_b ON shared_friendship_progress(user_b);

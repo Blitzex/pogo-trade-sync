@@ -1010,31 +1010,22 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
               ? { background: genTheme.stripGradient, borderBottomColor: genTheme.borderColor }
               : undefined
           }
-          className={`px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
+          className={`px-2 py-1 flex items-center justify-between gap-1 text-[10px] font-extrabold ${
             isWanted ? 'text-zinc-900 border-b' : 'bg-zinc-200/70 text-zinc-500'
           }`}
         >
-          <span className="font-mono flex items-center gap-1 truncate">
+          <span className="font-mono flex items-center gap-1 min-w-0 truncate">
             <span
               style={isWanted ? { background: genTheme.barGradient } : undefined}
               className={`w-2 h-2 rounded-full shrink-0 ${
                 isWanted ? '' : 'bg-emerald-500'
               }`}
             />
-            {t('N.°', 'No.')} {formatHomeNumber(p.id)}
+            <span className="truncate">
+              {t('N.°', 'No.')} {formatHomeNumber(p.id)}
+            </span>
           </span>
           <span className="flex items-center gap-0.5 shrink-0">
-            {localizedGeoHint && (
-              <span
-                title={t(
-                  `Exclusivo regional: ${localizedGeoHint}`,
-                  `Regional exclusive: ${localizedGeoHint}`
-                )}
-                aria-label={`Regional: ${localizedGeoHint}`}
-              >
-                <Globe className="w-2.5 h-2.5 text-sky-600 shrink-0" />
-              </span>
-            )}
             {isWanted ? (
               <Circle className="w-2.5 h-2.5 shrink-0 opacity-60" />
             ) : (
@@ -1048,8 +1039,20 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           type="button"
           disabled={readOnly}
           onClick={() => togglePokemon(p, options)}
-          className="px-1 pt-1 pb-1 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
+          className="relative px-1 pt-1 pb-1 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
         >
+          {localizedGeoHint && (
+            <span
+              title={t(
+                `Exclusivo regional: ${localizedGeoHint}`,
+                `Regional exclusive: ${localizedGeoHint}`
+              )}
+              aria-label={`Regional: ${localizedGeoHint}`}
+              className="absolute top-1 right-1 w-4 h-4 rounded-full bg-sky-500/15 border border-sky-500/30 flex items-center justify-center pointer-events-none"
+            >
+              <Globe className="w-2.5 h-2.5 text-sky-400 shrink-0" />
+            </span>
+          )}
           <img
             src={spriteUrl}
             alt={regionalContext ? `${p.name} (${localizeRegionName(regionalContext, isEn)})` : p.name}

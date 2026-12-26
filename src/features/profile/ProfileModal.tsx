@@ -49,7 +49,7 @@ import type {
   TrainerTeam,
 } from '../../types/appTypes';
 
-export type ProfileSetupMode = 'edit' | 'register' | 'complete_existing';
+export type ProfileSetupMode = 'edit' | 'register' | 'complete_existing' | 'review_level';
 
 /**
  * Returns true if a trainer profile is missing essential details (level, team, Vivillon pattern,
@@ -145,7 +145,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onToast,
 }) => {
   const { lang, isEn, t, strings } = useI18n();
-  const [level, setLevel] = useState(String(profile.trainerLevel ?? 40));
+  const [level, setLevel] = useState(profile.trainerLevel ? String(profile.trainerLevel) : '');
   const [team, setTeam] = useState<TrainerTeam>(profile.team);
   const [avatarId, setAvatarId] = useState<string>(profile.avatarId ?? '');
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
@@ -167,7 +167,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    setLevel(String(profile.trainerLevel ?? 40));
+    setLevel(profile.trainerLevel ? String(profile.trainerLevel) : '');
     setTeam(profile.team);
     setAvatarId(profile.avatarId ?? '');
     setAvatarPickerOpen(false);
@@ -182,7 +182,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         : [{ id: 'primary', code: '', label: '' }]
     );
     setQrCodeIdx(null);
-  }, [open, profile, privateGeoLocation]);
+    // Reset local form fields only when the modal opens or switches profile (never wipe user typing on background sync!)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, profile.id]);
 
   useEffect(() => {
     const q = geoQuery.trim();
@@ -307,8 +309,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     onToast(t('Código listo para compartir', 'Code ready to share'));
   };
 
+  const parseResolvedLevel = (): number | undefined => {
+    const parsed = parseInt(level.trim(), 10);
+    if (!Number.isFinite(parsed) || parsed < 1) return undefined;
+    return Math.max(1, Math.min(80, parsed));
+  };
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    const resolvedLevel = parseResolvedLevel();
+    if (setupMode === 'register' && !resolvedLevel) {
+      onToast(
+        t(
+          'Introduce tu nivel de entrenador (1–80)',
+          'Enter your trainer level (1–80)'
+        )
+      );
+      return;
+    }
     const cleanedCodes = friendCodes
       .map((f) => ({ ...f, code: formatFriendCode(f.code), label: f.label?.trim() || undefined }))
       .filter((f) => f.code.length > 0);
@@ -317,7 +335,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       {
         ...profile,
         city: '',
-        trainerLevel: Math.max(1, Math.min(80, parseInt(level, 10) || 40)),
+        trainerLevel: resolvedLevel,
         team,
         avatarId: avatarId || undefined,
         vivillonPatternId: vivillonId || undefined,
@@ -337,6 +355,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const isFirstSetup = setupMode === 'register';
   const isPromptedUpdate = setupMode === 'complete_existing';
+  const isLevelReview = setupMode === 'review_level';
 
   return (
     <div
@@ -361,17 +380,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <h2 className="text-base font-black text-zinc-900">
                 {isFirstSetup
                   ? t('Configura tu perfil', 'Set up your profile')
-                  : isPromptedUpdate
-                    ? t('Completa tu perfil', 'Complete your profile')
-                    : profile.username}
+                  : isLevelReview
+                    ? t('Revisa tu nivel de entrenador', 'Check your trainer level')
+                    : isPromptedUpdate
+                      ? t('Completa tu perfil', 'Complete your profile')
+                      : profile.username}
               </h2>
               <div className="text-[11px] text-zinc-500 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                 {isFirstSetup
                   ? `@${profile.username} · ${t('Paso inicial antes de empezar', 'Quick setup before getting started')}`
-                  : isPromptedUpdate
-                    ? `@${profile.username} · ${t('Faltan algunos datos recomendados', 'Some recommended details are missing')}`
-                    : t('Nick único protegido', 'Protected unique username')}
+                  : isLevelReview
+                    ? `@${profile.username} · ${t('Confirma si realmente eres Nv. 40', 'Confirm if you are really Lv. 40')}`
+                    : isPromptedUpdate
+                      ? `@${profile.username} · ${t('Faltan algunos datos recomendados', 'Some recommended details are missing')}`
+                      : t('Nick único protegido', 'Protected unique username')}
               </div>
             </div>
           </div>
@@ -565,18 +588,35 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           {/* Trainer Level (city removed — private geo zone + Vivillon cover location privately) */}
-          <div className="space-y-1">
+          <div
+            className={`space-y-1.5 ${
+              isLevelReview
+                ? 'p-3 rounded-2xl bg-amber-500/12 border border-amber-500/40'
+                : ''
+            }`}
+          >
             <label htmlFor="prof-level" className="text-[11px] font-extrabold text-zinc-500">
               {t('Nivel de entrenador (1–80)', 'Trainer level (1–80)')}
             </label>
+            {isLevelReview && (
+              <p className="text-[11px] text-amber-400 font-semibold leading-snug">
+                {t(
+                  'Antes se ponía Nv. 40 por defecto al crear perfil. Pon tu nivel real o pulsa Guardar si de verdad eres Nv. 40.',
+                  'Lv. 40 was previously filled in by default. Update it to your real level or tap Save if you are actually Lv. 40.'
+                )}
+              </p>
+            )}
             <input
               id="prof-level"
               type="number"
               min={1}
               max={80}
               value={level}
+              placeholder={t('Ej. 50', 'e.g. 50')}
               onChange={(e) => setLevel(e.target.value)}
-              className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-mono font-bold text-zinc-900"
+              className={`w-full px-3 py-2 rounded-2xl text-xs font-mono font-bold text-zinc-900 ${
+                isLevelReview ? 'bg-white border border-amber-500/50' : 'bg-zinc-100'
+              }`}
             />
           </div>
 
@@ -633,7 +673,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                           {
                             ...profile,
                             city: '',
-                            trainerLevel: Math.max(1, Math.min(80, parseInt(level, 10) || 40)),
+                            trainerLevel: parseResolvedLevel(),
                             team,
                             avatarId: avatarId || undefined,
                             vivillonPatternId: vivillonId || undefined,
@@ -899,7 +939,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               onClick={onClose}
               className="px-4 py-2.5 rounded-2xl bg-zinc-200 text-zinc-700 text-xs font-bold"
             >
-              {isPromptedUpdate ? t('Ahora no', 'Not now') : t('Cancelar', 'Cancel')}
+              {isPromptedUpdate || isLevelReview ? t('Ahora no', 'Not now') : t('Cancelar', 'Cancel')}
             </button>
           )}
           <button

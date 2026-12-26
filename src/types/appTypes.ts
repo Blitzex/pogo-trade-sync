@@ -278,6 +278,43 @@ export interface PrivateGeoLocation {
   updatedAt?: number;
 }
 
+export type FriendshipTargetTier =
+  | 'good'
+  | 'great'
+  | 'ultra'
+  | 'best'
+  | 'forever'
+  | 'forever_repeat';
+
+export interface FriendshipTrackerEntry {
+  id: string;
+  trainerName: string;
+  targetTier: FriendshipTargetTier;
+  pointsRemaining: number;
+  isLuckyFriend: boolean;
+  updatedAt: number;
+  source: 'ocr_screenshot' | 'ocr_overlay' | 'manual' | 'shared_sync';
+  /** Learned Vivillon pattern from scanned gift postcards (used only when no linked app profile specifies one) */
+  vivillonPatternId?: string;
+  /** Optional normalized username of a TradeSync PG friend account linked to this PoGO friend for mutual XP sync */
+  linkedAccountUsername?: string;
+  /** Display name of who last synced this mutual progress (if linked) */
+  lastSyncedBy?: string;
+}
+
+export interface RadarSettings {
+  /** Strictly local reference coordinates (never uploaded to server) */
+  homeLat?: number;
+  homeLng?: number;
+  homeLabel?: string;
+  /** Maximum distance in km for matching alerts & notifications */
+  radiusKm: number;
+  /** Also match sightings whose species is missing from the Shiny list */
+  includeShinyWanted: boolean;
+  /** Send local notification when a friend reports a matching sighting within radius */
+  notifyMatches: boolean;
+}
+
 export interface AppSettings {
   notificationsEnabled: boolean;
   protectedStorageTags: string[];
@@ -303,6 +340,10 @@ export interface AppSettings {
   pinnedFriendUsernames?: string[];
   /** One-time flag marking that existing accounts were prompted to complete missing profile data */
   profileSetupPromptedV353?: boolean;
+  /** One-time flag marking that accounts with legacy default Lv. 40 were asked to confirm/update their real level */
+  level40ReviewPromptedV358?: boolean;
+  /** Strictly local privacy-first sightings radar settings */
+  radarSettings?: RadarSettings;
 }
 
 export interface PersistedAppState {
@@ -326,6 +367,7 @@ export interface PersistedAppState {
   playedEvents?: PlayedEventRecord[];
   customEvents?: CustomEventPlan[];
   competition?: CompetitionState;
+  friendshipEntries?: FriendshipTrackerEntry[];
   hiddenDirectoryUserIds?: string[];
   tutorialProgress?: Record<string, TutorialCompletionRecord>;
   formsSyncMigratedV310?: boolean;
@@ -357,6 +399,7 @@ export interface AccountBackupPayload {
   playedEvents?: PlayedEventRecord[];
   customEvents?: CustomEventPlan[];
   bagCleanerPresets?: BagCleanerPreset[];
+  friendshipEntries?: FriendshipTrackerEntry[];
   roomConfig: SyncRoomConfig;
   settings: AppSettings;
 }

@@ -3,7 +3,7 @@ import type { IvRenameRules } from '../engine/ivRenameEngine';
 import type { TrainerTeam } from '../types/appTypes';
 import { tr } from '../i18n/es';
 
-export type OverlayTabMode = 'iv' | 'xxl' | 'catch';
+export type OverlayTabMode = 'iv' | 'pvp' | 'xxl' | 'catch' | 'friendship';
 
 export interface OverlayStatus {
   running: boolean;
@@ -58,6 +58,21 @@ interface FloatingOverlayNativePlugin {
   getTelemetryQueue(): Promise<{ entries: string[]; count: number }>;
   clearTelemetryQueue(): Promise<void>;
   consumePendingDeepLink(): Promise<{ section: string }>;
+  recognizeFriendshipImage(options: { base64: string }): Promise<{
+    found: boolean;
+    trainerName?: string;
+    targetTier?: string;
+    pointsRemaining?: number;
+    isLuckyFriend?: boolean;
+    rawText?: string;
+  }>;
+  consumePendingFriendshipScans(): Promise<{ scansJson: string }>;
+  recognizePostcardImage(options: { base64: string }): Promise<{
+    found: boolean;
+    locationText?: string;
+    senderName?: string;
+    rawText?: string;
+  }>;
 }
 
 const FloatingOverlayNative = registerPlugin<FloatingOverlayNativePlugin>('FloatingOverlay');
@@ -121,11 +136,15 @@ export async function startFloatingOverlay(
       };
     }
     const modeLabel =
-      extras?.initialTab === 'xxl'
-        ? tr('XXL (Exhibiciones)', 'XXL (Showcases)')
-        : extras?.initialTab === 'catch'
-          ? tr('Captura β', 'Catch β')
-          : 'IV + PvP + XXL';
+      extras?.initialTab === 'friendship'
+        ? tr('Amistad XP + Postales', 'Friendship XP + Postcards')
+        : extras?.initialTab === 'pvp'
+          ? 'PvP (IV + Meta)'
+          : extras?.initialTab === 'xxl'
+            ? tr('XXL (Exhibiciones)', 'XXL (Showcases)')
+            : extras?.initialTab === 'catch'
+              ? tr('Captura β', 'Catch β')
+              : 'IV + PvP + XXL';
     return {
       ok: true,
       running: res.running,
@@ -263,11 +282,15 @@ export async function toggleFloatingOverlayUnified(
   const scanRes = await deps.enableScan();
   const afterScan = await deps.getStatus();
   const modeLabel =
-    extras?.initialTab === 'xxl'
-      ? tr('XXL (Exhibiciones)', 'XXL (Showcases)')
-      : extras?.initialTab === 'catch'
-        ? tr('Captura β', 'Catch β')
-        : 'IV + PvP';
+    extras?.initialTab === 'friendship'
+      ? tr('Amistad + Postales', 'Friendship + Postcards')
+      : extras?.initialTab === 'pvp'
+        ? 'PvP'
+        : extras?.initialTab === 'xxl'
+          ? tr('XXL (Exhibiciones)', 'XXL (Showcases)')
+          : extras?.initialTab === 'catch'
+            ? tr('Captura β', 'Catch β')
+            : 'IV + PvP';
 
   return {
     status: {
@@ -343,5 +366,56 @@ export async function consumeOverlayDeepLink(): Promise<string> {
     return res?.section ?? '';
   } catch {
     return '';
+  }
+}
+
+export async function recognizeFriendshipImageNative(base64: string): Promise<{
+  found: boolean;
+  trainerName?: string;
+  targetTier?: string;
+  pointsRemaining?: number;
+  isLuckyFriend?: boolean;
+  rawText?: string;
+} | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    return await FloatingOverlayNative.recognizeFriendshipImage({ base64 });
+  } catch {
+    return null;
+  }
+}
+
+export async function recognizePostcardImageNative(base64: string): Promise<{
+  found: boolean;
+  locationText?: string;
+  senderName?: string;
+  rawText?: string;
+} | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    return await FloatingOverlayNative.recognizePostcardImage({ base64 });
+  } catch {
+    return null;
+  }
+}
+
+export async function consumePendingFriendshipScansNative(): Promise<
+  Array<{
+    trainerName: string;
+    targetTier: string;
+    pointsRemaining: number;
+    isLuckyFriend: boolean;
+    updatedAt: number;
+    source: 'ocr_overlay';
+  }>
+> {
+  if (!Capacitor.isNativePlatform()) return [];
+  try {
+    const res = await FloatingOverlayNative.consumePendingFriendshipScans();
+    if (!res?.scansJson) return [];
+    const parsed = JSON.parse(res.scansJson) as unknown;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
   }
 }

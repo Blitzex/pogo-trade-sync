@@ -174,6 +174,8 @@ public class FloatingOverlayService extends Service {
     private OverlayTop5Store.EvalResult lastTop5Eval = null;
     private String lastAutoCopiedText = "";
     private String lastRawNickname = null;
+    private FriendshipOcrParser.FriendshipScanResult lastFriendshipScan = null;
+    private PostcardVivillonResolver.PostcardResult lastPostcardScan = null;
 
     // Last clean scan cache — links Normal Screen <-> Appraisal Screen of the SAME Pokémon
     // by EITHER species name OR CP (handles renamed Pokémon like "XXL 1072" seamlessly!)
@@ -194,6 +196,7 @@ public class FloatingOverlayService extends Service {
         super.onCreate();
         ShowcaseCalculator.ensureLoaded(this);
         CatchIvEstimator.ensureLoaded(this);
+        PvpQuickRank.ensureLoaded(this);
     }
 
     @Override
@@ -276,7 +279,7 @@ public class FloatingOverlayService extends Service {
         }
         if (intent.hasExtra("initialTab")) {
             String tab = intent.getStringExtra("initialTab");
-            if ("xxl".equals(tab) || "iv".equals(tab) || "catch".equals(tab)) {
+            if ("xxl".equals(tab) || "iv".equals(tab) || "pvp".equals(tab) || "catch".equals(tab) || "friendship".equals(tab)) {
                 activeTab = tab;
             }
         }
@@ -765,6 +768,51 @@ public class FloatingOverlayService extends Service {
         CatchRingScanner.RingResult ringRes,
         boolean fromAutoChain
     ) {
+        if ("friendship".equals(activeTab)) {
+            FriendshipOcrParser.scanBitmap(capturedBmp, fRes -> {
+                try {
+                    if (!capturedBmp.isRecycled()) capturedBmp.recycle();
+                } catch (Exception ignored) {}
+                captureInProgress = false;
+
+                if (fRes != null && fRes.found) {
+                    lastFriendshipScan = fRes;
+                    lastPostcardScan = null;
+                    if (!fRes.trainerName.isEmpty()) {
+                        FriendshipOcrParser.appendPendingScan(this, fRes);
+                    }
+                    String status = (fRes.trainerName.isEmpty() ? "Amistad" : fRes.trainerName)
+                        + " · " + fRes.tierLabelEs()
+                        + " (" + fRes.pointsRemaining + " pt" + (fRes.pointsRemaining == 1 ? "" : "s") + ")";
+                    scanHistory.record("XP", status);
+                    mainHandler.post(() -> openFloatingPanel(status, null, false));
+                    return;
+                }
+
+                String raw = fRes != null ? fRes.rawText : "";
+                PostcardVivillonResolver.PostcardResult pRes = PostcardVivillonResolver.parse(raw);
+                if (pRes != null && pRes.found) {
+                    lastPostcardScan = pRes;
+                    lastFriendshipScan = null;
+                    String status = pRes.primaryPatternEs.isEmpty()
+                        ? ("Postal: " + pRes.locationText)
+                        : ("🦋 " + pRes.primaryPatternEs + " · " + pRes.locationText);
+                    scanHistory.record("VIV", status);
+                    mainHandler.post(() -> openFloatingPanel(status, null, false));
+                    return;
+                }
+
+                lastFriendshipScan = null;
+                lastPostcardScan = null;
+                mainHandler.post(() -> openFloatingPanel(
+                    null,
+                    "No se detectó pantalla de amistad ni postal. Abre los corazones de un amigo o un regalo y pulsa Escanear.",
+                    true
+                ));
+            });
+            return;
+        }
+
         final boolean ivFound = ivRes != null && ivRes.found;
 
         PokemonScreenOcr.scanBitmap(capturedBmp, ocrRes -> {
@@ -1003,8 +1051,10 @@ public class FloatingOverlayService extends Service {
                     .append(currentDef).append("/").append(currentSta);
                 if ("iv".equals(activeTab) && !currentSpecies.isEmpty()) {
                     copyNicknameToClipboard();
+                } else if ("pvp".equals(activeTab) && !currentSpecies.isEmpty()) {
+                    copyPvpNicknameToClipboard();
                 }
-            } else if ("iv".equals(activeTab)) {
+            } else if ("iv".equals(activeTab) || "pvp".equals(activeTab)) {
                 warnings.add("No se leyeron las barras IV (abre Valoración en Pokémon GO)");
                 hasHardError = true;
             }
@@ -1115,6 +1165,10 @@ public class FloatingOverlayService extends Service {
             } else if ("iv".equals(activeTab) && !currentSpecies.isEmpty() && hasIvData) {
                 lastAutoCopiedText = formatNickname();
                 telemetryResult = lastAutoCopiedText;
+            } else if ("pvp".equals(activeTab) && !currentSpecies.isEmpty() && hasIvData) {
+                PvpQuickRank.SmartOverlayResult pvpEval = evaluateCurrentPvpOverlay();
+                lastAutoCopiedText = pvpEval != null ? pvpEval.bestNickname : "";
+                telemetryResult = pvpEval != null ? (pvpEval.bestNickname + " | " + pvpEval.summaryText) : "";
             } else if ("catch".equals(activeTab) && resolvedSp != null && currentCatchCp >= 10) {
                 CatchIvEstimator.EstimateResult cEst = catchRaidMode
                     ? CatchIvEstimator.estimateFixedLevel(resolvedSp.dexId, resolvedSp.formId, currentCatchCp, catchFixedLevel, 10)
@@ -1429,7 +1483,11 @@ public class FloatingOverlayService extends Service {
             dp(1),
             isHardError
                 ? Color.parseColor("#F23F43")
-                : ("xxl".equals(activeTab) ? Color.parseColor("#F0B232") : getTeamPrimaryColor())
+                : ("xxl".equals(activeTab)
+                    ? Color.parseColor("#F0B232")
+                    : ("pvp".equals(activeTab)
+                        ? Color.parseColor("#818CF8")
+                        : ("friendship".equals(activeTab) ? Color.parseColor("#34D399") : getTeamPrimaryColor())))
         );
         root.setBackground(cardBg);
 
@@ -1568,7 +1626,7 @@ public class FloatingOverlayService extends Service {
         } else if (compactMode) {
             buildCompactBody(root);
         } else {
-            // Mode Switch Tabs: [ IV ]  [ XXL ]  [ Captura β ]
+            // Mode Switch Tabs: [ IV ]  [ PvP ]  [ XXL ]  [ Captura β ]
             LinearLayout tabRow = new LinearLayout(this);
             tabRow.setOrientation(LinearLayout.HORIZONTAL);
             tabRow.setPadding(0, dp(6), 0, dp(6));
@@ -1581,6 +1639,14 @@ public class FloatingOverlayService extends Service {
                 }
             });
 
+            Button pvpTabBtn = buildTabButton("PvP", "pvp".equals(activeTab), Color.parseColor("#818CF8"));
+            pvpTabBtn.setOnClickListener(v -> {
+                if (!"pvp".equals(activeTab)) {
+                    activeTab = "pvp";
+                    openFloatingPanel(null, null, false);
+                }
+            });
+
             Button xxlTabBtn = buildTabButton("XXL", "xxl".equals(activeTab), Color.parseColor("#F0B232"));
             xxlTabBtn.setOnClickListener(v -> {
                 if (!"xxl".equals(activeTab)) {
@@ -1589,7 +1655,7 @@ public class FloatingOverlayService extends Service {
                 }
             });
 
-            Button catchTabBtn = buildTabButton("Captura β", "catch".equals(activeTab), Color.parseColor("#23A55A"));
+            Button catchTabBtn = buildTabButton("Captura", "catch".equals(activeTab), Color.parseColor("#23A55A"));
             catchTabBtn.setOnClickListener(v -> {
                 if (!"catch".equals(activeTab)) {
                     activeTab = "catch";
@@ -1597,12 +1663,26 @@ public class FloatingOverlayService extends Service {
                 }
             });
 
+            Button friendTabBtn = buildTabButton("XP", "friendship".equals(activeTab), Color.parseColor("#34D399"));
+            friendTabBtn.setOnClickListener(v -> {
+                if (!"friendship".equals(activeTab)) {
+                    activeTab = "friendship";
+                    openFloatingPanel(null, null, false);
+                }
+            });
+
             tabRow.addView(ivTabBtn);
+            tabRow.addView(pvpTabBtn);
             tabRow.addView(xxlTabBtn);
             tabRow.addView(catchTabBtn);
+            tabRow.addView(friendTabBtn);
             root.addView(tabRow);
 
-            if ("xxl".equals(activeTab)) {
+            if ("pvp".equals(activeTab)) {
+                buildPvpTabContent(root);
+            } else if ("friendship".equals(activeTab)) {
+                buildFriendshipTabContent(root);
+            } else if ("xxl".equals(activeTab)) {
                 buildXxlTabContent(root);
             } else if ("catch".equals(activeTab)) {
                 buildCatchTabContent(root);
@@ -1694,13 +1774,19 @@ public class FloatingOverlayService extends Service {
         LinearLayout scanRow = new LinearLayout(this);
         scanRow.setOrientation(LinearLayout.HORIZONTAL);
         scanRow.setPadding(0, 0, 0, dp(6));
-        scanRow.addView(buildSmallSecondaryButton("Escáner IV", v -> {
+        scanRow.addView(buildSmallSecondaryButton("IV", v -> {
             activeTab = "iv";
             surfaceViewMode = "scanner";
             if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
             else openFloatingPanel(null, null, false);
         }));
-        scanRow.addView(buildSmallSecondaryButton("Escáner XXL", v -> {
+        scanRow.addView(buildSmallSecondaryButton("PvP", v -> {
+            activeTab = "pvp";
+            surfaceViewMode = "scanner";
+            if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
+            else openFloatingPanel(null, null, false);
+        }));
+        scanRow.addView(buildSmallSecondaryButton("XXL", v -> {
             activeTab = "xxl";
             surfaceViewMode = "scanner";
             if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
@@ -1742,9 +1828,14 @@ public class FloatingOverlayService extends Service {
         LinearLayout navRow = new LinearLayout(this);
         navRow.setOrientation(LinearLayout.HORIZONTAL);
         navRow.setPadding(0, 0, 0, dp(8));
+        navRow.addView(buildSmallSecondaryButton("XP / Postal", v -> {
+            activeTab = "friendship";
+            surfaceViewMode = "scanner";
+            if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
+            else openFloatingPanel(null, null, false);
+        }));
         navRow.addView(buildSmallSecondaryButton("Pokédex", v -> launchMainAppSection("pokedex")));
-        navRow.addView(buildSmallSecondaryButton("Amigos", v -> launchMainAppSection("trades")));
-        navRow.addView(buildSmallSecondaryButton("Vivillon", v -> launchMainAppSection("vivillon")));
+        navRow.addView(buildSmallSecondaryButton("Amistades", v -> launchMainAppSection("vivillon")));
         root.addView(navRow);
 
         LinearLayout footer = new LinearLayout(this);
@@ -1774,23 +1865,20 @@ public class FloatingOverlayService extends Service {
         return b;
     }
 
-    private String formatPvpQuickBadge() {
-        if (currentSpecies.isEmpty() || !hasIvData) return "";
+    private PvpQuickRank.SmartOverlayResult evaluateCurrentPvpOverlay() {
+        if (currentSpecies.isEmpty() || !hasIvData) return null;
         ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
-        if (sp == null) return "";
+        if (sp == null) return null;
         CatchIvEstimator.CombatStats stats = CatchIvEstimator.getByDex(sp.dexId);
-        if (stats == null) return "";
-        PvpQuickRank.QuickRankResult gl = PvpQuickRank.evaluate(stats, currentAtk, currentDef, currentSta, 1500);
-        PvpQuickRank.QuickRankResult ul = PvpQuickRank.evaluate(stats, currentAtk, currentDef, currentSta, 2500);
-        StringBuilder sb = new StringBuilder();
-        if (gl != null) {
-            sb.append("Super #").append(gl.rank).append(" (").append(gl.statProductPct).append("%)");
-        }
-        if (ul != null) {
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append("Ultra #").append(ul.rank);
-        }
-        return sb.toString();
+        if (stats == null) return null;
+        return PvpQuickRank.evaluateSmartOverlay(
+            sp.dexId, sp.formId, stats, currentAtk, currentDef, currentSta
+        );
+    }
+
+    private String formatPvpQuickBadge() {
+        PvpQuickRank.SmartOverlayResult res = evaluateCurrentPvpOverlay();
+        return res != null ? res.summaryText : "";
     }
 
     private void buildCompactBody(LinearLayout root) {
@@ -1803,6 +1891,7 @@ public class FloatingOverlayService extends Service {
         TextView subTv = new TextView(this);
         subTv.setTextColor(Color.parseColor("#949BA4"));
         subTv.setTextSize(11);
+        subTv.setMaxLines(2);
         subTv.setPadding(0, 0, 0, dp(6));
 
         if ("xxl".equals(activeTab)) {
@@ -1834,6 +1923,38 @@ public class FloatingOverlayService extends Service {
                 summaryTv.setText("Captura β · Sin datos");
                 subTv.setText("Escanea encuentro salvaje");
             }
+        } else if ("friendship".equals(activeTab)) {
+            if (lastFriendshipScan != null && lastFriendshipScan.found) {
+                int xp = lastFriendshipScan.baseXp();
+                summaryTv.setText(
+                    (lastFriendshipScan.trainerName.isEmpty() ? "Amistad" : lastFriendshipScan.trainerName)
+                        + " · " + lastFriendshipScan.pointsRemaining + " pt"
+                        + (lastFriendshipScan.pointsRemaining == 1 ? "" : "s")
+                );
+                summaryTv.setTextColor(Color.parseColor("#34D399"));
+                subTv.setText(
+                    lastFriendshipScan.tierLabelEs()
+                        + " · " + (xp / 1000) + "k / " + ((xp * 2) / 1000) + "k 🥚"
+                        + (lastFriendshipScan.isLuckyFriend ? " · ✨ Suerte" : "")
+                );
+            } else if (lastPostcardScan != null && lastPostcardScan.found) {
+                summaryTv.setText("🦋 " + (lastPostcardScan.primaryPatternEs.isEmpty() ? "Postal" : lastPostcardScan.primaryPatternEs));
+                summaryTv.setTextColor(Color.parseColor("#38BDF8"));
+                subTv.setText(lastPostcardScan.formattedOverlaySummary());
+            } else {
+                summaryTv.setText("Amistad / Postal · Sin datos");
+                subTv.setText("Abre corazones o un regalo y pulsa Escanear");
+            }
+        } else if ("pvp".equals(activeTab)) {
+            PvpQuickRank.SmartOverlayResult pvpEval = evaluateCurrentPvpOverlay();
+            if (pvpEval != null) {
+                summaryTv.setText(pvpEval.bestNickname + " (" + currentAtk + "/" + currentDef + "/" + currentSta + ")");
+                summaryTv.setTextColor(pvpEval.isRecommended ? Color.parseColor("#34D399") : Color.parseColor("#A5B4FC"));
+                subTv.setText(pvpEval.summaryText);
+            } else {
+                summaryTv.setText("PvP · Sin datos");
+                subTv.setText("Abre Valoración y pulsa Escanear");
+            }
         } else {
             if (!currentSpecies.isEmpty() && hasIvData) {
                 int pct = Math.round(((currentAtk + currentDef + currentSta) / 45f) * 100f);
@@ -1851,10 +1972,14 @@ public class FloatingOverlayService extends Service {
 
         LinearLayout compactRow = new LinearLayout(this);
         compactRow.setOrientation(LinearLayout.HORIZONTAL);
-        if ("iv".equals(activeTab) && !currentSpecies.isEmpty()) {
-            Button copyBtn = buildPrimaryButton("Copiar", getTeamPrimaryColor());
+        if (("iv".equals(activeTab) || "pvp".equals(activeTab)) && !currentSpecies.isEmpty()) {
+            Button copyBtn = buildPrimaryButton(
+                "pvp".equals(activeTab) ? "Copiar PvP" : "Copiar",
+                "pvp".equals(activeTab) ? Color.parseColor("#818CF8") : getTeamPrimaryColor()
+            );
             copyBtn.setOnClickListener(v -> {
-                copyNicknameToClipboard();
+                if ("pvp".equals(activeTab)) copyPvpNicknameToClipboard();
+                else copyNicknameToClipboard();
                 closePanel();
             });
             compactRow.addView(copyBtn);
@@ -1967,6 +2092,7 @@ public class FloatingOverlayService extends Service {
         TextView pvpRankTv = new TextView(this);
         pvpRankTv.setTextColor(Color.parseColor("#93C5FD"));
         pvpRankTv.setTextSize(11);
+        pvpRankTv.setMaxLines(2);
         pvpRankTv.setTypeface(Typeface.DEFAULT_BOLD);
         pvpRankTv.setPadding(0, dp(4), 0, 0);
         heroCard.addView(pvpRankTv);
@@ -1998,6 +2124,15 @@ public class FloatingOverlayService extends Service {
 
             String pvpLine = formatPvpQuickBadge();
             if (!pvpLine.isEmpty()) {
+                if (pvpLine.startsWith("★")) {
+                    pvpRankTv.setTextColor(Color.parseColor("#34D399"));
+                } else if (pvpLine.contains("IV bajos")) {
+                    pvpRankTv.setTextColor(Color.parseColor("#FBBF24"));
+                } else if (pvpLine.startsWith("Fuera de meta")) {
+                    pvpRankTv.setTextColor(Color.parseColor("#94A3B8"));
+                } else {
+                    pvpRankTv.setTextColor(Color.parseColor("#93C5FD"));
+                }
                 pvpRankTv.setText("PvP · " + pvpLine);
                 pvpRankTv.setVisibility(View.VISIBLE);
             } else {
@@ -2057,6 +2192,216 @@ public class FloatingOverlayService extends Service {
 
         root.addView(actions);
         updatePreview.run();
+    }
+
+    private void buildPvpTabContent(LinearLayout root) {
+        LinearLayout heroCard = new LinearLayout(this);
+        heroCard.setOrientation(LinearLayout.VERTICAL);
+        heroCard.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable heroBg = new GradientDrawable();
+        heroBg.setColor(Color.parseColor("#181C2A"));
+        heroBg.setCornerRadius(dp(12));
+        heroBg.setStroke(dp(1), Color.parseColor("#818CF8"));
+        heroCard.setBackground(heroBg);
+
+        TextView speciesLineTv = new TextView(this);
+        speciesLineTv.setTextColor(Color.parseColor("#F2F3F5"));
+        speciesLineTv.setTextSize(12.5f);
+        speciesLineTv.setTypeface(Typeface.DEFAULT_BOLD);
+        heroCard.addView(speciesLineTv);
+
+        TextView verdictTv = new TextView(this);
+        verdictTv.setTextColor(Color.parseColor("#34D399"));
+        verdictTv.setTextSize(11.5f);
+        verdictTv.setMaxLines(2);
+        verdictTv.setTypeface(Typeface.DEFAULT_BOLD);
+        verdictTv.setPadding(0, dp(3), 0, 0);
+        heroCard.addView(verdictTv);
+
+        TextView autoCopiedTv = new TextView(this);
+        autoCopiedTv.setTextColor(Color.parseColor("#4ADE80"));
+        autoCopiedTv.setTextSize(11f);
+        autoCopiedTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        autoCopiedTv.setPadding(0, dp(3), 0, 0);
+        heroCard.addView(autoCopiedTv);
+
+        root.addView(heroCard);
+
+        // Quick 3-league copy row (Great / Ultra / Master)
+        LinearLayout leagueCopyRow = new LinearLayout(this);
+        leagueCopyRow.setOrientation(LinearLayout.HORIZONTAL);
+        leagueCopyRow.setPadding(0, dp(6), 0, 0);
+        root.addView(leagueCopyRow);
+
+        Runnable updatePvpPreview = () -> {
+            leagueCopyRow.removeAllViews();
+            ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
+            PvpQuickRank.SmartOverlayResult eval = evaluateCurrentPvpOverlay();
+
+            if (eval == null) {
+                speciesLineTv.setText("Escáner PvP · Sin datos");
+                verdictTv.setText("Abre Valoración y pulsa Escanear");
+                verdictTv.setTextColor(Color.parseColor("#949BA4"));
+                autoCopiedTv.setVisibility(View.GONE);
+                leagueCopyRow.setVisibility(View.GONE);
+                return;
+            }
+
+            String dexPrefix = sp != null ? String.format(Locale.US, "#%03d ", sp.dexId) : "";
+            speciesLineTv.setText(
+                dexPrefix + (sp != null ? sp.name : currentSpecies) +
+                " · IV " + currentAtk + "/" + currentDef + "/" + currentSta
+            );
+
+            verdictTv.setText(eval.summaryText);
+            if (eval.isRecommended) {
+                verdictTv.setTextColor(Color.parseColor("#34D399"));
+            } else if (eval.isMetaLowIv) {
+                verdictTv.setTextColor(Color.parseColor("#FBBF24"));
+            } else if (eval.summaryText.startsWith("Fuera de meta")) {
+                verdictTv.setTextColor(Color.parseColor("#94A3B8"));
+            } else {
+                verdictTv.setTextColor(Color.parseColor("#93C5FD"));
+            }
+
+            autoCopiedTv.setText("✓ Mote PvP: " + eval.bestNickname);
+            autoCopiedTv.setVisibility(View.VISIBLE);
+
+            leagueCopyRow.setVisibility(View.VISIBLE);
+            if (!eval.greatNickname.isEmpty()) {
+                leagueCopyRow.addView(buildSmallSecondaryButton("Sup #" + eval.greatIvRank, v -> {
+                    copyRawToClipboard("PoGO PvP Nickname", eval.greatNickname, false);
+                    Toast.makeText(this, "Copiado: " + eval.greatNickname, Toast.LENGTH_SHORT).show();
+                    closePanel();
+                }));
+            }
+            if (!eval.ultraNickname.isEmpty()) {
+                leagueCopyRow.addView(buildSmallSecondaryButton("Ult #" + eval.ultraIvRank, v -> {
+                    copyRawToClipboard("PoGO PvP Nickname", eval.ultraNickname, false);
+                    Toast.makeText(this, "Copiado: " + eval.ultraNickname, Toast.LENGTH_SHORT).show();
+                    closePanel();
+                }));
+            }
+            if (!eval.masterNickname.isEmpty()) {
+                leagueCopyRow.addView(buildSmallSecondaryButton("Mst #" + eval.masterIvRank, v -> {
+                    copyRawToClipboard("PoGO PvP Nickname", eval.masterNickname, false);
+                    Toast.makeText(this, "Copiado: " + eval.masterNickname, Toast.LENGTH_SHORT).show();
+                    closePanel();
+                }));
+            }
+        };
+
+        if (showAdvancedInputs) {
+            EditText speciesEt = styledInput(currentSpecies, "Escanea o escribe Pokémon...", InputType.TYPE_CLASS_TEXT);
+            LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            spLp.setMargins(0, dp(6), 0, dp(4));
+            speciesEt.setLayoutParams(spLp);
+            root.addView(speciesEt);
+            speciesEt.addTextChangedListener(new SimpleWatcher(s -> {
+                currentSpecies = s.trim();
+                updatePvpPreview.run();
+            }));
+
+            addIvSlider(root, "ATQ", currentAtk, val -> { currentAtk = val; hasIvData = true; updatePvpPreview.run(); });
+            addIvSlider(root, "DEF", currentDef, val -> { currentDef = val; hasIvData = true; updatePvpPreview.run(); });
+            addIvSlider(root, "EST", currentSta, val -> { currentSta = val; hasIvData = true; updatePvpPreview.run(); });
+        }
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, dp(6), 0, 0);
+
+        Button copyBtn = buildPrimaryButton("Copiar mote PvP", Color.parseColor("#818CF8"));
+        copyBtn.setOnClickListener(v -> {
+            if (currentSpecies.isEmpty() || !hasIvData) {
+                Toast.makeText(this, "Escanea un Pokémon primero", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            copyPvpNicknameToClipboard();
+            closePanel();
+        });
+        actions.addView(copyBtn);
+        actions.addView(buildSmallSecondaryButton(showAdvancedInputs ? "Compactar" : "Ajustar", v -> {
+            showAdvancedInputs = !showAdvancedInputs;
+            openFloatingPanel(null, null, false);
+        }));
+        actions.addView(buildHideButton());
+
+        root.addView(actions);
+        updatePvpPreview.run();
+    }
+
+    private void buildFriendshipTabContent(LinearLayout root) {
+        LinearLayout heroCard = new LinearLayout(this);
+        heroCard.setOrientation(LinearLayout.VERTICAL);
+        heroCard.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable heroBg = new GradientDrawable();
+        heroBg.setColor(Color.parseColor("#142220"));
+        heroBg.setCornerRadius(dp(12));
+        heroBg.setStroke(dp(1), Color.parseColor("#34D399"));
+        heroCard.setBackground(heroBg);
+
+        TextView titleTv = new TextView(this);
+        titleTv.setTextColor(Color.parseColor("#F2F3F5"));
+        titleTv.setTextSize(13f);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        heroCard.addView(titleTv);
+
+        TextView detailTv = new TextView(this);
+        detailTv.setTextColor(Color.parseColor("#A7F3D0"));
+        detailTv.setTextSize(11.5f);
+        detailTv.setMaxLines(3);
+        detailTv.setPadding(0, dp(3), 0, 0);
+        heroCard.addView(detailTv);
+
+        TextView hintTv = new TextView(this);
+        hintTv.setTextColor(Color.parseColor("#94A3B8"));
+        hintTv.setTextSize(10f);
+        hintTv.setPadding(0, dp(4), 0, 0);
+        heroCard.addView(hintTv);
+
+        if (lastFriendshipScan != null && lastFriendshipScan.found) {
+            int xp = lastFriendshipScan.baseXp();
+            String luckyTag = lastFriendshipScan.isLuckyFriend ? " ✨ Suerte" : "";
+            titleTv.setText(
+                (lastFriendshipScan.trainerName.isEmpty() ? "Amistad detectada" : lastFriendshipScan.trainerName)
+                    + luckyTag
+            );
+            detailTv.setText(
+                lastFriendshipScan.tierLabelEs()
+                    + " · Faltan " + lastFriendshipScan.pointsRemaining
+                    + " pt" + (lastFriendshipScan.pointsRemaining == 1 ? "" : "s")
+                    + "\nXP: " + (xp / 1000) + "k · Huevo Suerte: " + ((xp * 2) / 1000) + "k 🥚"
+            );
+            hintTv.setText("✓ Guardado automáticamente en TradeSync PG → Amistades y Experiencia");
+        } else if (lastPostcardScan != null && lastPostcardScan.found) {
+            titleTv.setText("Postal Vivillon detectada");
+            detailTv.setTextColor(Color.parseColor("#7DD3FC"));
+            detailTv.setText(lastPostcardScan.formattedOverlaySummary());
+            hintTv.setText(
+                lastPostcardScan.exact
+                    ? "Motivo exacto según la ubicación de la postal."
+                    : "Zona fronteriza: puedes confirmar el motivo exacto dentro de la app."
+            );
+        } else {
+            titleTv.setText("Escáner de Amistad XP y Postales");
+            detailTv.setTextColor(Color.parseColor("#CBD5E1"));
+            detailTv.setText("Abre los corazones de un amigo o una postal de regalo y pulsa Escanear.");
+            hintTv.setText("Detecta automáticamente nivel/XP (+150k Inquebrantable) o patrón de Vivillon.");
+        }
+
+        root.addView(heroCard);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, dp(6), 0, 0);
+        Button openAppBtn = buildPrimaryButton("Abrir Amistades", Color.parseColor("#34D399"));
+        openAppBtn.setOnClickListener(v -> launchMainAppSection("vivillon"));
+        actions.addView(openAppBtn);
+        actions.addView(buildHideButton());
+        root.addView(actions);
     }
 
     private void buildXxlTabContent(LinearLayout root) {
@@ -2705,6 +3050,14 @@ public class FloatingOverlayService extends Service {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText("PoGO Nickname", nick));
         Toast.makeText(this, "Copiado: " + nick, Toast.LENGTH_SHORT).show();
+    }
+
+    private void copyPvpNicknameToClipboard() {
+        PvpQuickRank.SmartOverlayResult eval = evaluateCurrentPvpOverlay();
+        if (eval == null || eval.bestNickname == null || eval.bestNickname.isEmpty()) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText("PoGO PvP Nickname", eval.bestNickname));
+        Toast.makeText(this, "Copiado: " + eval.bestNickname, Toast.LENGTH_SHORT).show();
     }
 
     private void closePanel() {

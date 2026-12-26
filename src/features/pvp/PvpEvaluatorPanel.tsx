@@ -1,15 +1,28 @@
-import React, { useMemo, useState } from 'react';
-import { Search, Swords, Sparkles, Coins, Award } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Search, Swords, Sparkles, Coins, Award, Layers, Power, ImageUp, Trophy, Star, Copy, Check } from 'lucide-react';
 import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
+import type { PvpMetaLeagueKey, PvpMetaTier } from '../../data/pvpMetaRankings';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
+import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../../engine/ivRenameEngine';
+import { analyzeAppraisalScreenshotFile } from '../../engine/screenshotScannerEngine';
 import { translateEventText } from '../../i18n/dynamicTranslator';
 import { useI18n } from '../../i18n/useI18n';
+import {
+  getOverlayStatus,
+  syncOverlayConfig,
+  toggleFloatingOverlayUnified,
+  type OverlayStatus,
+} from '../../services/floatingOverlayService';
+import { isIOSPlatform } from '../../services/updaterService';
+import type { TrainerTeam } from '../../types/appTypes';
 import {
   PVP_IV_FLOORS,
   PVP_LEAGUES,
   evaluateEvolutionFamilyPvp,
+  evaluateMultiLeaguePvpViability,
+  formatPvpPokemonNickname,
   type PvpLeagueId,
   type PvpLevelCap,
 } from './pvpRankEngine';
@@ -63,7 +76,17 @@ function translateFormLabel(label: string, isEn: boolean): string {
     .replace(/^Basculegion Hembra$/i, 'Basculegion Female');
 }
 
-export const PvpEvaluatorPanel: React.FC = () => {
+interface PvpEvaluatorPanelProps {
+  rules?: IvRenameRules;
+  team?: TrainerTeam;
+  onToast?: (msg: string) => void;
+}
+
+export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
+  rules = DEFAULT_IV_RENAME_RULES,
+  team = 'mystic',
+  onToast,
+}) => {
   const { isEn, t } = useI18n();
   const [dexId, setDexId] = useState<number>(184); // Azumarill as clear initial example
   const [formId, setFormId] = useState<string>('');
@@ -75,9 +98,135 @@ export const PvpEvaluatorPanel: React.FC = () => {
   const [atkIv, setAtkIv] = useState<number>(0);
   const [defIv, setDefIv] = useState<number>(15);
   const [staIv, setStaIv] = useState<number>(15);
+  const [scanningShot, setScanningShot] = useState(false);
+  const [copiedNick, setCopiedNick] = useState<string>('');
+  const [overlayStatus, setOverlayStatus] = useState<OverlayStatus>({
+    running: false,
+    hasOverlayPermission: false,
+    hasScreenScanPermission: false,
+  });
 
   const selectedSpecies = POKEDEX_BY_ID.get(dexId);
   const formVariants = useMemo(() => getFormVariantsForDex(dexId), [dexId]);
+
+  useEffect(() => {
+    void getOverlayStatus().then(setOverlayStatus);
+  }, []);
+
+  useEffect(() => {
+    if (overlayStatus.running && selectedSpecies) {
+      void syncOverlayConfig(rules, selectedSpecies.name, team, { initialTab: 'pvp' });
+    }
+  }, [rules, selectedSpecies, team, overlayStatus.running]);
+
+  const copyPvpNickname = async (nick: string, silentToast = false) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(nick);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = nick;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedNick(nick);
+      window.setTimeout(() => setCopiedNick((prev) => (prev === nick ? '' : prev)), 1800);
+      if (!silentToast) {
+        onToast?.(t(`Mote PvP copiado: ${nick}`, `PvP nickname copied: ${nick}`));
+      }
+      return true;
+    } catch {
+      if (!silentToast) {
+        onToast?.(t(`Mote PvP: ${nick}`, `PvP nickname: ${nick}`));
+      }
+      return false;
+    }
+  };
+
+  const handleToggleOverlay = async () => {
+    const { status, message } = await toggleFloatingOverlayUnified(
+      overlayStatus.running,
+      rules,
+      selectedSpecies?.name ?? '',
+      team,
+      { initialTab: 'pvp' }
+    );
+    onToast?.(message);
+    setOverlayStatus(status);
+  };
+
+  const handleScanScreenshot = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setScanningShot(true);
+    try {
+      const scan = await analyzeAppraisalScreenshotFile(file);
+      if (scan.found) {
+        const minScanned = Math.min(scan.atk, scan.def, scan.sta);
+        const nextFloor = ivFloor > minScanned ? 0 : ivFloor;
+        if (nextFloor !== ivFloor) setIvFloor(nextFloor);
+        setAtkIv(scan.atk);
+        setDefIv(scan.def);
+        setStaIv(scan.sta);
+
+        // Compute best PvP league & auto-copy the PvP nickname
+        const scannedViability = evaluateMultiLeaguePvpViability({
+          dexId,
+          formId: formId || undefined,
+          atkIv: scan.atk,
+          defIv: scan.def,
+          staIv: scan.sta,
+          levelCap,
+          ivFloor: nextFloor,
+          currentLevel,
+        });
+        const bestSummary =
+          (scannedViability.recommendedLeague &&
+            scannedViability.leagues[scannedViability.recommendedLeague]) ||
+          scannedViability.orderedLeagues[0] ||
+          null;
+        const autoNick = bestSummary
+          ? formatPvpPokemonNickname(
+              bestSummary.league,
+              bestSummary.bestMember.spread.rank,
+              isEn
+            )
+          : '';
+        if (autoNick) {
+          await copyPvpNickname(autoNick, true);
+        }
+        onToast?.(
+          autoNick
+            ? t(
+                `Captura leída (${scan.atk}/${scan.def}/${scan.sta}) · Mote copiado: ${autoNick}`,
+                `Screenshot scanned (${scan.atk}/${scan.def}/${scan.sta}) · Copied: ${autoNick}`
+              )
+            : t(
+                `Captura leída: IV ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%) · Rank PvP actualizado`,
+                `Screenshot scanned: IV ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%) · PvP rank updated`
+              )
+        );
+      } else {
+        onToast?.(
+          t(
+            'No se detectaron las 3 barras de valoración en la captura. Ábrela con el líder visible.',
+            'Could not detect the 3 appraisal bars in the screenshot. Open it with the Team Leader visible.'
+          )
+        );
+      }
+    } catch {
+      onToast?.(
+        t('No se pudo analizar la imagen seleccionada.', 'Could not analyze the selected image.')
+      );
+    } finally {
+      setScanningShot(false);
+    }
+  };
 
   const searchResults = useMemo(() => {
     const q = normalizeToken(search);
@@ -106,6 +255,21 @@ export const PvpEvaluatorPanel: React.FC = () => {
     [dexId, formId, atkIv, defIv, staIv, league, levelCap, ivFloor, currentLevel]
   );
 
+  const multiLeagueViability = useMemo(
+    () =>
+      evaluateMultiLeaguePvpViability({
+        dexId,
+        formId: formId || undefined,
+        atkIv,
+        defIv,
+        staIv,
+        levelCap,
+        ivFloor,
+        currentLevel,
+      }),
+    [dexId, formId, atkIv, defIv, staIv, levelCap, ivFloor, currentLevel]
+  );
+
   const primary = familyResults[0] ?? null;
 
   const selectSpecies = (id: number) => {
@@ -121,8 +285,128 @@ export const PvpEvaluatorPanel: React.FC = () => {
     return 'bg-zinc-500/15 text-zinc-400 border-zinc-500/30';
   };
 
+  const metaBadgeColor = (tier: PvpMetaTier) => {
+    if (tier === 'top') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
+    if (tier === 'strong') return 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+    if (tier === 'spice') return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+    return 'bg-zinc-500/15 text-zinc-400 border-zinc-500/30';
+  };
+
+  const metaTierLabel = (tier: PvpMetaTier) => {
+    if (tier === 'top') return t('Top Meta', 'Top Meta');
+    if (tier === 'strong') return t('Fuerte', 'Strong');
+    if (tier === 'spice') return t('Viable', 'Playable');
+    return t('Fuera meta', 'Off-meta');
+  };
+
+  const mainLeagueLabel = (lg: PvpMetaLeagueKey) => {
+    if (lg === 'great') return t('Liga Súper', 'Great League');
+    if (lg === 'ultra') return t('Liga Ultra', 'Ultra League');
+    return t('Liga Máster', 'Master League');
+  };
+
+  const mainLeagueShortCap = (lg: PvpMetaLeagueKey) => {
+    if (lg === 'great') return isEn ? 'Great 1500' : 'Súper 1500';
+    if (lg === 'ultra') return 'Ultra 2500';
+    return isEn ? 'Master ∞' : 'Máster ∞';
+  };
+
   return (
     <div className="space-y-3.5">
+      {/* Floating OCR Overlay (Android) + Appraisal Screenshot OCR Scanner (iPhone & Android) */}
+      {isIOSPlatform() ? (
+        <div className="soft-card rounded-3xl p-3.5 space-y-2.5">
+          <div className="flex items-start gap-2.5">
+            <div className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <ImageUp className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1 text-xs space-y-0.5">
+              <div className="font-extrabold text-zinc-900">
+                {t('Escáner OCR por captura (PvP)', 'Screenshot OCR Scanner (PvP)')}
+              </div>
+              <div className="text-[11px] text-zinc-500 leading-snug">
+                {t(
+                  'Importa una captura de valoración de Pokémon GO para leer ATQ/DEF/PS y calcular el rango PvP al instante.',
+                  'Import a Pokémon GO appraisal screenshot to read ATK/DEF/HP and calculate PvP rank instantly.'
+                )}
+              </div>
+            </div>
+          </div>
+          <label className="w-full py-2 px-3 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+            <ImageUp className="w-4 h-4" />
+            {scanningShot
+              ? t('Analizando captura...', 'Analyzing screenshot...')
+              : t('Importar captura de valoración', 'Import appraisal screenshot')}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleScanScreenshot(e)}
+              className="hidden"
+              disabled={scanningShot}
+            />
+          </label>
+        </div>
+      ) : (
+        <div className="soft-card rounded-3xl p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-2xl bg-indigo-500/18 text-indigo-400 flex items-center justify-center shrink-0">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
+                  {t('Escáner flotante PvP + IV', 'Floating PvP + IV Scanner')}
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      overlayStatus.running ? 'bg-emerald-500' : 'bg-zinc-300'
+                    }`}
+                  />
+                </div>
+                <div className="text-[11px] text-zinc-500 truncate">
+                  {overlayStatus.running
+                    ? overlayStatus.hasScreenScanPermission
+                      ? t(
+                          'OCR activo sobre Pokémon GO (Súper, Ultra, Máster + Meta)',
+                          'Live OCR active over Pokémon GO (Great, Ultra, Master + Meta)'
+                        )
+                      : t('Flotante activo (modo manual)', 'Overlay active (manual mode)')
+                    : t(
+                        'Lee IVs, liga útil y ranking PvPoke en vivo sobre Pokémon GO',
+                        'Scan IVs, best league & live PvPoke meta rank over Pokémon GO'
+                      )}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleToggleOverlay()}
+              data-testid="pvp-overlay-toggle"
+              className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition shrink-0 ${
+                overlayStatus.running ? 'bg-rose-100 text-rose-700' : 'team-btn'
+              }`}
+            >
+              <Power className="w-3.5 h-3.5" />
+              {overlayStatus.running ? t('Quitar', 'Stop') : t('Activar', 'Enable')}
+            </button>
+          </div>
+
+          <label className="w-full py-1.5 px-3 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-[11px] font-bold text-zinc-700 flex items-center justify-center gap-1.5 cursor-pointer">
+            <ImageUp className="w-3.5 h-3.5 team-text" />
+            {scanningShot
+              ? t('Analizando captura...', 'Analyzing screenshot...')
+              : t('O importar captura de valoración (OCR)', 'Or import appraisal screenshot (OCR)')}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleScanScreenshot(e)}
+              className="hidden"
+              disabled={scanningShot}
+            />
+          </label>
+        </div>
+      )}
+
       {/* Species + League Header Card */}
       <div className="soft-card rounded-3xl p-4 space-y-3">
         <div className="flex items-center gap-2">
@@ -315,6 +599,175 @@ export const PvpEvaluatorPanel: React.FC = () => {
         </div>
       </div>
 
+      {/* Smart Multi-League Viability Summary (Súper / Ultra / Máster + PvPoke Global Meta) */}
+      {multiLeagueViability.orderedLeagues.length > 0 && (() => {
+        const recLeague = multiLeagueViability.recommendedLeague;
+        const recSummary = recLeague ? multiLeagueViability.leagues[recLeague] : null;
+        const bestAny = multiLeagueViability.orderedLeagues[0];
+        const secondaryUseful = multiLeagueViability.usefulLeagues.filter(
+          (lg) => lg !== recLeague
+        );
+
+        return (
+          <div className="soft-card rounded-3xl p-4 space-y-3" data-testid="pvp-league-viability">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Trophy className="w-4 h-4 team-text shrink-0" />
+                <span className="text-xs font-black text-zinc-900 truncate">
+                  {t('¿Para qué liga sirve? (PvPoke)', 'Best League & Meta Viability (PvPoke)')}
+                </span>
+              </div>
+              <span className="text-[10px] font-bold text-zinc-500 shrink-0">
+                {t('Toca una liga', 'Tap a league')}
+              </span>
+            </div>
+
+            {/* Verdict Banner */}
+            {recSummary ? (() => {
+              const recNick = formatPvpPokemonNickname(
+                recSummary.league,
+                recSummary.bestMember.spread.rank,
+                isEn
+              );
+              const isRecCopied = copiedNick === recNick;
+              return (
+                <div className="rounded-2xl p-2.5 bg-emerald-500/12 border border-emerald-500/35 text-xs space-y-2">
+                  <div className="space-y-0.5">
+                    <div className="font-extrabold text-emerald-400 flex items-center gap-1.5 flex-wrap">
+                      <Star className="w-3.5 h-3.5 fill-current shrink-0" />
+                      <span>
+                        {t(
+                          `Recomendado para ${mainLeagueLabel(recSummary.league)}`,
+                          `Recommended for ${mainLeagueLabel(recSummary.league)}`
+                        )}
+                      </span>
+                      {recSummary.bestMember.dexId !== dexId && (
+                        <span className="text-[11px] font-bold text-zinc-200">
+                          ({t('como', 'as')} {recSummary.bestMember.name})
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-zinc-400 font-mono">
+                      {t('IV especie', 'Species IV')} #{recSummary.bestMember.spread.rank} (
+                      {recSummary.bestMember.spread.statProductPct}%) ·{' '}
+                      {recSummary.metaRank
+                        ? `${t('Meta global', 'Global Meta')} #${recSummary.metaRank.rank}/${recSummary.metaRank.totalInLeague}`
+                        : t('Sin ranking', 'Unranked')}
+                      {secondaryUseful.length > 0 && (
+                        <span className="font-sans text-zinc-300">
+                          {' · '}
+                          {t('También sirve en', 'Also viable in')}{' '}
+                          {secondaryUseful.map((lg) => mainLeagueLabel(lg)).join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void copyPvpNickname(recNick)}
+                    data-testid="pvp-copy-recommended-nick"
+                    className="w-full py-1.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold flex items-center justify-between gap-2"
+                  >
+                    <span className="font-mono truncate">
+                      {t('Mote:', 'Nickname:')} {recNick}
+                    </span>
+                    <span className="inline-flex items-center gap-1 shrink-0">
+                      {isRecCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      {isRecCopied ? t('Copiado', 'Copied') : t('Copiar', 'Copy')}
+                    </span>
+                  </button>
+                </div>
+              );
+            })() : bestAny && bestAny.usefulness === 'meta_low_iv' && bestAny.metaRank ? (
+              <div className="rounded-2xl p-2.5 bg-amber-500/12 border border-amber-500/35 text-xs space-y-0.5">
+                <div className="font-extrabold text-amber-400">
+                  {t(
+                    `Especie útil en ${mainLeagueLabel(bestAny.league)} (Meta #${bestAny.metaRank.rank}), pero con IVs bajos`,
+                    `Useful in ${mainLeagueLabel(bestAny.league)} (Meta #${bestAny.metaRank.rank}), but IV spread is weak`
+                  )}
+                </div>
+                <div className="text-[11px] text-zinc-400">
+                  {bestAny.league === 'master'
+                    ? t(
+                        `Tus IVs quedan en #${bestAny.bestMember.spread.rank} para ${bestAny.bestMember.name}. En Máster busca IVs cercanos a 15/15/15.`,
+                        `Your spread ranks #${bestAny.bestMember.spread.rank} for ${bestAny.bestMember.name}. Master League prefers near-15/15/15 IVs.`
+                      )
+                    : t(
+                        `Tus IVs quedan en #${bestAny.bestMember.spread.rank} para ${bestAny.bestMember.name}. Guarda un ejemplar con mejor rango PvP.`,
+                        `Your spread ranks #${bestAny.bestMember.spread.rank} for ${bestAny.bestMember.name}. Look for a higher PvP IV rank.`
+                      )}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl p-2.5 bg-zinc-100/80 border border-zinc-200/70 text-[11px] text-zinc-500">
+                {t(
+                  'Fuera del meta competitivo principal en Súper, Ultra y Máster (útil solo en copas temáticas o colección).',
+                  'Outside the main competitive meta in Great, Ultra, and Master (useful mainly for themed cups or collection).'
+                )}
+              </div>
+            )}
+
+            {/* 3-League Comparison Grid */}
+            <div className="grid grid-cols-3 gap-2">
+              {(['great', 'ultra', 'master'] as PvpMetaLeagueKey[]).map((lg) => {
+                const entry = multiLeagueViability.leagues[lg];
+                if (!entry) return null;
+                const isSelected = league === lg;
+                const isUseful = entry.usefulness === 'ideal' || entry.usefulness === 'good';
+                return (
+                  <button
+                    key={lg}
+                    type="button"
+                    onClick={() => setLeague(lg)}
+                    className={`rounded-2xl p-2 text-left border transition space-y-1 min-w-0 ${
+                      entry.isRecommended
+                        ? 'bg-emerald-500/12 border-emerald-500/45'
+                        : isSelected
+                          ? 'bg-zinc-100 border-[var(--team-accent)]'
+                          : 'bg-zinc-100/70 border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10.5px] font-black text-zinc-900 truncate">
+                        {mainLeagueShortCap(lg)}
+                      </span>
+                      {entry.isRecommended ? (
+                        <Star className="w-3 h-3 text-emerald-400 fill-current shrink-0" />
+                      ) : isUseful ? (
+                        <span className="w-2 h-2 rounded-full bg-sky-400 shrink-0" />
+                      ) : null}
+                    </div>
+
+                    {entry.bestMember.dexId !== dexId && (
+                      <div className="text-[9.5px] font-bold text-zinc-500 truncate">
+                        → {entry.bestMember.name}
+                      </div>
+                    )}
+
+                    <div className="text-[10.5px] font-mono font-extrabold text-zinc-900">
+                      IV #{entry.bestMember.spread.rank}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={`inline-block px-1.5 py-0.5 rounded-md border text-[9.5px] font-mono font-extrabold truncate ${metaBadgeColor(
+                          entry.metaTier
+                        )}`}
+                      >
+                        {entry.metaRank ? `Meta #${entry.metaRank.rank}` : '—'}
+                      </span>
+                    </div>
+                    <div className="text-[9.5px] font-bold text-zinc-500 truncate">
+                      {entry.metaRank ? metaTierLabel(entry.metaTier) : t('No aplica', 'N/A')}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Evolution Family Results */}
       <div className="space-y-2.5">
         {familyResults.map((res) => (
@@ -331,18 +784,32 @@ export const PvpEvaluatorPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="text-right shrink-0">
-                <span
-                  data-testid={`pvp-rank-${res.dexId}`}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-black font-mono ${rankBadgeColor(
-                    res.spread.rank
-                  )}`}
-                >
-                  <Award className="w-3.5 h-3.5" />
-                  #{res.spread.rank}
-                </span>
-                <div className="text-[11px] font-mono font-bold text-zinc-500 mt-0.5">
+              <div className="text-right shrink-0 space-y-1">
+                <div className="flex items-center justify-end gap-1 flex-wrap">
+                  <span
+                    data-testid={`pvp-rank-${res.dexId}`}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-black font-mono ${rankBadgeColor(
+                      res.spread.rank
+                    )}`}
+                  >
+                    <Award className="w-3 h-3" />
+                    IV #{res.spread.rank}
+                  </span>
+                  {league !== 'little' && (
+                    <span
+                      data-testid={`pvp-meta-${res.dexId}`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-black font-mono ${metaBadgeColor(
+                        res.metaTier
+                      )}`}
+                    >
+                      <Trophy className="w-3 h-3" />
+                      {res.metaRank ? `Meta #${res.metaRank.rank}` : t('Sin meta', 'Unranked')}
+                    </span>
+                  )}
+                </div>
+                <div className="text-[10.5px] font-mono font-bold text-zinc-500">
                   {res.spread.statProductPct}% {t('prod.', 'stat prod.')}
+                  {res.metaRank ? ` · ${metaTierLabel(res.metaTier)}` : ''}
                 </div>
               </div>
             </div>
@@ -374,6 +841,26 @@ export const PvpEvaluatorPanel: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {(() => {
+              const cardNick = formatPvpPokemonNickname(res.league, res.spread.rank, isEn);
+              const isCardCopied = copiedNick === cardNick;
+              return (
+                <button
+                  type="button"
+                  onClick={() => void copyPvpNickname(cardNick)}
+                  className="w-full py-1.5 px-3 rounded-2xl bg-zinc-100/80 border border-zinc-200/70 text-[11px] font-bold text-zinc-700 flex items-center justify-between gap-2"
+                >
+                  <span className="font-mono font-extrabold text-zinc-900 truncate">
+                    {cardNick}
+                  </span>
+                  <span className="inline-flex items-center gap-1 team-text font-extrabold shrink-0">
+                    {isCardCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {isCardCopied ? t('Copiado', 'Copied') : t('Copiar mote', 'Copy nickname')}
+                  </span>
+                </button>
+              );
+            })()}
           </div>
         ))}
       </div>

@@ -334,3 +334,152 @@ export async function removeServerFriend(params: {
     return false;
   }
 }
+
+export interface DiscoverTrainerItem {
+  normalizedUsername: string;
+  username: string;
+  friendCode: string;
+  team?: string;
+  trainerLevel?: number;
+  vivillonPatternId?: string;
+  avatarId?: string;
+  lastOnlineAt: number;
+  mutualFriendsCount: number;
+  mutualFriendNames: string[];
+  wantedHundoCount: number;
+  wantedShinyCount: number;
+  requestPending: boolean;
+}
+
+export async function fetchDiscoverTrainers(params: {
+  session: AccountSession | null;
+  username: string;
+  profileId: string;
+  serverUrl?: string;
+}): Promise<{
+  friendsOfFriends: DiscoverTrainerItem[];
+  mostActive: DiscoverTrainerItem[];
+} | null> {
+  if (isTestEnv() || !params.username.trim()) return null;
+  try {
+    const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/friends/discover`, {
+      method: 'GET',
+      headers: buildAuthHeaders(params),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      friendsOfFriends?: DiscoverTrainerItem[];
+      mostActive?: DiscoverTrainerItem[];
+    };
+    if (!data.ok) return null;
+    return {
+      friendsOfFriends: Array.isArray(data.friendsOfFriends) ? data.friendsOfFriends : [],
+      mostActive: Array.isArray(data.mostActive) ? data.mostActive : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchRemotePostcardOverrides(
+  serverUrl?: string
+): Promise<Record<string, string> | null> {
+  if (isTestEnv()) return null;
+  try {
+    const res = await fetch(`${getApiBase(serverUrl)}/api/v1/vivillon/overrides`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; overrides?: Record<string, string> };
+    return data.ok && data.overrides ? data.overrides : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveRemotePostcardOverride(params: {
+  session: AccountSession | null;
+  username: string;
+  profileId: string;
+  locationKey: string;
+  patternId: string;
+  serverUrl?: string;
+}): Promise<boolean> {
+  if (isTestEnv()) return true;
+  try {
+    const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/vivillon/overrides`, {
+      method: 'POST',
+      headers: buildAuthHeaders(params),
+      body: JSON.stringify({
+        locationKey: params.locationKey,
+        patternId: params.patternId,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export interface SharedFriendshipXpItem {
+  friendNormalizedUsername: string;
+  targetTier: string;
+  pointsRemaining: number;
+  isLuckyFriend: boolean;
+  updatedAt: number;
+  updatedBy: string;
+}
+
+export async function fetchSharedFriendshipXp(params: {
+  session: AccountSession | null;
+  username: string;
+  profileId: string;
+  serverUrl?: string;
+}): Promise<SharedFriendshipXpItem[] | null> {
+  if (isTestEnv() || !params.username.trim()) return null;
+  try {
+    const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/friends/xp-sync`, {
+      method: 'GET',
+      headers: buildAuthHeaders(params),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; items?: SharedFriendshipXpItem[] };
+    return data.ok && Array.isArray(data.items) ? data.items : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function pushSharedFriendshipXp(params: {
+  session: AccountSession | null;
+  username: string;
+  profileId: string;
+  friendNormalizedUsername: string;
+  targetTier: string;
+  pointsRemaining: number;
+  isLuckyFriend: boolean;
+  updatedAt: number;
+  serverUrl?: string;
+}): Promise<boolean> {
+  if (isTestEnv()) return true;
+  try {
+    const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/friends/xp-sync`, {
+      method: 'PUT',
+      headers: buildAuthHeaders(params),
+      body: JSON.stringify({
+        friendNormalizedUsername: params.friendNormalizedUsername,
+        targetTier: params.targetTier,
+        pointsRemaining: params.pointsRemaining,
+        isLuckyFriend: params.isLuckyFriend,
+        updatedAt: params.updatedAt,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

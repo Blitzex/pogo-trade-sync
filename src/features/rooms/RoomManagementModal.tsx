@@ -739,8 +739,8 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                   <Star className="w-3 h-3 text-amber-400 shrink-0 fill-amber-400" />
                   <span>
                     {t(
-                      'Pulsa la estrella para elegir qué amigos destacar en el menú principal y barra rápida.',
-                      'Tap the star to pin friends to the home menu and quick bar.'
+                      'Pulsa la estrella para poner primero a tus amigos favoritos en Inicio y la barra rápida.',
+                      'Tap the star to place your favorite friends first on Home and the quick bar.'
                     )}
                   </span>
                 </div>
@@ -759,11 +759,9 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                 </div>
               )}
 
-              {friendsList.map((f, idx) => {
+              {friendsList.map((f) => {
                 const viv = VIVILLON_PATTERNS.find((v) => v.id === f.vivillonPatternId);
-                const isPinned = hasExplicitPins
-                  ? pinnedSet.has(f.normalizedUsername.toLowerCase())
-                  : idx < 3;
+                const isPinned = pinnedSet.has(f.normalizedUsername.toLowerCase());
 
                 return (
                   <div
@@ -794,7 +792,7 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                             }`}
                           />
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
                             <span className="truncate">{f.username}</span>
                             {f.trainerLevel && (
@@ -820,27 +818,18 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                         </div>
                       </button>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          aria-label={t(`Ver perfil de ${f.username}`, `View ${f.username}'s profile`)}
-                          title={t('Ver perfil', 'View profile')}
-                          onClick={() => setViewingFriendNorm(f.normalizedUsername.toLowerCase())}
-                          className="p-1.5 rounded-full text-zinc-500 hover:text-zinc-900 bg-zinc-200/60"
-                        >
-                          <User className="w-3.5 h-3.5" />
-                        </button>
                         {onTogglePinFriend && (
                           <button
                             type="button"
                             aria-label={
                               isPinned
-                                ? t(`Quitar destacado a ${f.username}`, `Unpin ${f.username}`)
-                                : t(`Destacar a ${f.username} en Inicio`, `Pin ${f.username} to Home`)
+                                ? t(`Quitar favorito a ${f.username}`, `Remove ${f.username} from favorites`)
+                                : t(`Marcar a ${f.username} como favorito`, `Mark ${f.username} as favorite`)
                             }
                             title={
                               isPinned
-                                ? t('Destacado en Inicio (toca para quitar)', 'Pinned to Home (tap to unpin)')
-                                : t('Destacar en Inicio', 'Pin to Home')
+                                ? t('Favorito (sale primero en Inicio)', 'Favorite (shown first on Home)')
+                                : t('Marcar como favorito', 'Mark as favorite')
                             }
                             onClick={() => onTogglePinFriend(f.normalizedUsername, f.username)}
                             className={`p-1.5 rounded-full transition ${
@@ -852,27 +841,6 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                             <Star className={`w-3.5 h-3.5 ${isPinned ? 'fill-amber-400' : ''}`} />
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (f.liveMemberId) {
-                              onSelectMemberToView(f.liveMemberId);
-                              onClose();
-                            } else {
-                              onToast(
-                                t(
-                                  `${f.username} todavía no ha subido su lista de Pokémon. Aparecerá aquí automáticamente en cuanto abra la app.`,
-                                  `${f.username} hasn't uploaded their Pokémon list yet. It will appear here automatically once they open the app.`
-                                )
-                              );
-                            }
-                          }}
-                          className={`px-3 py-1.5 rounded-full text-[11px] font-bold ${
-                            f.liveMemberId ? 'team-btn' : 'bg-zinc-200 text-zinc-500'
-                          }`}
-                        >
-                          {f.liveMemberId ? t('Ver lista', 'View list') : t('Sin lista', 'No list')}
-                        </button>
                         {onRemoveFriend && (
                           <button
                             type="button"
@@ -886,6 +854,39 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                           </button>
                         )}
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setViewingFriendNorm(f.normalizedUsername.toLowerCase())}
+                        className="py-1.5 px-3 rounded-xl bg-zinc-200/80 text-zinc-800 text-[11px] font-bold flex items-center justify-center gap-1.5"
+                      >
+                        <User className="w-3.5 h-3.5" />
+                        {t('Ver perfil', 'View profile')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (f.liveMemberId) {
+                            onSelectMemberToView(f.liveMemberId);
+                            onClose();
+                          } else {
+                            onToast(
+                              t(
+                                `${f.username} todavía no ha subido su lista de Pokémon. Aparecerá aquí automáticamente en cuanto abra la app.`,
+                                `${f.username} hasn't uploaded their Pokémon list yet. It will appear here automatically once they open the app.`
+                              )
+                            );
+                          }
+                        }}
+                        className={`py-1.5 px-3 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 ${
+                          f.liveMemberId ? 'team-btn' : 'bg-zinc-200 text-zinc-500'
+                        }`}
+                      >
+                        <ListChecks className="w-3.5 h-3.5" />
+                        {f.liveMemberId ? t('Ver lista', 'View list') : t('Sin lista', 'No list')}
+                      </button>
                     </div>
 
                     {f.pogoFriendCode && (

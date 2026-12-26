@@ -227,7 +227,9 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
           <div className="min-w-0">
             <h2 className="text-sm font-bold">{t('Ajustes y Cuenta', 'Settings & Account')}</h2>
             <p className="text-xs text-slate-300 truncate">
-              {profile.username} · {t('Nv.', 'Lv.')} {profile.trainerLevel ?? 40} · {getTeamLabel(profile.team, lang)} · {connectionMessage}
+              {profile.username}
+              {profile.trainerLevel ? ` · ${t('Nv.', 'Lv.')} ${profile.trainerLevel}` : ''} ·{' '}
+              {getTeamLabel(profile.team, lang)} · {connectionMessage}
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -371,7 +373,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     {t('Actualizaciones de la app', 'App updates')}
                   </p>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                    v{appVersion.versionName} (#{appVersion.versionCode})
+                    v{appVersion.versionName}
                   </span>
                 </div>
                 <button
@@ -837,7 +839,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="space-y-2 pt-1">
                   <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
@@ -848,11 +850,11 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                           telemetryOptOut: !e.target.checked,
                         })
                       }
-                      className="accent-emerald-500 w-4 h-4"
+                      className="accent-emerald-500 w-4 h-4 shrink-0"
                     />
-                    {strings.telemetry.enabledLabel}
+                    <span>{strings.telemetry.enabledLabel}</span>
                   </label>
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 w-full min-w-0">
                     <button
                       type="button"
                       disabled={telemetryCount === 0 || sendingTelemetry}

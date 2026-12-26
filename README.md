@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.8 (Escáner PvP + PvPoke + Mote automático, Amistades y Experiencia OCR, Postales Vivillon y Radar de Avistamientos)
+- **Escáner PvP inteligente (app + burbuja flotante Android):** distingue en qué liga sirve cada Pokémon (**Súper**, **Ultra** o **Máster**), muestra su **rango de IVs de especie** junto al **ranking global oficial de PvPoke** (auto-actualizable en vivo) y copia automáticamente el **mote PvP** de ≤ 12 caracteres (ej. `PvP #1 Ultra`, `PvP #12 Sup`).
+- **Amistades y Experiencia (OCR prioritario + Postales Vivillon + Descubrir):** escanea en vivo o en lote tus pantallas de amistad (Buena, Gran, Ultra, Sin Igual, **Amistad Inquebrantable +150k XP** y repeticiones de barra de 90 pts + Suerte) con previsión de **Huevo Suerte (×2)**, fecha de última actualización, sincronización mutua vinculando cuentas de amigos en la app, **escáner OCR de postales Vivillon** con aprendizaje de correcciones y pestaña **Descubrir** (*Amigos de amigos* y *Más activos*).
+- **Radar de Avistamientos entre amigos:** comparte spawns `100%` (30 min) o misiones de Poképaradas (hasta 00:00) con tus amigos, recibe avisos solo de lo que te falta dentro de tu radio local (con distancia exacta y Google Maps) y comprueba coordenadas pegadas de WhatsApp/Telegram.
+- **Eventos, Amigos y pulido visual:** PC `100%` en **Incursiones (Nv. 20 / 25)** y **Huevos (Nv. 20)** dentro de los eventos, carrusel deslizable con todos tus amigos (favoritos primero), revisión única de nivel 40 real, arreglo del icono de planeta regional en Generaciones, botones de telemetría sin desbordamiento y retirada del número de build visible en Info y Ajustes.
+
 ### v3.5.7 (Inglés al 100 %, Perfil de amigos, Solicitudes reales en Vivillon y Eventos plegables)
 - **Traducción completa al inglés (100 %):** todas las pantallas, modales, filtros, escáneres, tutoriales, eventos/misiones, formas, disfraces, Vivillon y regionales cambian al instante al inglés (incluyendo **Teselia → Unova** y **Código Cero → Type: Null**).
 - **Perfil de amigo y solicitudes reales:** nueva ficha de perfil de cualquier amigo (avatar, equipo, nivel, Vivillon, códigos de Pokémon GO con QR escaneable y resumen de colección sin mostrar su código ni su ubicación), arreglo del Buscador de Vivillon para enviar solicitudes reales al servidor y retirada definitiva de amigos locales fantasma y herencias antiguas.

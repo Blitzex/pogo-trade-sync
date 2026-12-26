@@ -22,10 +22,11 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     // Default initial list mode is "Empezar vacía" -> opens mandatory first-time Profile Setup before Home
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerCero/i }));
 
-    // Complete post-registration profile setup first -> then land on Home
+    // Complete post-registration profile setup first (entering real trainer level) -> then land on Home
     const saveInitialProfile = await screen.findByRole('button', {
       name: /Guardar y entrar a Inicio/i,
     });
+    fireEvent.change(screen.getByPlaceholderText(/Ej\. 50/i), { target: { value: '45' } });
     fireEvent.click(saveInitialProfile);
 
     await waitFor(() => {
@@ -67,7 +68,9 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.getByText(/Detectados 5 Pokémon/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerUno/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i }));
+    const saveUnoBtn = await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i });
+    fireEvent.change(screen.getByPlaceholderText(/Ej\. 50/i), { target: { value: '46' } });
+    fireEvent.click(saveUnoBtn);
 
     await waitFor(() => {
       expect(screen.getByText(/@TrainerUno/i)).toBeInTheDocument();
@@ -129,7 +132,9 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
       target: { value: '026,//alola,122,//galar,152&!4*&!Taiga' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como TrainerGen/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i }));
+    const saveGenBtn = await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i });
+    fireEvent.change(screen.getByPlaceholderText(/Ej\. 50/i), { target: { value: '47' } });
+    fireEvent.click(saveGenBtn);
     await waitFor(() => {
       expect(screen.getByText(/@TrainerGen/i)).toBeInTheDocument();
     });

@@ -21,8 +21,11 @@ import {
   Gift,
 } from 'lucide-react';
 import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
+import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
 import { UNOWN_ALPHABET, getFormAssetUrl } from '../../data/pokemonForms';
+import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
+import { analyzeRaidBoss } from '../raids/raidEngine';
 import { useI18n } from '../../i18n/useI18n';
 import { translateDateRangeText, translateEventText } from '../../i18n/dynamicTranslator';
 import { copyTextToClipboard } from '../../services/storageService';
@@ -167,6 +170,49 @@ function localizeEventCopy(raw: string, lang: AppLanguage): string {
       .join(' · ');
   }
   return direct;
+}
+
+function isRaidSection(section: { id: string; title: string }): boolean {
+  const hay = normalizeToken(`${section.id} ${section.title}`);
+  return /\b(raid|raids|incursion|incursiones|megaincursion|megaincursiones|mega)\b/.test(hay);
+}
+
+function isEggHint(text?: string): boolean {
+  if (!text) return false;
+  const hay = normalizeToken(text);
+  return /\b(huevo|huevos|egg|eggs|eclosion|hatch)\b/.test(hay);
+}
+
+function isEggSection(section: { id: string; title: string }): boolean {
+  return isEggHint(`${section.id} ${section.title}`);
+}
+
+function getRaidHundoCpPair(
+  dexId: number,
+  displayName?: string,
+  markKey?: string
+): { lv20: number; lv25: number } | null {
+  const variants = getFormVariantsForDex(dexId);
+  let formId: string | undefined;
+  if (variants.length > 0 && (displayName || markKey)) {
+    const hint = normalizeToken(`${displayName ?? ''} ${markKey ?? ''}`);
+    // In Mega Raids the post-raid catch encounter is always the base non-Mega species!
+    const isMegaEncounter = hint.includes('mega');
+    if (!isMegaEncounter) {
+      const matched = variants.find((v) => {
+        const fid = normalizeToken(v.formId);
+        const lbl = normalizeToken(v.label);
+        if (fid.includes('mega')) return false;
+        if (fid && hint.includes(fid)) return true;
+        const tokens = lbl.split(/\s+/).filter((w) => w.length >= 4 && w !== 'forma');
+        return tokens.some((tok) => hint.includes(tok));
+      });
+      formId = matched?.formId;
+    }
+  }
+  const analysis = analyzeRaidBoss(dexId, formId);
+  if (!analysis || analysis.lv20HundoCp <= 0) return null;
+  return { lv20: analysis.lv20HundoCp, lv25: analysis.lv25HundoCp };
 }
 
 export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
@@ -484,6 +530,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     boostedShiny?: boolean;
     shinyRateLabel?: string;
     maxCp100?: number;
+    raidCp100?: { lv20: number; lv25: number } | null;
+    eggCp100?: number | null;
     unownLetter?: string;
     customIconFile?: string;
     customIconUrl?: string;
@@ -499,6 +547,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       boostedShiny,
       shinyRateLabel,
       maxCp100,
+      raidCp100,
+      eggCp100,
       unownLetter,
       customIconFile,
       customIconUrl,
@@ -581,6 +631,19 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               {maxCp100 && maxCp100 > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 border border-indigo-500/30 text-[9.5px] font-extrabold font-mono shrink-0">
                   {t(`100% PC ${maxCp100}`, `100% CP ${maxCp100}`)}
+                </span>
+              )}
+              {!maxCp100 && raidCp100 && (
+                <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 border border-indigo-500/30 text-[9.5px] font-extrabold font-mono shrink-0">
+                  {t(
+                    `100% Nv.20 ${raidCp100.lv20} · Nv.25 ${raidCp100.lv25}`,
+                    `100% Lv.20 ${raidCp100.lv20} · Lv.25 ${raidCp100.lv25}`
+                  )}
+                </span>
+              )}
+              {!maxCp100 && !raidCp100 && eggCp100 && eggCp100 > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-teal-500/18 text-teal-400 border border-teal-500/30 text-[9.5px] font-extrabold font-mono shrink-0">
+                  {t(`100% Huevo ${eggCp100}`, `100% Egg ${eggCp100}`)}
                 </span>
               )}
             </div>
@@ -1636,6 +1699,10 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
 
                           {visibleNonMissionCustom.map((custom) => {
                             const access = custom.access ?? section.access ?? 'free';
+                            const showRaidCp = isRaidSection(section);
+                            const showEggCp =
+                              !showRaidCp &&
+                              (isEggSection(section) || isEggHint(custom.subtitle));
                             return renderEntryCard({
                               keyId: `${section.id}-custom-${custom.markKey}`,
                               markKey: custom.markKey,
@@ -1646,6 +1713,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                               boostedShiny: custom.boostedShiny,
                               shinyRateLabel: custom.shinyRateLabel,
                               maxCp100: custom.maxCp100,
+                              raidCp100: showRaidCp
+                                ? getRaidHundoCpPair(custom.dexId, custom.displayName, custom.markKey)
+                                : null,
+                              eggCp100: showEggCp
+                                ? (getRaidHundoCpPair(custom.dexId, custom.displayName, custom.markKey)?.lv20 ?? null)
+                                : null,
                               customIconFile: custom.iconFile,
                               customIconUrl: custom.iconUrl,
                               isBaseDexEntry: !custom.defaultInterested,
@@ -1655,6 +1728,10 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                             const sp = POKEDEX_BY_ID.get(dexId);
                             const meta = section.pokemonMeta?.[dexId];
                             const access = meta?.access ?? section.access ?? 'free';
+                            const showRaidCp = isRaidSection(section);
+                            const showEggCp =
+                              !showRaidCp &&
+                              (isEggSection(section) || isEggHint(meta?.note));
                             return renderEntryCard({
                               keyId: `${section.id}-${dexId}`,
                               markKey: String(dexId),
@@ -1664,6 +1741,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                               access,
                               boostedShiny: meta?.boostedShiny,
                               shinyRateLabel: meta?.shinyRateLabel,
+                              raidCp100: showRaidCp ? getRaidHundoCpPair(dexId, sp?.name) : null,
+                              eggCp100: showEggCp ? (getRaidHundoCpPair(dexId, sp?.name)?.lv20 ?? null) : null,
                             });
                           })}
                         </>

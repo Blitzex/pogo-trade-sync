@@ -97,7 +97,9 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
       target: { value: 'ClaveTest2026' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Crear cuenta y entrar como EntrenadorTest/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i }));
+    const saveTestBtn = await screen.findByRole('button', { name: /Guardar y entrar a Inicio/i });
+    fireEvent.change(screen.getByPlaceholderText(/Ej\. 50/i), { target: { value: '45' } });
+    fireEvent.click(saveTestBtn);
     await waitFor(() => expect(screen.getByText(/@EntrenadorTest/i)).toBeInTheDocument());
 
     // Dismiss 1st-visit Home tutorial cleanly once lazy chunk resolves
