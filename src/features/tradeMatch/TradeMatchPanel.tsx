@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   Sparkles,
@@ -24,11 +24,16 @@ import {
   getSpecialTradesCapForDate,
   loadCachedBonusOverride,
 } from '../bonuses/dailyBonusEngine';
+import {
+  isRemoteTradeAvailable,
+  resolveKnownFriendshipForFriend,
+} from '../friendship/friendshipXpEngine';
 import { translateEventText } from '../../i18n/dynamicTranslator';
 import { useI18n } from '../../i18n/useI18n';
 import { copyTextToClipboard } from '../../services/storageService';
 import {
   FRIENDSHIP_LABELS,
+  FRIENDSHIP_LABELS_EN,
   computeRoomTradeMatches,
   type TradeMatchItem,
 } from './TradeMatchEngine';
@@ -37,20 +42,13 @@ import type {
   CategoryState,
   DailyTradeSessionState,
   FriendshipLevel,
+  FriendshipTrackerEntry,
   LuckyTradeEntry,
   MemberSnapshot,
   TradeOfferEntry,
   TrainerProfile,
 } from '../../types/appTypes';
 import { getTeamTheme } from '../../theme/teamTheme';
-
-const FRIENDSHIP_LABELS_EN: Record<FriendshipLevel, string> = {
-  good: 'Good Friend (1★)',
-  great: 'Great Friend (2★)',
-  ultra: 'Ultra Friend (3★)',
-  best: 'Best Friend (4★)',
-  forever: 'Forever Friend (5★ · Remote)',
-};
 
 function translateCostumeName(raw: string, isEn: boolean): string {
   if (!isEn || !raw) return raw;
@@ -116,6 +114,8 @@ interface TradeMatchPanelProps {
   myShiny: CategoryState;
   myOffers: TradeOfferEntry[];
   luckyTrades: LuckyTradeEntry[];
+  friendshipEntries?: FriendshipTrackerEntry[];
+  selectedOwnerId?: string;
   dailySession?: DailyTradeSessionState;
   remoteMembers: Record<string, MemberSnapshot>;
   onChangeOffers: (next: TradeOfferEntry[]) => void;
@@ -132,6 +132,8 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   myShiny,
   myOffers,
   luckyTrades,
+  friendshipEntries = [],
+  selectedOwnerId,
   dailySession,
   remoteMembers,
   onChangeOffers,
@@ -144,6 +146,11 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   const { isEn, t, strings } = useI18n();
   const [tab, setTab] = useState<'matches' | 'wanted' | 'offers' | 'lucky'>('matches');
   const [matchCategoryFilter, setMatchCategoryFilter] = useState<'all' | 'hundo' | 'shiny'>('all');
+  const [selectedTradeFriendId, setSelectedTradeFriendId] = useState<string>(() =>
+    selectedOwnerId && selectedOwnerId !== 'me' && remoteMembers[selectedOwnerId]
+      ? selectedOwnerId
+      : 'all'
+  );
   const [wantedCategoryTab, setWantedCategoryTab] = useState<'hundo' | 'shiny'>(() =>
     myHundo.filter.dexEntries.length === 0 && myShiny.filter.dexEntries.length > 0
       ? 'shiny'
@@ -151,8 +158,64 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   );
   const [wantedSearch, setWantedSearch] = useState('');
   const [friendship, setFriendship] = useState<FriendshipLevel>('best');
+  const [manualFriendshipOverride, setManualFriendshipOverride] = useState(false);
   const [offerSearch, setOfferSearch] = useState('');
   const [offerShiny, setOfferShiny] = useState(false);
+
+  const knownFriendshipByMemberId = useMemo(() => {
+    const map: Record<string, { level: FriendshipLevel; entry: FriendshipTrackerEntry }> = {};
+    for (const [id, member] of Object.entries(remoteMembers)) {
+      const resolved = resolveKnownFriendshipForFriend(
+        friendshipEntries,
+        member.profile.username,
+        id
+      );
+      if (resolved) {
+        map[id] = resolved;
+      }
+    }
+    return map;
+  }, [remoteMembers, friendshipEntries]);
+
+  const friendshipLevelByMemberId = useMemo(() => {
+    const out: Record<string, FriendshipLevel> = {};
+    for (const [id, info] of Object.entries(knownFriendshipByMemberId)) {
+      out[id] = info.level;
+    }
+    // If a specific friend is selected and user explicitly changed the dropdown, honor their manual override
+    if (selectedTradeFriendId !== 'all' && manualFriendshipOverride) {
+      out[selectedTradeFriendId] = friendship;
+    }
+    return out;
+  }, [knownFriendshipByMemberId, selectedTradeFriendId, manualFriendshipOverride, friendship]);
+
+  // Sync with top-bar selected friend if it changes to an actual friend
+  useEffect(() => {
+    if (selectedOwnerId && selectedOwnerId !== 'me' && remoteMembers[selectedOwnerId]) {
+      setSelectedTradeFriendId(selectedOwnerId);
+      setManualFriendshipOverride(false);
+    }
+  }, [selectedOwnerId, remoteMembers]);
+
+  // Automatically set the friendship dropdown to the selected friend's known level from XP tracker
+  useEffect(() => {
+    if (selectedTradeFriendId === 'all') return;
+    const known = knownFriendshipByMemberId[selectedTradeFriendId];
+    if (known && !manualFriendshipOverride) {
+      setFriendship(known.level);
+    }
+  }, [selectedTradeFriendId, knownFriendshipByMemberId, manualFriendshipOverride]);
+
+  const luckyDetectedFriends = useMemo(
+    () =>
+      Object.entries(knownFriendshipByMemberId)
+        .filter(([, info]) => info.entry.isLuckyFriend)
+        .map(([memberId, info]) => ({
+          id: memberId,
+          trainerName: remoteMembers[memberId]?.profile.username ?? info.entry.trainerName,
+        })),
+    [knownFriendshipByMemberId, remoteMembers]
+  );
 
   const unregisteredCostumes = useMemo(() => {
     const activeCat = wantedCategoryTab === 'hundo' ? myHundo : myShiny;
@@ -173,8 +236,17 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
         myOffers,
         remoteMembers,
         friendship,
+        friendshipByFriendId: friendshipLevelByMemberId,
       }),
-    [myHundo, myShiny, myOffers, remoteMembers, friendship]
+    [myHundo, myShiny, myOffers, remoteMembers, friendship, friendshipLevelByMemberId]
+  );
+
+  const visibleMatches = useMemo(
+    () =>
+      selectedTradeFriendId === 'all'
+        ? matches
+        : matches.filter((m) => m.friendId === selectedTradeFriendId),
+    [matches, selectedTradeFriendId]
   );
 
   const myWantedHundoEntries = myHundo.filter.dexEntries;
@@ -599,16 +671,69 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       {tab === 'matches' && (
         <div className="space-y-3">
           <div className="soft-card rounded-3xl p-3.5 space-y-2.5">
+            {matches.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTradeFriendId('all');
+                    setManualFriendshipOverride(false);
+                  }}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold border shrink-0 transition ${
+                    selectedTradeFriendId === 'all'
+                      ? 'team-pill-active'
+                      : 'bg-zinc-100 border-transparent text-zinc-500'
+                  }`}
+                >
+                  {t('Todos', 'All')} ({matches.length})
+                </button>
+                {matches.map((m) => {
+                  const known = knownFriendshipByMemberId[m.friendId];
+                  const active = selectedTradeFriendId === m.friendId;
+                  return (
+                    <button
+                      key={m.friendId}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTradeFriendId(m.friendId);
+                        setManualFriendshipOverride(false);
+                        if (known) setFriendship(known.level);
+                      }}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold border shrink-0 transition inline-flex items-center gap-1 ${
+                        active
+                          ? 'team-pill-active'
+                          : 'bg-zinc-100 border-transparent text-zinc-600'
+                      }`}
+                    >
+                      <span>{m.friendName}</span>
+                      {known?.entry.isLuckyFriend && <span>✨</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
-                <Coins className="w-4 h-4 text-amber-400" />
-                {t('Amistad (5 niveles):', 'Friendship (5 tiers):')}
+              <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5 min-w-0">
+                <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="truncate">
+                  {selectedTradeFriendId !== 'all' &&
+                  knownFriendshipByMemberId[selectedTradeFriendId] &&
+                  !manualFriendshipOverride
+                    ? t('Amistad (auto):', 'Friendship (auto):')
+                    : t('Amistad:', 'Friendship:')}
+                </span>
               </span>
               <select
                 aria-label={t('Nivel de amistad', 'Friendship level')}
                 value={friendship}
-                onChange={(e) => setFriendship(e.target.value as FriendshipLevel)}
-                className="px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-bold text-zinc-900"
+                onChange={(e) => {
+                  setFriendship(e.target.value as FriendshipLevel);
+                  if (selectedTradeFriendId !== 'all') {
+                    setManualFriendshipOverride(true);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-bold text-zinc-900 max-w-[65%]"
               >
                 {(Object.keys(FRIENDSHIP_LABELS) as FriendshipLevel[]).map((lvl) => (
                   <option key={lvl} value={lvl}>
@@ -622,8 +747,8 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               <div className="px-3 py-1.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-[11px] font-semibold text-emerald-500 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 shrink-0" />
                 {t(
-                  'Intercambio remoto desbloqueado · Mismo polvo que 4★ y suelo IV 5/5/5',
-                  'Remote trading unlocked · Same dust cost as 4★ and 5/5/5 IV floor'
+                  'Intercambio remoto desbloqueado (nivel 5 completado) · Mismo polvo que 4★ y suelo IV 5/5/5',
+                  'Remote trading unlocked (Level 5 reached) · Same dust cost as 4★ and 5/5/5 IV floor'
                 )}
               </div>
             )}
@@ -652,7 +777,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
             </div>
           </div>
 
-          {matches.length === 0 ? (
+          {visibleMatches.length === 0 ? (
             <div className="soft-card rounded-3xl p-6 text-center space-y-1.5">
               <div className="text-sm font-extrabold text-zinc-900">
                 {t('Sin amigos añadidos aún', 'No friends added yet')}
@@ -665,19 +790,51 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               </p>
             </div>
           ) : (
-            matches.map((friend) => {
+            visibleMatches.map((friend) => {
               const giveCount = filterMatchItems(friend.iCanGiveThem).length;
               const getCount = filterMatchItems(friend.theyCanGiveMe).length;
               const directCount = giveCount + getCount;
+              const known = knownFriendshipByMemberId[friend.friendId];
+              const friendLevelLabel = isEn
+                ? FRIENDSHIP_LABELS_EN[friend.effectiveFriendship]
+                : FRIENDSHIP_LABELS[friend.effectiveFriendship];
               return (
                 <div key={friend.friendId} className="soft-card rounded-3xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-sm font-black text-zinc-900 truncate">{friend.friendName}</div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-sm font-black text-zinc-900 truncate">
+                          {friend.friendName}
+                        </span>
+                        {known?.entry.isLuckyFriend && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 text-[9.5px] font-extrabold">
+                            ✨ {t('Suerte', 'Lucky')}
+                          </span>
+                        )}
+                        {known && friend.effectiveFriendship === 'forever' && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full border text-[9.5px] font-extrabold ${
+                              isRemoteTradeAvailable(known.entry)
+                                ? 'bg-sky-500/18 text-sky-400 border-sky-500/35'
+                                : 'bg-zinc-100 text-zinc-500 border-zinc-200 line-through'
+                            }`}
+                          >
+                            {isRemoteTradeAvailable(known.entry)
+                              ? t('Remoto ✓', 'Remote ✓')
+                              : t('Remoto usado', 'Remote used')}
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] text-zinc-500">
                         {t(
                           `${directCount} coincidencias directas`,
                           `${directCount} direct ${directCount === 1 ? 'match' : 'matches'}`
+                        )}
+                        {friend.friendshipAutoDetected && (
+                          <span className="text-emerald-500 font-bold">
+                            {' '}
+                            · {friendLevelLabel}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -1054,6 +1211,26 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       {/* TAB 4: LUCKY TRADES */}
       {tab === 'lucky' && (
         <div className="space-y-3">
+          {luckyDetectedFriends.length > 0 && (
+            <div className="soft-card rounded-3xl p-3.5 space-y-2">
+              <div className="text-[11px] font-extrabold text-amber-400">
+                ✨ {t('Amigos conectados con Suerte:', 'Connected Lucky Friends:')}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {luckyDetectedFriends.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setLuckyFriend(f.trainerName)}
+                    className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-400 text-[11px] font-extrabold"
+                  >
+                    ✨ {f.trainerName}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <form onSubmit={addLuckyTrade} className="soft-card rounded-3xl p-4 space-y-2.5">
             <div className="text-xs font-extrabold text-amber-400 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4" />

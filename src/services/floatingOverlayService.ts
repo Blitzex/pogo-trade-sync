@@ -3,7 +3,7 @@ import type { IvRenameRules } from '../engine/ivRenameEngine';
 import type { TrainerTeam } from '../types/appTypes';
 import { tr } from '../i18n/es';
 
-export type OverlayTabMode = 'iv' | 'pvp' | 'xxl' | 'catch' | 'friendship';
+export type OverlayTabMode = 'iv' | 'pvp' | 'xxl' | 'catch' | 'friendship' | 'postcard';
 
 export interface OverlayStatus {
   running: boolean;
@@ -67,6 +67,7 @@ interface FloatingOverlayNativePlugin {
     rawText?: string;
   }>;
   consumePendingFriendshipScans(): Promise<{ scansJson: string }>;
+  consumePendingPostcardScans(): Promise<{ scansJson: string }>;
   recognizePostcardImage(options: { base64: string }): Promise<{
     found: boolean;
     locationText?: string;
@@ -136,8 +137,10 @@ export async function startFloatingOverlay(
       };
     }
     const modeLabel =
-      extras?.initialTab === 'friendship'
-        ? tr('Amistad XP + Postales', 'Friendship XP + Postcards')
+      extras?.initialTab === 'postcard'
+        ? tr('Postales Vivillon', 'Vivillon Postcards')
+        : extras?.initialTab === 'friendship'
+          ? tr('Amistad XP + Postales', 'Friendship XP + Postcards')
         : extras?.initialTab === 'pvp'
           ? 'PvP (IV + Meta)'
           : extras?.initialTab === 'xxl'
@@ -145,12 +148,18 @@ export async function startFloatingOverlay(
             : extras?.initialTab === 'catch'
               ? tr('Captura β', 'Catch β')
               : 'IV + PvP + XXL';
+    const actionTarget =
+      extras?.initialTab === 'postcard'
+        ? tr('una postal de regalo', 'a gift postcard')
+        : extras?.initialTab === 'friendship'
+          ? tr('los corazones de amistad o una postal', 'friendship hearts or a postcard')
+          : tr('cualquier Pokémon', 'any Pokémon');
     return {
       ok: true,
       running: res.running,
       message: tr(
-        `Botón flotante ${modeLabel} activo. Abre Pokémon GO y tócalo sobre cualquier Pokémon.`,
-        `Floating ${modeLabel} bubble active. Open Pokémon GO and tap it on any Pokémon.`
+        `Botón flotante ${modeLabel} activo. Abre Pokémon GO y tócalo sobre ${actionTarget}.`,
+        `Floating ${modeLabel} bubble active. Open Pokémon GO and tap it on ${actionTarget}.`
       ),
     };
   } catch (err) {
@@ -282,8 +291,10 @@ export async function toggleFloatingOverlayUnified(
   const scanRes = await deps.enableScan();
   const afterScan = await deps.getStatus();
   const modeLabel =
-    extras?.initialTab === 'friendship'
-      ? tr('Amistad + Postales', 'Friendship + Postcards')
+    extras?.initialTab === 'postcard'
+      ? tr('Postales Vivillon', 'Vivillon Postcards')
+      : extras?.initialTab === 'friendship'
+        ? tr('Amistad + Postales', 'Friendship + Postcards')
       : extras?.initialTab === 'pvp'
         ? 'PvP'
         : extras?.initialTab === 'xxl'
@@ -406,12 +417,32 @@ export async function consumePendingFriendshipScansNative(): Promise<
     pointsRemaining: number;
     isLuckyFriend: boolean;
     updatedAt: number;
-    source: 'ocr_overlay';
   }>
 > {
   if (!Capacitor.isNativePlatform()) return [];
   try {
     const res = await FloatingOverlayNative.consumePendingFriendshipScans();
+    if (!res?.scansJson) return [];
+    const parsed = JSON.parse(res.scansJson) as unknown;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function consumePendingPostcardScansNative(): Promise<
+  Array<{
+    locationText: string;
+    senderName?: string;
+    primaryPatternId?: string;
+    exact?: boolean;
+    rawText?: string;
+    scannedAt?: number;
+  }>
+> {
+  if (!Capacitor.isNativePlatform()) return [];
+  try {
+    const res = await FloatingOverlayNative.consumePendingPostcardScans();
     if (!res?.scansJson) return [];
     const parsed = JSON.parse(res.scansJson) as unknown;
     return Array.isArray(parsed) ? parsed : [];

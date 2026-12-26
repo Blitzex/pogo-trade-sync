@@ -38,11 +38,11 @@ export interface PvpIvFloorOption {
 
 export const PVP_IV_FLOORS: readonly PvpIvFloorOption[] = [
   { floor: 0, label: '0 (Salvaje)' },
-  { floor: 1, label: '1 (Buena amistad)' },
-  { floor: 2, label: '2 (Gran amistad)' },
+  { floor: 1, label: '1 (Buena Amistad)' },
+  { floor: 2, label: '2 (Gran Amistad)' },
   { floor: 3, label: '3 (Ultraamistad)' },
   { floor: 4, label: '4 (Clima)' },
-  { floor: 5, label: '5 (Amistad sin igual / eterna)' },
+  { floor: 5, label: '5 (Amistad sin Igual / Inquebrantable)' },
   { floor: 6, label: '6 (Oscuro Raid)' },
   { floor: 10, label: '10 (Incursión / Huevo / Misión)' },
   { floor: 12, label: '12 (Suerte)' },

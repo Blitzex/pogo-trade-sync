@@ -253,6 +253,14 @@ public class FloatingOverlayPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void consumePendingPostcardScans(PluginCall call) {
+        String scansJson = PostcardVivillonResolver.consumePendingPostcardScansJson(getContext());
+        JSObject res = new JSObject();
+        res.put("scansJson", scansJson);
+        call.resolve(res);
+    }
+
+    @PluginMethod
     public void recognizePostcardImage(PluginCall call) {
         String base64 = call.getString("base64", "");
         if (base64 == null || base64.isEmpty()) {

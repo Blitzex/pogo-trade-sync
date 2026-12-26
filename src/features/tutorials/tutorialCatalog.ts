@@ -54,10 +54,10 @@ export const TUTORIAL_MENU_GROUPS: readonly TutorialMenuGroupDef[] = [
   },
   {
     id: 'intercambios',
-    title: 'Intercambios y Amigos',
-    enTitle: 'Trades & Friends',
-    subtitle: 'Matches automáticos, Disfraces sin registrar y Buscador Vivillon',
-    enSubtitle: 'Auto-matches, unregistered Costumes, and Vivillon Finder',
+    title: 'Amistad e Intercambios',
+    enTitle: 'Friends & Trades',
+    subtitle: 'XP y Huevo Suerte, Intercambios, Buscador Vivillon, Postales y Descubrir',
+    enSubtitle: 'XP & Lucky Egg, Trades, Vivillon Finder, Postcards & Discover',
   },
   {
     id: 'eventos',
@@ -519,26 +519,37 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     menuGroup: 'valoracion',
     title: 'Evaluador de Rangos PvP',
     enTitle: 'PvP Rank Evaluator',
-    version: '3.5.8',
+    version: '3.5.10',
     steps: [
       {
         id: 'pvp-smart-viability',
         sinceVersion: '3.5.8',
-        title: 'Liga recomendada, ranking PvPoke y mote automático',
-        enTitle: 'Recommended league, PvPoke rank & auto nickname',
-        body: 'El escáner (en la app y en la pestaña PvP del flotante) indica para qué liga sirve tu Pokémon (Súper, Ultra o Máster), su rango IV de especie, su posición global en PvPoke y copia automáticamente un mote listo para pegar (ej. PvP #1 Ultra).',
+        title: 'Viabilidad global en meta (PvPoke) y mejor liga',
+        enTitle: 'Global meta viability (PvPoke) & best league',
+        body: 'Además del rango IV de esa especie (#1–#4096), la app comprueba su ranking global en Liga Súper, Ultra y Máster y te dice automáticamente si es Top Meta, Viable o Fuera de meta y en qué liga te conviene subirlo.',
         enBody:
-          'The scanner (in-app and on the floating PvP tab) identifies which league fits your Pokémon (Great, Ultra, or Master), shows species IV rank plus global PvPoke rank, and auto-copies a ready-to-paste nickname (e.g. PvP #1 Ultra).',
+          'Beyond species IV rank (#1–#4096), the app checks global rankings across Great, Ultra, and Master League and tells you automatically whether it is Top Meta, Viable, or Off-meta and which league fits best.',
         icon: 'scanner',
+      },
+      {
+        id: 'pvp-ocr-nickname',
+        sinceVersion: '3.5.10',
+        title: 'Escáner flotante PvP y mote automático',
+        enTitle: 'Floating PvP scanner & auto nickname',
+        body: 'Activa la burbuja flotante en modo PvP sobre Pokémon GO: al escanear la valoración detecta la mejor liga y copia al portapapeles un mote compacto listo para pegar (ej. «PvP #1 Ultra» o «PvP #12 Sup»).',
+        enBody:
+          'Enable the floating bubble in PvP mode over Pokémon GO: scanning an appraisal detects the best league and auto-copies a compact nickname (e.g. "PvP #1 Ultra" or "PvP #12 Sup") ready to paste.',
+        icon: 'scanner',
+        platform: 'android',
       },
       {
         id: 'pvp-ranks',
         sinceVersion: '3.1.1',
-        title: 'Comprueba el producto de stats al instante',
-        enTitle: 'Check stat product instantly',
-        body: 'Introduce la especie y sus IVs para ver su puesto exacto (Rank #1–#4096) y PC máximo en Liga Chica, Super, Ultra y Máster.',
+        title: 'Cálculo manual de Top 5, PC y coste de Polvo',
+        enTitle: 'Manual Top 5, CP & Stardust cost',
+        body: 'Introduce la especie y sus IVs (con suelo de amistad o intercambio) para ver su puesto exacto (Rank #1–#4096), Top 5, PC máximo y coste en Polvo Estelar y Caramelos/XL.',
         enBody:
-          'Enter the species and IVs to see its exact rank (Rank #1–#4096) and max CP in Little, Great, Ultra, and Master League.',
+          'Enter the species and IVs (with friendship or trade IV floor) to see its exact rank (Rank #1–#4096), Top 5, max CP, and Stardust / Candy XL upgrade cost.',
         icon: 'scanner',
       },
     ],
@@ -563,12 +574,41 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     ],
   },
   {
+    sectionId: 'friends_hub',
+    menuGroup: 'intercambios',
+    title: 'Amistad e Intercambios',
+    enTitle: 'Friends & Trades',
+    version: '3.5.10',
+    steps: [
+      {
+        id: 'friends-hub-overview',
+        sinceVersion: '3.5.10',
+        title: 'Todo lo social reunido en 5 submenús',
+        enTitle: 'All social tools in 5 submenus',
+        body: 'Desde aquí accedes a XP y Huevo Suerte, Intercambios con nivel automático, Buscador Vivillon, Escáner de Postales y Descubrir Entrenadores. Cada apartado tiene su propia guía paso a paso al entrar.',
+        enBody:
+          'Access XP & Lucky Egg, Auto-level Trades, Vivillon Finder, Postcard Scanner, and Discover Trainers from here. Each section has its own step-by-step guide when you open it.',
+        icon: 'trades',
+      },
+    ],
+  },
+  {
     sectionId: 'trades',
     menuGroup: 'intercambios',
     title: 'Intercambios y Sesión diaria',
     enTitle: 'Trades & Daily Session',
-    version: '3.1.2',
+    version: '3.5.10',
     steps: [
+      {
+        id: 'trades-auto-friendship',
+        sinceVersion: '3.5.10',
+        title: 'Nivel de amistad automático y Suerte',
+        enTitle: 'Auto friendship level & Lucky Friends',
+        body: 'Selecciona cualquier amigo arriba y la app aplica automáticamente su nivel de amistad real (hasta Amistad Inquebrantable 5★) desde tus datos de XP y Huevo Suerte, mostrando si tiene Remoto disponible y tus amigos ★ Con Suerte listos para pactar.',
+        enBody:
+          'Select any friend at the top and the app automatically sets their real friendship level (up to Forever Friend 5★) from your XP tracker, showing Remote Trade status and your ★ Lucky Friends ready to schedule.',
+        icon: 'trades',
+      },
       {
         id: 'trades-auto-match',
         sinceVersion: '3.1.0',
@@ -602,22 +642,129 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     ],
   },
   {
-    sectionId: 'vivillon_finder',
+    sectionId: 'friendship_xp',
     menuGroup: 'intercambios',
-    title: 'Amistades y Experiencia',
-    enTitle: 'Friendships & XP',
-    version: '3.5.8',
+    title: 'XP y Huevo Suerte',
+    enTitle: 'XP & Lucky Egg',
+    version: '3.5.10',
     steps: [
       {
-        id: 'friendship-xp-ocr',
-        sinceVersion: '3.5.8',
-        title: 'Escáner OCR de Amistad, Huevo Suerte y Postales',
-        enTitle: 'Friendship XP, Lucky Egg & Postcard OCR',
-        body: 'Escanea en vivo o por capturas tus amistades para calcular cuánta XP ganas (×2 con Huevo Suerte, incluyendo Amistad Inquebrantable +150k XP), escanea postales para conocer su motivo de Vivillon y descubre amigos de amigos.',
+        id: 'fxp-ocr-scan',
+        sinceVersion: '3.5.10',
+        title: 'Escáner OCR en vivo o por capturas',
+        enTitle: 'Live or batch OCR scanner',
+        body: 'Abre los corazones de cualquier amigo en Pokémon GO y escanea con la burbuja flotante o importa varias capturas a la vez: la app lee nick, nivel (hasta Amistad Inquebrantable +150.000 XP y barra repetible de 90 pts), puntos restantes y ✨ Suerte.',
         enBody:
-          'Scan friend screens live or in batch to calculate Lucky Egg XP (including Forever Friends +150k XP), scan postcards for their Vivillon pattern, and discover mutual/active trainers.',
+          'Open any friend hearts screen in Pokémon GO and scan with the floating bubble or import multiple screenshots at once: the app reads nickname, tier (up to Forever Friend +150k XP & 90-pt repeat bar), points remaining, and ✨ Lucky status.',
         icon: 'vivillon',
       },
+      {
+        id: 'fxp-lucky-egg-groups',
+        sinceVersion: '3.5.10',
+        title: 'Previsión de Huevo Suerte y listas plegables',
+        enTitle: 'Lucky Egg forecast & collapsible groups',
+        body: 'Arriba ves cuánta XP ganas con los amigos a 1 punto (normal y ×2 con Huevo Suerte). Abajo puedes ordenar por Nivel de amistad o por Puntos con menús plegables y los botones «Interactuado hoy (-1)» o «Subir nivel».',
+        enBody:
+          'At the top you see exact XP from friends 1 point away (base and ×2 Lucky Egg). Below, switch between By Level or By Points in collapsible sections, and tap "Interacted today (-1)" or "Next level".',
+        icon: 'vivillon',
+      },
+      {
+        id: 'fxp-remote-lucky-sync',
+        sinceVersion: '3.5.10',
+        title: 'Remoto, Suerte y cuentas vinculadas',
+        enTitle: 'Remote Trade, Lucky & linked accounts',
+        body: 'El botón «Remoto ✓ / Remoto usado» aparece al alcanzar el nivel 5 por primera vez (barra de 90 pts) para marcar si ya lo gastaste en esta iteración. También puedes alternar ✨ Suerte en 1 toque y vincular amigos con cuenta en TradeSync PG para sincronizar puntos entre los dos.',
+        enBody:
+          'The "Remote ✓ / Remote used" toggle appears once Level 5 is reached (90-pt bar) so you can mark whether this iteration Remote Trade is still available. You can also toggle ✨ Lucky in 1 tap and link TradeSync PG friends to sync points mutually.',
+        icon: 'vivillon',
+      },
+      {
+        id: 'fxp-inactivity-alert',
+        sinceVersion: '3.5.10',
+        title: 'Aviso automático de inactividad (+1 semana)',
+        enTitle: 'Automatic 1+ week inactivity alert',
+        body: 'Cada vez que actualices tus amistades, si la app detecta que llevas 1 semana o más en el mismo punto sin subir con alguien, te avisa al momento y lo agrupa en la tarjeta «Sin avance (+1 semana)».',
+        enBody:
+          'Whenever you re-scan your friendships, if the app sees zero progress for 1+ week with someone, it alerts you right away and highlights them in the "No progress (1+ week)" card.',
+        icon: 'vivillon',
+      },
+    ],
+  },
+  {
+    sectionId: 'postcard_vivillon',
+    menuGroup: 'intercambios',
+    title: 'Escáner de Postales Vivillon',
+    enTitle: 'Vivillon Postcard Scanner',
+    version: '3.5.10',
+    steps: [
+      {
+        id: 'postcard-ocr-live',
+        sinceVersion: '3.5.10',
+        title: 'Escáner flotante o captura de regalo',
+        enTitle: 'Floating scanner or gift screenshot',
+        body: 'Abre un regalo en Pokémon GO (donde aparece «Saludos desde...») y toca la burbuja flotante en modo Postal o sube una captura: la app lee la ciudad/país y el nick del remitente automáticamente.',
+        enBody:
+          'Open a gift in Pokémon GO (where "Greetings from..." appears) and tap the floating bubble in Postcard mode or import a screenshot: the app reads city/country and sender nickname automatically.',
+        icon: 'vivillon',
+      },
+      {
+        id: 'postcard-border-learn',
+        sinceVersion: '3.5.10',
+        title: 'Exacto vs zonas fronterizas y aprendizaje',
+        enTitle: 'Exact vs border zones & learning',
+        body: 'Te indica si el motivo de Vivillon es exacto o cuáles son las posibilidades si está cerca de una frontera. Si confirmas o corriges qué motivo dio, la app lo aprende para futuras lecturas.',
+        enBody:
+          'Shows whether the Vivillon pattern is exact or lists border possibilities. Confirming or correcting the pattern teaches the app for future scans.',
+        icon: 'vivillon',
+      },
+      {
+        id: 'postcard-xp-sync',
+        sinceVersion: '3.5.10',
+        title: 'Sincronización con la ficha de XP del amigo',
+        enTitle: 'Syncs to friend XP entry',
+        body: 'Cuando el motivo es exacto (o lo confirmas), se guarda automáticamente en la ficha interna de XP de ese remitente. Si ese amigo tiene cuenta vinculada en TradeSync PG, siempre manda el motivo puesto en su perfil.',
+        enBody:
+          'When the pattern is exact (or confirmed), it saves automatically to that sender XP entry. If linked to a TradeSync PG account, their own profile Vivillon pattern always takes precedence.',
+        icon: 'vivillon',
+      },
+    ],
+  },
+  {
+    sectionId: 'discover_trainers',
+    menuGroup: 'intercambios',
+    title: 'Descubrir Entrenadores',
+    enTitle: 'Discover Trainers',
+    version: '3.5.10',
+    steps: [
+      {
+        id: 'discover-mutuals',
+        sinceVersion: '3.5.10',
+        title: 'Amigos de amigos',
+        enTitle: 'Friends of friends',
+        body: 'Encuentra entrenadores que ya tienen amigos en común contigo en TradeSync PG, revisa su nivel y motivo de Vivillon y envía solicitud en 1 toque.',
+        enBody:
+          'Find trainers who share mutual friends with you in TradeSync PG, view their level and Vivillon pattern, and send a friend request in 1 tap.',
+        icon: 'vivillon',
+      },
+      {
+        id: 'discover-active',
+        sinceVersion: '3.5.10',
+        title: 'Entrenadores más activos',
+        enTitle: 'Most active trainers',
+        body: 'Explora los jugadores activos recientemente para ampliar tu lista de regalos diarios, intercambios y XP.',
+        enBody:
+          'Browse recently active trainers to grow your daily gift, trade, and XP circle.',
+        icon: 'vivillon',
+      },
+    ],
+  },
+  {
+    sectionId: 'vivillon_finder',
+    menuGroup: 'intercambios',
+    title: 'Buscador Vivillon',
+    enTitle: 'Vivillon Finder',
+    version: '3.5.10',
+    steps: [
       {
         id: 'vivillon-finder-privacy',
         sinceVersion: '3.1.0',
@@ -632,12 +779,51 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
       {
         id: 'vivillon-finder-multiselect',
         sinceVersion: '3.1.1',
-        title: 'Selección múltiple de motivos',
-        enTitle: 'Multi-select patterns',
-        body: 'Marca varios motivos de Vivillon a la vez o pulsa «Los que me faltan» para filtrar todos los patrones pendientes de golpe.',
+        title: 'Selección múltiple de motivos plegable',
+        enTitle: 'Collapsible multi-select patterns',
+        body: 'Despliega los motivos cuando los necesites, marca varios a la vez o pulsa «Los que me faltan» para filtrar todos tus patrones pendientes de golpe.',
         enBody:
-          'Pick multiple Vivillon patterns at once or tap "Missing patterns" to filter all pending patterns in one tap.',
+          'Expand patterns whenever needed, pick multiple at once, or tap "Missing patterns" to filter all pending patterns in one tap.',
         icon: 'vivillon',
+      },
+    ],
+  },
+  {
+    sectionId: 'radar',
+    menuGroup: 'eventos',
+    title: 'Radar de Avistamientos',
+    enTitle: 'Sightings Radar',
+    version: '3.5.10',
+    steps: [
+      {
+        id: 'radar-private-radius',
+        sinceVersion: '3.5.10',
+        title: 'Usa tu ubicación privada del Perfil',
+        enTitle: 'Uses your private Profile location',
+        body: 'El radar usa directamente la ubicación privada que guardaste en tu Perfil (nunca se comparte con otros) y tu radio en km para avisarte solo de Pokémon que te faltan y están cerca de ti.',
+        enBody:
+          'The radar automatically uses your private Profile location (never shared) and radius in km to alert you only about wanted Pokémon nearby.',
+        icon: 'events',
+      },
+      {
+        id: 'radar-report-friends',
+        sinceVersion: '3.5.10',
+        title: 'Avisos entre amigos (100% y Misiones)',
+        enTitle: 'Friend sightings (100% & Quests)',
+        body: 'Si encuentras un 100% salvaje (caduca en 30 min) o una Poképarada con misión buena (dura hasta las 00:00), publícalo para tus amigos: solo les saltará aviso a quienes lo busquen y estén dentro de su radio.',
+        enBody:
+          'When you spot a wild 100% (30 min TTL) or a great PokéStop quest (until midnight), post it for friends: only friends who want that species within their radius get notified.',
+        icon: 'events',
+      },
+      {
+        id: 'radar-paste-coords',
+        sinceVersion: '3.5.10',
+        title: 'Comprobar coordenadas de WhatsApp o Telegram',
+        enTitle: 'Check pasted WhatsApp/Telegram coords',
+        body: 'Pega cualquier mensaje con coordenadas y especie para ver al instante si te falta (100% o Shiny), a qué distancia está de ti y abrirlo directamente en Google Maps.',
+        enBody:
+          'Paste any coordinates and species to immediately check whether you need it (100% or Shiny), its distance from you, and open it directly in Google Maps.',
+        icon: 'events',
       },
     ],
   },
@@ -675,8 +861,18 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     menuGroup: 'eventos',
     title: 'Planificador de Eventos',
     enTitle: 'Event Planner',
-    version: '3.5.7',
+    version: '3.5.10',
     steps: [
+      {
+        id: 'events-raid-egg-cp',
+        sinceVersion: '3.5.10',
+        title: 'PC 100% en Incursiones (Nv. 20/25) y Huevos (Nv. 20)',
+        enTitle: '100% CP in Raids (Lv. 20/25) & Eggs (Lv. 20)',
+        body: 'En las fichas de Incursiones y Huevos de cada evento ves directamente el PC perfecto (100% IV) tanto normal como con clima potenciado (Nv. 25 en raids) para identificar un cien al instante.',
+        enBody:
+          'In Raid and Egg sections of every event you immediately see the exact 100% IV CP (normal Lv. 20 and weather-boosted Lv. 25 for raids) to spot a hundo instantly.',
+        icon: 'events',
+      },
       {
         id: 'events-collapsible-filter',
         sinceVersion: '3.5.7',

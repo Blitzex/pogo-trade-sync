@@ -533,14 +533,39 @@ function matchRuleList(normText: string, rules: GeoVivillonRule[]): GeoVivillonR
   return bestRule;
 }
 
+function sanitizeHandleCandidate(raw: string): string {
+  return raw.replace(/^[^A-Za-z0-9_.-]+|[^A-Za-z0-9_.-]+$/g, '').trim();
+}
+
+function isPostcardUiNoise(line: string): boolean {
+  const n = normalizeToken(line);
+  return (
+    !n ||
+    n === 'abrir' ||
+    n === 'open' ||
+    n === 'enviar' ||
+    n === 'send' ||
+    n === 'x' ||
+    n.startsWith('saludos desde') ||
+    n.startsWith('greetings from') ||
+    /^\d{1,2}[:.]\d{2}/.test(line) ||
+    /^\d{1,3}%?$/.test(line)
+  );
+}
+
 /**
  * Resolves a postcard location string (or full OCR dump from a Pokémon GO Gift Postcard)
  * into its exact Vivillon pattern OR explicit primary + possible alternatives when near a border.
+ * Optionally accepts `knownFriendNames` so sender nicknames are matched reliably even if ML Kit
+ * reorders text blocks on tilted postcards.
  */
-export function resolveVivillonFromPostcardText(rawText: string): PostcardVivillonMatch | null {
+export function resolveVivillonFromPostcardText(
+  rawText: string,
+  knownFriendNames?: readonly string[]
+): PostcardVivillonMatch | null {
   if (!rawText || rawText.trim().length < 2) return null;
 
-  const lines = rawText
+  const rawLines = rawText
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
@@ -550,41 +575,113 @@ export function resolveVivillonFromPostcardText(rawText: string): PostcardVivill
   let locationText = '';
   let senderName = '';
 
-  const greetingsIdx = lines.findIndex((l) => {
+  const greetingsIdx = rawLines.findIndex((l) => {
     const n = normalizeToken(l);
     return n.startsWith('saludos desde') || n.startsWith('greetings from');
   });
 
-  if (greetingsIdx >= 0) {
-    const after = lines.slice(greetingsIdx + 1).filter((l) => {
-      const n = normalizeToken(l);
-      return n !== 'abrir' && n !== 'open' && n !== 'x' && !/^\d{1,2}:\d{2}/.test(l);
-    });
-    // Location line(s) contain commas (e.g., "Fuengirola, Andalucía," + "España" or "Brand, Bayern, Alemania")
-    const commaIdx = after.findIndex((l) => l.includes(','));
-    if (commaIdx >= 0) {
-      pokestopName = after.slice(0, commaIdx).join(' ');
-      let loc = after[commaIdx];
-      let nextIdx = commaIdx + 1;
-      if (loc.endsWith(',') && nextIdx < after.length) {
-        loc = `${loc} ${after[nextIdx]}`;
-        nextIdx++;
-      }
-      locationText = loc.replace(/\s+/g, ' ').trim();
-      // Last clean single-word line after location is usually the sender nickname
-      for (let i = after.length - 1; i >= nextIdx; i--) {
-        const cand = after[i].trim();
-        if (cand.length >= 3 && cand.length <= 24 && !cand.includes(' ') && /[A-Za-z]/.test(cand)) {
-          senderName = cand;
-          break;
-        }
-      }
-    } else if (after.length > 0) {
-      locationText = after.join(', ');
+  const cleanLines: string[] = [];
+  let greetCleanIdx = -1;
+  for (const l of rawLines) {
+    const n = normalizeToken(l);
+    if (n.startsWith('saludos desde') || n.startsWith('greetings from')) {
+      greetCleanIdx = cleanLines.length;
+      continue;
     }
-  } else {
-    // Plain user-typed / pasted location string (e.g., "Brand, Bayern, Alemania")
-    locationText = lines.join(', ');
+    if (!isPostcardUiNoise(l)) {
+      cleanLines.push(l);
+    }
+  }
+
+  let locStartIdx = -1;
+  let locEndIdx = -1;
+
+  // 1. Prefer comma-containing location line after greeting, then fallback across all clean lines
+  const searchFrom = greetCleanIdx >= 0 ? greetCleanIdx : 0;
+  for (let pass = 0; pass < 2 && !locationText; pass++) {
+    const start = pass === 0 ? searchFrom : 0;
+    const endLimit = pass === 0 ? cleanLines.length : searchFrom;
+    for (let i = start; i < endLimit; i++) {
+      if (cleanLines[i].includes(',')) {
+        let loc = cleanLines[i];
+        let end = i;
+        if (loc.endsWith(',') && i + 1 < cleanLines.length) {
+          loc = `${loc} ${cleanLines[i + 1]}`;
+          end = i + 1;
+        }
+        locationText = loc.replace(/\s+/g, ' ').trim();
+        locStartIdx = i;
+        locEndIdx = end;
+        if (greetCleanIdx >= 0 && i > greetCleanIdx) {
+          pokestopName = cleanLines.slice(greetCleanIdx, i).join(' ');
+        }
+        break;
+      }
+    }
+  }
+
+  // 2. Extract sender nickname:
+  //    a) First check exact case-insensitive match against known tracked friend names
+  if (knownFriendNames && knownFriendNames.length > 0) {
+    const knownMap = new Map<string, string>();
+    for (const name of knownFriendNames) {
+      const clean = sanitizeHandleCandidate(name);
+      if (clean.length >= 3) {
+        knownMap.set(clean.toLowerCase(), name.trim());
+      }
+    }
+    for (let i = 0; i < cleanLines.length; i++) {
+      if (i >= locStartIdx && i <= locEndIdx) continue;
+      const cand = sanitizeHandleCandidate(cleanLines[i]);
+      const hit = knownMap.get(cand.toLowerCase());
+      if (hit) {
+        senderName = hit;
+        break;
+      }
+    }
+  }
+
+  //    b) Fallback: single-word alphanumeric handle after location (typical bottom-right position)
+  const isSenderHandleCandidate = (line: string): boolean => {
+    const cand = sanitizeHandleCandidate(line);
+    if (cand.length < 3 || cand.length > 24 || cand.includes(' ') || cand.includes(',')) {
+      return false;
+    }
+    if (!/[A-Za-z]/.test(cand)) return false;
+    const nCand = normalizeToken(cand);
+    if (matchRuleList(nCand, SUBREGION_RULES) || matchRuleList(nCand, COUNTRY_RULES)) {
+      return false;
+    }
+    return true;
+  };
+
+  if (!senderName && locEndIdx >= 0) {
+    for (let i = cleanLines.length - 1; i > locEndIdx; i--) {
+      if (isSenderHandleCandidate(cleanLines[i])) {
+        senderName = sanitizeHandleCandidate(cleanLines[i]);
+        break;
+      }
+    }
+  }
+
+  //    c) Fallback when ML Kit reordered the bottom-right sender block before location
+  if (!senderName && greetingsIdx >= 0 && locStartIdx >= 0) {
+    for (let i = cleanLines.length - 1; i >= 0; i--) {
+      if (i >= locStartIdx && i <= locEndIdx) continue;
+      if (greetCleanIdx >= 0 && i === greetCleanIdx && i < locStartIdx) continue; // likely PokéStop title
+      if (isSenderHandleCandidate(cleanLines[i])) {
+        senderName = sanitizeHandleCandidate(cleanLines[i]);
+        break;
+      }
+    }
+  }
+
+  if (!locationText) {
+    if (greetCleanIdx >= 0 && cleanLines.length > 0) {
+      locationText = cleanLines.slice(greetCleanIdx).join(', ');
+    } else {
+      locationText = rawLines.join(', ');
+    }
   }
 
   const cleanLocText = locationText || rawText.trim();

@@ -1,4 +1,11 @@
-import type { FriendshipTargetTier, FriendshipTrackerEntry } from '../../types/appTypes';
+import type {
+  FriendshipLevel,
+  FriendshipTargetTier,
+  FriendshipTrackerEntry,
+} from '../../types/appTypes';
+
+/** Minimum time without friendship progress before confirming an inactivity alert (1 week) */
+export const STAGNANT_FRIENDSHIP_MS = 7 * 86_400_000;
 
 export interface FriendshipTierInfo {
   id: FriendshipTargetTier;
@@ -62,7 +69,6 @@ export const FRIENDSHIP_TIERS: Record<FriendshipTargetTier, FriendshipTierInfo> 
     baseXp: 150_000,
     luckyEggXp: 300_000,
     totalPointsToReach: 90,
-    unlocksRemoteTrade: true,
   },
   forever_repeat: {
     id: 'forever_repeat',
@@ -85,6 +91,59 @@ export const FRIENDSHIP_TIER_ORDER: FriendshipTargetTier[] = [
   'forever',
   'forever_repeat',
 ];
+
+/** Display order from highest friendship level (Level 5 bar + Remote) down to Good Friend */
+export const FRIENDSHIP_TIER_DISPLAY_ORDER: FriendshipTargetTier[] = [
+  'forever_repeat',
+  'forever',
+  'best',
+  'ultra',
+  'great',
+  'good',
+];
+
+export interface FriendshipTierGroup {
+  tier: FriendshipTargetTier;
+  entries: FriendshipTrackerEntry[];
+  readyCount: number;
+  luckyCount: number;
+  remoteAvailableCount: number;
+}
+
+/**
+ * Remote Trade is ONLY unlocked once Level 5 (Amistad Inquebrantable) has been reached
+ * for the first time (hearts turn into the 90-point repeat bar: `forever_repeat`).
+ * Within `forever_repeat`, users can toggle it off once spent for the current iteration
+ * and back on if still unused (defaults to true).
+ */
+export function isRemoteTradeAvailable(entry: FriendshipTrackerEntry): boolean {
+  if (entry.targetTier !== 'forever_repeat') return false;
+  return entry.remoteTradeAvailable !== false;
+}
+
+export function groupFriendshipsByTier(
+  entries: readonly FriendshipTrackerEntry[]
+): FriendshipTierGroup[] {
+  const groups: FriendshipTierGroup[] = [];
+  for (const tier of FRIENDSHIP_TIER_DISPLAY_ORDER) {
+    const tierEntries = entries
+      .filter((e) => e.targetTier === tier)
+      .sort((a, b) => {
+        if (a.pointsRemaining !== b.pointsRemaining) return a.pointsRemaining - b.pointsRemaining;
+        if (a.isLuckyFriend !== b.isLuckyFriend) return a.isLuckyFriend ? -1 : 1;
+        return b.updatedAt - a.updatedAt;
+      });
+    if (tierEntries.length === 0) continue;
+    groups.push({
+      tier,
+      entries: tierEntries,
+      readyCount: tierEntries.filter((e) => e.pointsRemaining <= 1).length,
+      luckyCount: tierEntries.filter((e) => e.isLuckyFriend).length,
+      remoteAvailableCount: tierEntries.filter((e) => isRemoteTradeAvailable(e)).length,
+    });
+  }
+  return groups;
+}
 
 export interface ParsedFriendshipScan {
   trainerName: string;
@@ -214,10 +273,10 @@ export function parseFriendshipOcrText(rawText: string): ParsedFriendshipScan | 
 
   // Pattern A: Already 5 hearts (Amistad Inquebrantable) cycling 90-point bar for +150k XP + Remote Trade
   const repeatEs = normFull.match(
-    /ganar\s+(\d{1,2})\s+puntos?\s+de\s+amistad\s+mas\s+y\s+obtener\s+bonus/
+    /(?:jugad\s+juntos\s+para\s+ganar|ganar)\s+(\d{1,2})\s+puntos?\s+de\s+amistad\s+mas(?:\s+y\s+obtener\s+bonus)?/
   );
   const repeatEn = normFull.match(
-    /earn\s+(\d{1,2})\s+more\s+friendship\s+points?\s+(?:for|to\s+(?:earn|get))\s+additional\s+bonus/
+    /(?:play\s+together\s+to\s+earn|earn)\s+(\d{1,2})\s+more\s+friendship\s+points?(?:\s+(?:for|to\s+(?:earn|get))\s+additional\s+bonus)?/
   );
   if (repeatEs || repeatEn) {
     targetTier = 'forever_repeat';
@@ -325,28 +384,159 @@ export function computeLuckyEggSummary(
   };
 }
 
-export function upsertFriendshipEntry(
+export interface UpsertFriendshipResult {
+  entries: FriendshipTrackerEntry[];
+  entry: FriendshipTrackerEntry;
+  /** Days without progress confirmed by this update (>= 7 triggers alert, 0 otherwise) */
+  stagnantDays: number;
+}
+
+/**
+ * Maps a tracked friendship entry (whose `targetTier` is the NEXT level being worked toward)
+ * to the CURRENT achieved 5-tier FriendshipLevel used in Trades / Stardust calculations.
+ * Note: `forever` (working toward Level 5) is currently 4★ (`best`); only `forever_repeat`
+ * (Level 5 already reached, hearts changed to bar) is 5★ (`forever`).
+ */
+export function targetTierToCurrentFriendshipLevel(
+  targetTier: FriendshipTargetTier
+): FriendshipLevel {
+  switch (targetTier) {
+    case 'forever_repeat':
+      return 'forever';
+    case 'forever':
+      return 'best';
+    case 'best':
+      return 'ultra';
+    case 'ultra':
+      return 'great';
+    case 'great':
+    case 'good':
+    default:
+      return 'good';
+  }
+}
+
+export function resolveKnownFriendshipForFriend(
+  entries: readonly FriendshipTrackerEntry[],
+  friendUsername: string,
+  friendNormalizedUsername?: string
+): { level: FriendshipLevel; entry: FriendshipTrackerEntry } | null {
+  if (!entries || entries.length === 0) return null;
+  const normUser = (friendNormalizedUsername || normalizeFriendHandle(friendUsername)).toLowerCase();
+  const normHandle = normalizeFriendHandle(friendUsername);
+  const found = entries.find((e) => {
+    if (e.linkedAccountUsername && e.linkedAccountUsername.toLowerCase() === normUser) {
+      return true;
+    }
+    const entryNorm = normalizeFriendHandle(e.trainerName);
+    return entryNorm === normHandle || entryNorm === normUser;
+  });
+  if (!found) return null;
+  return {
+    level: targetTierToCurrentFriendshipLevel(found.targetTier),
+    entry: found,
+  };
+}
+
+export function formatInactivityDuration(
+  sinceMs: number,
+  nowMs = Date.now(),
+  isEn = false
+): string {
+  const days = Math.max(7, Math.floor((nowMs - sinceMs) / 86_400_000));
+  if (days >= 60) {
+    const months = Math.floor(days / 30);
+    return isEn ? `${months} months` : `${months} meses`;
+  }
+  if (days >= 14) {
+    const weeks = Math.floor(days / 7);
+    return isEn ? `${weeks} weeks` : `${weeks} semanas`;
+  }
+  return isEn ? `${days} days` : `${days} días`;
+}
+
+export function upsertFriendshipEntryWithStatus(
   existing: readonly FriendshipTrackerEntry[],
   incoming: Omit<FriendshipTrackerEntry, 'id'> & { id?: string }
-): FriendshipTrackerEntry[] {
+): UpsertFriendshipResult {
   const cleanName = incoming.trainerName.trim();
-  if (!cleanName) return [...existing];
+  const nowMs = incoming.updatedAt || Date.now();
+  const clampedPoints = Math.max(1, Math.min(90, Math.round(incoming.pointsRemaining)));
+  if (!cleanName) {
+    const fallback: FriendshipTrackerEntry = {
+      id: '',
+      trainerName: '',
+      targetTier: incoming.targetTier,
+      pointsRemaining: clampedPoints,
+      isLuckyFriend: Boolean(incoming.isLuckyFriend),
+      updatedAt: nowMs,
+      source: incoming.source,
+    };
+    return { entries: [...existing], entry: fallback, stagnantDays: 0 };
+  }
   const id = incoming.id || normalizeFriendHandle(cleanName);
   const prev = existing.find((e) => e.id === id);
+
+  let lastProgressChangedAt = prev?.lastProgressChangedAt ?? prev?.updatedAt ?? nowMs;
+  let stagnantConfirmedSince: number | undefined = prev?.stagnantConfirmedSince;
+  let stagnantDays = 0;
+
+  if (prev) {
+    const sameTier = prev.targetTier === incoming.targetTier;
+    const samePoints = prev.pointsRemaining === clampedPoints;
+    if (sameTier && samePoints) {
+      const elapsedMs = Math.max(0, nowMs - lastProgressChangedAt);
+      if (elapsedMs >= STAGNANT_FRIENDSHIP_MS) {
+        stagnantConfirmedSince = lastProgressChangedAt;
+        stagnantDays = Math.floor(elapsedMs / 86_400_000);
+      }
+    } else {
+      // Progress detected (tier changed or points moved): reset inactivity tracker
+      lastProgressChangedAt = nowMs;
+      stagnantConfirmedSince = undefined;
+    }
+  } else {
+    lastProgressChangedAt = incoming.lastProgressChangedAt ?? nowMs;
+    stagnantConfirmedSince = incoming.stagnantConfirmedSince;
+  }
+
+  const nextRemoteAvailable =
+    incoming.targetTier === 'forever_repeat'
+      ? incoming.remoteTradeAvailable !== undefined
+        ? incoming.remoteTradeAvailable
+        : prev?.targetTier === 'forever_repeat'
+          ? prev.remoteTradeAvailable !== false
+          : true
+      : undefined;
+
   const nextEntry: FriendshipTrackerEntry = {
     id,
     trainerName: cleanName,
     targetTier: incoming.targetTier,
-    pointsRemaining: Math.max(1, Math.min(90, Math.round(incoming.pointsRemaining))),
+    pointsRemaining: clampedPoints,
     isLuckyFriend: Boolean(incoming.isLuckyFriend),
-    updatedAt: incoming.updatedAt || Date.now(),
+    updatedAt: nowMs,
     source: incoming.source,
     vivillonPatternId: incoming.vivillonPatternId ?? prev?.vivillonPatternId,
     linkedAccountUsername: incoming.linkedAccountUsername ?? prev?.linkedAccountUsername,
     lastSyncedBy: incoming.lastSyncedBy ?? prev?.lastSyncedBy,
+    remoteTradeAvailable: nextRemoteAvailable,
+    lastProgressChangedAt,
+    stagnantConfirmedSince,
   };
   const filtered = existing.filter((e) => e.id !== id);
-  return [nextEntry, ...filtered];
+  return {
+    entries: [nextEntry, ...filtered],
+    entry: nextEntry,
+    stagnantDays,
+  };
+}
+
+export function upsertFriendshipEntry(
+  existing: readonly FriendshipTrackerEntry[],
+  incoming: Omit<FriendshipTrackerEntry, 'id'> & { id?: string }
+): FriendshipTrackerEntry[] {
+  return upsertFriendshipEntryWithStatus(existing, incoming).entries;
 }
 
 /**
@@ -359,7 +549,7 @@ export function attachPostcardVivillonToFriend(
   patternId: string,
   nowMs = Date.now()
 ): FriendshipTrackerEntry[] {
-  const clean = senderName.trim();
+  const clean = senderName.replace(/^[^A-Za-z0-9_.-]+|[^A-Za-z0-9_.-]+$/g, '').trim();
   if (!clean || !patternId) return [...existing];
   const id = normalizeFriendHandle(clean);
   const prev = existing.find((e) => e.id === id);
@@ -423,6 +613,9 @@ export function advanceEntryAfterLevelUp(
     pointsRemaining: next.points,
     updatedAt: nowMs,
     source: 'manual',
+    remoteTradeAvailable: next.tier === 'forever_repeat' ? true : undefined,
+    lastProgressChangedAt: nowMs,
+    stagnantConfirmedSince: undefined,
   };
 }
 

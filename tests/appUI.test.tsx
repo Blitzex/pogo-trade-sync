@@ -208,8 +208,9 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Cajas Tienda/i }));
     expect(await screen.findByText(/Añade objetos y precio/i)).toBeInTheDocument();
 
-    // Return to Home -> Intercambios: 5 friendship levels + automatic Busco tab separating Cienes 100% vs Shinies
+    // Return to Home -> Amistad e Intercambios -> Intercambios: 5 friendship levels + automatic Busco tab separating Cienes 100% vs Shinies
     fireEvent.click(screen.getAllByRole('button', { name: /Inicio/i })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: /Amistad e Intercambios/i }));
     fireEvent.click(await screen.findByRole('button', { name: /^Intercambios/i }));
 
     const friendshipSelect = (await screen.findByLabelText(/Nivel de amistad/i)) as HTMLSelectElement;

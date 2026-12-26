@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.10 (Amistad e Intercambios unificado, Escáner flotante de Postales, Remoto/Suerte, Inactividad y Tutoriales)
+- **Submenú unificado *Amistad e Intercambios*:** **Intercambios** pasa dentro del submenú en orden lógico (**XP y Huevo Suerte**, **Intercambios**, **Buscador Vivillon**, **Escáner de Postales** y **Descubrir Entrenadores**).
+- **Escáner OCR de Postales completo y sincronizado:** botón flotante en vivo sobre Pokémon GO (con acceso directo `Postal Viv` en el menú rápido), escaneo de capturas y sincronización automática del motivo de Vivillon en la ficha del remitente (conservando el nick aunque confirmes o corrijas una zona fronteriza).
+- **XP y Huevo Suerte renovado:** ordenación por **Nivel de amistad** o **Puntos** en acordeones plegables, **Remoto ✓ / Remoto usado** activable/desactivable solo al alcanzar el nivel 5 por primera vez (barra de 90 pts), toggle de **✨ Suerte** en cada ficha, botones claros (**Interactuado hoy (-1)** y **Subir nivel**), vinculación compacta y **aviso automático de inactividad (+1 semana)** si un amigo sigue en el mismo punto al re-escanear.
+- **Intercambios inteligentes y Radar con ubicación privada:** nivel de amistad automático por amigo conectado (hasta **Amistad Inquebrantable 5★**), solo cuentas conectadas en la app, Radar usando directamente tu ubicación privada del Perfil (sin GPS redundante) y tutoriales paso a paso completos para todas las secciones nuevas.
+
 ### v3.5.9 (Amistades y Experiencia como submenú coherente y ajustes visuales)
 - **Amistades y Experiencia en formato de submenú oficial:** actualizado el nombre real en Inicio (y en `uiStudioConfig.json`) y estructurado como submenú de 4 tarjetas idéntico al resto de hubs (**XP y Huevo Suerte**, **Escáner de Postales**, **Buscador Vivillon** y **Descubrir Entrenadores**), eliminando las pestañas internas.
 - **Coherencia en Eventos y burbuja flotante:** registrado **Radar y Avistamientos** en el submenú oficial de *Eventos y Competición*, respetado el idioma inglés sobre las etiquetas de estudio y ajustadas las 5 pestañas de la burbuja flotante en una sola línea sin saltos.

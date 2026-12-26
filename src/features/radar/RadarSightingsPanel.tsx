@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Radar,
   MapPin,
-  Navigation,
   Search,
   Send,
   Trash2,
@@ -23,7 +22,7 @@ import { DEFAULT_EVENTS_CATALOG } from '../events/eventsCatalog';
 import { loadCachedRemoteEventsSync, mergeCatalogEvents } from '../../services/dataCatalogService';
 import { translateEventText } from '../../i18n/dynamicTranslator';
 import { useI18n } from '../../i18n/useI18n';
-import type { CategoryState, RadarSettings } from '../../types/appTypes';
+import type { CategoryState, PrivateGeoLocation, RadarSettings } from '../../types/appTypes';
 import {
   DEFAULT_RADAR_SETTINGS,
   buildGoogleMapsUrl,
@@ -43,10 +42,12 @@ interface RadarSightingsPanelProps {
   myUsername: string;
   myHundo: CategoryState;
   myShiny: CategoryState;
+  privateGeoLocation?: PrivateGeoLocation;
   radarSettings?: RadarSettings;
   sightings: FriendSighting[];
   loadingSightings?: boolean;
   onUpdateRadarSettings: (next: RadarSettings) => void;
+  onOpenProfile?: () => void;
   onRefreshSightings: () => Promise<void>;
   onReportSighting: (payload: {
     kind: SightingKind;
@@ -69,17 +70,33 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
   myUsername,
   myHundo,
   myShiny,
+  privateGeoLocation,
   radarSettings,
   sightings,
   loadingSightings = false,
   onUpdateRadarSettings,
+  onOpenProfile,
   onRefreshSightings,
   onReportSighting,
   onDeleteSighting,
   onToast,
 }) => {
   const { isEn, lang, t } = useI18n();
-  const cfg: RadarSettings = { ...DEFAULT_RADAR_SETTINGS, ...(radarSettings ?? {}) };
+  const baseCfg: RadarSettings = { ...DEFAULT_RADAR_SETTINGS, ...(radarSettings ?? {}) };
+  const resolvedLat =
+    privateGeoLocation && Number.isFinite(privateGeoLocation.lat)
+      ? privateGeoLocation.lat
+      : baseCfg.homeLat;
+  const resolvedLng =
+    privateGeoLocation && Number.isFinite(privateGeoLocation.lon)
+      ? privateGeoLocation.lon
+      : baseCfg.homeLng;
+  const cfg: RadarSettings = {
+    ...baseCfg,
+    homeLat: resolvedLat,
+    homeLng: resolvedLng,
+    homeLabel: privateGeoLocation?.label ?? baseCfg.homeLabel,
+  };
 
   const [activeFeedTab, setActiveFeedTab] = useState<'matched' | 'all' | 'missions'>('matched');
   const [composerKind, setComposerKind] = useState<SightingKind | null>(null);
@@ -91,13 +108,10 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
   const [stopName, setStopName] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [locatingGps, setLocatingGps] = useState(false);
 
   // Quick coordinate paste checker (WhatsApp / Telegram / Discord)
   const [pasteInput, setPasteInput] = useState('');
   const [pasteManualDexId, setPasteManualDexId] = useState<number>(0);
-  const [homeCoordInput, setHomeCoordInput] = useState('');
-  const [editingLocation, setEditingLocation] = useState(false);
 
   const hasHomeLocation =
     typeof cfg.homeLat === 'number' &&
@@ -154,59 +168,31 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
       ? calculateDistanceKm(cfg.homeLat!, cfg.homeLng!, parsedPaste.lat, parsedPaste.lng)
       : null;
 
-  const requestCurrentGps = (
-    onSuccess: (lat: number, lng: number) => void
-  ) => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+  const handlePasteReportCoords = async () => {
+    try {
+      if (navigator.clipboard?.readText) {
+        const clip = await navigator.clipboard.readText();
+        const parsed = parseCoordinatesAndSpecies(clip);
+        if (parsed.lat != null && parsed.lng != null) {
+          setReportLat(String(parsed.lat));
+          setReportLng(String(parsed.lng));
+          if (parsed.dexId && !selectedDexId) {
+            setSelectedDexId(parsed.dexId);
+            setSpeciesQuery(parsed.pokemonName ?? '');
+          }
+          onToast(t('Coordenadas pegadas', 'Coordinates pasted'));
+          return;
+        }
+      }
       onToast(
         t(
-          'Tu navegador/dispositivo no soporta GPS. Pega tus coordenadas manualmente.',
-          'Geolocation is unavailable on this device. Paste coordinates manually.'
+          'No se detectaron coordenadas en el portapapeles. Pega latitud y longitud manualmente.',
+          'No coordinates found in clipboard. Enter latitude and longitude manually.'
         )
       );
-      return;
+    } catch {
+      onToast(t('Pega las coordenadas manualmente en los campos.', 'Paste coordinates manually into the fields.'));
     }
-    setLocatingGps(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocatingGps(false);
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
-        onSuccess(lat, lng);
-      },
-      () => {
-        setLocatingGps(false);
-        onToast(
-          t(
-            'No se pudo obtener el GPS. Revisa el permiso de ubicación o pega las coordenadas.',
-            'Could not read GPS. Check location permission or paste coordinates.'
-          )
-        );
-      },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 }
-    );
-  };
-
-  const handleSaveManualHomeCoords = () => {
-    const parsed = parseCoordinatesAndSpecies(homeCoordInput);
-    if (parsed.lat == null || parsed.lng == null) {
-      onToast(
-        t(
-          'Introduce coordenadas válidas (ej: 40.4168, -3.7038)',
-          'Enter valid coordinates (e.g. 40.4168, -3.7038)'
-        )
-      );
-      return;
-    }
-    onUpdateRadarSettings({
-      ...cfg,
-      homeLat: parsed.lat,
-      homeLng: parsed.lng,
-      homeLabel: `${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)}`,
-    });
-    setHomeCoordInput('');
-    setEditingLocation(false);
-    onToast(t('Ubicación local guardada (solo en tu móvil)', 'Local location saved (device only)'));
   };
 
   const openComposer = (kind: SightingKind, prefill?: { dexId?: number; lat?: number; lng?: number }) => {
@@ -236,7 +222,7 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
     const lat = Number(reportLat.replace(',', '.'));
     const lng = Number(reportLng.replace(',', '.'));
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-      onToast(t('Indica coordenadas válidas o pulsa Usar GPS', 'Provide valid coordinates or tap Use GPS'));
+      onToast(t('Introduce o pega coordenadas válidas del avistamiento', 'Enter or paste valid sighting coordinates'));
       return;
     }
 
@@ -319,65 +305,33 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
           </button>
         </div>
 
-        {/* Local Reference Coordinates (strictly local, never uploaded) */}
+        {/* Local Reference Coordinates from Profile's Private Location (strictly local, never uploaded) */}
         <div className="rounded-2xl bg-zinc-100/80 border border-zinc-200/80 p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 text-xs font-extrabold text-zinc-900 min-w-0">
               <MapPin className="w-3.5 h-3.5 team-text shrink-0" />
               <span className="truncate">
-                {hasHomeLocation
-                  ? `${t('Tu punto:', 'Your point:')} ${cfg.homeLat!.toFixed(4)}, ${cfg.homeLng!.toFixed(4)}`
-                  : t('Ubicación local sin configurar', 'Local reference not set')}
+                {privateGeoLocation?.label
+                  ? `${t('Tu zona privada:', 'Your private zone:')} ${privateGeoLocation.label}`
+                  : hasHomeLocation
+                    ? `${t('Tu zona:', 'Your zone:')} ${cfg.homeLat!.toFixed(4)}, ${cfg.homeLng!.toFixed(4)}`
+                    : t('Sin zona privada configurada', 'No private zone configured')}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenProfile && (
               <button
                 type="button"
-                disabled={locatingGps}
-                onClick={() =>
-                  requestCurrentGps((lat, lng) => {
-                    onUpdateRadarSettings({
-                      ...cfg,
-                      homeLat: lat,
-                      homeLng: lng,
-                      homeLabel: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
-                    });
-                    onToast(t('Ubicación GPS guardada en local', 'GPS location saved locally'));
-                  })
-                }
-                className="px-2.5 py-1 rounded-full team-btn text-[10.5px] font-extrabold inline-flex items-center gap-1"
+                onClick={onOpenProfile}
+                className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold shrink-0 ${
+                  hasHomeLocation ? 'bg-zinc-200/80 text-zinc-700' : 'team-btn'
+                }`}
               >
-                <Navigation className="w-3 h-3" />
-                {locatingGps ? t('Buscando...', 'Locating...') : t('Usar GPS', 'Use GPS')}
+                {hasHomeLocation
+                  ? t('Cambiar en Perfil', 'Change in Profile')
+                  : t('Configurar en Perfil', 'Set in Profile')}
               </button>
-              <button
-                type="button"
-                onClick={() => setEditingLocation((v) => !v)}
-                className="px-2.5 py-1 rounded-full bg-zinc-200/80 text-zinc-700 text-[10.5px] font-bold"
-              >
-                {editingLocation ? t('Cerrar', 'Close') : t('Manual', 'Manual')}
-              </button>
-            </div>
+            )}
           </div>
-
-          {editingLocation && (
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={homeCoordInput}
-                onChange={(e) => setHomeCoordInput(e.target.value)}
-                placeholder={t('Ej: 40.4168, -3.7038', 'e.g. 40.4168, -3.7038')}
-                className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white border border-zinc-200 text-xs font-mono text-zinc-900"
-              />
-              <button
-                type="button"
-                onClick={handleSaveManualHomeCoords}
-                className="px-3 py-1.5 rounded-xl team-btn text-xs font-extrabold shrink-0"
-              >
-                {t('Guardar', 'Save')}
-              </button>
-            </div>
-          )}
 
           {/* Radius selector */}
           <div className="space-y-1.5">
@@ -528,23 +482,17 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
           )}
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[10.5px] font-bold text-zinc-500">
                 {t('Coordenadas del avistamiento', 'Sighting coordinates')}
               </span>
               <button
                 type="button"
-                disabled={locatingGps}
-                onClick={() =>
-                  requestCurrentGps((lat, lng) => {
-                    setReportLat(String(lat));
-                    setReportLng(String(lng));
-                  })
-                }
-                className="text-[10.5px] font-extrabold team-text inline-flex items-center gap-1"
+                onClick={() => void handlePasteReportCoords()}
+                className="text-[10.5px] font-extrabold team-text inline-flex items-center gap-1 shrink-0"
               >
-                <Navigation className="w-3 h-3" />
-                {t('Rellenar con mi GPS', 'Fill from my GPS')}
+                <ClipboardPaste className="w-3 h-3" />
+                {t('Pegar coordenadas', 'Paste coordinates')}
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">

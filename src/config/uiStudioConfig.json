@@ -40,8 +40,7 @@
     "home": [
       { "id": "dexHub", "title": "Pokédex y Código", "subtitle": "", "icon": "Grid", "pastel": "sky", "visible": true },
       { "id": "evalHub", "title": "Valoración, PvP y XXL", "subtitle": "Escáner IV, PvP, XXL y Raids", "icon": "Gauge", "pastel": "indigo", "visible": true },
-      { "id": "tradeMatch", "title": "Intercambios", "subtitle": "", "icon": "ArrowLeftRight", "pastel": "cyan", "visible": true },
-      { "id": "friendsHub", "title": "Amistades y Experiencia", "subtitle": "XP Huevo Suerte, Postales y Vivillon", "icon": "Users", "pastel": "emerald", "visible": true },
+      { "id": "friendsHub", "title": "Amistad e Intercambios", "subtitle": "XP, Intercambios, Vivillon y Postales", "icon": "Users", "pastel": "emerald", "visible": true },
       { "id": "eventsHub", "title": "Eventos y Competición", "subtitle": "", "icon": "Flame", "pastel": "violet", "visible": true },
       { "id": "boxValue", "title": "Cajas Tienda", "subtitle": "Valor real vs oficial", "icon": "Package", "pastel": "emerald", "visible": true }
     ],
@@ -69,8 +68,9 @@
     ],
     "friendsHub": [
       { "id": "friendshipXp", "title": "XP y Huevo Suerte", "subtitle": "Escáner OCR y sincronización", "icon": "Sparkles", "pastel": "indigo", "visible": true },
-      { "id": "postcardVivillon", "title": "Escáner de Postales", "subtitle": "Motivo Vivillon por postal", "icon": "MapPin", "pastel": "emerald", "visible": true },
+      { "id": "tradeMatch", "title": "Intercambios", "subtitle": "", "icon": "ArrowLeftRight", "pastel": "cyan", "visible": true },
       { "id": "vivillonFinder", "title": "Buscador Vivillon", "subtitle": "Amigos por motivo (sin ubicación)", "icon": "Bug", "pastel": "teal", "visible": true },
+      { "id": "postcardVivillon", "title": "Escáner de Postales", "subtitle": "Motivo Vivillon por postal", "icon": "MapPin", "pastel": "emerald", "visible": true },
       { "id": "discoverTrainers", "title": "Descubrir Entrenadores", "subtitle": "Amigos en común y activos", "icon": "Compass", "pastel": "sky", "visible": true }
     ]
   },

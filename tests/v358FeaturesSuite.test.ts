@@ -10,13 +10,24 @@ import {
   parseCoordinatesAndSpecies,
 } from '../src/features/radar/sightingsEngine';
 import {
+  FRIENDSHIP_TIERS,
   advanceEntryAfterLevelUp,
   attachPostcardVivillonToFriend,
   computeLuckyEggSummary,
+  formatInactivityDuration,
   formatLastUpdatedFreshness,
+  groupFriendshipsByTier,
+  isRemoteTradeAvailable,
   parseFriendshipOcrText,
   resolveEffectiveFriendshipVivillon,
+  resolveKnownFriendshipForFriend,
+  upsertFriendshipEntry,
+  upsertFriendshipEntryWithStatus,
 } from '../src/features/friendship/friendshipXpEngine';
+import {
+  FRIENDSHIP_LABELS,
+  computeRoomTradeMatches,
+} from '../src/features/tradeMatch/TradeMatchEngine';
 import {
   resolveVivillonFromPostcardText,
   saveLearnedPostcardOverride,
@@ -194,6 +205,133 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
     const advanced = advanceEntryAfterLevelUp(entries[0]);
     expect(advanced.targetTier).toBe('best');
     expect(advanced.pointsRemaining).toBe(60);
+
+    // Remote Trade is ONLY unlocked after reaching Level 5 for the first time (hearts -> 90-pt bar)
+    expect(FRIENDSHIP_TIERS.forever.unlocksRemoteTrade).toBeFalsy();
+    expect(FRIENDSHIP_TIERS.forever_repeat.unlocksRemoteTrade).toBe(true);
+    expect(isRemoteTradeAvailable(entries[0])).toBe(false);
+    expect(isRemoteTradeAvailable(entries[1])).toBe(true);
+
+    // Marking remote as used is preserved on OCR re-scan, and resets to true on next 90-pt level-up
+    const withRemoteUsed = upsertFriendshipEntry(entries, {
+      ...entries[1],
+      remoteTradeAvailable: false,
+    });
+    const afterRescan = upsertFriendshipEntry(withRemoteUsed, {
+      trainerName: 'TrainerMax',
+      targetTier: 'forever_repeat',
+      pointsRemaining: 10,
+      isLuckyFriend: true,
+      updatedAt: Date.now(),
+      source: 'ocr_screenshot',
+    });
+    const maxEntry = afterRescan.find((e) => e.id === 'trainermax')!;
+    expect(isRemoteTradeAvailable(maxEntry)).toBe(false);
+    expect(maxEntry.isLuckyFriend).toBe(true);
+    expect(isRemoteTradeAvailable(advanceEntryAfterLevelUp(maxEntry))).toBe(true);
+
+    // Grouping by friendship level orders highest tier first (forever_repeat -> ultra)
+    const grouped = groupFriendshipsByTier(afterRescan);
+    expect(grouped.map((g) => g.tier)).toEqual(['forever_repeat', 'ultra']);
+
+    // Stagnation detection (>= 1 week without progress on tier/points)
+    const day0 = 1_700_000_000_000;
+    const day5 = day0 + 5 * 86_400_000;
+    const day10 = day0 + 10 * 86_400_000;
+    const day11 = day0 + 11 * 86_400_000;
+    const initScan = upsertFriendshipEntryWithStatus([], {
+      trainerName: 'SlowFriend',
+      targetTier: 'ultra',
+      pointsRemaining: 14,
+      isLuckyFriend: false,
+      updatedAt: day0,
+      source: 'ocr_screenshot',
+    });
+    expect(initScan.stagnantDays).toBe(0);
+    // Re-scan after 5 days (< 1 week): no alert yet
+    const scanDay5 = upsertFriendshipEntryWithStatus(initScan.entries, {
+      trainerName: 'SlowFriend',
+      targetTier: 'ultra',
+      pointsRemaining: 14,
+      isLuckyFriend: false,
+      updatedAt: day5,
+      source: 'ocr_screenshot',
+    });
+    expect(scanDay5.stagnantDays).toBe(0);
+    // Re-scan after 10 days (>= 1 week, still stuck at 14 pts): triggers alert!
+    const scanDay10 = upsertFriendshipEntryWithStatus(scanDay5.entries, {
+      trainerName: 'SlowFriend',
+      targetTier: 'ultra',
+      pointsRemaining: 14,
+      isLuckyFriend: false,
+      updatedAt: day10,
+      source: 'ocr_screenshot',
+    });
+    expect(scanDay10.stagnantDays).toBe(10);
+    expect(scanDay10.entry.stagnantConfirmedSince).toBe(day0);
+    expect(formatInactivityDuration(day0, day10, false)).toBe('10 días');
+    // Progressing 1 point clears stagnation immediately
+    const scanDay11 = upsertFriendshipEntryWithStatus(scanDay10.entries, {
+      trainerName: 'SlowFriend',
+      targetTier: 'ultra',
+      pointsRemaining: 13,
+      isLuckyFriend: false,
+      updatedAt: day11,
+      source: 'ocr_screenshot',
+    });
+    expect(scanDay11.stagnantDays).toBe(0);
+    expect(scanDay11.entry.stagnantConfirmedSince).toBeUndefined();
+
+    // Known friendship level resolution for Trades (forever = 4★ best, forever_repeat = 5★ forever)
+    expect(FRIENDSHIP_LABELS.forever).toContain('Inquebrantable');
+    expect(
+      resolveKnownFriendshipForFriend(
+        [
+          {
+            id: 'friend4',
+            trainerName: 'Friend4',
+            targetTier: 'forever',
+            pointsRemaining: 20,
+            isLuckyFriend: false,
+            updatedAt: day0,
+            source: 'ocr_screenshot',
+          },
+          {
+            id: 'friend5',
+            trainerName: 'Friend5',
+            targetTier: 'forever_repeat',
+            pointsRemaining: 40,
+            isLuckyFriend: true,
+            updatedAt: day0,
+            source: 'ocr_screenshot',
+          },
+        ],
+        'Friend4'
+      )?.level
+    ).toBe('best');
+    expect(
+      resolveKnownFriendshipForFriend(afterRescan, 'TrainerMax')?.level
+    ).toBe('forever');
+    const autoMatches = computeRoomTradeMatches({
+      myHundo: makeCategory([150]),
+      myShiny: makeCategory([]),
+      myOffers: [],
+      remoteMembers: {
+        f1: {
+          profile: { id: 'f1', username: 'TrainerMax', city: '', team: 'valor', createdAt: 1 },
+          hundo: makeCategory([]),
+          shiny: makeCategory([]),
+          offers: [{ dexId: 150, shiny: false }],
+          updatedAt: day0,
+          version: 1,
+        },
+      },
+      friendship: 'good',
+      friendshipByFriendId: { f1: 'forever' },
+    });
+    expect(autoMatches[0].effectiveFriendship).toBe('forever');
+    expect(autoMatches[0].friendshipAutoDetected).toBe(true);
+    expect(autoMatches[0].theyCanGiveMe[0].stardustUnregistered).toBe(40_000);
   });
 
   it('resolves postcard Vivillon exact vs border possibilities, learns corrections, and respects linked profile precedence', () => {
@@ -210,6 +348,15 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
     expect(bavaria?.primary.id).toBe('continental');
     expect(bavaria?.confidence).toBe('possible');
     expect(bavaria?.alternatives.some((a) => a.id === 'meadow')).toBe(true);
+
+    // Block-order-independent sender matching against known tracked friends (even if ML Kit reorders blocks)
+    const reordered = resolveVivillonFromPostcardText(
+      'KnownFriend99\nFuengirola, Andalucía,\nEspaña\nABRIR',
+      ['KnownFriend99', 'OtherTrainer']
+    );
+    expect(reordered?.primary.id).toBe('marine');
+    expect(reordered?.confidence).toBe('exact');
+    expect(reordered?.senderName).toBe('KnownFriend99');
 
     // Teach the app that Brand, Bayern gave Meadow -> subsequent resolution is exact & learned!
     saveLearnedPostcardOverride('Brand, Bayern, Alemania', 'meadow');

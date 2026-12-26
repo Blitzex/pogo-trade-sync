@@ -14,11 +14,11 @@ export interface StardustCostResult {
 }
 
 export const FRIENDSHIP_LABELS: Record<FriendshipLevel, string> = {
-  good: 'Buena amistad (1★)',
-  great: 'Gran amistad (2★)',
+  good: 'Buena Amistad (1★)',
+  great: 'Gran Amistad (2★)',
   ultra: 'Ultraamistad (3★)',
-  best: 'Amistad sin igual (4★)',
-  forever: 'Amistad eterna (5★ · Remoto)',
+  best: 'Amistad sin Igual (4★)',
+  forever: 'Amistad Inquebrantable (5★ · Remoto)',
 };
 
 export const FRIENDSHIP_LABELS_EN: Record<FriendshipLevel, string> = {
@@ -100,6 +100,8 @@ export interface FriendTradeMatchSummary {
   friendId: string;
   friendName: string;
   friendCity: string;
+  effectiveFriendship: FriendshipLevel;
+  friendshipAutoDetected: boolean;
   iCanGiveThem: TradeMatchItem[];
   theyCanGiveMe: TradeMatchItem[];
   totalMatches: number;
@@ -170,6 +172,7 @@ export function computeRoomTradeMatches(params: {
   myOffers: TradeOfferEntry[];
   remoteMembers: Record<string, MemberSnapshot>;
   friendship: FriendshipLevel;
+  friendshipByFriendId?: Record<string, FriendshipLevel>;
 }): FriendTradeMatchSummary[] {
   const myWantedHundo = buildWantedMap(params.myHundo);
   const myWantedShiny = buildWantedMap(params.myShiny);
@@ -178,24 +181,28 @@ export function computeRoomTradeMatches(params: {
   for (const [id, member] of Object.entries(params.remoteMembers)) {
     const theirWantedHundo = buildWantedMap(member.hundo);
     const theirWantedShiny = buildWantedMap(member.shiny);
+    const knownLevel = params.friendshipByFriendId?.[id];
+    const effectiveFriendship = knownLevel ?? params.friendship;
 
     const iCanGiveThem = matchOffersAgainstWanted(
       params.myOffers,
       theirWantedHundo,
       theirWantedShiny,
-      params.friendship
+      effectiveFriendship
     );
     const theyCanGiveMe = matchOffersAgainstWanted(
       member.offers,
       myWantedHundo,
       myWantedShiny,
-      params.friendship
+      effectiveFriendship
     );
 
     summaries.push({
       friendId: id,
       friendName: member.profile.username,
       friendCity: '',
+      effectiveFriendship,
+      friendshipAutoDetected: Boolean(knownLevel),
       iCanGiveThem,
       theyCanGiveMe,
       totalMatches: iCanGiveThem.length + theyCanGiveMe.length,

@@ -1,11 +1,13 @@
 {
-  "versionName": "3.5.9",
-  "versionCode": 44,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.9/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Amistades y Experiencia reestructurado en formato de submenú oficial de 4 tarjetas (XP y Huevo Suerte, Escáner de Postales, Buscador Vivillon y Descubrir Entrenadores), título actualizado en Inicio y ajustes visuales en Eventos y burbuja flotante.",
+  "versionName": "3.5.10",
+  "versionCode": 45,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.10/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Amistad e Intercambios unificado, escáner flotante OCR de postales Vivillon sincronizado con tus amigos, control de Remoto/Suerte y avisos de inactividad (+1 semana) en XP, nivel automático en Intercambios, Radar con ubicación privada del Perfil y tutoriales renovados.",
   "highlights": [
-    "Amistades y Experiencia como submenú oficial: nombre corregido en Inicio y 4 subapartados independientes (XP y Huevo Suerte, Escáner de Postales, Buscador Vivillon y Descubrir Entrenadores) sin pestañas internas",
-    "Coherencia total en menús y flotante: Radar y Avistamientos registrado en Eventos y Competición, respeto del idioma inglés en menús y burbuja flotante en una sola línea"
+    "Amistad e Intercambios unificado: reúne XP y Huevo Suerte, Intercambios, Buscador Vivillon, Escáner de Postales y Descubrir",
+    "Escáner OCR de Postales flotante y por captura: sincroniza automáticamente el motivo Vivillon en la ficha de tu amigo",
+    "XP y Huevo Suerte mejorado: listas plegables por nivel, botones de Remoto (solo nivel 5 completo) y Suerte, y avisos tras 1+ semana sin avanzar",
+    "Intercambios y Radar más cómodos: nivel de amistad automático por amigo conectado (Amistad Inquebrantable 5★), Radar con tu ubicación privada del Perfil y tutoriales completos"
   ],
-  "publishedAt": "2026-12-26T16:52:00Z"
+  "publishedAt": "2026-12-26T17:37:00Z"
 }

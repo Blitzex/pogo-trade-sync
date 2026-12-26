@@ -190,10 +190,13 @@ import {
 } from './features/radar/sightingsEngine';
 import {
   FRIENDSHIP_TIER_ORDER,
-  upsertFriendshipEntry,
+  attachPostcardVivillonToFriend,
+  upsertFriendshipEntryWithStatus,
 } from './features/friendship/friendshipXpEngine';
+import { resolveVivillonFromPostcardText } from './features/friendship/postcardVivillonEngine';
 import {
   consumePendingFriendshipScansNative,
+  consumePendingPostcardScansNative,
 } from './services/floatingOverlayService';
 import type { FriendshipTargetTier } from './types/appTypes';
 import {
@@ -320,7 +323,7 @@ const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   dexHub: 'Pokédex y Código',
   evalHub: 'Valoración, PvP y XXL',
   eventsHub: 'Eventos y Competición',
-  friendsHub: 'Amistades y Experiencia',
+  friendsHub: 'Amistad e Intercambios',
   pokedex: 'Pokédex',
   vivillon: 'Vivillon',
   unown: 'Unown',
@@ -358,7 +361,7 @@ const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
   dexHub: 'Pokédex & Code',
   evalHub: 'IV, PvP & XXL',
   eventsHub: 'Events & Competition',
-  friendsHub: 'Friendships & XP',
+  friendsHub: 'Friends & Trades',
   pokedex: 'Pokédex',
   vivillon: 'Vivillon',
   unown: 'Unown',
@@ -417,6 +420,7 @@ const PARENT_HUB: Partial<Record<BuiltinSubTab, BuiltinSubTab>> = {
   radar: 'eventsHub',
   competition: 'eventsHub',
   friendsHub: 'home',
+  tradeMatch: 'friendsHub',
   friendshipXp: 'friendsHub',
   postcardVivillon: 'friendsHub',
   vivillonFinder: 'friendsHub',
@@ -453,7 +457,7 @@ const SUBTAB_TO_TUTORIAL_ID: Partial<Record<BuiltinSubTab, string>> = {
   dexHub: 'dex_hub',
   evalHub: 'eval_hub',
   eventsHub: 'events_hub',
-  friendsHub: 'vivillon_finder',
+  friendsHub: 'friends_hub',
   pokedex: 'pokedex',
   forms: 'forms',
   vivillon: 'vivillon',
@@ -464,8 +468,12 @@ const SUBTAB_TO_TUTORIAL_ID: Partial<Record<BuiltinSubTab, string>> = {
   bagCleaner: 'bag_cleaner',
   tags: 'tags',
   tradeMatch: 'trades',
+  friendshipXp: 'friendship_xp',
+  postcardVivillon: 'postcard_vivillon',
+  discoverTrainers: 'discover_trainers',
   vivillonFinder: 'vivillon_finder',
   events: 'events',
+  radar: 'radar',
   xxl: 'showcase',
   iv: 'scanner',
   pvp: 'pvp',
@@ -1048,6 +1056,8 @@ export default function App() {
         if (sec === 'pokedex') setSubTab('pokedex');
         else if (sec === 'trades') setSubTab('tradeMatch');
         else if (sec === 'vivillon') setSubTab('friendsHub');
+        else if (sec === 'friendship') setSubTab('friendshipXp');
+        else if (sec === 'postcard') setSubTab('postcardVivillon');
         else if (sec === 'cleaner') setSubTab('bagCleaner');
         else if (sec === 'home') setSubTab('home');
       });
@@ -1265,6 +1275,7 @@ export default function App() {
       try {
         const pendingScans = await consumePendingFriendshipScansNative();
         if (pendingScans.length > 0) {
+          const stagnantAlerts: Array<{ name: string; days: number }> = [];
           setState((prev) => {
             let nextList = [...(prev.friendshipEntries ?? [])];
             for (const item of pendingScans) {
@@ -1272,7 +1283,7 @@ export default function App() {
               const tier = FRIENDSHIP_TIER_ORDER.includes(item.targetTier as FriendshipTargetTier)
                 ? (item.targetTier as FriendshipTargetTier)
                 : 'good';
-              nextList = upsertFriendshipEntry(nextList, {
+              const res = upsertFriendshipEntryWithStatus(nextList, {
                 trainerName: item.trainerName,
                 targetTier: tier,
                 pointsRemaining: item.pointsRemaining,
@@ -1280,16 +1291,79 @@ export default function App() {
                 updatedAt: item.updatedAt || Date.now(),
                 source: 'ocr_overlay',
               });
+              nextList = res.entries;
+              if (res.stagnantDays >= 7) {
+                stagnantAlerts.push({ name: item.trainerName, days: res.stagnantDays });
+              }
             }
             return { ...prev, friendshipEntries: nextList };
           });
-          showToast(
-            tr(
-              `Importadas ${pendingScans.length} amistades del escáner flotante`,
-              `Imported ${pendingScans.length} friendships from floating scanner`,
-              curr.settings.language ?? 'es'
-            )
-          );
+          if (stagnantAlerts.length === 1) {
+            showToast(
+              tr(
+                `⏳ Sin avance: ${stagnantAlerts[0].name} lleva ${stagnantAlerts[0].days} días sin subir amistad contigo`,
+                `⏳ No progress: ${stagnantAlerts[0].name} hasn't leveled up with you in ${stagnantAlerts[0].days} days`,
+                curr.settings.language ?? 'es'
+              )
+            );
+          } else if (stagnantAlerts.length > 1) {
+            showToast(
+              tr(
+                `⏳ ${stagnantAlerts.length} amistades escaneadas llevan +1 semana sin subir contigo`,
+                `⏳ ${stagnantAlerts.length} scanned friends have had no progress for 1+ week`,
+                curr.settings.language ?? 'es'
+              )
+            );
+          } else {
+            showToast(
+              tr(
+                `Importadas ${pendingScans.length} amistades del escáner flotante`,
+                `Imported ${pendingScans.length} friendships from floating scanner`,
+                curr.settings.language ?? 'es'
+              )
+            );
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+
+      // Piggyback Android floating overlay postcard OCR scans so Vivillon attaches directly to friends' XP cards
+      try {
+        const pendingPostcards = await consumePendingPostcardScansNative();
+        if (pendingPostcards.length > 0) {
+          try {
+            sessionStorage.setItem(
+              'tradesync_last_overlay_postcard_v1',
+              JSON.stringify(pendingPostcards[pendingPostcards.length - 1])
+            );
+          } catch {
+            // ignore storage errors
+          }
+          let attachedCount = 0;
+          setState((prev) => {
+            let nextList = [...(prev.friendshipEntries ?? [])];
+            const knownNames = nextList.map((e) => e.trainerName);
+            for (const item of pendingPostcards) {
+              const raw = item.rawText || item.locationText || '';
+              const match = resolveVivillonFromPostcardText(raw, knownNames);
+              const sender = (item.senderName || match?.senderName || '').trim();
+              if (match && match.confidence === 'exact' && sender) {
+                nextList = attachPostcardVivillonToFriend(nextList, sender, match.primary.id);
+                attachedCount++;
+              }
+            }
+            return attachedCount > 0 ? { ...prev, friendshipEntries: nextList } : prev;
+          });
+          if (attachedCount > 0) {
+            showToast(
+              tr(
+                `Vivillon sincronizado en ${attachedCount} amistad${attachedCount === 1 ? '' : 'es'} desde postal`,
+                `Vivillon synced to ${attachedCount} friend${attachedCount === 1 ? '' : 's'} from postcard`,
+                curr.settings.language ?? 'es'
+              )
+            );
+          }
         }
       } catch {
         // Non-fatal
@@ -1305,9 +1379,14 @@ export default function App() {
         });
         if (list) {
           setFriendSightings(list);
-          const radarCfg = {
+          const baseRadarCfg = {
             ...DEFAULT_RADAR_SETTINGS,
             ...(curr.settings.radarSettings ?? {}),
+          };
+          const radarCfg = {
+            ...baseRadarCfg,
+            homeLat: curr.settings.privateGeoLocation?.lat ?? baseRadarCfg.homeLat,
+            homeLng: curr.settings.privateGeoLocation?.lon ?? baseRadarCfg.homeLng,
           };
           if (radarCfg.notifyMatches && curr.settings.notificationsEnabled) {
             const evalRes = evaluateFriendSightings({
@@ -2027,7 +2106,7 @@ export default function App() {
     dexHub: t('Código', 'Code'),
     evalHub: t('Valorar', 'Eval'),
     eventsHub: t('Eventos', 'Events'),
-    friendsHub: t('Amistades', 'Friends'),
+    friendsHub: t('Amistad', 'Friends'),
     devHub: 'Dev',
   };
   const backLabel = SHORT_BACK_LABELS[backTarget] ?? getSectionTitle(backTarget, appLang);
@@ -2100,16 +2179,6 @@ export default function App() {
       subtitle: ui.sections.evalHubSub,
       icon: Gauge,
       pastel: 'bg-indigo-100 text-indigo-700',
-    },
-    {
-      key: 'tradeMatch',
-      title: ui.sections.tradeMatch,
-      subtitle: ui.sections.tradeMatchSub(
-        (state.myOffers ?? []).length,
-        (state.luckyTrades ?? []).length
-      ),
-      icon: ArrowLeftRight,
-      pastel: 'bg-cyan-100 text-cyan-700',
     },
     {
       key: 'friendsHub',
@@ -2343,11 +2412,14 @@ export default function App() {
       pastel: 'bg-indigo-100 text-indigo-700',
     },
     {
-      key: 'postcardVivillon',
-      title: t('Escáner de Postales', 'Postcard Scanner'),
-      subtitle: t('Motivo Vivillon por postal', 'Vivillon pattern from postcards'),
-      icon: MapPin,
-      pastel: 'bg-emerald-100 text-emerald-700',
+      key: 'tradeMatch',
+      title: ui.sections.tradeMatch,
+      subtitle: ui.sections.tradeMatchSub(
+        (state.myOffers ?? []).length,
+        (state.luckyTrades ?? []).length
+      ),
+      icon: ArrowLeftRight,
+      pastel: 'bg-cyan-100 text-cyan-700',
     },
     {
       key: 'vivillonFinder',
@@ -2355,6 +2427,13 @@ export default function App() {
       subtitle: t('Amigos por motivo (sin ubicación)', 'Friends by pattern (no location)'),
       icon: Bug,
       pastel: 'bg-teal-100 text-teal-700',
+    },
+    {
+      key: 'postcardVivillon',
+      title: t('Escáner de Postales', 'Postcard Scanner'),
+      subtitle: t('Motivo Vivillon por postal', 'Vivillon pattern from postcards'),
+      icon: MapPin,
+      pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
       key: 'discoverTrainers',
@@ -3829,6 +3908,8 @@ export default function App() {
             myShiny={state.myShiny}
             myOffers={state.myOffers ?? []}
             luckyTrades={state.luckyTrades ?? []}
+            friendshipEntries={state.friendshipEntries ?? []}
+            selectedOwnerId={selectedOwnerId}
             dailySession={state.dailyTradeSession}
             remoteMembers={state.remoteMembers}
             onChangeOffers={(nextOffers) =>
@@ -3913,9 +3994,11 @@ export default function App() {
             myUsername={state.activeProfile.username}
             myHundo={state.myHundo}
             myShiny={state.myShiny}
+            privateGeoLocation={state.settings.privateGeoLocation}
             radarSettings={state.settings.radarSettings}
             sightings={friendSightings}
             loadingSightings={loadingSightings}
+            onOpenProfile={() => setProfileModalOpen(true)}
             onUpdateRadarSettings={(nextRadar) =>
               setState((prev) => ({
                 ...prev,

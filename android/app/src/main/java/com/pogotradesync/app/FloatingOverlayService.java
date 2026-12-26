@@ -279,7 +279,7 @@ public class FloatingOverlayService extends Service {
         }
         if (intent.hasExtra("initialTab")) {
             String tab = intent.getStringExtra("initialTab");
-            if ("xxl".equals(tab) || "iv".equals(tab) || "pvp".equals(tab) || "catch".equals(tab) || "friendship".equals(tab)) {
+            if ("xxl".equals(tab) || "iv".equals(tab) || "pvp".equals(tab) || "catch".equals(tab) || "friendship".equals(tab) || "postcard".equals(tab)) {
                 activeTab = tab;
             }
         }
@@ -768,12 +768,28 @@ public class FloatingOverlayService extends Service {
         CatchRingScanner.RingResult ringRes,
         boolean fromAutoChain
     ) {
-        if ("friendship".equals(activeTab)) {
+        if ("friendship".equals(activeTab) || "postcard".equals(activeTab)) {
+            final boolean preferPostcard = "postcard".equals(activeTab);
             FriendshipOcrParser.scanBitmap(capturedBmp, fRes -> {
                 try {
                     if (!capturedBmp.isRecycled()) capturedBmp.recycle();
                 } catch (Exception ignored) {}
                 captureInProgress = false;
+
+                String raw = fRes != null ? fRes.rawText : "";
+                PostcardVivillonResolver.PostcardResult pRes = PostcardVivillonResolver.parse(raw);
+
+                if (preferPostcard && pRes != null && pRes.found) {
+                    lastPostcardScan = pRes;
+                    lastFriendshipScan = null;
+                    PostcardVivillonResolver.appendPendingPostcardScan(this, pRes);
+                    String status = pRes.primaryPatternEs.isEmpty()
+                        ? ("Postal: " + pRes.locationText)
+                        : ("🦋 " + pRes.primaryPatternEs + " · " + pRes.locationText);
+                    scanHistory.record("VIV", status);
+                    mainHandler.post(() -> openFloatingPanel(status, null, false));
+                    return;
+                }
 
                 if (fRes != null && fRes.found) {
                     lastFriendshipScan = fRes;
@@ -789,11 +805,10 @@ public class FloatingOverlayService extends Service {
                     return;
                 }
 
-                String raw = fRes != null ? fRes.rawText : "";
-                PostcardVivillonResolver.PostcardResult pRes = PostcardVivillonResolver.parse(raw);
                 if (pRes != null && pRes.found) {
                     lastPostcardScan = pRes;
                     lastFriendshipScan = null;
+                    PostcardVivillonResolver.appendPendingPostcardScan(this, pRes);
                     String status = pRes.primaryPatternEs.isEmpty()
                         ? ("Postal: " + pRes.locationText)
                         : ("🦋 " + pRes.primaryPatternEs + " · " + pRes.locationText);
@@ -806,7 +821,9 @@ public class FloatingOverlayService extends Service {
                 lastPostcardScan = null;
                 mainHandler.post(() -> openFloatingPanel(
                     null,
-                    "No se detectó pantalla de amistad ni postal. Abre los corazones de un amigo o un regalo y pulsa Escanear.",
+                    preferPostcard
+                        ? "No se detectó postal de regalo. Abre un regalo en Pokémon GO (donde sale 'Saludos desde...') y pulsa Escanear."
+                        : "No se detectó pantalla de amistad ni postal. Abre los corazones de un amigo o un regalo y pulsa Escanear.",
                     true
                 ));
             });
@@ -1487,7 +1504,9 @@ public class FloatingOverlayService extends Service {
                     ? Color.parseColor("#F0B232")
                     : ("pvp".equals(activeTab)
                         ? Color.parseColor("#818CF8")
-                        : ("friendship".equals(activeTab) ? Color.parseColor("#34D399") : getTeamPrimaryColor())))
+                        : ("postcard".equals(activeTab)
+                            ? Color.parseColor("#38BDF8")
+                            : ("friendship".equals(activeTab) ? Color.parseColor("#34D399") : getTeamPrimaryColor()))))
         );
         root.setBackground(cardBg);
 
@@ -1663,10 +1682,18 @@ public class FloatingOverlayService extends Service {
                 }
             });
 
-            Button friendTabBtn = buildTabButton("XP", "friendship".equals(activeTab), Color.parseColor("#34D399"));
+            boolean isSocialTab = "friendship".equals(activeTab) || "postcard".equals(activeTab);
+            Button friendTabBtn = buildTabButton(
+                "postcard".equals(activeTab) ? "Postal" : "XP/Viv",
+                isSocialTab,
+                "postcard".equals(activeTab) ? Color.parseColor("#38BDF8") : Color.parseColor("#34D399")
+            );
             friendTabBtn.setOnClickListener(v -> {
-                if (!"friendship".equals(activeTab)) {
+                if (!isSocialTab) {
                     activeTab = "friendship";
+                    openFloatingPanel(null, null, false);
+                } else {
+                    activeTab = "postcard".equals(activeTab) ? "friendship" : "postcard";
                     openFloatingPanel(null, null, false);
                 }
             });
@@ -1680,7 +1707,7 @@ public class FloatingOverlayService extends Service {
 
             if ("pvp".equals(activeTab)) {
                 buildPvpTabContent(root);
-            } else if ("friendship".equals(activeTab)) {
+            } else if (isSocialTab) {
                 buildFriendshipTabContent(root);
             } else if ("xxl".equals(activeTab)) {
                 buildXxlTabContent(root);
@@ -1824,18 +1851,23 @@ public class FloatingOverlayService extends Service {
         }));
         root.addView(codeRow);
 
-        // Row 3: Deep links into main app sections
+        // Row 3: Deep links & social OCR shortcuts
         LinearLayout navRow = new LinearLayout(this);
         navRow.setOrientation(LinearLayout.HORIZONTAL);
         navRow.setPadding(0, 0, 0, dp(8));
-        navRow.addView(buildSmallSecondaryButton("XP / Postal", v -> {
+        navRow.addView(buildSmallSecondaryButton("XP Amistad", v -> {
             activeTab = "friendship";
             surfaceViewMode = "scanner";
             if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
             else openFloatingPanel(null, null, false);
         }));
+        navRow.addView(buildSmallSecondaryButton("Postal Viv", v -> {
+            activeTab = "postcard";
+            surfaceViewMode = "scanner";
+            if (mediaProjection != null && persistentVirtualDisplay != null) captureAndScanThenOpenPanel();
+            else openFloatingPanel(null, null, false);
+        }));
         navRow.addView(buildSmallSecondaryButton("Pokédex", v -> launchMainAppSection("pokedex")));
-        navRow.addView(buildSmallSecondaryButton("Amistades", v -> launchMainAppSection("vivillon")));
         root.addView(navRow);
 
         LinearLayout footer = new LinearLayout(this);
@@ -1924,8 +1956,13 @@ public class FloatingOverlayService extends Service {
                 summaryTv.setText("Captura β · Sin datos");
                 subTv.setText("Escanea encuentro salvaje");
             }
-        } else if ("friendship".equals(activeTab)) {
-            if (lastFriendshipScan != null && lastFriendshipScan.found) {
+        } else if ("friendship".equals(activeTab) || "postcard".equals(activeTab)) {
+            boolean isPostcardMode = "postcard".equals(activeTab);
+            if (isPostcardMode && lastPostcardScan != null && lastPostcardScan.found) {
+                summaryTv.setText("🦋 " + (lastPostcardScan.primaryPatternEs.isEmpty() ? "Postal" : lastPostcardScan.primaryPatternEs));
+                summaryTv.setTextColor(Color.parseColor("#38BDF8"));
+                subTv.setText(lastPostcardScan.formattedOverlaySummary());
+            } else if (!isPostcardMode && lastFriendshipScan != null && lastFriendshipScan.found) {
                 int xp = lastFriendshipScan.baseXp();
                 summaryTv.setText(
                     (lastFriendshipScan.trainerName.isEmpty() ? "Amistad" : lastFriendshipScan.trainerName)
@@ -1942,9 +1979,26 @@ public class FloatingOverlayService extends Service {
                 summaryTv.setText("🦋 " + (lastPostcardScan.primaryPatternEs.isEmpty() ? "Postal" : lastPostcardScan.primaryPatternEs));
                 summaryTv.setTextColor(Color.parseColor("#38BDF8"));
                 subTv.setText(lastPostcardScan.formattedOverlaySummary());
+            } else if (lastFriendshipScan != null && lastFriendshipScan.found) {
+                int xp = lastFriendshipScan.baseXp();
+                summaryTv.setText(
+                    (lastFriendshipScan.trainerName.isEmpty() ? "Amistad" : lastFriendshipScan.trainerName)
+                        + " · " + lastFriendshipScan.pointsRemaining + " pt"
+                        + (lastFriendshipScan.pointsRemaining == 1 ? "" : "s")
+                );
+                summaryTv.setTextColor(Color.parseColor("#34D399"));
+                subTv.setText(
+                    lastFriendshipScan.tierLabelEs()
+                        + " · " + (xp / 1000) + "k / " + ((xp * 2) / 1000) + "k 🥚"
+                        + (lastFriendshipScan.isLuckyFriend ? " · ✨ Suerte" : "")
+                );
             } else {
-                summaryTv.setText("Amistad / Postal · Sin datos");
-                subTv.setText("Abre corazones o un regalo y pulsa Escanear");
+                summaryTv.setText(isPostcardMode ? "Postal Vivillon · Sin datos" : "Amistad / Postal · Sin datos");
+                subTv.setText(
+                    isPostcardMode
+                        ? "Abre un regalo en Pokémon GO y pulsa Escanear"
+                        : "Abre corazones o un regalo y pulsa Escanear"
+                );
             }
         } else if ("pvp".equals(activeTab)) {
             PvpQuickRank.SmartOverlayResult pvpEval = evaluateCurrentPvpOverlay();
@@ -2335,13 +2389,37 @@ public class FloatingOverlayService extends Service {
     }
 
     private void buildFriendshipTabContent(LinearLayout root) {
+        final boolean isPostcardMode = "postcard".equals(activeTab);
+
+        // Quick 2-pill toggle between Friendship XP and Vivillon Postcard OCR
+        LinearLayout subModeRow = new LinearLayout(this);
+        subModeRow.setOrientation(LinearLayout.HORIZONTAL);
+        subModeRow.setPadding(0, 0, 0, dp(6));
+        Button xpPill = buildTabButton("Amistad XP", !isPostcardMode, Color.parseColor("#34D399"));
+        xpPill.setOnClickListener(v -> {
+            if (isPostcardMode) {
+                activeTab = "friendship";
+                openFloatingPanel(null, null, false);
+            }
+        });
+        Button postPill = buildTabButton("Postal Vivillon", isPostcardMode, Color.parseColor("#38BDF8"));
+        postPill.setOnClickListener(v -> {
+            if (!isPostcardMode) {
+                activeTab = "postcard";
+                openFloatingPanel(null, null, false);
+            }
+        });
+        subModeRow.addView(xpPill);
+        subModeRow.addView(postPill);
+        root.addView(subModeRow);
+
         LinearLayout heroCard = new LinearLayout(this);
         heroCard.setOrientation(LinearLayout.VERTICAL);
         heroCard.setPadding(dp(10), dp(8), dp(10), dp(8));
         GradientDrawable heroBg = new GradientDrawable();
-        heroBg.setColor(Color.parseColor("#142220"));
+        heroBg.setColor(Color.parseColor(isPostcardMode ? "#12202B" : "#142220"));
         heroBg.setCornerRadius(dp(12));
-        heroBg.setStroke(dp(1), Color.parseColor("#34D399"));
+        heroBg.setStroke(dp(1), Color.parseColor(isPostcardMode ? "#38BDF8" : "#34D399"));
         heroCard.setBackground(heroBg);
 
         TextView titleTv = new TextView(this);
@@ -2351,9 +2429,9 @@ public class FloatingOverlayService extends Service {
         heroCard.addView(titleTv);
 
         TextView detailTv = new TextView(this);
-        detailTv.setTextColor(Color.parseColor("#A7F3D0"));
+        detailTv.setTextColor(Color.parseColor(isPostcardMode ? "#7DD3FC" : "#A7F3D0"));
         detailTv.setTextSize(11.5f);
-        detailTv.setMaxLines(3);
+        detailTv.setMaxLines(4);
         detailTv.setPadding(0, dp(3), 0, 0);
         heroCard.addView(detailTv);
 
@@ -2363,7 +2441,18 @@ public class FloatingOverlayService extends Service {
         hintTv.setPadding(0, dp(4), 0, 0);
         heroCard.addView(hintTv);
 
-        if (lastFriendshipScan != null && lastFriendshipScan.found) {
+        if (isPostcardMode && lastPostcardScan != null && lastPostcardScan.found) {
+            titleTv.setText(
+                "🦋 " + (lastPostcardScan.primaryPatternEs.isEmpty() ? "Postal detectada" : lastPostcardScan.primaryPatternEs)
+            );
+            detailTv.setTextColor(Color.parseColor("#7DD3FC"));
+            detailTv.setText(lastPostcardScan.formattedOverlaySummary());
+            hintTv.setText(
+                lastPostcardScan.exact
+                    ? "✓ Guardado en TradeSync PG → Escáner de Postales y lista de XP."
+                    : "Zona fronteriza: abre Postales en la app para confirmar o corregir."
+            );
+        } else if (!isPostcardMode && lastFriendshipScan != null && lastFriendshipScan.found) {
             int xp = lastFriendshipScan.baseXp();
             String luckyTag = lastFriendshipScan.isLuckyFriend ? " ✨ Suerte" : "";
             titleTv.setText(
@@ -2376,16 +2465,23 @@ public class FloatingOverlayService extends Service {
                     + " pt" + (lastFriendshipScan.pointsRemaining == 1 ? "" : "s")
                     + "\nXP: " + (xp / 1000) + "k · Huevo Suerte: " + ((xp * 2) / 1000) + "k 🥚"
             );
-            hintTv.setText("✓ Guardado automáticamente en TradeSync PG → Amistades y Experiencia");
+            hintTv.setText("✓ Guardado automáticamente en TradeSync PG → XP y Huevo Suerte");
         } else if (lastPostcardScan != null && lastPostcardScan.found) {
-            titleTv.setText("Postal Vivillon detectada");
+            titleTv.setText(
+                "🦋 " + (lastPostcardScan.primaryPatternEs.isEmpty() ? "Postal detectada" : lastPostcardScan.primaryPatternEs)
+            );
             detailTv.setTextColor(Color.parseColor("#7DD3FC"));
             detailTv.setText(lastPostcardScan.formattedOverlaySummary());
             hintTv.setText(
                 lastPostcardScan.exact
-                    ? "Motivo exacto según la ubicación de la postal."
-                    : "Zona fronteriza: puedes confirmar el motivo exacto dentro de la app."
+                    ? "✓ Guardado en TradeSync PG → Escáner de Postales y lista de XP."
+                    : "Zona fronteriza: abre Postales en la app para confirmar o corregir."
             );
+        } else if (isPostcardMode) {
+            titleTv.setText("Escáner OCR de Postales Vivillon");
+            detailTv.setTextColor(Color.parseColor("#CBD5E1"));
+            detailTv.setText("Abre un regalo en Pokémon GO (donde aparece 'Saludos desde...') y pulsa Escanear.");
+            hintTv.setText("Lee ubicación y remitente automáticamente y te dice el patrón Vivillon exacto o posibles.");
         } else {
             titleTv.setText("Escáner de Amistad XP y Postales");
             detailTv.setTextColor(Color.parseColor("#CBD5E1"));
@@ -2398,8 +2494,11 @@ public class FloatingOverlayService extends Service {
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, dp(6), 0, 0);
-        Button openAppBtn = buildPrimaryButton("Abrir Amistades", Color.parseColor("#34D399"));
-        openAppBtn.setOnClickListener(v -> launchMainAppSection("vivillon"));
+        Button openAppBtn = buildPrimaryButton(
+            isPostcardMode ? "Abrir Postales" : "Abrir Amistad XP",
+            Color.parseColor(isPostcardMode ? "#38BDF8" : "#34D399")
+        );
+        openAppBtn.setOnClickListener(v -> launchMainAppSection(isPostcardMode ? "postcard" : "friendship"));
         actions.addView(openAppBtn);
         actions.addView(buildHideButton());
         root.addView(actions);

@@ -89,10 +89,10 @@ public final class FriendshipOcrParser {
     }
 
     private static final Pattern REPEAT_ES = Pattern.compile(
-        "ganar\\s+(\\d{1,2})\\s+puntos?\\s+de\\s+amistad\\s+mas\\s+y\\s+obtener\\s+bonus"
+        "(?:jugad\\s+juntos\\s+para\\s+ganar|ganar)\\s+(\\d{1,2})\\s+puntos?\\s+de\\s+amistad\\s+mas(?:\\s+y\\s+obtener\\s+bonus)?"
     );
     private static final Pattern REPEAT_EN = Pattern.compile(
-        "earn\\s+(\\d{1,2})\\s+more\\s+friendship\\s+points?\\s+(?:for|to\\s+(?:earn|get))\\s+additional\\s+bonus"
+        "(?:play\\s+together\\s+to\\s+earn|earn)\\s+(\\d{1,2})\\s+more\\s+friendship\\s+points?(?:\\s+(?:for|to\\s+(?:earn|get))\\s+additional\\s+bonus)?"
     );
     private static final Pattern LEVEL_ES = Pattern.compile(
         "(?:consigue|juega)\\s+(\\d{1,2})\\s+(?:puntos?\\s+de\\s+amistad|dias?)\\s+mas[\\s\\S]{0,90}?alcanzar\\s+(?:una?\\s+)?([^!.]{3,45})"

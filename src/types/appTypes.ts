@@ -300,6 +300,12 @@ export interface FriendshipTrackerEntry {
   linkedAccountUsername?: string;
   /** Display name of who last synced this mutual progress (if linked) */
   lastSyncedBy?: string;
+  /** Whether the Remote Trade for the current Level 5 (forever_repeat) iteration is available (true) or already used (false) */
+  remoteTradeAvailable?: boolean;
+  /** Timestamp of the last time this friendship progressed (tier advanced or pointsRemaining decreased) */
+  lastProgressChangedAt?: number;
+  /** Set when a newer scan (>= 7 days after lastProgressChangedAt) confirmed zero progress on tier & points */
+  stagnantConfirmedSince?: number;
 }
 
 export interface RadarSettings {
