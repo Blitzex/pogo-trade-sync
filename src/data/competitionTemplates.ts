@@ -23,6 +23,77 @@ export const COMPETITION_GROUP_LABELS: Record<CompetitionRuleGroup, string> = {
   custom: 'Reglas Personalizadas',
 };
 
+export const COMPETITION_GROUP_LABELS_EN: Record<CompetitionRuleGroup, string> = {
+  wild: 'Wild & Penalties',
+  special: 'Special & Regionals',
+  raid: 'Raids & Legendaries',
+  background: 'Special Backgrounds',
+  mighty: 'Mighty Pokémon (Wild Area)',
+  custom: 'Custom Rules',
+};
+
+export const COMPETITION_RULE_LABELS_EN: Readonly<Record<string, string>> = {
+  shiny: 'Shiny',
+  hundo: '100% (Hundo)',
+  shundo: 'Shiny 100% (Shundo)',
+  cd_shiny: 'Community Day Shiny',
+  nundo: '0% (Nundo)',
+  costume_shiny: 'Costume Shiny',
+  unown_shiny: 'Unown Shiny',
+  regional_shiny: 'Regional Shiny',
+  regional_100: 'Regional 100%',
+  regional_shundo: 'Regional Shiny 100%',
+  legendary_shiny: 'Legendary Shiny',
+  legendary_100: 'Legendary 100%',
+  legendary_shiny_bg: 'Legendary Shiny w/ Background',
+  legendary_shundo: 'Legendary Shiny 100%',
+  bg_shiny: 'Shiny w/ Background',
+  bg_100: '100% w/ Background',
+  bg_shundo: 'Shundo w/ Background',
+  bg_shundo_move: 'Shundo w/ Background + Special Move',
+  mighty_shiny: 'Mighty Shiny',
+  mighty_100: 'Mighty 100%',
+  mighty_shundo: 'Mighty Shiny 100%',
+};
+
+export const COMPETITION_PRESET_EN: Readonly<Record<CompetitionPresetId, { name: string; subtitle: string }>> = {
+  standard: {
+    name: 'Standard 8h',
+    subtitle: 'Balanced universal scoring for any big event',
+  },
+  gofest: {
+    name: 'GO Fest',
+    subtitle: 'Shiny Unown, Regionals, Costumes, Raids & Backgrounds',
+  },
+  gotour: {
+    name: 'GO Tour',
+    subtitle: 'Regionals, Costumes, Legendaries & Backgrounds with Special Moves',
+  },
+  wildarea: {
+    name: 'Wild Area',
+    subtitle: 'Enables Mighty Pokémon, Costumes, Legendaries & Backgrounds',
+  },
+  custom: {
+    name: 'Custom',
+    subtitle: 'Custom scoring rules',
+  },
+};
+
+export function getCompetitionGroupLabel(group: CompetitionRuleGroup, lang: 'es' | 'en' = 'es'): string {
+  return lang === 'en' ? COMPETITION_GROUP_LABELS_EN[group] : COMPETITION_GROUP_LABELS[group];
+}
+
+export function getCompetitionRuleLabel(rule: Pick<CompetitionRule, 'id' | 'label'>, lang: 'es' | 'en' = 'es'): string {
+  return lang === 'en' ? (COMPETITION_RULE_LABELS_EN[rule.id] ?? rule.label) : rule.label;
+}
+
+export function getCompetitionPresetCopy(
+  preset: CompetitionPreset,
+  lang: 'es' | 'en' = 'es'
+): { name: string; subtitle: string } {
+  return lang === 'en' ? (COMPETITION_PRESET_EN[preset.id] ?? preset) : { name: preset.name, subtitle: preset.subtitle };
+}
+
 /**
  * Plantilla común lógica diseñada para eventos de 8 horas diarias (GO Fest, GO Tour, Área Silvestre...),
  * unificando probabilidades reales de Pokémon GO con penalización por Shiny de Día de la Comunidad.

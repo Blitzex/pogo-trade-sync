@@ -23,7 +23,8 @@ import {
 import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
 import { UNOWN_ALPHABET, getFormAssetUrl } from '../../data/pokemonForms';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
-import { ES_STRINGS } from '../../i18n/es';
+import { useI18n } from '../../i18n/useI18n';
+import { translateDateRangeText, translateEventText } from '../../i18n/dynamicTranslator';
 import { copyTextToClipboard } from '../../services/storageService';
 import {
   loadCachedRemoteEventsSync,
@@ -33,6 +34,7 @@ import {
 } from '../../services/dataCatalogService';
 import { getTeamTheme } from '../../theme/teamTheme';
 import type {
+  AppLanguage,
   CategoryState,
   CustomEventPlan,
   EventInterestLevel,
@@ -69,13 +71,103 @@ interface EventPlannerPanelProps {
   onToast: (msg: string) => void;
 }
 
-const INTEREST_OPTIONS: { id: EventInterestLevel; label: string; style: string }[] = [
-  { id: 'priority', label: '🔥 Prioridad', style: 'bg-amber-500/22 text-amber-400 border-amber-500/60 shadow-xs' },
-  { id: 'interested', label: '⭐ Interesa', style: 'bg-sky-500/22 text-sky-400 border-sky-500/60 shadow-xs' },
-  { id: 'skip', label: '✕ Paso', style: 'bg-rose-500/20 text-rose-400 border-rose-500/55 shadow-xs' },
+const INTEREST_OPTIONS: {
+  id: EventInterestLevel;
+  labelEs: string;
+  labelEn: string;
+  style: string;
+}[] = [
+  {
+    id: 'priority',
+    labelEs: '🔥 Prioridad',
+    labelEn: '🔥 Priority',
+    style: 'bg-amber-500/22 text-amber-400 border-amber-500/60 shadow-xs',
+  },
+  {
+    id: 'interested',
+    labelEs: '⭐ Interesa',
+    labelEn: '⭐ Interested',
+    style: 'bg-sky-500/22 text-sky-400 border-sky-500/60 shadow-xs',
+  },
+  {
+    id: 'skip',
+    labelEs: '✕ Paso',
+    labelEn: '✕ Skip',
+    style: 'bg-rose-500/20 text-rose-400 border-rose-500/55 shadow-xs',
+  },
 ];
 
 const TAG_OPTIONS: EventMarkTag[] = ['100%', 'Shiny', 'Shundo', 'PvP', 'XXL'];
+
+const EN_EVENT_CATALOG_COPY: Record<string, string> = {
+  '4 hábitats rotativos cada hora (Melemele, Akala, Ula-Ula, Poni)':
+    '4 hourly rotating habitats (Melemele, Akala, Ula-Ula, Poni)',
+  'Debut variocolor de Código Cero / Silvally y nuevos disfraces de Pikachu (Elio y Selene)':
+    'Shiny debut of Type: Null / Silvally and new Pikachu costumes (Elio & Selene)',
+  '1/2 distancia de eclosión en Huevos de 2, 5 y 10 km (Oricorio y Comfey)':
+    '1/2 Hatch Distance on 2, 5, and 10 km Eggs (Oricorio & Comfey)',
+  'Hasta 6 intercambios especiales por día y 1/2 coste de Polvos Estelares':
+    'Up to 6 Special Trades per day and 1/2 Stardust cost',
+  'Probabilidad de variocolor potenciada en salvajes, Incienso e Incursiones':
+    'Boosted Shiny odds in the wild, Incense, and Raids',
+  'Investigación Magistral: Poipole variocolor garantizado':
+    'Masterwork Research: Guaranteed Shiny Poipole',
+  'Unown A, L, M, N, O, S, U atraídos por Incienso con ratio variocolor potenciado':
+    'Unown A, L, M, N, O, S, U attracted to Incense with boosted Shiny odds',
+  'Encuentros adicionales exclusivos y bonificación de Caramelos ++ en Incursiones':
+    'Exclusive bonus encounters and extra Candy XL in Raids',
+  'Estándar (~1/512 · 1/20 en Incursiones 5★)':
+    'Standard (~1/512 · 1/20 in 5★ Raids)',
+  'Potenciada (~1/64–1/128 general · 1/20 en 5★)':
+    'Boosted (~1/64–1/128 overall · 1/20 in 5★)',
+  'Código Cero/Silvally shiny, 4 disfraces nuevos de Pikachu (Raids 1★) y Poipole shiny (entrada)':
+    'Shiny Type: Null/Silvally, 4 new Pikachu costumes (1★ Raids), and Shiny Poipole (ticket)',
+  'Disfraz nuevo Tour Alola (Sol/Luna) · Raids 1★':
+    'New Alola Tour costume (Sun/Moon) · 1★ Raids',
+  'Disfraz nuevo Tour Alola (Ultrasol) · Raids 1★':
+    'New Alola Tour costume (Ultra Sun) · 1★ Raids',
+  'Disfraz nuevo Tour Alola (Ultraluna) · Raids 1★':
+    'New Alola Tour costume (Ultra Moon) · 1★ Raids',
+  'Debut Shiny': 'Shiny Debut',
+  'Evolución Código Cero': 'Type: Null Evolution',
+  'Poipole ★ (Con entrada)': 'Poipole ★ (Ticket)',
+  'Probabilidad ~5–10 % de los Rockruff (salvaje, raids 1★ y tareas)':
+    '~5–10% chance among Rockruff (wild, 1★ raids & tasks)',
+  'Rockruff Normal (Diurno / Nocturno)': 'Standard Rockruff (Midday / Midnight)',
+  'Forma Alola': 'Alolan Form',
+  'Oricorio (4 estilos), Comfey, Turtonator, Drampa y Togedemaru':
+    'Oricorio (4 styles), Comfey, Turtonator, Drampa & Togedemaru',
+  'Huevos · 4 estilos': 'Eggs · 4 styles',
+  '1/64 (Entrada)': '1/64 (Ticket)',
+  'Incienso · Letra de evento': 'Incense · Event letter',
+  'Esperando información oficial. Se actualizará automáticamente en cuanto se anuncien los hábitats, incursiones y exclusivos del próximo GO Fest Global.':
+    'Awaiting official info. Will auto-update as soon as habitats, raids, and exclusives for the next GO Fest Global are announced.',
+  'Hábitats globales y rotaciones abiertas a todos los entrenadores (pendiente de anuncio oficial)':
+    'Global habitats and rotations open to all trainers (pending official announcement)',
+  'Probabilidad de shiny potenciada, Investigación Especial y spawns exclusivos de Incienso (pendiente de anuncio oficial)':
+    'Boosted Shiny odds, Special Research, and exclusive Incense spawns (pending official announcement)',
+  'Por confirmar (potenciada con entrada)': 'TBA (boosted with ticket)',
+  'Esperando información oficial. Mantendrá soporte completo para Pokémon Formidables (Mighty), exclusivos con entrada y Combates Max en cuanto se publique el anuncio.':
+    'Awaiting official info. Will include full support for Mighty Pokémon, ticketed exclusives, and Max Battles once officially announced.',
+  'Pokémon Formidables (Mighty) y Safari Balls en el evento global (pendiente de anuncio oficial)':
+    'Mighty Pokémon and Safari Balls during the global event (pending official announcement)',
+  'Mayor probabilidad variocolor, Formidables adicionales y recompensas exclusivas (pendiente de anuncio oficial)':
+    'Boosted Shiny odds, extra Mighty Pokémon, and exclusive rewards (pending official announcement)',
+};
+
+function localizeEventCopy(raw: string, lang: AppLanguage): string {
+  if (lang !== 'en' || !raw) return raw;
+  const exact = EN_EVENT_CATALOG_COPY[raw];
+  if (exact) return exact;
+  const direct = translateEventText(raw, lang);
+  if (direct.includes(' · ')) {
+    return direct
+      .split(' · ')
+      .map((part) => EN_EVENT_CATALOG_COPY[part] ?? translateEventText(part, lang))
+      .join(' · ');
+  }
+  return direct;
+}
 
 export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   profile,
@@ -90,9 +182,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   onChangeCustomEvents,
   onToast,
 }) => {
+  const { lang, isEn, t, strings } = useI18n();
   const [viewMode, setViewMode] = useState<'planner' | 'history'>('planner');
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
-  const [lastCatalogSyncLabel, setLastCatalogSyncLabel] = useState<string | null>(null);
+  const [lastCatalogSync, setLastCatalogSync] = useState<
+    { kind: 'today' } | { kind: 'checked'; time: string } | null
+  >(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [liveRemovalPrompt, setLiveRemovalPrompt] = useState<{
     markKey: string;
@@ -128,6 +223,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   const [hasTicket, setHasTicket] = useState<boolean>(false);
   const [bonusesExpanded, setBonusesExpanded] = useState<boolean>(false);
   const [autoCrossEnabled, setAutoCrossEnabled] = useState<boolean>(true);
+  const [interestFilter, setInterestFilter] = useState<'all' | 'wanted' | 'priority'>('all');
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDates, setNewDates] = useState('');
@@ -153,7 +250,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     void refreshDataCatalog().then((res) => {
       if (res.ok && res.status.source === 'cached_remote') {
         setRemoteEvents(loadCachedRemoteEventsSync());
-        setLastCatalogSyncLabel('Actualizado hoy');
+        setLastCatalogSync({ kind: 'today' });
       }
     });
     return unsub;
@@ -163,15 +260,24 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     setRefreshingCatalog(true);
     try {
       const res = await refreshDataCatalog();
-      const nowTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      setLastCatalogSyncLabel(`Comprobado ${nowTime}`);
+      const nowTime = new Date().toLocaleTimeString(isEn ? 'en-US' : 'es-ES', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      setLastCatalogSync({ kind: 'checked', time: nowTime });
       if (res.ok && res.status.source === 'cached_remote') {
         setRemoteEvents(loadCachedRemoteEventsSync());
       }
+      const syncedMessage = isEn
+        ? res.message.replace(/^Base de datos actualizada\b/i, 'Database updated')
+        : res.message;
       onToast(
         res.ok && res.status.source === 'cached_remote'
-          ? res.message
-          : 'Sin cambios nuevos todavía; se actualizará en cuanto se anuncien detalles oficiales.'
+          ? syncedMessage
+          : t(
+              'Sin cambios nuevos todavía; se actualizará en cuanto se anuncien detalles oficiales.',
+              'No new updates yet; it will refresh as soon as official details are announced.'
+            )
       );
     } finally {
       setRefreshingCatalog(false);
@@ -258,17 +364,29 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     const matched = autoMatchEventWithLists(activeEvent, myHundo, myShiny, {});
     onChangeEventMarks(activeEvent.id, matched);
     const s = summarizeEventMarks(activeEvent, matched);
-    onToast(`Recruzado con tus listas: ${s.interested} interesan · ${s.skip} paso`);
+    onToast(
+      t(
+        `Recruzado con tus listas: ${s.interested} interesan · ${s.skip} paso`,
+        `Matched with your lists: ${s.interested} interested · ${s.skip} skip`
+      )
+    );
   };
 
   const handleCopyPrioritySearch = async () => {
     const str = buildEventSearchString(summary.priorityDexIds);
     if (!str) {
-      onToast('Marca al menos un Pokémon como Prioridad');
+      onToast(
+        t('Marca al menos un Pokémon como Prioridad', 'Mark at least one Pokémon as Priority')
+      );
       return;
     }
     await copyTextToClipboard(str);
-    onToast(`Cadena de ${summary.priority} prioridades copiada`);
+    onToast(
+      t(
+        `Cadena de ${summary.priority} prioridades copiada`,
+        `Search string for ${summary.priority} priorities copied`
+      )
+    );
   };
 
   const handleExportPng = async () => {
@@ -280,7 +398,11 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       marks,
       accentHex: theme.accentHex,
     });
-    onToast(ok ? 'Infografía de evento descargada (PNG)' : 'No se pudo generar la imagen');
+    onToast(
+      ok
+        ? t('Infografía de evento descargada (PNG)', 'Event card downloaded (PNG)')
+        : t('No se pudo generar la imagen', 'Could not generate image')
+    );
   };
 
   const handleSavePlayedRecord = (e: React.FormEvent) => {
@@ -305,7 +427,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     setPlayedHundos('0');
     setPlayedShundos('0');
     setPlayedNotes('');
-    onToast(`"${activeEvent.name}" guardado en tu historial de eventos`);
+    onToast(
+      t(
+        `"${activeEvent.name}" guardado en tu historial de eventos`,
+        `"${localizeEventCopy(activeEvent.name, lang)}" saved to your event history`
+      )
+    );
   };
 
   const handleCreateCustomEvent = (e: React.FormEvent) => {
@@ -320,7 +447,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       )
     );
     if (!name || dexIds.length === 0) {
-      onToast('Escribe un nombre y al menos un nº de Pokédex (ej: 25, 133, 443)');
+      onToast(
+        t(
+          'Escribe un nombre y al menos un nº de Pokédex (ej: 25, 133, 443)',
+          'Enter a name and at least one Pokédex # (e.g. 25, 133, 443)'
+        )
+      );
       return;
     }
     const id = `evt-${Date.now()}`;
@@ -339,7 +471,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     setNewName('');
     setNewDates('');
     setNewDexList('');
-    onToast(`Evento "${name}" creado`);
+    onToast(t(`Evento "${name}" creado`, `Event "${name}" created`));
   };
 
   const renderEntryCard = (opts: {
@@ -436,19 +568,19 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 }`}
               >
                 {access === 'ticket'
-                  ? ES_STRINGS.events.tagTicket
+                  ? strings.events.tagTicket
                   : access === 'exclusive'
-                    ? ES_STRINGS.events.tagExclusive
-                    : ES_STRINGS.events.tagFree}
+                    ? strings.events.tagExclusive
+                    : strings.events.tagFree}
               </span>
               {(boostedShiny || (hasTicket && access !== 'free')) && (
                 <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/35 text-[9.5px] font-extrabold shrink-0">
-                  ★ {shinyRateLabel || 'Shiny ↑'}
+                  ★ {shinyRateLabel ? localizeEventCopy(shinyRateLabel, lang) : 'Shiny ↑'}
                 </span>
               )}
               {maxCp100 && maxCp100 > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 border border-indigo-500/30 text-[9.5px] font-extrabold font-mono shrink-0">
-                  100% PC {maxCp100}
+                  {t(`100% PC ${maxCp100}`, `100% CP ${maxCp100}`)}
                 </span>
               )}
             </div>
@@ -473,7 +605,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                     : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300'
                 }`}
               >
-                {opt.label}
+                {t(opt.labelEs, opt.labelEn)}
               </button>
             );
           })}
@@ -481,22 +613,22 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
 
         {/* Row 3: Goal pills including Objetivo Shundo */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {TAG_OPTIONS.map((t) => {
-            const active = mark.tags.includes(t);
+          {TAG_OPTIONS.map((tagOpt) => {
+            const active = mark.tags.includes(tagOpt);
             return (
               <button
-                key={t}
+                key={tagOpt}
                 type="button"
-                onClick={() => toggleMarkTag(markKey, dexId, t, displayName, isBaseDexEntry)}
+                onClick={() => toggleMarkTag(markKey, dexId, tagOpt, displayName, isBaseDexEntry)}
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition ${
                   active
-                    ? t === 'Shundo'
+                    ? tagOpt === 'Shundo'
                       ? 'bg-amber-400/25 border-amber-400/60 text-amber-400'
                       : 'team-pill-active'
                     : 'bg-white text-zinc-600 border-zinc-200'
                 }`}
               >
-                {t === 'Shundo' ? '★ Shundo' : t}
+                {tagOpt === 'Shundo' ? '★ Shundo' : tagOpt}
               </button>
             );
           })}
@@ -505,8 +637,17 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
         {liveRemovalPrompt && liveRemovalPrompt.markKey === markKey && onMarkObtainedInList && (
           <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
             <span className="text-zinc-800 font-semibold">
-              ¿Ya conseguiste a <strong>{liveRemovalPrompt.displayName}</strong>{' '}
-              ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
+              {isEn ? (
+                <>
+                  Already caught <strong>{liveRemovalPrompt.displayName}</strong>{' '}
+                  ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
+                </>
+              ) : (
+                <>
+                  ¿Ya conseguiste a <strong>{liveRemovalPrompt.displayName}</strong>{' '}
+                  ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
+                </>
+              )}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -521,14 +662,14 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 }}
                 className="px-2.5 py-1 rounded-full bg-emerald-500 text-zinc-950 font-extrabold text-[10px]"
               >
-                Quitar de mi lista
+                {t('Quitar de mi lista', 'Remove from my list')}
               </button>
               <button
                 type="button"
                 onClick={() => setLiveRemovalPrompt(null)}
                 className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 font-bold text-[10px]"
               >
-                Mantener
+                {t('Mantener', 'Keep')}
               </button>
             </div>
           </div>
@@ -549,7 +690,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
           }`}
         >
           <Calendar className="w-3.5 h-3.5" />
-          Planificador
+          {t('Planificador', 'Planner')}
         </button>
         <button
           type="button"
@@ -559,7 +700,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
           }`}
         >
           <History className="w-3.5 h-3.5" />
-          Historial jugados ({playedEvents.length})
+          {t(`Historial jugados (${playedEvents.length})`, `Played history (${playedEvents.length})`)}
         </button>
       </div>
 
@@ -570,10 +711,13 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
             <div className="soft-card rounded-3xl p-6 text-center space-y-2">
               <History className="w-7 h-7 text-zinc-400 mx-auto" />
               <div className="text-xs font-extrabold text-zinc-900">
-                Todavía no has guardado eventos jugados
+                {t('Todavía no has guardado eventos jugados', 'No played events saved yet')}
               </div>
               <p className="text-[11px] text-zinc-500 max-w-xs mx-auto">
-                Cuando juegues un Tour, GO Fest, Área Silvestre o Día de la Comunidad, pulsa «Guardar en historial» en el Planificador para conservar tus capturas y notas.
+                {t(
+                  'Cuando juegues un Tour, GO Fest, Área Silvestre o Día de la Comunidad, pulsa «Guardar en historial» en el Planificador para conservar tus capturas y notas.',
+                  'When you play a Tour, GO Fest, Wild Area, or Community Day, tap "Save played" in the Planner to keep your catches and notes.'
+                )}
               </p>
             </div>
           ) : (
@@ -581,10 +725,15 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               <div key={rec.id} className="soft-card rounded-2xl p-3.5 space-y-2 luxury-accent-border">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-black text-zinc-900">{rec.eventName}</div>
+                    <div className="text-xs font-black text-zinc-900">
+                      {localizeEventCopy(rec.eventName, lang)}
+                    </div>
                     <div className="text-[10.5px] text-zinc-500">
-                      {rec.dateRange} · Guardado el{' '}
-                      {new Date(rec.playedAt).toLocaleDateString('es-ES')}
+                      {translateDateRangeText(rec.dateRange, lang)} ·{' '}
+                      {t(
+                        `Guardado el ${new Date(rec.playedAt).toLocaleDateString('es-ES')}`,
+                        `Saved on ${new Date(rec.playedAt).toLocaleDateString('en-US')}`
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -595,15 +744,18 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                           : 'bg-emerald-500/15 text-emerald-400'
                       }`}
                     >
-                      {rec.hasTicket ? 'Con entrada' : 'Gratis'}
+                      {rec.hasTicket ? strings.events.tagTicket : strings.events.tagFree}
                     </span>
                     {onChangePlayedEvents && (
                       <button
                         type="button"
                         onClick={() => {
                           onChangePlayedEvents(playedEvents.filter((x) => x.id !== rec.id));
-                          onToast('Registro eliminado del historial');
+                          onToast(
+                            t('Registro eliminado del historial', 'Record removed from history')
+                          );
                         }}
+                        aria-label={t('Eliminar registro del historial', 'Delete history record')}
                         className="p-1 rounded-full text-zinc-400 hover:text-rose-500"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -643,9 +795,14 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-black text-zinc-900">Planificador de Eventos</div>
+                  <div className="text-sm font-black text-zinc-900">
+                    {t('Planificador de Eventos', 'Event Planner')}
+                  </div>
                   <div className="text-[11px] text-zinc-500">
-                    Elige un evento para cruzar hábitats, misiones, Unown y raids con tus listas
+                    {t(
+                      'Elige un evento para cruzar hábitats, misiones, Unown y raids con tus listas',
+                      'Pick an event to match habitats, research tasks, Unown, and raids with your lists'
+                    )}
                   </div>
                 </div>
               </div>
@@ -655,7 +812,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   type="button"
                   onClick={() => void handleManualRefreshEventData()}
                   disabled={refreshingCatalog}
-                  title="Buscar nuevos eventos oficiales"
+                  title={t('Buscar nuevos eventos oficiales', 'Check for new official events')}
+                  aria-label={t('Buscar nuevos eventos oficiales', 'Check for new official events')}
                   className="p-2 rounded-full bg-zinc-200 text-zinc-900"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${refreshingCatalog ? 'animate-spin' : ''}`} />
@@ -666,15 +824,18 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   className="px-3 py-1.5 rounded-full bg-zinc-200 text-xs font-bold text-zinc-900 flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Nuevo
+                  {t('Nuevo', 'New')}
                 </button>
               </div>
             </div>
 
-            {lastCatalogSyncLabel && (
+            {lastCatalogSync && (
               <div className="text-[10px] text-zinc-500 flex items-center gap-1">
                 <RefreshCw className="w-3 h-3 text-emerald-500" />
-                Novedades oficiales: {lastCatalogSyncLabel} (auto-actualizable)
+                {t(
+                  `Novedades oficiales: ${lastCatalogSync.kind === 'today' ? 'Actualizado hoy' : `Comprobado ${lastCatalogSync.time}`} (auto-actualizable)`,
+                  `Official updates: ${lastCatalogSync.kind === 'today' ? 'Updated today' : `Checked ${lastCatalogSync.time}`} (auto-updating)`
+                )}
               </div>
             )}
 
@@ -687,28 +848,37 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Nombre del evento (ej: Día Comunidad Mayo)"
+                  placeholder={t(
+                    'Nombre del evento (ej: Día Comunidad Mayo)',
+                    'Event name (e.g. May Community Day)'
+                  )}
                   className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900"
                 />
                 <input
                   type="text"
                   value={newDates}
                   onChange={(e) => setNewDates(e.target.value)}
-                  placeholder="Fecha y horario (ej: Domingo 14:00–17:00)"
+                  placeholder={t(
+                    'Fecha y horario (ej: Domingo 14:00–17:00)',
+                    'Date and time (e.g. Sunday 2:00–5:00 PM)'
+                  )}
                   className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900"
                 />
                 <input
                   type="text"
                   value={newDexList}
                   onChange={(e) => setNewDexList(e.target.value)}
-                  placeholder="Números de Pokédex separados por comas (ej: 25, 133, 443, 800)"
+                  placeholder={t(
+                    'Números de Pokédex separados por comas (ej: 25, 133, 443, 800)',
+                    'Pokédex numbers separated by commas (e.g. 25, 133, 443, 800)'
+                  )}
                   className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-mono text-zinc-900"
                 />
                 <button
                   type="submit"
                   className="w-full py-2 rounded-full team-btn text-xs font-extrabold"
                 >
-                  Crear evento personalizado
+                  {t('Crear evento personalizado', 'Create custom event')}
                 </button>
               </form>
             )}
@@ -740,6 +910,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   onClick={() => {
                     setSelectedEventId(ev.id);
                     setBonusesExpanded(false);
+                    setInterestFilter('all');
+                    setCollapsedSections({});
                     setLiveRemovalPrompt(null);
                   }}
                   className="w-full soft-card rounded-3xl p-4 text-left hover:border-zinc-300 transition active:scale-[0.99] flex items-center justify-between gap-3"
@@ -748,47 +920,56 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {liveState === 'live' ? (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 text-[9.5px] font-black uppercase">
-                          En curso
+                          {t('En curso', 'Live')}
                         </span>
                       ) : liveState === 'soon' ? (
                         <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-500 text-[9.5px] font-black uppercase">
-                          Pronto
+                          {t('Pronto', 'Soon')}
                         </span>
                       ) : ev.category === 'gotour' || ev.category === 'gofest' || ev.category === 'wildarea' ? (
                         <span className="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-400 text-[9.5px] font-black uppercase">
-                          Gran evento
+                          {t('Gran evento', 'Major event')}
                         </span>
                       ) : ev.category === 'custom' ? (
                         <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[9.5px] font-black uppercase">
-                          Personalizado
+                          {t('Personalizado', 'Custom')}
                         </span>
                       ) : null}
                       {isBundle && (
                         <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 text-[9.5px] font-bold">
-                          Agrupado
+                          {t('Agrupado', 'Bundled')}
                         </span>
                       )}
-                      <span className="text-[10.5px] text-zinc-500 truncate">{ev.dateRange}</span>
+                      <span className="text-[10.5px] text-zinc-500 truncate">
+                        {translateDateRangeText(ev.dateRange, lang)}
+                      </span>
                     </div>
 
-                    <div className="text-sm font-black text-zinc-900 leading-snug">{ev.name}</div>
+                    <div className="text-sm font-black text-zinc-900 leading-snug">
+                      {localizeEventCopy(ev.name, lang)}
+                    </div>
 
                     <div className="flex items-center gap-2 flex-wrap text-[10.5px] font-bold text-zinc-500">
                       {ev.awaitingOfficialInfo ? (
                         <span className="inline-flex items-center gap-1 text-amber-400">
-                          <Clock className="w-3 h-3" /> Pendiente de detalles oficiales
+                          <Clock className="w-3 h-3" />{' '}
+                          {t('Pendiente de detalles oficiales', 'Awaiting official details')}
                         </span>
                       ) : evSummary ? (
                         <>
                           {evSummary.priority > 0 && (
-                            <span className="text-amber-400">🔥 {evSummary.priority} prioridad</span>
+                            <span className="text-amber-400">
+                              🔥 {evSummary.priority} {t('prioridad', 'priority')}
+                            </span>
                           )}
-                          <span className="text-sky-400">⭐ {evSummary.interested} interesan</span>
+                          <span className="text-sky-400">
+                            ⭐ {evSummary.interested} {t('interesan', 'interested')}
+                          </span>
                           <span>· {evSummary.total} Pokémon</span>
                           {missionCount > 0 && (
                             <span className="inline-flex items-center gap-0.5 text-emerald-400">
                               <ClipboardList className="w-3 h-3 shrink-0" />
-                              {ES_STRINGS.events.missionsCount(missionCount)}
+                              {strings.events.missionsCount(missionCount)}
                             </span>
                           )}
                         </>
@@ -839,17 +1020,22 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 className="px-3 py-1.5 rounded-full bg-zinc-200 text-zinc-900 text-xs font-extrabold flex items-center gap-1 shrink-0"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                Eventos
+                {t('Eventos', 'Events')}
               </button>
               <div className="min-w-0 flex-1 text-center">
-                <div className="text-sm font-black text-zinc-900 truncate">{activeEvent.name}</div>
-                <div className="text-[10.5px] text-zinc-500 truncate">{activeEvent.dateRange}</div>
+                <div className="text-sm font-black text-zinc-900 truncate">
+                  {localizeEventCopy(activeEvent.name, lang)}
+                </div>
+                <div className="text-[10.5px] text-zinc-500 truncate">
+                  {translateDateRangeText(activeEvent.dateRange, lang)}
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => void handleManualRefreshEventData()}
                 disabled={refreshingCatalog}
-                title="Actualizar detalles oficiales"
+                title={t('Actualizar detalles oficiales', 'Refresh official details')}
+                aria-label={t('Actualizar detalles oficiales', 'Refresh official details')}
                 className="p-2 rounded-full bg-zinc-200 text-zinc-900 shrink-0"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshingCatalog ? 'animate-spin' : ''}`} />
@@ -869,22 +1055,23 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                     <Ticket className="w-3.5 h-3.5 team-text shrink-0 mt-0.5" />
                     <div className="min-w-0 leading-tight">
                       <div className="text-[11.5px] font-black text-zinc-900">
-                        {ES_STRINGS.events.bonusBlockTitle}
+                        {strings.events.bonusBlockTitle}
                       </div>
                       <div className="text-[10px] text-zinc-500 mt-0.5">
-                        {activeEvent.dateRange}
+                        {translateDateRangeText(activeEvent.dateRange, lang)}
                       </div>
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold shrink-0">
                     {bonusesExpanded ? (
                       <>
-                        Ocultar
+                        {t('Ocultar', 'Hide')}
                         <ChevronUp className="w-3 h-3" />
                       </>
                     ) : (
                       <>
-                        Ver ({activeEvent.bonuses.free.length + activeEvent.bonuses.ticket.length})
+                        {t('Ver', 'Show')} (
+                        {activeEvent.bonuses.free.length + activeEvent.bonuses.ticket.length})
                         <ChevronDown className="w-3 h-3" />
                       </>
                     )}
@@ -893,7 +1080,9 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
 
                 <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-zinc-200/70">
                   <span className="text-[10.5px] text-zinc-500">
-                    {hasTicket ? 'Modo con entrada activo' : 'Modo gratuito activo'}
+                    {hasTicket
+                      ? t('Modo con entrada activo', 'Ticket mode active')
+                      : t('Modo gratuito activo', 'Free mode active')}
                   </span>
                   <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-zinc-300 text-[11px] font-extrabold text-zinc-900 cursor-pointer shrink-0">
                     <input
@@ -902,29 +1091,32 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                       onChange={(e) => setHasTicket(e.target.checked)}
                       className="accent-rose-600 w-3.5 h-3.5"
                     />
-                    {ES_STRINGS.events.haveTicketToggle}
+                    {strings.events.haveTicketToggle}
                   </label>
                 </div>
 
                 {bonusesExpanded && (
                   <>
                     <div className="px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-[11px] font-bold text-amber-400 flex flex-wrap items-center justify-between gap-1">
-                      <span>{ES_STRINGS.events.shinyRateGeneral}:</span>
+                      <span>{strings.events.shinyRateGeneral}:</span>
                       <span className="font-mono text-[10.5px]">
-                        {hasTicket
-                          ? activeEvent.bonuses.ticketShinyRate
-                          : activeEvent.bonuses.freeShinyRate}
+                        {localizeEventCopy(
+                          hasTicket
+                            ? activeEvent.bonuses.ticketShinyRate
+                            : activeEvent.bonuses.freeShinyRate,
+                          lang
+                        )}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                       <div className="p-2.5 rounded-xl bg-white border border-emerald-500/30 space-y-1">
                         <div className="text-[10px] font-black uppercase tracking-wider text-emerald-500">
-                          {ES_STRINGS.events.freeBonuses}
+                          {strings.events.freeBonuses}
                         </div>
                         <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
                           {activeEvent.bonuses.free.map((b, i) => (
-                            <li key={i}>{b}</li>
+                            <li key={i}>{localizeEventCopy(b, lang)}</li>
                           ))}
                         </ul>
                       </div>
@@ -936,11 +1128,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                         }`}
                       >
                         <div className="text-[10px] font-black uppercase tracking-wider text-violet-400">
-                          {ES_STRINGS.events.ticketBonuses} {hasTicket ? '· Activo' : '· Inactivo'}
+                          {strings.events.ticketBonuses}{' '}
+                          {hasTicket ? t('· Activo', '· Active') : t('· Inactivo', '· Inactive')}
                         </div>
                         <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
                           {activeEvent.bonuses.ticket.map((b, i) => (
-                            <li key={i}>{b}</li>
+                            <li key={i}>{localizeEventCopy(b, lang)}</li>
                           ))}
                         </ul>
                       </div>
@@ -960,7 +1153,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   className="accent-rose-600 w-3.5 h-3.5"
                 />
                 <Wand2 className="w-3.5 h-3.5 team-text shrink-0" />
-                {ES_STRINGS.events.crossmatchToggle}
+                {strings.events.crossmatchToggle}
               </label>
               <button
                 type="button"
@@ -968,7 +1161,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 disabled={activeEvent.awaitingOfficialInfo}
                 className="py-1.5 px-3 rounded-full team-btn text-xs font-extrabold disabled:opacity-50"
               >
-                Recruzar listas
+                {t('Recruzar listas', 'Re-match lists')}
               </button>
               <button
                 type="button"
@@ -977,7 +1170,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 className="py-1.5 px-3 rounded-full bg-zinc-200 text-xs font-bold text-zinc-900 flex items-center gap-1 disabled:opacity-50"
               >
                 <Copy className="w-3.5 h-3.5" />
-                Filtro ({summary.priority})
+                {t('Filtro', 'Filter')} ({summary.priority})
               </button>
               <button
                 type="button"
@@ -995,7 +1188,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   className="py-1.5 px-3 rounded-full bg-emerald-500/18 border border-emerald-500/35 text-emerald-400 text-xs font-bold flex items-center gap-1"
                 >
                   <BookmarkCheck className="w-3.5 h-3.5" />
-                  Guardar jugado
+                  {t('Guardar jugado', 'Save played')}
                 </button>
               )}
               {activeEvent.category === 'custom' && (
@@ -1004,9 +1197,9 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   onClick={() => {
                     onChangeCustomEvents(customEvents.filter((c) => c.id !== activeEvent.id));
                     setSelectedEventId(null);
-                    onToast('Evento personalizado eliminado');
+                    onToast(t('Evento personalizado eliminado', 'Custom event deleted'));
                   }}
-                  aria-label="Eliminar evento personalizado"
+                  aria-label={t('Eliminar evento personalizado', 'Delete custom event')}
                   className="p-2 rounded-full bg-rose-100 text-rose-700"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1014,20 +1207,125 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               )}
             </div>
 
-            {/* Summary Counters (uniform 2-line layout across all 3 cards) */}
+            {/* Summary Counters (uniform 2-line layout across all 3 cards) + Quick Interest Filter & Collapse All */}
             {!activeEvent.awaitingOfficialInfo && (
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="py-2 px-1.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                  <div className="text-xs font-black leading-tight">🔥 {summary.priority}</div>
-                  <div className="text-[10px] font-bold mt-0.5 opacity-90">Prioridad</div>
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInterestFilter((prev) => (prev === 'priority' ? 'all' : 'priority'))
+                    }
+                    className={`py-2 px-1.5 rounded-2xl border transition ${
+                      interestFilter === 'priority'
+                        ? 'bg-amber-500/25 border-amber-400 text-amber-300 ring-1 ring-amber-400/50'
+                        : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                    }`}
+                  >
+                    <div className="text-xs font-black leading-tight">🔥 {summary.priority}</div>
+                    <div className="text-[10px] font-bold mt-0.5 opacity-90">
+                      {t('Prioridad', 'Priority')}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInterestFilter((prev) => (prev === 'wanted' ? 'all' : 'wanted'))
+                    }
+                    className={`py-2 px-1.5 rounded-2xl border transition ${
+                      interestFilter === 'wanted'
+                        ? 'bg-sky-500/25 border-sky-400 text-sky-300 ring-1 ring-sky-400/50'
+                        : 'bg-sky-500/15 border-sky-500/30 text-sky-400'
+                    }`}
+                  >
+                    <div className="text-xs font-black leading-tight">⭐ {summary.interested}</div>
+                    <div className="text-[10px] font-bold mt-0.5 opacity-90">
+                      {t('Interesa', 'Interested')}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInterestFilter('all')}
+                    className="py-2 px-1.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 transition"
+                  >
+                    <div className="text-xs font-black leading-tight">✕ {summary.skip}</div>
+                    <div className="text-[10px] font-bold mt-0.5 opacity-90">
+                      {t('Paso', 'Skip')}
+                    </div>
+                  </button>
                 </div>
-                <div className="py-2 px-1.5 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
-                  <div className="text-xs font-black leading-tight">⭐ {summary.interested}</div>
-                  <div className="text-[10px] font-bold mt-0.5 opacity-90">Interesa</div>
-                </div>
-                <div className="py-2 px-1.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400">
-                  <div className="text-xs font-black leading-tight">✕ {summary.skip}</div>
-                  <div className="text-[10px] font-bold mt-0.5 opacity-90">Paso</div>
+
+                {/* Compact Filter + Collapse/Expand All Sections Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-zinc-200/70">
+                  <div className="flex items-center gap-1 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setInterestFilter('all')}
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition ${
+                        interestFilter === 'all'
+                          ? 'segmented-active border-transparent'
+                          : 'bg-zinc-100 border-zinc-200 text-zinc-600'
+                      }`}
+                    >
+                      {t('Todos', 'All')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInterestFilter('wanted')}
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition ${
+                        interestFilter === 'wanted'
+                          ? 'team-pill-active'
+                          : 'bg-zinc-100 border-zinc-200 text-zinc-600'
+                      }`}
+                    >
+                      {t(
+                        `Interesa / Prioridad (${summary.priority + summary.interested})`,
+                        `Interested / Priority (${summary.priority + summary.interested})`
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInterestFilter('priority')}
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition ${
+                        interestFilter === 'priority'
+                          ? 'bg-amber-500/20 border-amber-500/45 text-amber-400'
+                          : 'bg-zinc-100 border-zinc-200 text-zinc-600'
+                      }`}
+                    >
+                      {t(`Solo Prioridad (${summary.priority})`, `Priority only (${summary.priority})`)}
+                    </button>
+                  </div>
+
+                  {activeEvent.sections.length > 1 && (() => {
+                    const allCollapsed = activeEvent.sections.every((s) =>
+                      Boolean(collapsedSections[s.id])
+                    );
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next: Record<string, boolean> = {};
+                          for (const s of activeEvent.sections) {
+                            next[s.id] = !allCollapsed;
+                          }
+                          setCollapsedSections(next);
+                        }}
+                        className="px-2.5 py-1 rounded-full bg-zinc-200/80 text-zinc-700 text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0"
+                      >
+                        {allCollapsed ? (
+                          <>
+                            <ChevronDown className="w-3 h-3" />
+                            {t('Desplegar todo', 'Expand all')}
+                          </>
+                        ) : (
+                          <>
+                            <ChevronUp className="w-3 h-3" />
+                            {t('Plegar todo', 'Collapse all')}
+                          </>
+                        )}
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             )}
@@ -1041,11 +1339,15 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
             >
               <div className="flex items-center justify-between">
                 <div className="text-xs font-black text-zinc-900">
-                  Guardar «{activeEvent.name}» en historial
+                  {t(
+                    `Guardar «${activeEvent.name}» en historial`,
+                    `Save "${localizeEventCopy(activeEvent.name, lang)}" to history`
+                  )}
                 </div>
                 <button
                   type="button"
                   onClick={() => setSavingPlayed(false)}
+                  aria-label={t('Cerrar', 'Close')}
                   className="p-1 rounded-full bg-zinc-200 text-zinc-900"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1087,14 +1389,17 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 type="text"
                 value={playedNotes}
                 onChange={(e) => setPlayedNotes(e.target.value)}
-                placeholder="Notas del día (ej: parque, amigos, capturas destacadas...)"
+                placeholder={t(
+                  'Notas del día (ej: parque, amigos, capturas destacadas...)',
+                  'Notes from the day (e.g. park, friends, top catches...)'
+                )}
                 className="w-full px-3 py-2 rounded-xl bg-zinc-100 text-xs text-zinc-900"
               />
               <button
                 type="submit"
                 className="w-full py-2 rounded-full team-btn text-xs font-extrabold"
               >
-                Guardar en historial de eventos
+                {t('Guardar en historial de eventos', 'Save to event history')}
               </button>
             </form>
           )}
@@ -1106,180 +1411,296 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                 <Clock className="w-5 h-5" />
               </div>
               <div className="text-sm font-black text-zinc-900">
-                {ES_STRINGS.events.officialWaitBadge}
+                {strings.events.officialWaitBadge}
               </div>
               <p className="text-xs text-zinc-500 leading-relaxed max-w-sm mx-auto">
-                {activeEvent.officialStatusNote || ES_STRINGS.events.officialWaitHint}
+                {activeEvent.officialStatusNote
+                  ? localizeEventCopy(activeEvent.officialStatusNote, lang)
+                  : strings.events.officialWaitHint}
               </p>
             </div>
           )}
 
-          {/* Sections */}
-          {activeEvent.sections.map((section) => {
-            const sectionRequiresTicket = section.access === 'ticket';
-            const unownLetters = section.unownLetters;
-            const { groups: missionGroups, nonMissionCustomEntries } =
-              groupSectionMissions(section);
-            const hasMissions = missionGroups.length > 0;
+          {/* Sections (collapsible cards + interest filtering) */}
+          {(() => {
+            const matchesInterestFilter = (markKey: string, dexId: number): boolean => {
+              if (interestFilter === 'all') return true;
+              const interest = (marks[markKey] ?? { dexId, interest: 'skip' as const }).interest;
+              if (interestFilter === 'priority') return interest === 'priority';
+              return interest === 'priority' || interest === 'interested';
+            };
 
-            return (
-              <div
-                key={section.id}
-                className={`soft-card rounded-3xl p-4 space-y-2.5 ${
-                  sectionRequiresTicket && !hasTicket ? 'opacity-80' : ''
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
-                      {hasMissions ? (
-                        <ClipboardList className="w-3.5 h-3.5 team-text shrink-0" />
-                      ) : (
-                        <Sparkles className="w-3.5 h-3.5 team-text shrink-0" />
-                      )}
-                      <span>{section.title}</span>
-                    </div>
-                    {section.subtitle && (
-                      <div className="text-[11px] text-zinc-500 mt-0.5">{section.subtitle}</div>
-                    )}
-                  </div>
-                  {sectionRequiresTicket && (
-                    <span className="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-400 text-[10px] font-extrabold shrink-0">
-                      {ES_STRINGS.events.tagTicket}
-                    </span>
-                  )}
-                </div>
+            const renderedSections = activeEvent.sections.map((section) => {
+              const sectionRequiresTicket = section.access === 'ticket';
+              const unownLetters = section.unownLetters;
+              const { groups: rawMissionGroups, nonMissionCustomEntries: rawNonMissionCustom } =
+                groupSectionMissions(section);
+              const hasMissions = rawMissionGroups.length > 0;
 
-                <div className="space-y-2.5">
-                  {unownLetters && unownLetters.length > 0 ? (
-                    unownLetters.map((letter) => {
-                      const meta = section.pokemonMeta?.[201];
-                      const access = meta?.access ?? section.access ?? 'ticket';
-                      const has100 = Boolean(
-                        myHundo.unownObtained?.[letter] ||
-                          myHundo.unownObtained?.[letter.toLowerCase()]
-                      );
-                      const hasShiny = Boolean(
-                        myShiny.unownObtained?.[letter] ||
-                          myShiny.unownObtained?.[letter.toLowerCase()]
-                      );
-                      const syncLabel =
-                        has100 && hasShiny
-                          ? 'Ya obtenido (100% y Shiny)'
-                          : has100
-                            ? 'Tienes 100% · Falta Shiny'
-                            : hasShiny
-                              ? 'Tienes Shiny · Falta 100%'
-                              : 'Falta en tus listas de Unown';
-                      return renderEntryCard({
-                        keyId: `${section.id}-unown-${letter}`,
-                        markKey: getUnownMarkKey(letter),
-                        dexId: 201,
-                        displayName: `Unown ${letter}`,
-                        subtitle: `#201 · ${syncLabel}`,
-                        access,
-                        boostedShiny: meta?.boostedShiny,
-                        shinyRateLabel: meta?.shinyRateLabel,
-                        unownLetter: letter,
-                      });
-                    })
-                  ) : (
-                    <>
-                      {missionGroups.map((group, gIdx) => (
-                        <div
-                          key={`${section.id}-mission-${gIdx}`}
-                          className="rounded-2xl bg-zinc-100/80 border border-zinc-200/80 p-2.5 space-y-2"
-                        >
-                          <div className="flex items-start justify-between gap-2 px-0.5">
-                            <div className="flex items-start gap-1.5 min-w-0">
-                              <ClipboardList className="w-3.5 h-3.5 team-text shrink-0 mt-0.5" />
-                              <div className="text-[11.5px] font-black text-zinc-900 leading-snug">
-                                {group.task}
-                              </div>
-                            </div>
-                            <span className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[9.5px] font-extrabold shrink-0">
-                              {group.entries.length > 0
-                                ? `${group.entries.length} Pokémon`
-                                : ES_STRINGS.events.missionItemOnly}
-                            </span>
-                          </div>
+              const totalInSection =
+                unownLetters && unownLetters.length > 0
+                  ? unownLetters.length
+                  : rawMissionGroups.reduce((acc, g) => acc + Math.max(g.entries.length, g.itemRewards.length > 0 ? 1 : 0), 0) +
+                    rawNonMissionCustom.length +
+                    section.dexIds.length;
 
-                          {group.entries.length > 0 && (
-                            <div className="space-y-2">
-                              {group.entries.map((custom, eIdx) => {
-                                const access = custom.access ?? section.access ?? 'free';
-                                return renderEntryCard({
-                                  keyId: `${section.id}-m${gIdx}-e${eIdx}-${custom.markKey}`,
-                                  markKey: custom.markKey,
-                                  dexId: custom.dexId,
-                                  displayName: custom.displayName,
-                                  subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${custom.subtitle}` : ''}`,
-                                  access,
-                                  boostedShiny: custom.boostedShiny,
-                                  shinyRateLabel: custom.shinyRateLabel,
-                                  maxCp100: custom.maxCp100,
-                                  customIconFile: custom.iconFile,
-                                  customIconUrl: custom.iconUrl,
-                                  isBaseDexEntry: !custom.defaultInterested,
-                                });
-                              })}
-                            </div>
-                          )}
+              const visibleUnownLetters = unownLetters
+                ? unownLetters.filter((letter) =>
+                    matchesInterestFilter(getUnownMarkKey(letter), 201)
+                  )
+                : undefined;
 
-                          {group.itemRewards.length > 0 && (
-                            <div className="px-2.5 py-2 rounded-xl bg-white border border-zinc-200/90 flex items-start gap-1.5 text-[11px] text-zinc-700">
-                              <Gift className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                              <span className="leading-snug">
-                                {group.entries.length > 0 && (
-                                  <strong className="text-zinc-900">
-                                    {ES_STRINGS.events.missionAlsoRewards}:{' '}
-                                  </strong>
-                                )}
-                                {group.itemRewards.join(' · ')}
-                              </span>
-                            </div>
-                          )}
+              const visibleMissionGroups = rawMissionGroups
+                .map((g) => ({
+                  ...g,
+                  entries: g.entries.filter((c) => matchesInterestFilter(c.markKey, c.dexId)),
+                }))
+                .filter((g) =>
+                  interestFilter === 'all'
+                    ? g.entries.length > 0 || g.itemRewards.length > 0
+                    : g.entries.length > 0
+                );
+
+              const visibleNonMissionCustom = rawNonMissionCustom.filter((c) =>
+                matchesInterestFilter(c.markKey, c.dexId)
+              );
+
+              const visibleDexIds = section.dexIds.filter((dexId) =>
+                matchesInterestFilter(String(dexId), dexId)
+              );
+
+              const visibleInSection =
+                visibleUnownLetters && visibleUnownLetters.length > 0
+                  ? visibleUnownLetters.length
+                  : visibleMissionGroups.reduce(
+                      (acc, g) => acc + Math.max(g.entries.length, g.itemRewards.length > 0 ? 1 : 0),
+                      0
+                    ) +
+                    visibleNonMissionCustom.length +
+                    visibleDexIds.length;
+
+              if (interestFilter !== 'all' && visibleInSection === 0) {
+                return null;
+              }
+
+              const isCollapsed = Boolean(collapsedSections[section.id]);
+
+              return (
+                <div
+                  key={section.id}
+                  className={`soft-card rounded-3xl p-4 ${isCollapsed ? '' : 'space-y-2.5'} ${
+                    sectionRequiresTicket && !hasTicket ? 'opacity-80' : ''
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={!isCollapsed}
+                    onClick={() =>
+                      setCollapsedSections((prev) => ({
+                        ...prev,
+                        [section.id]: !prev[section.id],
+                      }))
+                    }
+                    className="w-full text-left flex items-start justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
+                        {hasMissions ? (
+                          <ClipboardList className="w-3.5 h-3.5 team-text shrink-0" />
+                        ) : (
+                          <Sparkles className="w-3.5 h-3.5 team-text shrink-0" />
+                        )}
+                        <span className="truncate">{localizeEventCopy(section.title, lang)}</span>
+                      </div>
+                      {section.subtitle && (
+                        <div className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+                          {localizeEventCopy(section.subtitle, lang)}
                         </div>
-                      ))}
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                      {sectionRequiresTicket && (
+                        <span className="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-400 text-[10px] font-extrabold">
+                          {strings.events.tagTicket}
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-full bg-zinc-200/80 text-zinc-700 text-[10px] font-mono font-extrabold">
+                        {interestFilter === 'all'
+                          ? totalInSection
+                          : `${visibleInSection}/${totalInSection}`}
+                      </span>
+                      <span className="p-1 rounded-full bg-zinc-200/70 text-zinc-600">
+                        {isCollapsed ? (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        )}
+                      </span>
+                    </div>
+                  </button>
 
-                      {nonMissionCustomEntries.map((custom) => {
-                        const access = custom.access ?? section.access ?? 'free';
-                        return renderEntryCard({
-                          keyId: `${section.id}-custom-${custom.markKey}`,
-                          markKey: custom.markKey,
-                          dexId: custom.dexId,
-                          displayName: custom.displayName,
-                          subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${custom.subtitle}` : ''}`,
-                          access,
-                          boostedShiny: custom.boostedShiny,
-                          shinyRateLabel: custom.shinyRateLabel,
-                          maxCp100: custom.maxCp100,
-                          customIconFile: custom.iconFile,
-                          customIconUrl: custom.iconUrl,
-                          isBaseDexEntry: !custom.defaultInterested,
-                        });
-                      })}
-                      {section.dexIds.map((dexId) => {
-                        const sp = POKEDEX_BY_ID.get(dexId);
-                        const meta = section.pokemonMeta?.[dexId];
-                        const access = meta?.access ?? section.access ?? 'free';
-                        return renderEntryCard({
-                          keyId: `${section.id}-${dexId}`,
-                          markKey: String(dexId),
-                          dexId,
-                          displayName: sp?.name ?? `#${dexId}`,
-                          subtitle: `#${formatDexNumber(dexId)}${meta?.note ? ` · ${meta.note}` : ''}`,
-                          access,
-                          boostedShiny: meta?.boostedShiny,
-                          shinyRateLabel: meta?.shinyRateLabel,
-                        });
-                      })}
-                    </>
+                  {!isCollapsed && (
+                    <div className="space-y-2.5 pt-1">
+                      {visibleUnownLetters && visibleUnownLetters.length > 0 ? (
+                        visibleUnownLetters.map((letter) => {
+                          const meta = section.pokemonMeta?.[201];
+                          const access = meta?.access ?? section.access ?? 'ticket';
+                          const has100 = Boolean(
+                            myHundo.unownObtained?.[letter] ||
+                              myHundo.unownObtained?.[letter.toLowerCase()]
+                          );
+                          const hasShiny = Boolean(
+                            myShiny.unownObtained?.[letter] ||
+                              myShiny.unownObtained?.[letter.toLowerCase()]
+                          );
+                          const syncLabel =
+                            has100 && hasShiny
+                              ? t('Ya obtenido (100% y Shiny)', 'Already obtained (100% & Shiny)')
+                              : has100
+                                ? t('Tienes 100% · Falta Shiny', 'Have 100% · Need Shiny')
+                                : hasShiny
+                                  ? t('Tienes Shiny · Falta 100%', 'Have Shiny · Need 100%')
+                                  : t('Falta en tus listas de Unown', 'Missing in your Unown lists');
+                          return renderEntryCard({
+                            keyId: `${section.id}-unown-${letter}`,
+                            markKey: getUnownMarkKey(letter),
+                            dexId: 201,
+                            displayName: `Unown ${letter}`,
+                            subtitle: `#201 · ${syncLabel}`,
+                            access,
+                            boostedShiny: meta?.boostedShiny,
+                            shinyRateLabel: meta?.shinyRateLabel,
+                            unownLetter: letter,
+                          });
+                        })
+                      ) : (
+                        <>
+                          {visibleMissionGroups.map((group, gIdx) => (
+                            <div
+                              key={`${section.id}-mission-${gIdx}`}
+                              className="rounded-2xl bg-zinc-100/80 border border-zinc-200/80 p-2.5 space-y-2"
+                            >
+                              <div className="flex items-start justify-between gap-2 px-0.5">
+                                <div className="flex items-start gap-1.5 min-w-0">
+                                  <ClipboardList className="w-3.5 h-3.5 team-text shrink-0 mt-0.5" />
+                                  <div className="text-[11.5px] font-black text-zinc-900 leading-snug">
+                                    {localizeEventCopy(group.task, lang)}
+                                  </div>
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[9.5px] font-extrabold shrink-0">
+                                  {group.entries.length > 0
+                                    ? `${group.entries.length} Pokémon`
+                                    : strings.events.missionItemOnly}
+                                </span>
+                              </div>
+
+                              {group.entries.length > 0 && (
+                                <div className="space-y-2">
+                                  {group.entries.map((custom, eIdx) => {
+                                    const access = custom.access ?? section.access ?? 'free';
+                                    return renderEntryCard({
+                                      keyId: `${section.id}-m${gIdx}-e${eIdx}-${custom.markKey}`,
+                                      markKey: custom.markKey,
+                                      dexId: custom.dexId,
+                                      displayName: localizeEventCopy(custom.displayName, lang),
+                                      subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${localizeEventCopy(custom.subtitle, lang)}` : ''}`,
+                                      access,
+                                      boostedShiny: custom.boostedShiny,
+                                      shinyRateLabel: custom.shinyRateLabel,
+                                      maxCp100: custom.maxCp100,
+                                      customIconFile: custom.iconFile,
+                                      customIconUrl: custom.iconUrl,
+                                      isBaseDexEntry: !custom.defaultInterested,
+                                    });
+                                  })}
+                                </div>
+                              )}
+
+                              {group.itemRewards.length > 0 && (
+                                <div className="px-2.5 py-2 rounded-xl bg-white border border-zinc-200/90 flex items-start gap-1.5 text-[11px] text-zinc-700">
+                                  <Gift className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                                  <span className="leading-snug">
+                                    {group.entries.length > 0 && (
+                                      <strong className="text-zinc-900">
+                                        {strings.events.missionAlsoRewards}:{' '}
+                                      </strong>
+                                    )}
+                                    {group.itemRewards
+                                      .map((item) => localizeEventCopy(item, lang))
+                                      .join(' · ')}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+
+                          {visibleNonMissionCustom.map((custom) => {
+                            const access = custom.access ?? section.access ?? 'free';
+                            return renderEntryCard({
+                              keyId: `${section.id}-custom-${custom.markKey}`,
+                              markKey: custom.markKey,
+                              dexId: custom.dexId,
+                              displayName: localizeEventCopy(custom.displayName, lang),
+                              subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${localizeEventCopy(custom.subtitle, lang)}` : ''}`,
+                              access,
+                              boostedShiny: custom.boostedShiny,
+                              shinyRateLabel: custom.shinyRateLabel,
+                              maxCp100: custom.maxCp100,
+                              customIconFile: custom.iconFile,
+                              customIconUrl: custom.iconUrl,
+                              isBaseDexEntry: !custom.defaultInterested,
+                            });
+                          })}
+                          {visibleDexIds.map((dexId) => {
+                            const sp = POKEDEX_BY_ID.get(dexId);
+                            const meta = section.pokemonMeta?.[dexId];
+                            const access = meta?.access ?? section.access ?? 'free';
+                            return renderEntryCard({
+                              keyId: `${section.id}-${dexId}`,
+                              markKey: String(dexId),
+                              dexId,
+                              displayName: sp?.name ?? `#${dexId}`,
+                              subtitle: `#${formatDexNumber(dexId)}${meta?.note ? ` · ${localizeEventCopy(meta.note, lang)}` : ''}`,
+                              access,
+                              boostedShiny: meta?.boostedShiny,
+                              shinyRateLabel: meta?.shinyRateLabel,
+                            });
+                          })}
+                        </>
+                      )}
+                    </div>
                   )}
                 </div>
-              </div>
-            );
-          })}
+              );
+            }).filter(Boolean);
+
+            if (renderedSections.length === 0 && !activeEvent.awaitingOfficialInfo) {
+              return (
+                <div className="soft-card rounded-3xl p-6 text-center space-y-2.5">
+                  <div className="text-xs font-extrabold text-zinc-900">
+                    {interestFilter === 'priority'
+                      ? t(
+                          'No tienes ningún Pokémon marcado como Prioridad en este evento',
+                          'You have no Pokémon marked as Priority in this event'
+                        )
+                      : t(
+                          'No hay Pokémon marcados como Interesa o Prioridad en este evento',
+                          'No Pokémon marked as Interested or Priority in this event'
+                        )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInterestFilter('all')}
+                    className="px-4 py-1.5 rounded-full team-btn text-xs font-extrabold"
+                  >
+                    {t('Mostrar todos', 'Show all')}
+                  </button>
+                </div>
+              );
+            }
+
+            return renderedSections;
+          })()}
         </>
       )}
     </div>

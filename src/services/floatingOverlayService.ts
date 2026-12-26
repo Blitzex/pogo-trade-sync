@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { IvRenameRules } from '../engine/ivRenameEngine';
 import type { TrainerTeam } from '../types/appTypes';
+import { tr } from '../i18n/es';
 
 export type OverlayTabMode = 'iv' | 'xxl' | 'catch';
 
@@ -90,7 +91,10 @@ export async function startFloatingOverlay(
     return {
       ok: false,
       running: false,
-      message: 'El botón flotante sobre Pokémon GO funciona en el móvil Android (APK).',
+      message: tr(
+        'El botón flotante sobre Pokémon GO funciona en el móvil Android (APK).',
+        'The floating bubble over Pokémon GO works on Android (APK).'
+      ),
     };
   }
   try {
@@ -110,40 +114,58 @@ export async function startFloatingOverlay(
         running: false,
         message:
           res.message ??
-          'Activa "Mostrar sobre otras aplicaciones" para TradeSync PG y vuelve a pulsar Activar.',
+          tr(
+            'Activa "Mostrar sobre otras aplicaciones" para TradeSync PG y vuelve a pulsar Activar.',
+            'Enable "Display over other apps" for TradeSync PG and tap Enable again.'
+          ),
       };
     }
     const modeLabel =
       extras?.initialTab === 'xxl'
-        ? 'XXL (Exhibiciones)'
+        ? tr('XXL (Exhibiciones)', 'XXL (Showcases)')
         : extras?.initialTab === 'catch'
-          ? 'Captura β'
+          ? tr('Captura β', 'Catch β')
           : 'IV + PvP + XXL';
     return {
       ok: true,
       running: res.running,
-      message: `Botón flotante ${modeLabel} activo. Abre Pokémon GO y tócalo sobre cualquier Pokémon.`,
+      message: tr(
+        `Botón flotante ${modeLabel} activo. Abre Pokémon GO y tócalo sobre cualquier Pokémon.`,
+        `Floating ${modeLabel} bubble active. Open Pokémon GO and tap it on any Pokémon.`
+      ),
     };
   } catch (err) {
     return {
       ok: false,
       running: false,
-      message: err instanceof Error ? err.message : 'No se pudo iniciar el botón flotante.',
+      message:
+        err instanceof Error
+          ? err.message
+          : tr('No se pudo iniciar el botón flotante.', 'Could not start the floating bubble.'),
     };
   }
 }
 
 export async function stopFloatingOverlay(): Promise<{ ok: boolean; message: string }> {
   if (!Capacitor.isNativePlatform()) {
-    return { ok: true, message: 'Botón flotante desactivado.' };
+    return {
+      ok: true,
+      message: tr('Botón flotante desactivado.', 'Floating bubble disabled.'),
+    };
   }
   try {
     await FloatingOverlayNative.stopOverlay();
-    return { ok: true, message: 'Botón flotante desactivado.' };
+    return {
+      ok: true,
+      message: tr('Botón flotante desactivado.', 'Floating bubble disabled.'),
+    };
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : 'Error al detener el botón flotante.',
+      message:
+        err instanceof Error
+          ? err.message
+          : tr('Error al detener el botón flotante.', 'Error stopping the floating bubble.'),
     };
   }
 }
@@ -152,7 +174,10 @@ export async function enableOverlayScreenScan(): Promise<{ ok: boolean; message:
   if (!Capacitor.isNativePlatform()) {
     return {
       ok: false,
-      message: 'El escaneo en pantalla (IV + altura/peso XXL) funciona en la app Android.',
+      message: tr(
+        'El escaneo en pantalla (IV + altura/peso XXL) funciona en la app Android.',
+        'On-screen scanning (IV + XXL height/weight) works in the Android app.'
+      ),
     };
   }
   try {
@@ -162,13 +187,22 @@ export async function enableOverlayScreenScan(): Promise<{ ok: boolean; message:
       message:
         res.message ??
         (res.granted
-          ? 'Escaneo automático (IV + XXL + Captura β) activado.'
-          : 'Permiso de captura cancelado; el modo manual flotante sigue activo.'),
+          ? tr(
+              'Escaneo automático (IV + XXL + Captura β) activado.',
+              'Auto-scan (IV + XXL + Catch β) enabled.'
+            )
+          : tr(
+              'Permiso de captura cancelado; el modo manual flotante sigue activo.',
+              'Screen capture permission cancelled; manual floating mode remains active.'
+            )),
     };
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : 'No se pudo activar el escaneo de pantalla.',
+      message:
+        err instanceof Error
+          ? err.message
+          : tr('No se pudo activar el escaneo de pantalla.', 'Could not enable screen scanning.'),
     };
   }
 }
@@ -230,9 +264,9 @@ export async function toggleFloatingOverlayUnified(
   const afterScan = await deps.getStatus();
   const modeLabel =
     extras?.initialTab === 'xxl'
-      ? 'XXL (Exhibiciones)'
+      ? tr('XXL (Exhibiciones)', 'XXL (Showcases)')
       : extras?.initialTab === 'catch'
-        ? 'Captura β'
+        ? tr('Captura β', 'Catch β')
         : 'IV + PvP';
 
   return {
@@ -242,7 +276,7 @@ export async function toggleFloatingOverlayUnified(
       hasScreenScanPermission: afterScan.hasScreenScanPermission || scanRes.ok,
     },
     message: scanRes.ok
-      ? `Escáner ${modeLabel} activo sobre Pokémon GO.`
+      ? tr(`Escáner ${modeLabel} activo sobre Pokémon GO.`, `${modeLabel} scanner active over Pokémon GO.`)
       : scanRes.message,
   };
 }

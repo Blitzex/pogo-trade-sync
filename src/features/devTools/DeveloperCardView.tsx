@@ -15,8 +15,15 @@ import {
   Lock,
 } from 'lucide-react';
 import { TrainerAvatar } from '../../components/TrainerAvatar';
-import { VIVILLON_PATTERNS, getVivillonSpriteUrl } from '../../data/vivillon';
+import {
+  VIVILLON_PATTERNS,
+  getVivillonLocalizedName,
+  getVivillonSpriteUrl,
+} from '../../data/vivillon';
+import { useI18n } from '../../i18n/useI18n';
 import { copyTextToClipboard } from '../../services/storageService';
+import { getTeamLabel } from '../../theme/teamTheme';
+import type { TrainerTeam } from '../../types/appTypes';
 import {
   submitDeveloperFeedback,
   type DeveloperFeedbackCategory,
@@ -36,10 +43,10 @@ interface DeveloperCardViewProps {
   onToast?: (msg: string) => void;
 }
 
-const TEAM_LABELS: Record<string, { name: string; badge: string }> = {
-  mystic: { name: 'Sabiduría', badge: 'bg-[#5865F2]/20 text-[#818cf8] border-[#5865F2]/40' },
-  valor: { name: 'Valor', badge: 'bg-[#F23F43]/20 text-[#fb7185] border-[#F23F43]/40' },
-  instinct: { name: 'Instinto', badge: 'bg-[#F0B232]/20 text-[#fbbf24] border-[#F0B232]/40' },
+const TEAM_BADGES: Record<string, { team: TrainerTeam; badge: string }> = {
+  mystic: { team: 'mystic', badge: 'bg-[#5865F2]/20 text-[#818cf8] border-[#5865F2]/40' },
+  valor: { team: 'valor', badge: 'bg-[#F23F43]/20 text-[#fb7185] border-[#F23F43]/40' },
+  instinct: { team: 'instinct', badge: 'bg-[#F0B232]/20 text-[#fbbf24] border-[#F0B232]/40' },
 };
 
 /**
@@ -60,6 +67,7 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
   onSendFriendRequest,
   onToast,
 }) => {
+  const { lang, t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
   const [sentNow, setSentNow] = useState(false);
@@ -69,17 +77,30 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
   const [sendingFeedback, setSendingFeedback] = useState(false);
   const [feedbackSentOk, setFeedbackSentOk] = useState(false);
 
-  const teamInfo = TEAM_LABELS[card.team] ?? null;
+  const teamInfo = TEAM_BADGES[card.team] ?? null;
   const viv = card.vivillonPatternId
     ? VIVILLON_PATTERNS.find((v) => v.id === card.vivillonPatternId)
     : null;
+  const vivName = viv ? getVivillonLocalizedName(viv, lang) : '';
   const isRequested = requestAlreadySent || sentNow;
+  const displayRole =
+    card.role === 'Creador y desarrollador de TradeSync PG'
+      ? t(
+          'Creador y desarrollador de TradeSync PG',
+          'Creator and developer of TradeSync PG'
+        )
+      : card.role;
 
   const handleCopyAppCode = async () => {
     if (!card.appFriendCode) return;
     await copyTextToClipboard(card.appFriendCode);
     setCopied(true);
-    onToast?.(`Código de amigo de la app (${card.appFriendCode}) copiado`);
+    onToast?.(
+      t(
+        `Código de amigo de la app (${card.appFriendCode}) copiado`,
+        `App friend code (${card.appFriendCode}) copied`
+      )
+    );
     setTimeout(() => setCopied(false), 1600);
   };
 
@@ -103,7 +124,12 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
     if (isPreview) return;
     const clean = feedbackText.trim();
     if (clean.length < 3) {
-      onToast?.('Escribe al menos un breve comentario antes de enviarlo.');
+      onToast?.(
+        t(
+          'Escribe al menos un breve comentario antes de enviarlo.',
+          'Write at least a short comment before sending.'
+        )
+      );
       return;
     }
     setSendingFeedback(true);
@@ -116,12 +142,22 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
         serverUrl,
       });
       if (!res.ok) {
-        onToast?.('No se pudo enviar el comentario ahora. Revisa tu conexión.');
+        onToast?.(
+          t(
+            'No se pudo enviar el comentario ahora. Revisa tu conexión.',
+            'Could not send the comment right now. Check your connection.'
+          )
+        );
         return;
       }
       setFeedbackText('');
       setFeedbackSentOk(true);
-      onToast?.('¡Comentario enviado al buzón interno del desarrollador!');
+      onToast?.(
+        t(
+          '¡Comentario enviado al buzón interno del desarrollador!',
+          'Comment sent to the developer inbox!'
+        )
+      );
       setTimeout(() => {
         setFeedbackSentOk(false);
         setFeedbackOpen(false);
@@ -146,27 +182,27 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
             <span className="text-sm font-black text-zinc-900">@{card.username}</span>
             {card.trainerLevel && (
               <span className="px-2 py-0.5 rounded-full bg-zinc-200/80 text-zinc-700 text-[10px] font-mono font-extrabold">
-                Nv. {card.trainerLevel}
+                {t(`Nv. ${card.trainerLevel}`, `Lv. ${card.trainerLevel}`)}
               </span>
             )}
             {teamInfo && (
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${teamInfo.badge}`}
               >
-                {teamInfo.name}
+                {getTeamLabel(teamInfo.team, lang)}
               </span>
             )}
           </div>
-          <div className="text-[11px] font-bold text-indigo-400">{card.role}</div>
+          <div className="text-[11px] font-bold text-indigo-400">{displayRole}</div>
           {viv && (
             <div className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-500">
               <img
                 src={getVivillonSpriteUrl(viv)}
-                alt={viv.name}
+                alt={vivName}
                 className="w-4 h-4 object-contain"
               />
               <Bug className="w-3 h-3" />
-              <span>Vivillon {viv.name}</span>
+              <span>Vivillon {vivName}</span>
             </div>
           )}
         </div>
@@ -184,11 +220,15 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
         <div className="grid grid-cols-4 gap-1.5 text-center">
           <div className="p-1.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
             <div className="text-xs font-black text-zinc-900">{card.stats.hundoMissingCount}</div>
-            <div className="text-[9.5px] font-bold text-zinc-500">100% faltan</div>
+            <div className="text-[9.5px] font-bold text-zinc-500">
+              {t('100% faltan', '100% needed')}
+            </div>
           </div>
           <div className="p-1.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
             <div className="text-xs font-black text-amber-500">{card.stats.shinyMissingCount}</div>
-            <div className="text-[9.5px] font-bold text-zinc-500">Shiny faltan</div>
+            <div className="text-[9.5px] font-bold text-zinc-500">
+              {t('Shiny faltan', 'Shiny needed')}
+            </div>
           </div>
           <div className="p-1.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
             <div className="text-xs font-black text-rose-400">{card.stats.shundosCount}</div>
@@ -207,7 +247,7 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Código de amigo en la app
+                {t('Código de amigo en la app', 'App friend code')}
               </div>
               <div className="text-sm font-mono font-black team-text tracking-widest select-all">
                 {card.appFriendCode}
@@ -219,7 +259,7 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
               className="px-2.5 py-1.5 rounded-xl bg-zinc-200 text-zinc-900 text-[10.5px] font-extrabold flex items-center gap-1 shrink-0"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copiado' : 'Copiar'}
+              {copied ? t('Copiado', 'Copied') : t('Copiar', 'Copy')}
             </button>
           </div>
 
@@ -239,28 +279,36 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
               {alreadyFriend ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Ya sois amigos en TradeSync PG
+                  {t('Ya sois amigos en TradeSync PG', 'Already friends on TradeSync PG')}
                 </>
               ) : isRequested ? (
                 <>
                   <Clock className="w-3.5 h-3.5" />
-                  Solicitud pendiente de aceptación
+                  {t('Solicitud pendiente de aceptación', 'Friend request pending approval')}
                 </>
               ) : (
                 <>
                   <UserPlus className="w-3.5 h-3.5" />
                   {sending
-                    ? 'Enviando solicitud...'
+                    ? t('Enviando solicitud...', 'Sending request...')
                     : isPreview
-                      ? 'Enviar solicitud de amistad (vista previa)'
-                      : 'Enviar solicitud de amistad'}
+                      ? t(
+                          'Enviar solicitud de amistad (vista previa)',
+                          'Send friend request (preview)'
+                        )
+                      : t('Enviar solicitud de amistad', 'Send friend request')}
                 </>
               )}
             </button>
           )}
           <div className="text-[10px] text-zinc-500 flex items-center gap-1">
             <Sparkles className="w-3 h-3 text-indigo-400 shrink-0" />
-            <span>El código de Pokémon GO y las listas solo son visibles tras aceptar la amistad.</span>
+            <span>
+              {t(
+                'El código de Pokémon GO y las listas solo son visibles tras aceptar la amistad.',
+                'Your Pokémon GO code and lists are only visible after accepting the friend request.'
+              )}
+            </span>
           </div>
         </div>
       )}
@@ -293,10 +341,13 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
         >
           <MessageSquarePlus className="w-3.5 h-3.5 text-indigo-400" />
           {feedbackOpen
-            ? 'Ocultar formulario de comentario'
+            ? t('Ocultar formulario de comentario', 'Hide comment form')
             : isPreview
-              ? 'Enviar comentario al desarrollador (vista previa)'
-              : 'Enviar comentario al desarrollador'}
+              ? t(
+                  'Enviar comentario al desarrollador (vista previa)',
+                  'Send comment to the developer (preview)'
+                )
+              : t('Enviar comentario al desarrollador', 'Send comment to the developer')}
         </button>
 
         {feedbackOpen && (
@@ -307,9 +358,9 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
-                  ['bug', 'Error', Bug],
-                  ['suggestion', 'Idea / Mejora', Lightbulb],
-                  ['thanks', 'Gracias', Heart],
+                  ['bug', t('Error', 'Bug'), Bug],
+                  ['suggestion', t('Idea / Mejora', 'Idea / Feature'), Lightbulb],
+                  ['thanks', t('Gracias', 'Thanks'), Heart],
                 ] as const
               ).map(([catId, catLabel, CatIcon]) => (
                 <button
@@ -336,10 +387,16 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
               onChange={(e) => setFeedbackText(e.target.value)}
               placeholder={
                 feedbackCategory === 'bug'
-                  ? 'Cuéntame qué error concreto has visto y en qué apartado...'
+                  ? t(
+                      'Cuéntame qué error concreto has visto y en qué apartado...',
+                      'Tell me which bug you ran into and in which section...'
+                    )
                   : feedbackCategory === 'thanks'
-                    ? 'Escribe tu mensaje de agradecimiento...'
-                    : 'Propón cambios, funciones o mejoras que te gustaría ver en la app...'
+                    ? t('Escribe tu mensaje de agradecimiento...', 'Write your thank-you message...')
+                    : t(
+                        'Propón cambios, funciones o mejoras que te gustaría ver en la app...',
+                        'Suggest changes, features, or improvements you would like to see in the app...'
+                      )
               }
               className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900 resize-none disabled:opacity-60"
             />
@@ -347,7 +404,10 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] text-zinc-500 flex items-center gap-1 leading-tight">
                 <Lock className="w-3 h-3 shrink-0 text-emerald-500" />
-                Mensaje interno privado (no es chat): solo para mejorar la app.
+                {t(
+                  'Mensaje interno privado (no es chat): solo para mejorar la app.',
+                  'Private internal message (not a chat): used only to improve the app.'
+                )}
               </span>
               <span className="text-[10px] font-mono text-zinc-400 shrink-0">
                 {feedbackText.length}/1000
@@ -362,16 +422,19 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
               {feedbackSentOk ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  ¡Enviado! Gracias por tu comentario
+                  {t('¡Enviado! Gracias por tu comentario', 'Sent! Thanks for your feedback')}
                 </>
               ) : (
                 <>
                   <Send className="w-3.5 h-3.5" />
                   {sendingFeedback
-                    ? 'Enviando...'
+                    ? t('Enviando...', 'Sending...')
                     : isPreview
-                      ? 'Enviar comentario (desactivado en vista previa)'
-                      : 'Enviar comentario'}
+                      ? t(
+                          'Enviar comentario (desactivado en vista previa)',
+                          'Send comment (disabled in preview)'
+                        )
+                      : t('Enviar comentario', 'Send comment')}
                 </>
               )}
             </button>
@@ -381,7 +444,12 @@ export const DeveloperCardView: React.FC<DeveloperCardViewProps> = ({
 
       {/* AI Co-development Attribution */}
       <div className="pt-1 border-t border-indigo-500/20 text-[10px] text-zinc-500 flex items-center justify-between gap-2">
-        <span>Realizada con la ayuda de Antigravity (IA · Google DeepMind)</span>
+        <span>
+          {t(
+            'Realizada con la ayuda de Antigravity (IA · Google DeepMind)',
+            'Built with the help of Antigravity (AI · Google DeepMind)'
+          )}
+        </span>
       </div>
     </div>
   );

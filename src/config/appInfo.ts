@@ -1,4 +1,5 @@
 import { ES_STRINGS } from '../i18n/es';
+import { EN_STRINGS } from '../i18n/en';
 
 export interface SocialLink {
   id: string;
@@ -23,18 +24,20 @@ export interface AppInfoConfig {
   developer: {
     name: string;
     role: string;
+    enRole?: string;
     socials: SocialLink[];
   };
   legalNotice: string;
   privacyPolicy: string[];
+  privacyPolicyEn: string[];
 }
 
 export const APP_INFO: AppInfoConfig = {
   appName: 'TradeSync PG',
   shortName: 'TradeSync PG',
-  versionName: '3.5.6',
-  versionCode: 41,
-  releaseDate: '2026-12-23',
+  versionName: '3.5.7',
+  versionCode: 42,
+  releaseDate: '2026-12-26',
   repoSlug: 'Blitzex/pogo-trade-sync',
   releasesUrl: 'https://github.com/Blitzex/pogo-trade-sync/releases',
   latestReleaseUrl: 'https://github.com/Blitzex/pogo-trade-sync/releases/latest',
@@ -45,6 +48,7 @@ export const APP_INFO: AppInfoConfig = {
   developer: {
     name: 'Blitzex',
     role: 'Creador y desarrollador principal',
+    enRole: 'Creator & lead developer',
     socials: [
       {
         id: 'github',
@@ -67,5 +71,12 @@ export const APP_INFO: AppInfoConfig = {
     ES_STRINGS.legal.telemetryPrivacy,
     'Buscador de Amigos por Vivillon sin ubicación: si activas aparecer en el buscador, solo se publica tu nick, motivo de Vivillon, código de amigo y resumen de intercambios. Nunca se solicita ni publica ubicación ni país.',
     'Sin rastreadores ni publicidad: la app no incluye SDKs de analítica comercial ni venta de datos. Puedes exportar o borrar todos tus datos locales en cualquier momento desde Ajustes.',
+  ],
+  privacyPolicyEn: [
+    '100% local screen & OCR processing: when you enable the floating scanner, screenshots are analyzed strictly in device memory (offline ML Kit) and discarded immediately after reading values. Images are never uploaded or stored on any server.',
+    'Private account & encrypted cloud vault: your profile and cloud backup are linked to your username and password and end-to-end encrypted with AES-256-GCM on your device before being saved on TradeSync PG’s private server.',
+    EN_STRINGS.legal.telemetryPrivacy,
+    'Location-free Vivillon Friend Finder: if you opt in, only your username, Vivillon pattern, friend code, and trade summary are shown. Your location or country is never requested or shared.',
+    'Zero trackers & zero ads: the app contains no ad SDKs, commercial analytics, or data brokers. You can export or delete all local data anytime in Settings.',
   ],
 };

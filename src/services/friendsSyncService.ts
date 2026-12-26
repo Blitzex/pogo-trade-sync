@@ -3,6 +3,7 @@ import { DEFAULT_TRADESYNC_SERVER_URL } from './backend/BackendRegistry';
 import { FALLBACK_APP_VERSION } from './updaterService';
 import type { MemberSnapshot } from '../types/appTypes';
 import type { AccountSession } from './accountAuthService';
+import { tr } from '../i18n/es';
 
 export interface ServerFriendRecord {
   normalizedUsername: string;
@@ -75,7 +76,7 @@ export function getClientDeviceMetadata(appVersionName?: string): {
     const model = modelMatch?.[2]?.trim() || '';
     const cleanModel = model && model !== 'K' ? model : '';
     const label = cleanModel
-      ? `Android ${androidVer ? `${androidVer} · ` : ''}${cleanModel}`
+      ? `Android ${androidVer ? `${androidVer} - ` : ''}${cleanModel}`
       : androidVer
         ? `Android ${androidVer} (APK)`
         : 'Android (APK)';
@@ -106,7 +107,7 @@ export function getClientDeviceMetadata(appVersionName?: string): {
       ? 'macOS'
       : /Linux/i.test(ua)
         ? 'Linux'
-        : 'Navegador';
+        : tr('Navegador', 'Browser');
   return {
     appVersion: version,
     devicePlatform: 'web',
@@ -219,7 +220,7 @@ export async function addFriendByQuery(params: {
   message?: string;
 }> {
   if (isTestEnv()) {
-    return { ok: false, message: 'No disponible en modo test.' };
+    return { ok: false, message: tr('No disponible en modo test.', 'Not available in test mode.') };
   }
   try {
     const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/friends/add`, {
@@ -237,7 +238,12 @@ export async function addFriendByQuery(params: {
     if (!res.ok || !data.ok) {
       return {
         ok: false,
-        message: data.message || 'No se pudo enviar la solicitud. Comprueba el código o usuario.',
+        message:
+          data.message ||
+          tr(
+            'No se pudo enviar la solicitud. Comprueba el código o usuario.',
+            'Could not send request. Check the code or username.'
+          ),
       };
     }
     return {
@@ -250,7 +256,10 @@ export async function addFriendByQuery(params: {
   } catch {
     return {
       ok: false,
-      message: 'Sin conexión con el servidor. Comprueba tu internet e inténtalo de nuevo.',
+      message: tr(
+        'Sin conexión con el servidor. Comprueba tu internet e inténtalo de nuevo.',
+        'No connection to server. Check your internet and try again.'
+      ),
     };
   }
 }

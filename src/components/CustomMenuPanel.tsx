@@ -5,6 +5,7 @@ import {
   resolveStudioPastel,
   type StudioCustomPageConfig,
 } from '../config/uiStudioConfig';
+import { useI18n } from '../i18n/useI18n';
 import { copyTextToClipboard } from '../services/storageService';
 
 interface CustomMenuPanelProps {
@@ -20,6 +21,7 @@ export function CustomMenuPanel({
   onNavigate,
   onToast,
 }: CustomMenuPanelProps) {
+  const { t } = useI18n();
   const storageKey = `tradesync_custom_page_checks_${page.id}`;
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -64,7 +66,10 @@ export function CustomMenuPanel({
 
       {page.blocks.length === 0 && (
         <div className="soft-card rounded-3xl p-5 text-center text-xs text-zinc-500">
-          Esta sección personalizada todavía no tiene bloques. Añádelos visualmente desde TradeSync PG Studio.
+          {t(
+            'Esta sección personalizada todavía no tiene bloques. Añádelos visualmente desde TradeSync PG Studio.',
+            'This custom section has no blocks yet. Add them visually from TradeSync PG Studio.'
+          )}
         </div>
       )}
 
@@ -109,13 +114,15 @@ export function CustomMenuPanel({
                   onClick={async () => {
                     await copyTextToClipboard(block.query);
                     setCopiedId(block.id);
-                    onToast(`Código «${block.title}» copiado`);
+                    onToast(
+                      t(`Código «${block.title}» copiado`, `Code "${block.title}" copied`)
+                    );
                     setTimeout(() => setCopiedId((curr) => (curr === block.id ? null : curr)), 1800);
                   }}
                   className="shrink-0 px-3 py-1.5 rounded-full team-btn text-xs font-bold inline-flex items-center gap-1"
                 >
                   {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {isCopied ? 'Copiado' : 'Copiar'}
+                  {isCopied ? t('Copiado', 'Copied') : t('Copiar', 'Copy')}
                 </button>
               </div>
               <div className="rounded-2xl bg-zinc-100 border border-zinc-200 px-3 py-2 font-mono text-[11px] text-zinc-700 break-all">

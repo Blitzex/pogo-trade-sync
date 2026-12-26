@@ -15,7 +15,9 @@ import type {
   DownloadProgressEvent,
   RemoteUpdateInfo,
 } from '../services/updaterService';
+import type { AppLanguage } from '../types/appTypes';
 import { APP_INFO } from '../config/appInfo';
+import { useI18n } from '../i18n/useI18n';
 
 interface UpdateChangelogModalProps {
   open: boolean;
@@ -87,7 +89,25 @@ function isNearDuplicate(a: string, b: string): boolean {
   return shared / minSize >= 0.65;
 }
 
-export function parseChangelogItems(raw: string): ChangelogItem[] {
+function localizeChangelogLabel(esLabel: string, lang?: AppLanguage): string {
+  if (lang !== 'en') return esLabel;
+  switch (esLabel) {
+    case 'Nuevo':
+      return 'New';
+    case 'Arreglo':
+      return 'Fix';
+    case 'Diseño':
+      return 'Design';
+    case 'Rendimiento':
+      return 'Performance';
+    case 'Mejora':
+      return 'Improvement';
+    default:
+      return esLabel;
+  }
+}
+
+export function parseChangelogItems(raw: string, lang?: AppLanguage): ChangelogItem[] {
   const cleaned = raw.trim();
   if (!cleaned) return [];
 
@@ -172,7 +192,7 @@ export function parseChangelogItems(raw: string): ChangelogItem[] {
       continue;
     }
 
-    items.push({ category, label, text });
+    items.push({ category, label: localizeChangelogLabel(label, lang), text });
   }
 
   return items;
@@ -213,9 +233,10 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
   onDownloadAndInstall,
   onClose,
 }) => {
+  const { lang, t } = useI18n();
   const items = useMemo(
-    () => parseChangelogItems(remoteUpdate.changelog || ''),
-    [remoteUpdate.changelog]
+    () => parseChangelogItems(remoteUpdate.changelog || '', lang),
+    [remoteUpdate.changelog, lang]
   );
 
   if (!open) return null;
@@ -239,7 +260,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
       role="dialog"
       aria-modal="true"
-      aria-label="Novedades de actualización"
+      aria-label={t('Novedades de actualización', 'Update changelog')}
     >
       <div className="w-full max-w-md rounded-3xl overflow-hidden soft-card border shadow-2xl flex flex-col max-h-[88vh]">
         {/* Hero Header */}
@@ -253,7 +274,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar novedades"
+            aria-label={t('Cerrar novedades', 'Close changelog')}
             className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-zinc-200/80 text-zinc-700 flex items-center justify-center"
           >
             <X className="w-4 h-4" />
@@ -265,7 +286,9 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
             </div>
             <div className="min-w-0 pr-8">
               <div className="text-[11px] font-extrabold uppercase tracking-wider team-text">
-                {hasUpdate ? 'Nueva versión disponible' : 'Novedades de la versión'}
+                {hasUpdate
+                  ? t('Nueva versión disponible', 'New version available')
+                  : t('Novedades de la versión', "What's new in this version")}
               </div>
               <h2 className="text-lg font-black text-zinc-900 leading-tight mt-0.5">
                 {APP_INFO.appName} v{remoteUpdate.versionName}
@@ -281,7 +304,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
               <span className="team-text">v{remoteUpdate.versionName}</span>
             </span>
             <span className="text-[11px] text-zinc-500 font-semibold">
-              Tus listas y amigos se conservan intactos
+              {t('Tus listas y amigos se conservan intactos', 'Your lists and friends stay untouched')}
             </span>
           </div>
         </div>
@@ -289,7 +312,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
         {/* Scrollable Changes List */}
         <div className="px-4 py-3.5 overflow-y-auto space-y-2.5">
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
-            Qué hay de nuevo ({items.length})
+            {t('Qué hay de nuevo', "What's new")} ({items.length})
           </div>
 
           {items.length > 0 ? (
@@ -323,7 +346,8 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
             </div>
           ) : (
             <div className="p-3.5 rounded-2xl bg-zinc-100 text-xs text-zinc-700">
-              {remoteUpdate.changelog || 'Mejoras generales de estabilidad y rendimiento.'}
+              {remoteUpdate.changelog ||
+                t('Mejoras generales de estabilidad y rendimiento.', 'General stability and performance improvements.')}
             </div>
           )}
 
@@ -331,7 +355,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
           {isDownloading && (
             <div className="p-3 rounded-2xl team-pill-active border space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span>Descargando APK...</span>
+                <span>{t('Descargando APK...', 'Downloading APK...')}</span>
                 <span className="font-mono">
                   {pct > 0 ? `${pct}%` : '...'}
                   {mbDone && mbTotal ? ` (${mbDone}/${mbTotal} MB)` : ''}
@@ -360,12 +384,14 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
               className="w-full py-3 rounded-2xl team-btn font-extrabold text-sm flex items-center justify-center gap-2 shadow-md disabled:opacity-60"
             >
               <Download className="w-4 h-4" />
-              {isDownloading ? 'Descargando actualización...' : `Actualizar a v${remoteUpdate.versionName}`}
+              {isDownloading
+                ? t('Descargando actualización...', 'Downloading update...')
+                : t(`Actualizar a v${remoteUpdate.versionName}`, `Update to v${remoteUpdate.versionName}`)}
             </button>
           ) : (
             <div className="w-full py-2.5 rounded-2xl bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
-              Ya tienes la última versión instalada
+              {t('Ya tienes la última versión instalada', 'You already have the latest version installed')}
             </div>
           )}
 
@@ -375,7 +401,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
               onClick={onClose}
               className="flex-1 py-2 rounded-xl bg-zinc-200/80 text-zinc-700 font-bold text-xs"
             >
-              {hasUpdate ? 'Más tarde' : 'Cerrar'}
+              {hasUpdate ? t('Más tarde', 'Later') : t('Cerrar', 'Close')}
             </button>
             {remoteUpdate.apkUrl && (
               <a
@@ -385,7 +411,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
                 className="px-3 py-2 rounded-xl bg-zinc-100 text-zinc-600 font-semibold text-xs inline-flex items-center gap-1"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                Enlace APK
+                {t('Enlace APK', 'APK link')}
               </a>
             )}
           </div>

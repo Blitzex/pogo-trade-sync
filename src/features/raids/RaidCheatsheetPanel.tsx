@@ -4,6 +4,8 @@ import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
+import { translateEventText, translatePokemonTypeName } from '../../i18n/dynamicTranslator';
+import { useI18n } from '../../i18n/useI18n';
 import { TYPE_LABELS_ES, analyzeRaidBoss } from './raidEngine';
 import {
   getLiveFeaturedRaidBosses,
@@ -12,13 +14,54 @@ import {
 
 const POPULAR_BOSSES = [150, 384, 383, 382, 483, 484, 487, 645, 646, 800, 888];
 
+function translateBossOrFormLabel(label: string, isEn: boolean): string {
+  if (!isEn || !label) return label;
+  return translateEventText(label, 'en')
+    .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
+    .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
+    .replace(/^(.+?)\s+de Paldea\s*\(Acuática\)$/i, 'Paldean $1 (Aqua)')
+    .replace(/^Mewtwo Acorazado$/i, 'Armored Mewtwo')
+    .replace(/^Deoxys Ataque$/i, 'Deoxys Attack')
+    .replace(/^Deoxys Defensa$/i, 'Deoxys Defense')
+    .replace(/^Deoxys Velocidad$/i, 'Deoxys Speed')
+    .replace(/\bOrigen$/i, 'Origin')
+    .replace(/^Shaymin Cielo$/i, 'Shaymin Sky')
+    .replace(/\bTótem$/i, 'Therian')
+    .replace(/^Kyurem Negro$/i, 'Black Kyurem')
+    .replace(/^Kyurem Blanco$/i, 'White Kyurem')
+    .replace(/\bExtragrande$/i, 'Super')
+    .replace(/\bPequeño$/i, 'Small')
+    .replace(/\bGrande$/i, 'Large')
+    .replace(/^(Pumpkaboo|Gourgeist)\s+Normal$/i, '$1 Average')
+    .replace(/^Hoopa Desatado$/i, 'Hoopa Unbound')
+    .replace(/^Lycanroc Diurno$/i, 'Lycanroc Midday')
+    .replace(/^Lycanroc Nocturno$/i, 'Lycanroc Midnight')
+    .replace(/^Lycanroc Crepuscular$/i, 'Lycanroc Dusk')
+    .replace(/^Necrozma Melena Crepuscular$/i, 'Dusk Mane Necrozma')
+    .replace(/^Necrozma Alas del Alba$/i, 'Dawn Wings Necrozma')
+    .replace(/^Zacian Espada Suprema$/i, 'Crowned Sword Zacian')
+    .replace(/^Zamazenta Escudo Supremo$/i, 'Crowned Shield Zamazenta')
+    .replace(/^Basculegion Hembra$/i, 'Basculegion Female')
+    .replace(/\bOscuro\b/gi, 'Shadow')
+    .replace(/\bOscura\b/gi, 'Shadow');
+}
+
+function translateBossTier(tier: string, isEn: boolean): string {
+  if (!isEn || !tier) return tier;
+  return translateEventText(tier, 'en')
+    .replace(/\bMegaincursi[oó]n\b/gi, 'Mega')
+    .replace(/\bOscura\b/gi, 'Shadow')
+    .replace(/\bOscuro\b/gi, 'Shadow');
+}
+
 export const RaidCheatsheetPanel: React.FC = () => {
+  const { lang, isEn, t } = useI18n();
   const [dexId, setDexId] = useState<number>(384); // Rayquaza
   const [formId, setFormId] = useState<string>('');
   const [search, setSearch] = useState('');
   const [catalogTick, setCatalogTick] = useState(0);
 
-  useEffect(() => subscribeDataCatalogUpdates(() => setCatalogTick((t) => t + 1)), []);
+  useEffect(() => subscribeDataCatalogUpdates(() => setCatalogTick((n) => n + 1)), []);
 
   const liveRaidBosses = useMemo(() => {
     void catalogTick;
@@ -59,9 +102,14 @@ export const RaidCheatsheetPanel: React.FC = () => {
             <Flame className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-sm font-black text-zinc-900">Chuleta de Incursiones</div>
+            <div className="text-sm font-black text-zinc-900">
+              {t('Chuleta de Incursiones', 'Raid Cheatsheet')}
+            </div>
             <div className="text-[11px] text-zinc-500">
-              PC exacto de 100% (Nv. 20 / Nv. 25 clima) y debilidades por tipo
+              {t(
+                'PC exacto de 100% (Nv. 20 / Nv. 25 clima) y debilidades por tipo',
+                'Exact 100% CP (Lv. 20 / Lv. 25 weather) & type weaknesses'
+              )}
             </div>
           </div>
         </div>
@@ -73,7 +121,10 @@ export const RaidCheatsheetPanel: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar jefe de incursión (ej: Rayquaza, Mewtwo, Necrozma...)"
+            placeholder={t(
+              'Buscar jefe de incursión (ej: Rayquaza, Mewtwo, Necrozma...)',
+              'Search raid boss (e.g. Rayquaza, Mewtwo, Necrozma...)'
+            )}
             className="w-full pl-10 pr-4 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-400"
           />
         </div>
@@ -97,7 +148,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
         {liveRaidBosses.length > 0 && (
           <div className="space-y-1">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-rose-500">
-              En incursiones ahora
+              {t('En incursiones ahora', 'Currently in raids')}
             </div>
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               {liveRaidBosses.map((boss) => {
@@ -118,8 +169,10 @@ export const RaidCheatsheetPanel: React.FC = () => {
                         : 'bg-rose-500/10 border-rose-500/30 text-rose-600'
                     }`}
                   >
-                    {boss.tier ? `${boss.tier} ` : ''}
-                    {boss.label || sp?.name || `#${boss.dexId}`}
+                    {boss.tier ? `${translateBossTier(boss.tier, isEn)} ` : ''}
+                    {boss.label
+                      ? translateBossOrFormLabel(boss.label, isEn)
+                      : sp?.name || `#${boss.dexId}`}
                   </button>
                 );
               })}
@@ -158,12 +211,12 @@ export const RaidCheatsheetPanel: React.FC = () => {
                 #{formatDexNumber(analysis.dexId)} {analysis.name}
               </div>
               <div className="flex flex-wrap gap-1 mt-1">
-                {analysis.types.map((t) => (
+                {analysis.types.map((typeId) => (
                   <span
-                    key={t}
+                    key={typeId}
                     className="px-2.5 py-0.5 rounded-full bg-zinc-100 text-[11px] font-bold text-zinc-700"
                   >
-                    {TYPE_LABELS_ES[t]}
+                    {translatePokemonTypeName(TYPE_LABELS_ES[typeId], lang)}
                   </span>
                 ))}
               </div>
@@ -181,7 +234,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
                     : 'bg-zinc-100 border-transparent text-zinc-600'
                 }`}
               >
-                Forma normal
+                {t('Forma normal', 'Standard form')}
               </button>
               {formVariants.map((fv) => (
                 <button
@@ -194,7 +247,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
                       : 'bg-zinc-100 border-transparent text-zinc-600'
                   }`}
                 >
-                  {fv.label}
+                  {translateBossOrFormLabel(fv.label, isEn)}
                 </button>
               ))}
             </div>
@@ -204,7 +257,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
           <div className="grid grid-cols-2 gap-2.5">
             <div className="p-3.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/35 space-y-1">
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400">
-                Nivel 20 (Normal)
+                {t('Nivel 20 (Normal)', 'Level 20 (Normal)')}
               </div>
               <div
                 data-testid="raid-lv20-hundo"
@@ -214,14 +267,14 @@ export const RaidCheatsheetPanel: React.FC = () => {
                 <span className="text-xs text-emerald-400 font-bold">100%</span>
               </div>
               <div className="text-[11px] font-mono text-zinc-500">
-                Mín (10/10/10): {analysis.lv20MinCp}
+                {t('Mín (10/10/10):', 'Min (10/10/10):')} {analysis.lv20MinCp}
               </div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/35 space-y-1">
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1">
                 <CloudSun className="w-3.5 h-3.5" />
-                Nivel 25 (Clima)
+                {t('Nivel 25 (Clima)', 'Level 25 (Weather Boost)')}
               </div>
               <div
                 data-testid="raid-lv25-hundo"
@@ -231,7 +284,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
                 <span className="text-xs text-emerald-400 font-bold">100%</span>
               </div>
               <div className="text-[11px] font-mono text-zinc-500">
-                Mín (10/10/10): {analysis.lv25MinCp}
+                {t('Mín (10/10/10):', 'Min (10/10/10):')} {analysis.lv25MinCp}
               </div>
             </div>
           </div>
@@ -242,15 +295,19 @@ export const RaidCheatsheetPanel: React.FC = () => {
               <div className="space-y-1">
                 <div className="text-[11px] font-extrabold text-rose-400 flex items-center gap-1">
                   <ShieldAlert className="w-3.5 h-3.5" />
-                  Doble debilidad (×2,56 · Prioridad máxima)
+                  {t(
+                    'Doble debilidad (×2,56 · Prioridad máxima)',
+                    'Double weakness (×2.56 · Top priority)'
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {analysis.doubleWeaknesses.map((t) => (
+                  {analysis.doubleWeaknesses.map((typeId) => (
                     <span
-                      key={t}
+                      key={typeId}
                       className="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/45 text-rose-300 text-xs font-extrabold"
                     >
-                      {TYPE_LABELS_ES[t]} ×2,56
+                      {translatePokemonTypeName(TYPE_LABELS_ES[typeId], lang)}{' '}
+                      {t('×2,56', '×2.56')}
                     </span>
                   ))}
                 </div>
@@ -260,15 +317,15 @@ export const RaidCheatsheetPanel: React.FC = () => {
             {analysis.weaknesses.length > 0 && (
               <div className="space-y-1">
                 <div className="text-[11px] font-extrabold text-amber-400">
-                  Debilidades (×1,6)
+                  {t('Debilidades (×1,6)', 'Weaknesses (×1.6)')}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {analysis.weaknesses.map((t) => (
+                  {analysis.weaknesses.map((typeId) => (
                     <span
-                      key={t}
+                      key={typeId}
                       className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-bold"
                     >
-                      {TYPE_LABELS_ES[t]}
+                      {translatePokemonTypeName(TYPE_LABELS_ES[typeId], lang)}
                     </span>
                   ))}
                 </div>

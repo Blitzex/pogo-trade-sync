@@ -1,4 +1,5 @@
-import { DEFAULT_BOX_ITEMS, type BoxItemDefinition } from './boxCatalog';
+import { DEFAULT_BOX_ITEMS, getBoxItemShortLabel, type BoxItemDefinition } from './boxCatalog';
+import { getAppLanguage, tr } from '../../i18n/es';
 
 export type BoxValuePreset = 'all' | 'passes_only' | 'incubators_only' | 'custom';
 export type BoxVerdict = 'chollo' | 'buena' | 'justa' | 'timo';
@@ -71,7 +72,7 @@ export function evaluateShopBox(input: BoxEvaluationInput): BoxEvaluationResult 
     if (item.category === 'key') {
       keyItems.push({
         id: item.id,
-        label: item.shortLabel,
+        label: getBoxItemShortLabel(item, getAppLanguage()),
         count: qty,
         effectiveCoins: price > 0 ? Number((price / qty).toFixed(1)) : 0,
       });
@@ -90,22 +91,22 @@ export function evaluateShopBox(input: BoxEvaluationInput): BoxEvaluationResult 
         : -100;
 
   let verdict: BoxVerdict = 'justa';
-  let verdictLabel = 'Oferta justa';
+  let verdictLabel = tr('Oferta justa', 'Fair deal');
   if (price === 0 || totalItems === 0) {
     verdict = 'justa';
-    verdictLabel = 'Añade objetos y precio';
+    verdictLabel = tr('Añade objetos y precio', 'Add items & price');
   } else if (realSavingsPct >= 15) {
     verdict = 'chollo';
-    verdictLabel = '🔥 Chollo real';
+    verdictLabel = tr('🔥 Chollo real', '🔥 Great bargain');
   } else if (realSavingsPct >= 0) {
     verdict = 'buena';
-    verdictLabel = '✅ Buena oferta';
+    verdictLabel = tr('✅ Buena oferta', '✅ Good deal');
   } else if (realSavingsPct >= -15) {
     verdict = 'justa';
-    verdictLabel = '⚖️ Justa / normal';
+    verdictLabel = tr('⚖️ Justa / normal', '⚖️ Fair / average');
   } else {
     verdict = 'timo';
-    verdictLabel = '❌ Mala oferta (Timo)';
+    verdictLabel = tr('❌ Mala oferta (Timo)', '❌ Bad deal (Overpriced)');
   }
 
   return {

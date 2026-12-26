@@ -10,6 +10,9 @@ import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pok
 import { normalizeToken } from '../data/vivillon';
 import type { FilterCategory } from '../engine/pogoFilterEngine';
 import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
+import type { AppLanguage } from '../types/appTypes';
+import { useI18n } from '../i18n/useI18n';
+import { translateEventText } from '../i18n/dynamicTranslator';
 
 interface CostumesPanelProps {
   category: FilterCategory;
@@ -36,14 +39,157 @@ function normalizeCostumeStatus(raw: CostumeStatus | undefined): 'wanted' | 'obt
   return 'wanted';
 }
 
-const STATUS_LABEL: Record<'wanted' | 'obtained' | 'unregistered', string> = {
-  wanted: 'Me falta',
-  obtained: 'Tengo',
-  unregistered: 'Sin registrar',
-};
-
 function formatHomeNumber(id: number): string {
   return String(id).padStart(4, '0');
+}
+
+function toEnglishOrdinal(n: string): string {
+  const num = Number(n);
+  if (num % 100 >= 11 && num % 100 <= 13) return `${num}th`;
+  if (num % 10 === 1) return `${num}st`;
+  if (num % 10 === 2) return `${num}nd`;
+  if (num % 10 === 3) return `${num}rd`;
+  return `${num}th`;
+}
+
+function translateCostumeName(raw: string, lang: AppLanguage): string {
+  if (lang !== 'en' || !raw) return raw;
+  const out = raw
+    .replace(/\b(\d+)\.(?:º|er)\b/gi, (_m, n) => toEnglishOrdinal(n))
+    .replace(/^Disfraz de revisor de tren$/i, 'Train Conductor Costume')
+    .replace(/^Disfraz de Banette \(Mega\/Halloween\)$/i, 'Banette Costume (Mega/Halloween)')
+    .replace(/^Disfraz Fiesta \/ Sushi$/i, 'Party / Sushi Costume')
+    .replace(/^Disfraz de Halloween\b/i, 'Halloween Costume')
+    .replace(/^Disfraz Halloween\b/i, 'Halloween Costume')
+    .replace(/^Disfraz de Primavera\b/i, 'Spring Costume')
+    .replace(/^Disfraz de Verano\b/i, 'Summer Costume')
+    .replace(/^Disfraz Otoño\b/i, 'Fall Costume')
+    .replace(/^Disfraz Wild Area\b/i, 'Wild Area Costume')
+    .replace(/^Disfraz GO Fest\b/i, 'GO Fest Costume')
+    .replace(/^Disfraz Fósil\b/i, 'Fossil Costume')
+    .replace(/^Disfraz Especial\b/i, 'Special Costume')
+    .replace(/^Disfraz de evento$/i, 'Event Costume')
+    .replace(/^Disfraz (\d+(?:st|nd|rd|th) Aniversario)$/i, '$1 Costume')
+    .replace(/^Disfraz de ([A-Za-z0-9'-]+)$/i, '$1 Costume')
+    .replace(/\bGorro de Pikachu \/ Primavera\b/gi, 'Pikachu Visor / Spring')
+    .replace(/\bGorro de Pikachu\b/gi, 'Pikachu Hat')
+    .replace(/\bGorro de fiesta\b/gi, 'Party Hat')
+    .replace(/\bGorro festivo\b/gi, 'Holiday Hat')
+    .replace(/\bGorro de Navidad\b/gi, 'Santa Hat')
+    .replace(/\bGorro navideño\b/gi, 'Holiday Hat')
+    .replace(/\bGorro de invierno\b/gi, 'Winter Hat')
+    .replace(/\bGorro \/ Gafas Año Nuevo\b/gi, "New Year's Hat / Glasses")
+    .replace(/\bGorro Año Nuevo\b/gi, "New Year's Hat")
+    .replace(/\bGorro Meloetta\b/gi, 'Meloetta Hat')
+    .replace(/\bGorro de dormir\b/gi, 'Nightcap')
+    .replace(/\bGorro Safari\b/gi, 'Safari Hat')
+    .replace(/\bGorro de Bruno \(Hoenn\)/gi, "Brendan's Hat (Hoenn)")
+    .replace(/\bPañuelo de Aura \(Hoenn\)/gi, "May's Bow (Hoenn)")
+    .replace(/\bGorra de León \(Sinnoh\)/gi, "Lucas's Hat (Sinnoh)")
+    .replace(/\bGorra de Maya \(Sinnoh\)/gi, "Dawn's Hat (Sinnoh)")
+    .replace(/\bPañuelo de Hisui \(Chico\)/gi, 'Hisui Kerchief (Boy)')
+    .replace(/\bPañuelo de Hisui \(Chica\)/gi, 'Hisui Kerchief (Girl)')
+    .replace(/\bGorra de Lucho \(Teselia\)/gi, "Hilbert's Cap (Unova)")
+    .replace(/\bGorra de Liza \(Teselia\)/gi, "Hilda's Cap (Unova)")
+    .replace(/\bVisera de Rizzo \(Teselia\)/gi, "Nate's Visor (Unova)")
+    .replace(/\bVisera de Nanci \(Teselia\)/gi, "Rosa's Visor (Unova)")
+    .replace(/\bGorra de Ash\b/gi, 'Ash Hat')
+    .replace(/\bGorra Fragment\b/gi, 'Fragment Hat')
+    .replace(/\bGorra de Rayquaza\b/gi, 'Rayquaza Hat')
+    .replace(/\bGorra de Umbreon\b/gi, 'Umbreon Hat')
+    .replace(/\bGorra de Charizard\b/gi, 'Charizard Hat')
+    .replace(/\bGorra de Lucario\b/gi, 'Lucario Hat')
+    .replace(/\bGorra JCC Pokémon\b/gi, 'Pokémon TCG Hat')
+    .replace(/\bGorra de flores \/ Fiesta\b/gi, 'Flower / Party Hat')
+    .replace(/\bGorra GO Fest\b/gi, 'GO Fest Cap')
+    .replace(/\bGorra especial\b/gi, 'Special Cap')
+    .replace(/\bSombrero de explorador\b/gi, 'Explorer Hat')
+    .replace(/\bSombrero tarta\b/gi, 'Cake Hat')
+    .replace(/\bSombrero floral de primavera\b/gi, 'Spring Flower Hat')
+    .replace(/\bSombrero de bruja\b/gi, 'Witch Hat')
+    .replace(/\bSombrero de paja y gafas\b/gi, 'Straw Hat & Sunglasses')
+    .replace(/\bSombrero de verano\b/gi, 'Summer Hat')
+    .replace(/\bSombrero de cowboy\b/gi, 'Cowboy Hat')
+    .replace(/\bSombrero Horizontes\b/gi, 'Horizons Hat')
+    .replace(/\bGafas de aviador\b/gi, 'Aviator Goggles')
+    .replace(/\bGafas de sol\b/gi, 'Sunglasses')
+    .replace(/\bGafas elegantes\b/gi, 'Dapper Goggles')
+    .replace(/\bMonóculo elegante\b/gi, 'Dapper Monocle')
+    .replace(/\bSemana de la Moda \(Gafas y pajarita\)/gi, 'Fashion Week (Glasses & Bow Tie)')
+    .replace(/\bSemana de la Moda\b/gi, 'Fashion Week')
+    .replace(/\bGafas (\d{4})\b/gi, '$1 Glasses')
+    .replace(/\bUniforme Béisbol\b/gi, 'Baseball Uniform')
+    .replace(/\bVolador con globos\b/gi, 'Flying Balloon')
+    .replace(/\bVolador globo 5\b/gi, 'Flying 5-Balloon')
+    .replace(/\bVolador globos\b/gi, 'Flying Balloon')
+    .replace(/\bTraje Sari \(Diwali\)/gi, 'Saree Costume (Diwali)')
+    .replace(/\bTraje Kurta\b/gi, 'Kurta Costume')
+    .replace(/\bTraje navideño\b/gi, 'Holiday Attire')
+    .replace(/\bTraje festivo\b/gi, 'Holiday Attire')
+    .replace(/\bAtuendo festivo\b/gi, 'Holiday Attire')
+    .replace(/\bTraje de invierno\b/gi, 'Winter Attire')
+    .replace(/\bTraje de buceo\b/gi, 'Scuba Suit')
+    .replace(/\bChaqueta Universitaria\b/gi, 'Varsity Jacket')
+    .replace(/\bChaqueta de cuero\b/gi, 'Studded Jacket')
+    .replace(/\bPikachu Doctora\b/gi, 'Pikachu, Ph.D.')
+    .replace(/\bPikachu Capitán\b/gi, "Captain's Hat Pikachu")
+    .replace(/\bEstrella del Pop\b/gi, 'Pop Star')
+    .replace(/\bEstrella del Rock\b/gi, 'Rock Star')
+    .replace(/\bCasco espacial\b/gi, 'Space Helmet')
+    .replace(/\bCorona de Luna\b/gi, 'Moon Crown')
+    .replace(/\bCorona de Sol\b/gi, 'Sun Crown')
+    .replace(/\bCorona de flores\b/gi, 'Flower Crown')
+    .replace(/\bCorona real\b/gi, 'Crown')
+    .replace(/\bCorona de amatista \/ Diamante\b/gi, 'Amethyst / Diamond Crown')
+    .replace(/\bCorona de perla \/ Zafiro\b/gi, 'Pearl / Sapphire Crown')
+    .replace(/\bFlores de cerezo\b/gi, 'Cherry Blossoms')
+    .replace(/\bCamisa Batik\b/gi, 'Batik Shirt')
+    .replace(/\bCamisa de cítricos\b/gi, 'Citrus Shirt')
+    .replace(/\bCamisa Kariyushi\b/gi, 'Kariyushi Shirt')
+    .replace(/\bCamiseta verde \(Safari\)/gi, 'Green T-Shirt (Safari)')
+    .replace(/\bCamiseta azul \(Safari\)/gi, 'Blue T-Shirt (Safari)')
+    .replace(/\bCamiseta especial\b/gi, 'Special T-Shirt')
+    .replace(/\bVisera de Verano\b/gi, 'Summer Visor')
+    .replace(/\bVisera especial\b/gi, 'Special Visor')
+    .replace(/\bLazo Año Nuevo\b/gi, "New Year's Bow")
+    .replace(/\bLazo festivo\b/gi, 'Holiday Bow')
+    .replace(/\bLazo de Blanche \(Sabiduría\)/gi, "Blanche's Bow (Mystic)")
+    .replace(/\bCollar de Candela \(Valor\)/gi, "Candela's Necklace (Valor)")
+    .replace(/\bBrazalete de Spark \(Instinto\)/gi, "Spark's Armband (Instinct)")
+    .replace(/\bBufanda solar\b/gi, 'Day Scarf')
+    .replace(/\bBufanda lunar\b/gi, 'Night Scarf')
+    .replace(/\bFlotador de verano\b/gi, 'Summer Swim Ring')
+    .replace(/\bMoneda \/ Tesoro\b/gi, 'Coin / Treasure')
+    .replace(/\bMundial Pokémon\b/gi, 'Pokémon Worlds')
+    .replace(/\bMundial\b/gi, 'Worlds')
+    .replace(/\bEvento Especial\b/gi, 'Special Event')
+    .replace(/\bMewtwo Acorazado \(Película\)/gi, 'Armored Mewtwo (Movie)')
+    .replace(/\bClon \(Película\)/gi, 'Clone (Movie)')
+    .replace(/\bOscuro Apex\b/gi, 'Apex Shadow')
+    .replace(/\bAniversario\b/gi, 'Anniversary')
+    .replace(/\bAniv\./gi, 'Anniv.')
+    .replace(/\bPrimavera\b/gi, 'Spring')
+    .replace(/\bVerano\b/gi, 'Summer')
+    .replace(/\bOtoño\b/gi, 'Fall')
+    .replace(/\bInvierno\b/gi, 'Winter')
+    .replace(/\bClásico\b/gi, 'Classic')
+    .replace(/\bEstilo\b/gi, 'Style')
+    .replace(/\bMalasia\b/gi, 'Malaysia')
+    .replace(/\bFilipinas\b/gi, 'Philippines')
+    .replace(/\bSingapur\b/gi, 'Singapore')
+    .replace(/\bTaiwán\b/gi, 'Taiwan')
+    .replace(/\bTailandia\b/gi, 'Thailand')
+    .replace(/\(Azul\)/gi, '(Blue)')
+    .replace(/\(Roj[oa]\)/gi, '(Red)')
+    .replace(/\(Amarill[oa]\)/gi, '(Yellow)')
+    .replace(/\(Verde\)/gi, '(Green)')
+    .replace(/\(Rosa\)/gi, '(Pink)')
+    .replace(/\(Normal\)/gi, '(Average)')
+    .replace(/\(Pequeño\)/gi, '(Small)')
+    .replace(/\(Grande\)/gi, '(Large)')
+    .replace(/\(Extragrande\)/gi, '(Super)');
+
+  return translateEventText(out, lang);
 }
 
 export const CostumesPanel: React.FC<CostumesPanelProps> = ({
@@ -55,6 +201,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   onAddCustomCostume,
   onDeleteCustomCostume,
 }) => {
+  const { lang, t } = useI18n();
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'missing' | 'unregistered' | 'all' | 'obtained'>('missing');
   const [showAdd, setShowAdd] = useState(false);
@@ -105,8 +252,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
       if (q) {
         const matches =
           normalizeToken(item.pokemonName).includes(q) ||
+          normalizeToken(translateEventText(item.pokemonName, 'en')).includes(q) ||
           normalizeToken(item.costumeName).includes(q) ||
+          normalizeToken(translateCostumeName(item.costumeName, 'en')).includes(q) ||
           normalizeToken(item.eventHint).includes(q) ||
+          normalizeToken(translateEventText(item.eventHint, 'en')).includes(q) ||
           String(item.dexId) === q ||
           formatDexNumber(item.dexId).includes(q);
         if (!matches) continue;
@@ -161,6 +311,12 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
     [selectedDex, speciesGroups]
   );
 
+  const statusLabel: Record<'wanted' | 'obtained' | 'unregistered', string> = {
+    wanted: t('Me falta', 'Missing'),
+    obtained: t('Tengo', 'Have'),
+    unregistered: t('Sin registrar', 'Unregistered'),
+  };
+
   const handleCreateCustom = (e: React.FormEvent) => {
     e.preventDefault();
     if (readOnly) return;
@@ -173,7 +329,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
       dexId: dexNum,
       pokemonName: species?.name ?? `Pokémon #${dexNum}`,
       costumeName: costumeTrim,
-      eventHint: newEventHint.trim() || 'Personalizado',
+      eventHint: newEventHint.trim() || t('Personalizado', 'Custom'),
       isCustom: true,
     };
     onAddCustomCostume(item);
@@ -186,20 +342,24 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   const toggleObtained = (item: CostumeItem, current: 'wanted' | 'obtained' | 'unregistered') => {
     if (readOnly) return;
     const next: 'wanted' | 'obtained' = current === 'obtained' ? 'wanted' : 'obtained';
+    const displaySpecies = translateEventText(item.pokemonName, lang);
+    const displayCostume = translateCostumeName(item.costumeName, lang);
     onUpdateStatus(
       item.id,
       next,
-      `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[next]}`
+      `${displaySpecies} (${displayCostume}) -> ${statusLabel[next]}`
     );
   };
 
   const toggleUnregistered = (item: CostumeItem, current: 'wanted' | 'obtained' | 'unregistered') => {
     if (readOnly) return;
     const next: 'wanted' | 'unregistered' = current === 'unregistered' ? 'wanted' : 'unregistered';
+    const displaySpecies = translateEventText(item.pokemonName, lang);
+    const displayCostume = translateCostumeName(item.costumeName, lang);
     onUpdateStatus(
       item.id,
       next,
-      `${item.pokemonName} (${item.costumeName}) -> ${STATUS_LABEL[next]}`
+      `${displaySpecies} (${displayCostume}) -> ${statusLabel[next]}`
     );
   };
 
@@ -213,7 +373,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Buscar disfraz (${category === 'hundo' ? '100%' : 'Shinies'})...`}
+            placeholder={t(
+              `Buscar disfraz (${category === 'hundo' ? '100%' : 'Shinies'})...`,
+              `Search costume (${category === 'hundo' ? '100%' : 'Shinies'})...`
+            )}
             className="flex-1 bg-transparent text-xs font-semibold text-zinc-900 placeholder:text-zinc-500 focus:outline-none min-w-0"
           />
           {search && (
@@ -226,13 +389,13 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
             </button>
           )}
           <span className="text-[10px] font-bold text-zinc-500 shrink-0">
-            {totalSpeciesCount} especies
+            {totalSpeciesCount} {t('especies', 'species')}
           </span>
           {!readOnly && (
             <button
               type="button"
               onClick={() => setShowAdd((v) => !v)}
-              title="Añadir disfraz personalizado"
+              title={t('Añadir disfraz personalizado', 'Add custom costume')}
               className="w-6 h-6 rounded-full bg-zinc-200 text-zinc-900 flex items-center justify-center shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -243,10 +406,10 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
-              ['missing', `Faltan (${counts.missing})`],
-              ['unregistered', `Sin registrar (${counts.unregistered})`],
-              ['all', `Todos (${allCostumes.length})`],
-              ['obtained', `Tengo (${counts.obtained})`],
+              ['missing', t(`Faltan (${counts.missing})`, `Missing (${counts.missing})`)],
+              ['unregistered', t(`Sin registrar (${counts.unregistered})`, `Unregistered (${counts.unregistered})`)],
+              ['all', t(`Todos (${allCostumes.length})`, `All (${allCostumes.length})`)],
+              ['obtained', t(`Tengo (${counts.obtained})`, `Have (${counts.obtained})`)],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -274,14 +437,14 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               max={1025}
               value={newDex}
               onChange={(e) => setNewDex(e.target.value)}
-              placeholder="# Dex"
+              placeholder={t('# Dex', 'Dex #')}
               className="w-20 px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
             />
             <input
               type="text"
               value={newCostumeName}
               onChange={(e) => setNewCostumeName(e.target.value)}
-              placeholder="Nombre del disfraz"
+              placeholder={t('Nombre del disfraz', 'Costume name')}
               className="flex-1 px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
             />
           </div>
@@ -290,11 +453,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               type="text"
               value={newEventHint}
               onChange={(e) => setNewEventHint(e.target.value)}
-              placeholder="Evento (opcional)"
+              placeholder={t('Evento (opcional)', 'Event (optional)')}
               className="flex-1 px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
             />
             <button type="submit" className="px-4 py-1.5 rounded-full team-btn font-bold text-xs">
-              Guardar
+              {t('Guardar', 'Save')}
             </button>
           </div>
         </form>
@@ -303,13 +466,20 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
       {speciesGroups.length === 0 ? (
         <div className="soft-card rounded-3xl p-6 text-center text-xs text-zinc-500">
           {filterMode === 'unregistered'
-            ? 'No tienes disfraces marcados como «Sin registrar». Abre cualquier Pokémon para señalar los que te falte registrar.'
-            : 'No hay disfraces que coincidan con el filtro actual.'}
+            ? t(
+                'No tienes disfraces marcados como «Sin registrar». Abre cualquier Pokémon para señalar los que te falte registrar.',
+                'You have no costumes marked as "Unregistered". Open any Pokémon to flag the ones you still need to register.'
+              )
+            : t(
+                'No hay disfraces que coincidan con el filtro actual.',
+                'No costumes match the current filter.'
+              )}
         </div>
       ) : (
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
           {speciesGroups.map((group) => {
             const allDone = group.missingCount === 0;
+            const displaySpeciesName = translateEventText(group.pokemonName, lang);
             const previewUrl =
               group.items.length === 1
                 ? getCostumeIconUrl(group.items[0], category === 'shiny') ??
@@ -321,7 +491,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               <button
                 key={group.dexId}
                 type="button"
-                aria-label={`Desplegar ${group.pokemonName}`}
+                aria-label={t(`Desplegar ${group.pokemonName}`, `Open ${displaySpeciesName}`)}
                 onClick={() => setSelectedDex(group.dexId)}
                 className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
                   allDone
@@ -334,7 +504,9 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                     !allDone ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
                   }`}
                 >
-                  <span className="font-mono">N.° {formatHomeNumber(group.dexId)}</span>
+                  <span className="font-mono">
+                    {t('N.°', 'No.')} {formatHomeNumber(group.dexId)}
+                  </span>
                   {allDone ? (
                     <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                   ) : (
@@ -345,7 +517,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                 <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
                   <img
                     src={previewUrl}
-                    alt={group.pokemonName}
+                    alt={displaySpeciesName}
                     loading="lazy"
                     onError={(e) => {
                       const el = e.currentTarget;
@@ -354,16 +526,16 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                     className="w-20 h-20 object-contain"
                   />
                   <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
-                    {group.pokemonName}
+                    {displaySpeciesName}
                   </div>
                   <div className="text-[9px] text-zinc-500 truncate w-full">
                     {group.unregisteredCount > 0
-                      ? `${group.unregisteredCount} sin reg.`
+                      ? t(`${group.unregisteredCount} sin reg.`, `${group.unregisteredCount} unreg.`)
                       : group.items.length === 1
-                        ? group.items[0].costumeName
+                        ? translateCostumeName(group.items[0].costumeName, lang)
                         : group.missingCount > 0
-                          ? `Faltan ${group.missingCount}`
-                          : 'Completo'}
+                          ? t(`Faltan ${group.missingCount}`, `${group.missingCount} missing`)
+                          : t('Completo', 'Complete')}
                   </div>
                 </div>
               </button>
@@ -386,17 +558,20 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               <div className="flex items-center gap-2.5">
                 <img
                   src={getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')}
-                  alt={activeGroup.pokemonName}
+                  alt={translateEventText(activeGroup.pokemonName, lang)}
                   className="w-10 h-10 object-contain"
                 />
                 <div>
                   <h3 className="text-sm font-extrabold text-zinc-900">
-                    N.° {formatHomeNumber(activeGroup.dexId)} {activeGroup.pokemonName}
+                    {t('N.°', 'No.')} {formatHomeNumber(activeGroup.dexId)}{' '}
+                    {translateEventText(activeGroup.pokemonName, lang)}
                   </h3>
                   <p className="text-[11px] text-zinc-500">
                     {activeGroup.items.length}{' '}
-                    {activeGroup.items.length === 1 ? 'disfraz' : 'disfraces'} ·{' '}
-                    {category === 'hundo' ? '100%' : 'Shinies'}
+                    {activeGroup.items.length === 1
+                      ? t('disfraz', 'costume')
+                      : t('disfraces', 'costumes')}{' '}
+                    · {category === 'hundo' ? '100%' : 'Shinies'}
                   </p>
                 </div>
               </div>
@@ -414,6 +589,8 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                 const st = normalizeCostumeStatus(statuses[item.id]);
                 const spriteUrl = getCostumeIconUrl(item, category === 'shiny');
                 const fallbackUrl = getPokemonSpriteUrl(item.dexId, category === 'shiny');
+                const displayCostume = translateCostumeName(item.costumeName, lang);
+                const displaySpecies = translateEventText(item.pokemonName, lang);
 
                 return (
                   <div
@@ -431,7 +608,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => onDeleteCustomCostume(item.id)}
-                          title="Eliminar disfraz"
+                          title={t('Eliminar disfraz', 'Delete costume')}
                           className="text-zinc-400 hover:text-rose-500"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -456,7 +633,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                     >
                       <img
                         src={spriteUrl ?? fallbackUrl}
-                        alt={`${item.pokemonName} ${item.costumeName}`}
+                        alt={`${displaySpecies} ${displayCostume}`}
                         loading="lazy"
                         onError={(e) => {
                           const el = e.currentTarget;
@@ -465,7 +642,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                         className="w-16 h-16 object-contain my-0.5"
                       />
                       <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2 min-h-[26px]">
-                        {item.costumeName}
+                        {displayCostume}
                       </div>
                     </button>
 
@@ -480,7 +657,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                               : 'bg-zinc-200 border-zinc-300 text-zinc-900'
                           }`}
                         >
-                          {st === 'obtained' ? '✓ Tengo' : 'Marcar tengo'}
+                          {st === 'obtained' ? t('✓ Tengo', '✓ Have') : t('Marcar tengo', 'Mark as have')}
                         </button>
                         {st !== 'obtained' && (
                           <button
@@ -492,7 +669,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                                 : 'bg-white border-zinc-200 text-zinc-500'
                             }`}
                           >
-                            {st === 'unregistered' ? '★ Sin reg.' : 'Sin reg.'}
+                            {st === 'unregistered' ? t('★ Sin reg.', '★ Unreg.') : t('Sin reg.', 'Unreg.')}
                           </button>
                         )}
                       </div>

@@ -12,8 +12,12 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { VIVILLON_PATTERNS, getVivillonSpriteUrl } from '../../data/vivillon';
-import { ES_STRINGS } from '../../i18n/es';
+import {
+  VIVILLON_PATTERNS,
+  getVivillonLocalizedName,
+  getVivillonSpriteUrl,
+} from '../../data/vivillon';
+import { useI18n } from '../../i18n/useI18n';
 import { getBackendProvider } from '../../services/backend/BackendRegistry';
 import type { VivillonDirectoryEntry } from '../../services/backend/BackendTypes';
 import { copyTextToClipboard, formatFriendCode } from '../../services/storageService';
@@ -24,6 +28,11 @@ import type {
   TradeOfferEntry,
   TrainerProfile,
 } from '../../types/appTypes';
+import type {
+  IncomingFriendRequest,
+  OutgoingFriendRequest,
+  ServerFriendRecord,
+} from '../../services/friendsSyncService';
 import { buildVivillonDirectoryView } from './vivillonFinderEngine';
 
 interface VivillonFinderPanelProps {
@@ -31,12 +40,19 @@ interface VivillonFinderPanelProps {
   myHundo: CategoryState;
   myShiny: CategoryState;
   myOffers: TradeOfferEntry[];
-  directFriends: DirectFriendEntry[];
+  directFriends?: DirectFriendEntry[];
+  serverFriends?: ServerFriendRecord[];
+  incomingRequests?: IncomingFriendRequest[];
+  outgoingRequests?: OutgoingFriendRequest[];
   hiddenUserIds: string[];
   activeRoomCode: string;
   backendMode?: BackendMode;
   customBackendUrl?: string;
-  onAddDirectFriend: (friend: DirectFriendEntry) => void;
+  onAddDirectFriend?: (friend: DirectFriendEntry) => void;
+  onSendFriendRequest?: (
+    query: string
+  ) => Promise<{ ok: boolean; status?: string; message?: string }>;
+  onAcceptFriendRequest?: (requesterNormalizedUsername: string) => Promise<void>;
   onHideUser: (profileId: string) => void;
   onRestoreHidden: () => void;
   onOpenProfile: () => void;
@@ -50,22 +66,29 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
   myHundo,
   myShiny,
   myOffers,
-  directFriends,
+  serverFriends = [],
+  incomingRequests = [],
+  outgoingRequests = [],
   hiddenUserIds,
   activeRoomCode,
   backendMode,
   customBackendUrl,
   onAddDirectFriend,
+  onSendFriendRequest,
+  onAcceptFriendRequest,
   onHideUser,
   onRestoreHidden,
   onOpenProfile,
   onToast,
 }) => {
+  const { lang, t, strings } = useI18n();
   const [selectedPatterns, setSelectedPatterns] = useState<string[]>([]);
   const [showPatternGrid, setShowPatternGrid] = useState(false);
   const [entries, setEntries] = useState<VivillonDirectoryEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sendingUser, setSendingUser] = useState<string | null>(null);
+  const [localSentUsers, setLocalSentUsers] = useState<Record<string, boolean>>({});
 
   const togglePattern = (patternId: string) => {
     setSelectedPatterns((prev) =>
@@ -80,8 +103,14 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
     setSelectedPatterns(missing);
     onToast(
       missing.length > 0
-        ? `Seleccionados ${missing.length} motivos de Vivillon que te faltan`
-        : '¡Ya tienes los 18 motivos coleccionables!'
+        ? t(
+            `Seleccionados ${missing.length} motivos de Vivillon que te faltan`,
+            `Selected ${missing.length} missing Vivillon pattern${missing.length === 1 ? '' : 's'}`
+          )
+        : t(
+            '¡Ya tienes los 18 motivos coleccionables!',
+            'You already have all 18 collectible patterns!'
+          )
     );
   };
 
@@ -106,7 +135,12 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
 
   const handlePublishMine = async () => {
     if (!profile.vivillonPatternId) {
-      onToast('Configura primero tu motivo de Vivillon en tu Perfil.');
+      onToast(
+        t(
+          'Configura primero tu motivo de Vivillon en tu Perfil.',
+          'Set your Vivillon pattern in your Profile first.'
+        )
+      );
       onOpenProfile();
       return;
     }
@@ -125,11 +159,44 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
       },
       true
     );
-    onToast(ok ? 'Tu ficha en el Buscador de Vivillon se ha actualizado.' : 'Guardada en caché local.');
+    onToast(
+      ok
+        ? t(
+            'Tu ficha en el Buscador de Vivillon se ha actualizado.',
+            'Your Vivillon Finder card has been updated.'
+          )
+        : t('Guardada en caché local.', 'Saved to local cache.')
+    );
     void loadDirectory();
   };
 
-  const friendIdSet = useMemo(() => new Set(directFriends.map((f) => f.id)), [directFriends]);
+  const serverFriendNormSet = useMemo(() => {
+    const s = new Set<string>();
+    for (const f of serverFriends) {
+      s.add(f.normalizedUsername.toLowerCase());
+      s.add(f.username.trim().toLowerCase());
+      if (f.profileId) s.add(f.profileId);
+    }
+    return s;
+  }, [serverFriends]);
+
+  const outgoingNormSet = useMemo(() => {
+    const s = new Set<string>();
+    for (const r of outgoingRequests) {
+      s.add(r.normalizedUsername.toLowerCase());
+      s.add(r.username.trim().toLowerCase());
+    }
+    return s;
+  }, [outgoingRequests]);
+
+  const incomingByNorm = useMemo(() => {
+    const m = new Map<string, IncomingFriendRequest>();
+    for (const r of incomingRequests) {
+      m.set(r.normalizedUsername.toLowerCase(), r);
+      m.set(r.username.trim().toLowerCase(), r);
+    }
+    return m;
+  }, [incomingRequests]);
 
   const visibleTrainers = useMemo(
     () =>
@@ -153,12 +220,22 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
   const handleCopyCode = async (profileId: string, rawCode: string) => {
     const digits = rawCode.replace(/\D/g, '');
     if (!digits) {
-      onToast('Este entrenador no ha añadido código de amigo todavía.');
+      onToast(
+        t(
+          'Este entrenador no ha añadido código de amigo todavía.',
+          'This trainer has not added a friend code yet.'
+        )
+      );
       return;
     }
     await copyTextToClipboard(digits);
     setCopiedId(profileId);
-    onToast(`Código copiado: ${formatFriendCode(digits)}`);
+    onToast(
+      t(
+        `Código copiado: ${formatFriendCode(digits)}`,
+        `Code copied: ${formatFriendCode(digits)}`
+      )
+    );
     setTimeout(() => setCopiedId(null), 1500);
   };
 
@@ -172,9 +249,9 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
               <Bug className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-black text-zinc-900">{ES_STRINGS.vivillonFinder.title}</h2>
+              <h2 className="text-sm font-black text-zinc-900">{strings.vivillonFinder.title}</h2>
               <p className="text-[11px] text-zinc-500 leading-snug">
-                {ES_STRINGS.vivillonFinder.subtitle}
+                {strings.vivillonFinder.subtitle}
               </p>
             </div>
           </div>
@@ -182,7 +259,7 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
           <button
             type="button"
             onClick={() => void loadDirectory()}
-            aria-label="Actualizar directorio"
+            aria-label={t('Actualizar directorio', 'Refresh directory')}
             className="p-2 rounded-full bg-zinc-100 text-zinc-700 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -195,8 +272,14 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
             <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
             <span className="leading-snug">
               {profile.vivillonDirectoryOptIn
-                ? 'Tu ficha es visible por motivo de Vivillon (sin ubicación)'
-                : 'Tu perfil está oculto en el buscador'}
+                ? t(
+                    'Tu ficha es visible por motivo de Vivillon (sin ubicación)',
+                    'Your card is visible by Vivillon pattern (no location)'
+                  )
+                : t(
+                    'Tu perfil está oculto en el buscador',
+                    'Your profile is hidden from the finder'
+                  )}
             </span>
           </div>
           {profile.vivillonDirectoryOptIn ? (
@@ -205,7 +288,7 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
               onClick={() => void handlePublishMine()}
               className="px-3 py-1.5 rounded-full team-btn text-[10.5px] font-extrabold shrink-0"
             >
-              {ES_STRINGS.vivillonFinder.publishNow}
+              {strings.vivillonFinder.publishNow}
             </button>
           ) : (
             <button
@@ -213,7 +296,7 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
               onClick={onOpenProfile}
               className="px-3 py-1.5 rounded-full bg-zinc-200 text-zinc-900 text-[10.5px] font-extrabold shrink-0"
             >
-              Activar en Perfil
+              {t('Activar en Perfil', 'Enable in Profile')}
             </button>
           )}
         </div>
@@ -231,18 +314,21 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
                     : 'bg-zinc-200 border-zinc-300 text-zinc-900'
                 }`}
               >
-                Todos ({COLLECTIBLE_PATTERNS.length})
+                {t(`Todos (${COLLECTIBLE_PATTERNS.length})`, `All (${COLLECTIBLE_PATTERNS.length})`)}
               </button>
               <button
                 type="button"
                 onClick={selectMissingPatterns}
                 className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 transition"
               >
-                Los que me faltan
+                {t('Los que me faltan', 'Missing patterns')}
               </button>
               {selectedPatterns.length > 0 && (
                 <span className="text-[10.5px] font-bold team-text">
-                  {selectedPatterns.length} seleccionado{selectedPatterns.length === 1 ? '' : 's'}
+                  {t(
+                    `${selectedPatterns.length} seleccionado${selectedPatterns.length === 1 ? '' : 's'}`,
+                    `${selectedPatterns.length} selected`
+                  )}
                 </span>
               )}
             </div>
@@ -251,7 +337,11 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
               onClick={() => setShowPatternGrid((v) => !v)}
               className="px-2.5 py-1 rounded-full bg-zinc-200/80 text-zinc-800 text-[10.5px] font-bold inline-flex items-center gap-1"
             >
-              <span>{showPatternGrid ? 'Ocultar motivos' : 'Elegir motivos'}</span>
+              <span>
+                {showPatternGrid
+                  ? t('Ocultar motivos', 'Hide patterns')
+                  : t('Elegir motivos', 'Choose patterns')}
+              </span>
               {showPatternGrid ? (
                 <ChevronUp className="w-3.5 h-3.5" />
               ) : (
@@ -264,6 +354,7 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
               {COLLECTIBLE_PATTERNS.map((pat) => {
                 const selected = selectedPatterns.includes(pat.id);
+                const patName = getVivillonLocalizedName(pat, lang);
                 return (
                   <button
                     key={pat.id}
@@ -277,11 +368,11 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
                   >
                     <img
                       src={getVivillonSpriteUrl(pat, false)}
-                      alt={pat.name}
+                      alt={patName}
                       loading="lazy"
                       className="w-6 h-6 object-contain shrink-0"
                     />
-                    <span className="truncate leading-tight">{pat.name}</span>
+                    <span className="truncate leading-tight">{patName}</span>
                   </button>
                 );
               })}
@@ -293,9 +384,12 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
       {/* Trainer Cards (Compact single-view cards) */}
       {visibleTrainers.length === 0 ? (
         <div className="soft-card rounded-3xl p-6 text-center space-y-2">
-          <div className="text-xs font-bold text-zinc-700">{ES_STRINGS.vivillonFinder.emptyList}</div>
+          <div className="text-xs font-bold text-zinc-700">{strings.vivillonFinder.emptyList}</div>
           <p className="text-[11px] text-zinc-500">
-            Los perfiles con más de 30 días de inactividad se retiran automáticamente y se republicarán al volver a abrir la app.
+            {t(
+              'Los perfiles con más de 30 días de inactividad se retiran automáticamente y se republicarán al volver a abrir la app.',
+              'Profiles inactive for over 30 days are removed automatically and will reappear when opening the app again.'
+            )}
           </p>
         </div>
       ) : (
@@ -303,7 +397,16 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
           {visibleTrainers.map((item) => {
             const { entry, isInactive, offersMatchingMyWants, wantsMatchingMyOffers } = item;
             const pat = patternById.get(entry.vivillonPatternId);
-            const alreadyFriend = friendIdSet.has(entry.profileId);
+            const patName = pat ? getVivillonLocalizedName(pat, lang) : entry.vivillonPatternId;
+            const normUser = entry.username.trim().toLowerCase();
+            const alreadyFriend =
+              serverFriendNormSet.has(normUser) || serverFriendNormSet.has(entry.profileId);
+            const incomingReq = !alreadyFriend ? incomingByNorm.get(normUser) : undefined;
+            const requestSent =
+              !alreadyFriend &&
+              !incomingReq &&
+              (outgoingNormSet.has(normUser) || Boolean(localSentUsers[normUser]));
+            const isBusy = sendingUser === normUser;
             const hasCompat = offersMatchingMyWants > 0 || wantsMatchingMyOffers > 0;
 
             return (
@@ -318,7 +421,7 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
                     {pat ? (
                       <img
                         src={getVivillonSpriteUrl(pat, false)}
-                        alt={pat.name}
+                        alt={patName}
                         loading="lazy"
                         className="w-9 h-9 object-contain shrink-0 rounded-xl bg-zinc-100 p-1"
                       />
@@ -333,11 +436,13 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
                           {entry.username}
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold shrink-0">
-                          {pat?.name ?? entry.vivillonPatternId}
+                          {patName}
                         </span>
                       </div>
                       <div className="text-[11px] font-mono text-zinc-500 mt-0.5">
-                        {entry.friendCode ? formatFriendCode(entry.friendCode) : 'Sin código de amigo'}
+                        {entry.friendCode
+                          ? formatFriendCode(entry.friendCode)
+                          : t('Sin código de amigo', 'No friend code')}
                       </div>
                     </div>
                   </div>
@@ -345,8 +450,8 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onHideUser(entry.profileId)}
-                    aria-label={ES_STRINGS.vivillonFinder.hideUser}
-                    title={ES_STRINGS.vivillonFinder.hideUser}
+                    aria-label={strings.vivillonFinder.hideUser}
+                    title={strings.vivillonFinder.hideUser}
                     className="p-1.5 rounded-full text-zinc-400 hover:text-rose-500 shrink-0"
                   >
                     <EyeOff className="w-3.5 h-3.5" />
@@ -358,24 +463,24 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
                   {isInactive && (
                     <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" />
-                      {ES_STRINGS.vivillonFinder.inactiveBadge}
+                      {strings.vivillonFinder.inactiveBadge}
                     </span>
                   )}
                   {hasCompat ? (
                     <>
                       {offersMatchingMyWants > 0 && (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">
-                          {ES_STRINGS.vivillonFinder.compatOffers(offersMatchingMyWants)}
+                          {strings.vivillonFinder.compatOffers(offersMatchingMyWants)}
                         </span>
                       )}
                       {wantsMatchingMyOffers > 0 && (
                         <span className="px-2 py-0.5 rounded-full team-pill-active font-bold">
-                          {ES_STRINGS.vivillonFinder.compatWants(wantsMatchingMyOffers)}
+                          {strings.vivillonFinder.compatWants(wantsMatchingMyOffers)}
                         </span>
                       )}
                     </>
                   ) : (
-                    <span className="text-zinc-500">{ES_STRINGS.vivillonFinder.noCompat}</span>
+                    <span className="text-zinc-500">{strings.vivillonFinder.noCompat}</span>
                   )}
                 </div>
 
@@ -391,35 +496,90 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
-                    {ES_STRINGS.vivillonFinder.copyFriendCode}
+                    {strings.vivillonFinder.copyFriendCode}
                   </button>
                   <button
                     type="button"
-                    disabled={alreadyFriend}
-                    onClick={() => {
-                      const pairRoom =
-                        entry.directRoomCode ||
-                        `AMIGO-${[profile.id, entry.profileId].sort().join('-').slice(0, 12).toUpperCase()}`;
-                      onAddDirectFriend({
-                        id: entry.profileId,
-                        username: entry.username,
-                        roomCode: pairRoom,
-                        vivillonPatternId: entry.vivillonPatternId,
-                        friendCode: entry.friendCode,
-                        addedAt: Date.now(),
-                      });
-                      onToast(`${entry.username} añadido a tus Amigos`);
+                    disabled={alreadyFriend || requestSent || isBusy}
+                    onClick={async () => {
+                      if (incomingReq && onAcceptFriendRequest) {
+                        setSendingUser(normUser);
+                        try {
+                          await onAcceptFriendRequest(incomingReq.normalizedUsername);
+                        } finally {
+                          setSendingUser(null);
+                        }
+                        return;
+                      }
+                      if (onSendFriendRequest) {
+                        setSendingUser(normUser);
+                        try {
+                          const res = await onSendFriendRequest(entry.username);
+                          if (res.ok) {
+                            if (res.status === 'requested') {
+                              setLocalSentUsers((prev) => ({ ...prev, [normUser]: true }));
+                            }
+                            onToast(
+                              res.message ||
+                                t(
+                                  `Solicitud de amistad enviada a ${entry.username}`,
+                                  `Friend request sent to ${entry.username}`
+                                )
+                            );
+                          } else {
+                            onToast(
+                              res.message ||
+                                t(
+                                  `No se pudo enviar solicitud a ${entry.username}`,
+                                  `Could not send request to ${entry.username}`
+                                )
+                            );
+                          }
+                        } finally {
+                          setSendingUser(null);
+                        }
+                        return;
+                      }
+                      if (onAddDirectFriend) {
+                        const pairRoom =
+                          entry.directRoomCode ||
+                          `AMIGO-${[profile.id, entry.profileId].sort().join('-').slice(0, 12).toUpperCase()}`;
+                        onAddDirectFriend({
+                          id: entry.profileId,
+                          username: entry.username,
+                          roomCode: pairRoom,
+                          vivillonPatternId: entry.vivillonPatternId,
+                          friendCode: entry.friendCode,
+                          addedAt: Date.now(),
+                        });
+                        onToast(
+                          t(
+                            `${entry.username} añadido a tus Amigos`,
+                            `${entry.username} added to your Friends`
+                          )
+                        );
+                      }
                     }}
-                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-75 ${
                       alreadyFriend
                         ? 'bg-emerald-500/15 text-emerald-400'
-                        : 'team-btn'
+                        : requestSent
+                          ? 'bg-amber-500/15 text-amber-400'
+                          : incomingReq
+                            ? 'bg-emerald-600 text-white'
+                            : 'team-btn'
                     }`}
                   >
                     <UserPlus className="w-3.5 h-3.5" />
-                    {alreadyFriend
-                      ? ES_STRINGS.vivillonFinder.alreadyFriend
-                      : ES_STRINGS.vivillonFinder.addToFriends}
+                    {isBusy
+                      ? t('Enviando...', 'Sending...')
+                      : alreadyFriend
+                        ? strings.vivillonFinder.alreadyFriend
+                        : requestSent
+                          ? t('Solicitud enviada', 'Request sent')
+                          : incomingReq
+                            ? t('Aceptar solicitud', 'Accept request')
+                            : t('Enviar solicitud', 'Send request')}
                   </button>
                 </div>
               </div>
@@ -430,14 +590,14 @@ export const VivillonFinderPanel: React.FC<VivillonFinderPanelProps> = ({
 
       {hiddenUserIds.length > 0 && (
         <div className="flex items-center justify-between px-3 py-2 rounded-2xl bg-zinc-100 text-[11px] text-zinc-500">
-          <span>{ES_STRINGS.vivillonFinder.hiddenCount(hiddenUserIds.length)}</span>
+          <span>{strings.vivillonFinder.hiddenCount(hiddenUserIds.length)}</span>
           <button
             type="button"
             onClick={onRestoreHidden}
             className="font-bold text-zinc-800 flex items-center gap-1"
           >
             <RotateCcw className="w-3 h-3" />
-            {ES_STRINGS.vivillonFinder.restoreHidden}
+            {strings.vivillonFinder.restoreHidden}
           </button>
         </div>
       )}

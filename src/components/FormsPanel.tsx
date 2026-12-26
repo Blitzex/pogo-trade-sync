@@ -12,6 +12,9 @@ import { formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
 import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
+import type { AppLanguage } from '../types/appTypes';
+import { useI18n } from '../i18n/useI18n';
+import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
 
 interface FormsPanelProps {
   category: FilterCategory;
@@ -28,6 +31,218 @@ function formatHomeNumber(id: number): string {
   return String(id).padStart(4, '0');
 }
 
+function localizeRegionTagLabel(tag: string, isEn: boolean): string {
+  const norm = normalizeToken(tag);
+  if (isEn && norm === 'teselia') return 'Unova';
+  return tag.charAt(0).toUpperCase() + tag.slice(1);
+}
+
+const FORM_LABEL_ES_TO_EN: Readonly<Record<string, string>> = {
+  Teselia: 'Unova',
+  'Paldea (Combate)': 'Paldea (Combat Breed)',
+  'Paldea (Ardiente)': 'Paldea (Blaze Breed)',
+  'Paldea (Acuática)': 'Paldea (Aqua Breed)',
+  Sol: 'Sunny',
+  Lluvia: 'Rainy',
+  Hielo: 'Snowy',
+  Ataque: 'Attack',
+  Defensa: 'Defense',
+  Velocidad: 'Speed',
+  'Tronco Planta': 'Plant Cloak',
+  'Tronco Arena': 'Sandy Cloak',
+  'Tronco Basura': 'Trash Cloak',
+  Encapuchado: 'Overcast',
+  Soleado: 'Sunshine',
+  'Mar Oeste (Rosa)': 'West Sea (Pink)',
+  'Mar Este (Azul)': 'East Sea (Blue)',
+  Macho: 'Male',
+  Hembra: 'Female',
+  'Macho (Azul)': 'Male (Blue)',
+  'Hembra (Rosa)': 'Female (Pink)',
+  'Macho (Rojo)': 'Male (Red)',
+  'Hembra (Blanco)': 'Female (White)',
+  Calor: 'Heat',
+  Lavado: 'Wash',
+  Frío: 'Frost',
+  Ventilador: 'Fan',
+  Corte: 'Mow',
+  'Forma Normal': 'Standard Form',
+  'Forma Origen': 'Origin Forme',
+  'Forma Modificada': 'Altered Forme',
+  'Forma Tierra': 'Land Forme',
+  'Forma Cielo': 'Sky Forme',
+  'Raya Roja': 'Red-Striped',
+  'Raya Azul': 'Blue-Striped',
+  'Raya Blanca': 'White-Striped',
+  Primavera: 'Spring',
+  Verano: 'Summer',
+  Otoño: 'Autumn',
+  Invierno: 'Winter',
+  'Forma Avatar': 'Incarnate Forme',
+  'Forma Tótem': 'Therian Forme',
+  'Kyurem Negro': 'Black Kyurem',
+  'Kyurem Blanco': 'White Kyurem',
+  PiroROM: 'Burn Drive',
+  HidroROM: 'Douse Drive',
+  FulgoROM: 'Shock Drive',
+  CrioROM: 'Chill Drive',
+  'Flor Roja': 'Red Flower',
+  'Flor Amarilla': 'Yellow Flower',
+  'Flor Naranja': 'Orange Flower',
+  'Flor Azul': 'Blue Flower',
+  'Flor Blanca': 'White Flower',
+  'Forma Salvaje': 'Natural Form',
+  'Corte Corazón': 'Heart Trim',
+  'Corte Estrella': 'Star Trim',
+  'Corte Rombo': 'Diamond Trim',
+  'Corte Señorita': 'Debutante Trim',
+  'Corte Dama': 'Matron Trim',
+  'Corte Caballero': 'Dandy Trim',
+  'Corte Aristócrata': 'La Reine Trim',
+  'Corte Kabuki': 'Kabuki Trim',
+  'Corte Faraón': 'Pharaoh Trim',
+  Pequeño: 'Small',
+  Grande: 'Large',
+  Extragrande: 'Super',
+  'Hoopa Contenido': 'Hoopa Confined',
+  'Hoopa Desatado': 'Hoopa Unbound',
+  'Estilo Apasionado': 'Baile Style',
+  'Estilo Animado': 'Pom-Pom Style',
+  'Estilo Plácido': "Pa'u Style",
+  'Estilo Refinado': 'Sensu Style',
+  'Crepuscular (Dusk)': 'Dusk Form',
+  'Forma Diurna': 'Midday Form',
+  'Forma Nocturna': 'Midnight Form',
+  'Forma Crepuscular': 'Dusk Form',
+  'Núcleo Rojo': 'Red Core',
+  'Núcleo Naranja': 'Orange Core',
+  'Núcleo Amarillo': 'Yellow Core',
+  'Núcleo Verde': 'Green Core',
+  'Núcleo Azul': 'Blue Core',
+  'Núcleo Añil': 'Indigo Core',
+  'Núcleo Violeta': 'Violet Core',
+  'Melena Crepuscular': 'Dusk Mane',
+  'Alas del Alba': 'Dawn Wings',
+  'Forma Aguda': 'Amped Form',
+  'Forma Grave': 'Low Key Form',
+  'Forma Falsificada': 'Phony Form',
+  'Forma Genuina': 'Antique Form',
+  'Guerrero Avezado': 'Hero of Many Battles',
+  'Espada Suprema': 'Crowned Sword',
+  'Escudo Supremo': 'Crowned Shield',
+  'Estilo Brusco': 'Single Strike Style',
+  'Estilo Fluido': 'Rapid Strike Style',
+  'Familia de Cuatro': 'Family of Four',
+  'Familia de Tres': 'Family of Three',
+  'Plumaje Verde': 'Green Plumage',
+  'Plumaje Azul': 'Blue Plumage',
+  'Plumaje Amarillo': 'Yellow Plumage',
+  'Plumaje Blanco': 'White Plumage',
+  'Forma Curvada': 'Curly Form',
+  'Forma Lánguida': 'Droopy Form',
+  'Forma Recta': 'Stretchy Form',
+  'Forma Binodular': 'Two-Segment Form',
+  'Forma Trinodular': 'Three-Segment Form',
+  'Forma Andante': 'Roaming Form',
+  'Forma Cofre': 'Chest Form',
+};
+
+function translateFormVariantLabel(
+  label: string,
+  lang: AppLanguage,
+  variantId?: string
+): string {
+  if (lang !== 'en' || !label) return label;
+  if (
+    label === 'Normal' &&
+    (variantId === 'f-710-normal' || variantId === 'f-711-normal')
+  ) {
+    return 'Average';
+  }
+  const exact = FORM_LABEL_ES_TO_EN[label];
+  if (exact) return exact;
+  if (/^Motivo #(\d+)$/i.test(label)) {
+    return label.replace(/^Motivo #(\d+)$/i, 'Pattern #$1');
+  }
+  // Alcremie cream + sweet labels, e.g. "Crema Vainilla (Fresa)"
+  if (variantId?.startsWith('f-869-')) {
+    return label
+      .replace(/^Crema Vainilla\b/, 'Vanilla Cream')
+      .replace(/^Crema Rosa\b/, 'Ruby Cream')
+      .replace(/^Crema Té\b/, 'Matcha Cream')
+      .replace(/^Crema Menta\b/, 'Mint Cream')
+      .replace(/^Crema Limón\b/, 'Lemon Cream')
+      .replace(/^Crema Salada\b/, 'Salted Cream')
+      .replace(/^Mezcla Rosa\b/, 'Ruby Swirl')
+      .replace(/^Mezcla Caramelo\b/, 'Caramel Swirl')
+      .replace(/^Mezcla Tres Sabores\b/, 'Rainbow Swirl')
+      .replace(/\(Fresa\)$/, '(Strawberry)')
+      .replace(/\(Baya\)$/, '(Berry)')
+      .replace(/\(Corazón\)$/, '(Love)')
+      .replace(/\(Estrella\)$/, '(Star)')
+      .replace(/\(Trébol\)$/, '(Clover)')
+      .replace(/\(Flor\)$/, '(Flower)')
+      .replace(/\(Lazo\)$/, '(Ribbon)');
+  }
+  return label;
+}
+
+function translateRegionalDisplay(raw: string, lang: AppLanguage): string {
+  if (lang !== 'en' || !raw) return raw;
+  const pre = raw
+    .replace(/\bEste \(Azul\)/gi, 'East Sea (Blue)')
+    .replace(/\bOeste \(Rosa\)/gi, 'West Sea (Pink)')
+    .replace(/\bPaldea Combate\b/gi, 'Paldean Combat')
+    .replace(/\bPaldea Ardiente\b/gi, 'Paldean Blaze')
+    .replace(/\bPaldea Acuática\b/gi, 'Paldean Aqua')
+    .replace(/\bRaya Blanca\b/gi, 'White-Striped')
+    .replace(/\bNúcleo Rojo\b/gi, 'Red Core')
+    .replace(/\bNúcleo Azul\b/gi, 'Blue Core')
+    .replace(/\bPlumaje Verde\b/gi, 'Green Plumage')
+    .replace(/\bPlumaje Azul\b/gi, 'Blue Plumage')
+    .replace(/\bHuevos (\d+\s*km) de Mateo \(Rutas\)/gi, 'Mateo $1 Eggs (Routes)')
+    .replace(/\bHuevos (\d+\s*km)\b/gi, '$1 Eggs')
+    .replace(/\bsolo evento San Valentín\b/gi, "Valentine's Day event only")
+    .replace(/\bSan Valentín\b/gi, "Valentine's Day")
+    .replace(/\bOeste meridiano Greenwich\b/gi, 'west of Prime Meridian')
+    .replace(/\bEste meridiano Greenwich\b/gi, 'east of Prime Meridian')
+    .replace(/\bEste meridiano\b/gi, 'east of Prime Meridian')
+    .replace(/\btras rotación\b/gi, 'after rotation')
+    .replace(
+      /\bIslas de África, Asia, Pacífico, Caribe y Canarias\b/gi,
+      'Islands of Africa, Asia, Pacific, Caribbean & Canary Islands'
+    );
+
+  return translateRegionalLocationText(pre, lang)
+    .replace(/\bEventos\s*\/\s*Investigación\b/gi, 'Events / Research')
+    .replace(/\bEventos\s*\/\s*Rutas\b/gi, 'Events / Routes')
+    .replace(/\bEventos\b/gi, 'Events')
+    .replace(/\bInvestigación\b/gi, 'Research')
+    .replace(/\bRutas\b/gi, 'Routes')
+    .replace(/\bAsia Oriental\b/gi, 'East Asia')
+    .replace(/\bZonas tropicales\b/gi, 'Tropical regions')
+    .replace(/\bOceanía\b/gi, 'Oceania')
+    .replace(/\bCorea\b/gi, 'Korea')
+    .replace(/\(raras?\)/gi, '(rare)')
+    .replace(/\bCurvada\b/gi, 'Curly')
+    .replace(/\bLánguida\b/gi, 'Droopy')
+    .replace(/\bRecta\b/gi, 'Stretchy')
+    .replace(/\bApasionado\b/gi, 'Baile')
+    .replace(/\bAnimado\b/gi, 'Pom-Pom')
+    .replace(/\bPlácido\b/gi, "Pa'u")
+    .replace(/\bRefinado\b/gi, 'Sensu')
+    .replace(/\bCorazón\b/gi, 'Heart')
+    .replace(/\bGlobales\b/gi, 'Global')
+    .replace(/\bAmarillo\b/gi, 'Yellow')
+    .replace(/\bBlanco\b/gi, 'White')
+    .replace(/\bVerde\b/gi, 'Green')
+    .replace(/\bAñil\b/gi, 'Indigo')
+    .replace(/\bVioleta\b/gi, 'Violet')
+    .replace(/\bSalvaje\b/gi, 'Natural')
+    .replace(/\bDama\b/gi, 'Matron')
+    .replace(/\bCaballero\b/gi, 'Dandy');
+}
+
 export const FormsPanel: React.FC<FormsPanelProps> = ({
   category,
   config,
@@ -36,6 +251,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
   onToggleFormObtained,
   onChangeFilter,
 }) => {
+  const { lang, isEn, t } = useI18n();
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | FormGroupKind>('all');
   const [statusFilter, setStatusFilter] = useState<'missing' | 'all' | 'obtained'>(() => {
@@ -85,11 +301,17 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
           if (statusFilter === 'missing' && has) return false;
           if (statusFilter === 'obtained' && !has) return false;
           if (!q) return true;
+          const formLocRaw = getFormLocationHint(v.id);
           return (
             normalizeToken(g.pokemonName).includes(q) ||
             normalizeToken(v.label).includes(q) ||
-            (v.regionTag && normalizeToken(v.regionTag).includes(q)) ||
-            (getFormLocationHint(v.id) && normalizeToken(getFormLocationHint(v.id)!).includes(q)) ||
+            normalizeToken(translateFormVariantLabel(v.label, 'en', v.id)).includes(q) ||
+            (v.regionTag &&
+              (normalizeToken(v.regionTag).includes(q) ||
+                normalizeToken(localizeRegionTagLabel(v.regionTag, true)).includes(q))) ||
+            (formLocRaw &&
+              (normalizeToken(formLocRaw).includes(q) ||
+                normalizeToken(translateRegionalDisplay(formLocRaw, 'en')).includes(q))) ||
             String(g.dexId) === q ||
             formatDexNumber(g.dexId).includes(q)
           );
@@ -132,7 +354,15 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
       : [...config.builtInFilters, token];
     onChangeFilter(
       { ...config, builtInFilters: nextBuiltIns },
-      `${has ? 'Quitada' : 'Añadida'} excepción regional ${token} al código`
+      has
+        ? t(
+            `Quitada excepción regional ${token} al código`,
+            `Removed regional exclusion ${token} from code`
+          )
+        : t(
+            `Añadida excepción regional ${token} al código`,
+            `Added regional exclusion ${token} to code`
+          )
     );
   };
 
@@ -150,7 +380,15 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
       );
       onChangeFilter(
         { ...config, dexEntries: nextEntries },
-        `${hasNote ? 'Quitada' : 'Añadida'} nota regional //${clean} en ${pokemonName}`
+        hasNote
+          ? t(
+              `Quitada nota regional //${clean} en ${pokemonName}`,
+              `Removed regional note //${clean} on ${pokemonName}`
+            )
+          : t(
+              `Añadida nota regional //${clean} en ${pokemonName}`,
+              `Added regional note //${clean} on ${pokemonName}`
+            )
       );
     } else {
       const nextEntries = [...config.dexEntries, { dexId, notes: [clean] }].sort(
@@ -158,7 +396,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
       );
       onChangeFilter(
         { ...config, dexEntries: nextEntries },
-        `Añadido ${pokemonName} con nota regional //${clean}`
+        t(
+          `Añadido ${pokemonName} con nota regional //${clean}`,
+          `Added ${pokemonName} with regional note //${clean}`
+        )
       );
     }
   };
@@ -173,7 +414,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar forma, Pokémon o lugar..."
+            placeholder={t(
+              'Buscar forma, Pokémon o lugar...',
+              'Search form, Pokémon or location...'
+            )}
             className="flex-1 bg-transparent text-xs font-semibold placeholder:opacity-75 focus:outline-none min-w-0"
           />
           {search && (
@@ -186,9 +430,9 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
         <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
-              ['missing', `Faltan (${formTotals.missing})`],
-              ['all', `Todas (${formTotals.total})`],
-              ['obtained', `Tengo (${formTotals.obtained})`],
+              ['missing', t(`Faltan (${formTotals.missing})`, `Missing (${formTotals.missing})`)],
+              ['all', t(`Todas (${formTotals.total})`, `All (${formTotals.total})`)],
+              ['obtained', t(`Tengo (${formTotals.obtained})`, `Have (${formTotals.obtained})`)],
             ] as const
           ).map(([st, label]) => (
             <button
@@ -206,8 +450,8 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
           ))}
           {(
             [
-              ['regional', 'Regionales'],
-              ['form', 'Multiforma'],
+              ['regional', t('Regionales', 'Regionals')],
+              ['form', t('Multiforma', 'Multi-form')],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -243,88 +487,100 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
       </div>
 
       {/* Exact Pokémon HOME 3-Column Square Cards */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-        {filteredGroups.map((group) => {
-          const fullGroup =
-            POKEMON_FORM_GROUPS.find((g) => g.dexId === group.dexId) ?? group;
-          const obtainedInGroup = fullGroup.variants.filter((v) => formsObtained[v.id]).length;
-          const allDone = obtainedInGroup === fullGroup.variants.length;
-          const locHint = getSpeciesLocationHint(group.dexId);
-          const isShiny = category === 'shiny';
-          // For regional groups, display the regional form sprite (Alola/Galar/Hisui/Paldea) on the card!
-          const regionalVariants =
-            fullGroup.kind === 'regional' ? fullGroup.variants.slice(1) : [];
-          const previewVariant =
-            regionalVariants.find((v) => !formsObtained[v.id]) ??
-            regionalVariants[0] ??
-            group.variants[0];
-          const cardSprite = previewVariant
-            ? getFormVariantSpriteUrl(previewVariant, group.dexId, isShiny)
-            : getPokemonSpriteUrl(group.dexId, isShiny);
-          const cardFallback = previewVariant
-            ? getFormVariantFallbackUrl(previewVariant, group.dexId, isShiny)
-            : getPokemonSpriteUrl(group.dexId, isShiny);
-          const regionLabels = Array.from(
-            new Set(
-              regionalVariants
-                .map((v) => v.regionTag)
-                .filter((r): r is string => Boolean(r))
-                .map((r) => r.charAt(0).toUpperCase() + r.slice(1))
-            )
-          );
-          return (
-            <button
-              key={group.dexId}
-              type="button"
-              aria-label={`Desplegar ${group.pokemonName}`}
-              onClick={() => setSelectedDex(group.dexId)}
-              className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
-                allDone
-                  ? 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
-                  : 'bg-white border-zinc-200/90 shadow-xs'
-              }`}
-            >
-              <div
-                className={`w-full px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
-                  !allDone ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
+      {filteredGroups.length === 0 ? (
+        <div className="soft-card rounded-3xl p-6 text-center text-xs text-zinc-500">
+          {t(
+            'No hay formas que coincidan con el filtro actual.',
+            'No forms match the current filter.'
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+          {filteredGroups.map((group) => {
+            const fullGroup =
+              POKEMON_FORM_GROUPS.find((g) => g.dexId === group.dexId) ?? group;
+            const obtainedInGroup = fullGroup.variants.filter((v) => formsObtained[v.id]).length;
+            const allDone = obtainedInGroup === fullGroup.variants.length;
+            const locHint = getSpeciesLocationHint(group.dexId);
+            const localizedLocHint = locHint ? translateRegionalDisplay(locHint, lang) : undefined;
+            const isShiny = category === 'shiny';
+            // For regional groups, display the regional form sprite (Alola/Galar/Hisui/Paldea) on the card!
+            const regionalVariants =
+              fullGroup.kind === 'regional' ? fullGroup.variants.slice(1) : [];
+            const previewVariant =
+              regionalVariants.find((v) => !formsObtained[v.id]) ??
+              regionalVariants[0] ??
+              group.variants[0];
+            const cardSprite = previewVariant
+              ? getFormVariantSpriteUrl(previewVariant, group.dexId, isShiny)
+              : getPokemonSpriteUrl(group.dexId, isShiny);
+            const cardFallback = previewVariant
+              ? getFormVariantFallbackUrl(previewVariant, group.dexId, isShiny)
+              : getPokemonSpriteUrl(group.dexId, isShiny);
+            const regionLabels = Array.from(
+              new Set(
+                regionalVariants
+                  .map((v) => v.regionTag)
+                  .filter((r): r is string => Boolean(r))
+                  .map((r) => localizeRegionTagLabel(r, isEn))
+              )
+            );
+            return (
+              <button
+                key={group.dexId}
+                type="button"
+                aria-label={t(`Desplegar ${group.pokemonName}`, `Open ${group.pokemonName}`)}
+                onClick={() => setSelectedDex(group.dexId)}
+                className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
+                  allDone
+                    ? 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
+                    : 'bg-white border-zinc-200/90 shadow-xs'
                 }`}
               >
-                <span className="font-mono">N.° {formatHomeNumber(group.dexId)}</span>
-                {allDone ? (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                ) : (
+                <div
+                  className={`w-full px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
+                    !allDone ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
+                  }`}
+                >
                   <span className="font-mono">
-                    {obtainedInGroup}/{fullGroup.variants.length}
+                    {t('N.°', 'No.')} {formatHomeNumber(group.dexId)}
                   </span>
-                )}
-              </div>
-
-              <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
-                <img
-                  src={cardSprite}
-                  alt={group.pokemonName}
-                  loading="lazy"
-                  className="w-20 h-20 object-contain"
-                  onError={(e) => {
-                    const el = e.currentTarget;
-                    if (el.src !== cardFallback) el.src = cardFallback;
-                  }}
-                />
-                <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
-                  {group.pokemonName}
+                  {allDone ? (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  ) : (
+                    <span className="font-mono">
+                      {obtainedInGroup}/{fullGroup.variants.length}
+                    </span>
+                  )}
                 </div>
-                {regionLabels.length > 0 ? (
-                  <div className="text-[9px] font-semibold team-text truncate w-full">
-                    {regionLabels.join(' · ')}
+
+                <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
+                  <img
+                    src={cardSprite}
+                    alt={group.pokemonName}
+                    loading="lazy"
+                    className="w-20 h-20 object-contain"
+                    onError={(e) => {
+                      const el = e.currentTarget;
+                      if (el.src !== cardFallback) el.src = cardFallback;
+                    }}
+                  />
+                  <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
+                    {group.pokemonName}
                   </div>
-                ) : locHint ? (
-                  <div className="text-[9px] text-zinc-500 truncate w-full">{locHint}</div>
-                ) : null}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+                  {regionLabels.length > 0 ? (
+                    <div className="text-[9px] font-semibold team-text truncate w-full">
+                      {regionLabels.join(' · ')}
+                    </div>
+                  ) : localizedLocHint ? (
+                    <div className="text-[9px] text-zinc-500 truncate w-full">{localizedLocHint}</div>
+                  ) : null}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Modal Sheet for Variants */}
       {activeGroup && (
@@ -345,10 +601,13 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 />
                 <div>
                   <h3 className="text-sm font-extrabold text-zinc-900">
-                    N.° {formatHomeNumber(activeGroup.dexId)} {activeGroup.pokemonName}
+                    {t('N.°', 'No.')} {formatHomeNumber(activeGroup.dexId)} {activeGroup.pokemonName}
                   </h3>
                   <p className="text-[11px] text-zinc-500">
-                    Toca cada forma para marcarla como obtenida
+                    {t(
+                      'Toca cada forma para marcarla como obtenida',
+                      'Tap each form to mark it as obtained'
+                    )}
                   </p>
                 </div>
               </div>
@@ -365,6 +624,12 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
               {activeGroup.variants.map((variant) => {
                 const has = Boolean(formsObtained[variant.id]);
                 const formLoc = getFormLocationHint(variant.id);
+                const localizedFormLoc = formLoc ? translateRegionalDisplay(formLoc, lang) : undefined;
+                const localizedVariantLabel = translateFormVariantLabel(
+                  variant.label,
+                  lang,
+                  variant.id
+                );
                 const activeNotes = dexEntryById.get(activeGroup.dexId) ?? [];
                 const hasRegionNote =
                   Boolean(variant.regionTag) &&
@@ -387,7 +652,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                       onClick={() =>
                         onToggleFormObtained(
                           variant.id,
-                          `${activeGroup.pokemonName} (${variant.label})`,
+                          `${activeGroup.pokemonName} (${localizedVariantLabel})`,
                           !has
                         )
                       }
@@ -406,7 +671,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                           activeGroup.dexId,
                           category === 'shiny'
                         )}
-                        alt={`${activeGroup.pokemonName} ${variant.label}`}
+                        alt={`${activeGroup.pokemonName} ${localizedVariantLabel}`}
                         loading="lazy"
                         className="w-16 h-16 object-contain my-0.5"
                         onError={(e) => {
@@ -428,12 +693,12 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                         }}
                       />
                       <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2">
-                        {variant.label}
+                        {localizedVariantLabel}
                       </div>
-                      {formLoc && (
+                      {localizedFormLoc && (
                         <div className="mt-0.5 text-[9px] text-zinc-500 flex items-center justify-center gap-0.5 line-clamp-1">
                           <Globe className="w-2.5 h-2.5 shrink-0" />
-                          <span className="truncate">{formLoc}</span>
+                          <span className="truncate">{localizedFormLoc}</span>
                         </div>
                       )}
                     </button>

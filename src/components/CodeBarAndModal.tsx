@@ -3,6 +3,7 @@ import { Copy, Check, Share2, ClipboardPaste, Code2, X, ArrowLeftRight, AlertTri
 import { copyTextToClipboard, shareTextNative } from '../services/storageService';
 import { invertPogoSearch, parsePogoFilter, type FilterConfig } from '../engine/pogoFilterEngine';
 import { detectUnknownTokensFromParsed, type UnknownCodeItem } from '../engine/unknownTokenEngine';
+import { useI18n } from '../i18n/useI18n';
 
 interface CodeBarAndModalProps {
   code: string;
@@ -29,6 +30,7 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
   onImportCode,
   onToast,
 }) => {
+  const { isEn, t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [invertedView, setInvertedView] = useState(false);
   const [showCodeModal, setShowCodeModal] = useState(false);
@@ -64,21 +66,32 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
       setCopied(true);
       onToast(
         invertedView
-          ? `Cadena invertida de ${ownerName} copiada`
-          : `Código de ${ownerName} copiado`
+          ? t(
+              `Cadena invertida de ${ownerName} copiada`,
+              `${ownerName}'s inverted search string copied`
+            )
+          : t(`Código de ${ownerName} copiado`, `${ownerName}'s code copied`)
       );
       setTimeout(() => setCopied(false), 1600);
     } else {
-      onToast('No se pudo copiar; ábrelo tocando el código');
+      onToast(
+        t(
+          'No se pudo copiar; ábrelo tocando el código',
+          'Could not copy; tap the code bar to open it'
+        )
+      );
     }
   };
 
   const handleShare = async () => {
     await shareTextNative(
-      `Filtro Pokémon GO - ${ownerName} (${categoryLabel}${invertedView ? ' · Invertido' : ''})`,
+      t(
+        `Filtro Pokémon GO - ${ownerName} (${categoryLabel}${invertedView ? ' · Invertido' : ''})`,
+        `Pokémon GO Filter - ${ownerName} (${categoryLabel}${invertedView ? ' · Inverted' : ''})`
+      ),
       effectiveCode
     );
-    onToast('Código listo para compartir');
+    onToast(t('Código listo para compartir', 'Code ready to share'));
   };
 
   const handleImportSubmit = () => {
@@ -106,10 +119,15 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
           >
             <div className="text-[11px] font-bold text-zinc-800 flex items-center gap-1.5 truncate">
               <Code2 className="w-3.5 h-3.5 team-text shrink-0" />
-              <span className="truncate">Código Pokémon GO ({pokemonCount} Pokémon)</span>
+              <span className="truncate">
+                {t(
+                  `Código Pokémon GO (${pokemonCount} Pokémon)`,
+                  `Pokémon GO Code (${pokemonCount} Pokémon)`
+                )}
+              </span>
             </div>
             <div className="text-[10px] font-mono text-zinc-500 truncate">
-              {code || 'Vacío'}
+              {code || t('Vacío', 'Empty')}
             </div>
           </button>
 
@@ -117,11 +135,14 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
             <button
               type="button"
               onClick={() => setShowImportModal(true)}
-              title="Pegar tu código personalizado de Pokémon GO"
+              title={t(
+                'Pegar tu código personalizado de Pokémon GO',
+                'Paste your custom Pokémon GO search string'
+              )}
               className="px-3 py-2 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-semibold text-xs flex items-center gap-1 shrink-0 transition"
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
-              Pegar
+              {t('Pegar', 'Paste')}
             </button>
           )}
 
@@ -131,7 +152,7 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
             className="px-3.5 py-2 rounded-full team-btn font-bold text-xs flex items-center gap-1 shrink-0 transition"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copiado' : 'Copiar'}
+            {copied ? t('Copiado', 'Copied') : t('Copiar', 'Copy')}
           </button>
         </div>
       </div>
@@ -152,11 +173,12 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
                   {ownerName} · {categoryLabel}
                 </h3>
                 <p className="text-xs text-zinc-500">
-                  {pokemonCount} Pokémon · {code.length} caracteres
+                  {pokemonCount} Pokémon · {code.length} {t('caracteres', 'characters')}
                 </p>
               </div>
               <button
                 type="button"
+                aria-label={t('Cerrar', 'Close')}
                 onClick={() => setShowCodeModal(false)}
                 className="p-2 rounded-full bg-zinc-100 text-zinc-600"
               >
@@ -178,7 +200,9 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
                 className="flex-1 py-2.5 rounded-full team-btn font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <Copy className="w-4 h-4" />
-                {invertedView ? 'Copiar invertido' : 'Copiar código'}
+                {invertedView
+                  ? t('Copiar invertido', 'Copy inverted')
+                  : t('Copiar código', 'Copy code')}
               </button>
               <button
                 type="button"
@@ -190,7 +214,7 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
                 }`}
               >
                 <ArrowLeftRight className="w-4 h-4" />
-                {invertedView ? 'Normal' : 'Invertir'}
+                {invertedView ? t('Normal', 'Normal') : t('Invertir', 'Invert')}
               </button>
               <button
                 type="button"
@@ -198,7 +222,7 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
                 className="px-3.5 py-2.5 rounded-full bg-zinc-100 text-zinc-800 font-semibold text-xs flex items-center gap-1.5"
               >
                 <Share2 className="w-4 h-4" />
-                Compartir
+                {t('Compartir', 'Share')}
               </button>
             </div>
           </div>
@@ -217,13 +241,19 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900">Pegar código de Pokémon GO</h3>
+                <h3 className="text-sm font-bold text-zinc-900">
+                  {t('Pegar código de Pokémon GO', 'Paste Pokémon GO code')}
+                </h3>
                 <p className="text-xs text-zinc-500">
-                  Conserva notas //región, etiquetas y Vivillon.
+                  {t(
+                    'Conserva notas //región, etiquetas y Vivillon.',
+                    'Preserves //region notes, tags, and Vivillon.'
+                  )}
                 </p>
               </div>
               <button
                 type="button"
+                aria-label={t('Cerrar', 'Close')}
                 onClick={() => setShowImportModal(false)}
                 className="p-2 rounded-full bg-zinc-100 text-zinc-600"
               >
@@ -235,24 +265,49 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
               rows={6}
               value={importDraft}
               onChange={(e) => setImportDraft(e.target.value)}
-              placeholder="026,060,083,//kanto,...&!legendario&!variocolor..."
+              placeholder={t(
+                '026,060,083,//kanto,...&!legendario&!variocolor...',
+                '026,060,083,//kanto,...&!legendary&!shiny...'
+              )}
               className="w-full p-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs font-mono text-zinc-900 focus:outline-none focus:border-zinc-400"
             />
 
             {draftPreview && (
               <div className="space-y-1.5">
                 <div className="px-3 py-2 rounded-2xl bg-zinc-100 text-[11px] text-zinc-700">
-                  Detectados <strong>{draftPreview.dexCount} Pokémon</strong> ·{' '}
-                  {draftPreview.vivillonCount} Vivillon · {draftPreview.tagsCount} etiquetas
+                  {isEn ? (
+                    <>
+                      Detected <strong>{draftPreview.dexCount} Pokémon</strong> ·{' '}
+                      {draftPreview.vivillonCount} Vivillon · {draftPreview.tagsCount} tags
+                    </>
+                  ) : (
+                    <>
+                      Detectados <strong>{draftPreview.dexCount} Pokémon</strong> ·{' '}
+                      {draftPreview.vivillonCount} Vivillon · {draftPreview.tagsCount} etiquetas
+                    </>
+                  )}
                 </div>
                 {draftPreview.unknownCount > 0 && (
                   <div className="px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-[11px] text-amber-700 flex items-center gap-2">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span>
-                      <strong>
-                        {draftPreview.unknownCount} elemento{draftPreview.unknownCount === 1 ? '' : 's'} sin reconocer.
-                      </strong>{' '}
-                      Podrás elegir qué hacer con cada uno al pulsar guardar.
+                      {isEn ? (
+                        <>
+                          <strong>
+                            {draftPreview.unknownCount} unrecognized item
+                            {draftPreview.unknownCount === 1 ? '' : 's'}.
+                          </strong>{' '}
+                          You can choose what to do with each one when you tap save.
+                        </>
+                      ) : (
+                        <>
+                          <strong>
+                            {draftPreview.unknownCount} elemento
+                            {draftPreview.unknownCount === 1 ? '' : 's'} sin reconocer.
+                          </strong>{' '}
+                          Podrás elegir qué hacer con cada uno al pulsar guardar.
+                        </>
+                      )}
                     </span>
                   </div>
                 )}
@@ -265,8 +320,11 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
               className="w-full py-2.5 rounded-full team-btn font-bold text-xs"
             >
               {draftPreview && draftPreview.unknownCount > 0
-                ? `Revisar ${draftPreview.unknownCount} elemento${draftPreview.unknownCount === 1 ? '' : 's'} e importar`
-                : `Guardar código en ${categoryLabel}`}
+                ? t(
+                    `Revisar ${draftPreview.unknownCount} elemento${draftPreview.unknownCount === 1 ? '' : 's'} e importar`,
+                    `Review ${draftPreview.unknownCount} item${draftPreview.unknownCount === 1 ? '' : 's'} & import`
+                  )
+                : t(`Guardar código en ${categoryLabel}`, `Save code to ${categoryLabel}`)}
             </button>
           </div>
         </div>

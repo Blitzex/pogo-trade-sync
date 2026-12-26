@@ -38,6 +38,7 @@ import {
   type DeveloperFeedbackItem,
   type PublicDeveloperCard,
 } from '../../services/developerCardService';
+import { tr, useI18n } from '../../i18n/useI18n';
 import { DeveloperCardView } from './DeveloperCardView';
 import type { AppSettings, BugReportItem } from '../../types/appTypes';
 import { isDeveloperAccount } from './devAccountGuard';
@@ -133,10 +134,10 @@ interface DevDashboardPayload {
   bugs: BugReportItem[];
 }
 
-function formatShortDate(ms: number): string {
+function formatShortDate(ms: number, locale: string): string {
   if (!ms) return '—';
   const d = new Date(ms);
-  return d.toLocaleString('es-ES', {
+  return d.toLocaleString(locale, {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -146,20 +147,28 @@ function formatShortDate(ms: number): string {
 
 const FEEDBACK_META: Record<
   DeveloperFeedbackCategory,
-  { label: string; badgeClass: string; Icon: React.FC<{ className?: string }> }
+  {
+    label: string;
+    enLabel: string;
+    badgeClass: string;
+    Icon: React.FC<{ className?: string }>;
+  }
 > = {
   bug: {
     label: 'Error concreto',
+    enLabel: 'Specific bug',
     badgeClass: 'bg-rose-500/18 text-rose-400 border-rose-500/35',
     Icon: Bug,
   },
   suggestion: {
     label: 'Idea / Mejora',
+    enLabel: 'Idea / Feature',
     badgeClass: 'bg-sky-500/18 text-sky-400 border-sky-500/35',
     Icon: Lightbulb,
   },
   thanks: {
     label: 'Agradecimiento',
+    enLabel: 'Thank you',
     badgeClass: 'bg-emerald-500/18 text-emerald-400 border-emerald-500/35',
     Icon: Heart,
   },
@@ -175,6 +184,8 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   onNavigateSection,
   onToast,
 }) => {
+  const { lang, isEn, t } = useI18n();
+  const dateLocale = isEn ? 'en-US' : 'es-ES';
   const [dashboard, setDashboard] = useState<DevDashboardPayload | null>(null);
   const [loadingDash, setLoadingDash] = useState(false);
   const [dashError, setDashError] = useState<string | null>(null);
@@ -218,14 +229,26 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
     try {
       const session = await loadAccountSession();
       if (!session?.sessionToken) {
-        setDashError('Inicia sesión con tu cuenta Blitzex para cargar los datos internos.');
+        setDashError(
+          tr(
+            'Inicia sesión con tu cuenta Blitzex para cargar los datos internos.',
+            'Sign in with your Blitzex account to load internal data.',
+            lang
+          )
+        );
         return;
       }
 
       if (section === 'feedback') {
         const fbRes = await fetchDevFeedbackList(apiBase);
         if (!fbRes.ok) {
-          setDashError('No se pudo cargar el buzón de comentarios desde el servidor.');
+          setDashError(
+            tr(
+              'No se pudo cargar el buzón de comentarios desde el servidor.',
+              'Could not load the feedback mailbox from the server.',
+              lang
+            )
+          );
         } else {
           setFeedbackList(fbRes.items);
         }
@@ -250,19 +273,33 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
       if (!res.ok) {
         setDashError(
           res.status === 403
-            ? 'Sesión sin permisos de desarrollador (vuelve a iniciar sesión como Blitzex).'
-            : `Error al consultar el servidor (HTTP ${res.status}).`
+            ? tr(
+                'Sesión sin permisos de desarrollador (vuelve a iniciar sesión como Blitzex).',
+                'Session lacks developer permissions (sign in again as Blitzex).',
+                lang
+              )
+            : tr(
+                `Error al consultar el servidor (HTTP ${res.status}).`,
+                `Error querying the server (HTTP ${res.status}).`,
+                lang
+              )
         );
         return;
       }
       const data = (await res.json()) as DevDashboardPayload;
       setDashboard(data);
     } catch {
-      setDashError('Sin conexión con el servidor para cargar estadísticas internas.');
+      setDashError(
+        tr(
+          'Sin conexión con el servidor para cargar estadísticas internas.',
+          'No server connection to load internal stats.',
+          lang
+        )
+      );
     } finally {
       setLoadingDash(false);
     }
-  }, [apiBase, section]);
+  }, [apiBase, section, lang]);
 
   useEffect(() => {
     if (!allowed) return;
@@ -285,7 +322,12 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
         headers: { Authorization: `Bearer ${session.sessionToken}` },
       });
       if (!res.ok) {
-        onToast(`Error al sincronizar catálogo (HTTP ${res.status})`);
+        onToast(
+          t(
+            `Error al sincronizar catálogo (HTTP ${res.status})`,
+            `Error syncing catalog (HTTP ${res.status})`
+          )
+        );
         return;
       }
       const out = (await res.json()) as {
@@ -296,12 +338,18 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
       };
       onToast(
         out.changed
-          ? `Catálogo actualizado (reg: ${out.updatedRegionals ?? 0}, disfraces: ${out.addedCostumes ?? 0}, especies: ${out.addedSpecies ?? 0})`
-          : 'Catálogo vivo ya al día sin cambios nuevos'
+          ? t(
+              `Catálogo actualizado (reg: ${out.updatedRegionals ?? 0}, disfraces: ${out.addedCostumes ?? 0}, especies: ${out.addedSpecies ?? 0})`,
+              `Catalog updated (regionals: ${out.updatedRegionals ?? 0}, costumes: ${out.addedCostumes ?? 0}, species: ${out.addedSpecies ?? 0})`
+            )
+          : t(
+              'Catálogo vivo ya al día sin cambios nuevos',
+              'Live catalog is already up to date with no new changes'
+            )
       );
       void loadSectionData();
     } catch {
-      onToast('Error de red al sincronizar el catálogo');
+      onToast(t('Error de red al sincronizar el catálogo', 'Network error while syncing the catalog'));
     } finally {
       setSyncingCatalog(false);
     }
@@ -319,13 +367,15 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
         headers: { Authorization: `Bearer ${session.sessionToken}` },
       });
       if (res.ok) {
-        onToast(`Telemetría purgada hasta #${maxId}`);
+        onToast(
+          t(`Telemetría purgada hasta #${maxId}`, `Telemetry purged up to #${maxId}`)
+        );
         void loadSectionData();
       } else {
-        onToast(`No se pudo purgar (HTTP ${res.status})`);
+        onToast(t(`No se pudo purgar (HTTP ${res.status})`, `Could not purge (HTTP ${res.status})`));
       }
     } catch {
-      onToast('Error de red al purgar telemetría');
+      onToast(t('Error de red al purgar telemetría', 'Network error while purging telemetry'));
     } finally {
       setPurgingTelemetry(false);
     }
@@ -342,14 +392,16 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
           }
         : prev
     );
-    onToast('Reporte marcado como resuelto');
+    onToast(t('Reporte marcado como resuelto', 'Report marked as resolved'));
   };
 
   const handleToggleFeedbackRead = async (item: DeveloperFeedbackItem) => {
     const nextRead = !item.isRead;
     const ok = await setDevFeedbackRead(item.id, nextRead, apiBase);
     if (!ok) {
-      onToast('No se pudo actualizar el estado del comentario');
+      onToast(
+        t('No se pudo actualizar el estado del comentario', 'Could not update comment status')
+      );
       return;
     }
     setFeedbackList((prev) =>
@@ -360,11 +412,11 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   const handleDeleteFeedback = async (id: string) => {
     const ok = await deleteDevFeedbackItem(id, apiBase);
     if (!ok) {
-      onToast('No se pudo eliminar el comentario');
+      onToast(t('No se pudo eliminar el comentario', 'Could not delete comment'));
       return;
     }
     setFeedbackList((prev) => prev.filter((x) => x.id !== id));
-    onToast('Comentario eliminado del buzón');
+    onToast(t('Comentario eliminado del buzón', 'Comment deleted from inbox'));
   };
 
   const handleSaveCredits = async () => {
@@ -372,7 +424,12 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
     try {
       const res = await saveDevCreditsConfig(creditsCfg, apiBase);
       if (!res.ok) {
-        onToast('No se pudieron guardar los créditos en el servidor.');
+        onToast(
+          t(
+            'No se pudieron guardar los créditos en el servidor.',
+            'Could not save credits on the server.'
+          )
+        );
         return;
       }
       if (res.config) setCreditsCfg(res.config);
@@ -386,8 +443,14 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
       });
       onToast(
         (res.config?.visible ?? creditsCfg.visible)
-          ? 'Créditos guardados y VISIBLES para todos en tiempo real'
-          : 'Créditos guardados (ocultos al público por ahora)'
+          ? t(
+              'Créditos guardados y VISIBLES para todos en tiempo real',
+              'Credits saved and VISIBLE to everyone in real time'
+            )
+          : t(
+              'Créditos guardados (ocultos al público por ahora)',
+              'Credits saved (hidden from public for now)'
+            )
       );
     } finally {
       setSavingCredits(false);
@@ -432,7 +495,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
           </div>
           <div className="min-w-0">
             <div className="text-xs font-black text-zinc-900 truncate">
-              Modo Desarrollador · @{username}
+              {t(`Modo Desarrollador · @${username}`, `Developer Mode · @${username}`)}
             </div>
             <div className="text-[10.5px] font-mono text-zinc-500 truncate">
               {connectionState} · {connectionMessage}
@@ -443,11 +506,11 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
           type="button"
           onClick={() => void loadSectionData()}
           disabled={loadingDash}
-          aria-label="Actualizar datos internos"
+          aria-label={t('Actualizar datos internos', 'Refresh internal data')}
           className="px-3 py-1.5 rounded-full bg-zinc-100 text-zinc-700 text-[11px] font-bold flex items-center gap-1 shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loadingDash ? 'animate-spin' : ''}`} />
-          Actualizar
+          {t('Actualizar', 'Refresh')}
         </button>
       </div>
 
@@ -463,7 +526,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
         <div className="space-y-3">
           {loadingDash && !dashboard ? (
             <div className="soft-card rounded-3xl py-8 text-center text-xs text-zinc-500">
-              Cargando métricas en vivo...
+              {t('Cargando métricas en vivo...', 'Loading live metrics...')}
             </div>
           ) : dashboard ? (
             <>
@@ -476,19 +539,25 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                   <div className="text-lg font-black text-zinc-900">
                     {dashboard.stats.totalAccounts}
                   </div>
-                  <div className="text-[10px] font-bold text-zinc-500">Cuentas</div>
+                  <div className="text-[10px] font-bold text-zinc-500">
+                    {t('Cuentas', 'Accounts')}
+                  </div>
                 </button>
                 <div className="soft-card rounded-2xl p-2.5 text-center">
                   <div className="text-lg font-black text-emerald-500">
                     {dashboard.stats.activeSessions}
                   </div>
-                  <div className="text-[10px] font-bold text-zinc-500">Sesiones activas</div>
+                  <div className="text-[10px] font-bold text-zinc-500">
+                    {t('Sesiones activas', 'Active sessions')}
+                  </div>
                 </div>
                 <div className="soft-card rounded-2xl p-2.5 text-center">
                   <div className="text-lg font-black text-sky-500">
                     {dashboard.stats.totalFriendships}
                   </div>
-                  <div className="text-[10px] font-bold text-zinc-500">Amistades</div>
+                  <div className="text-[10px] font-bold text-zinc-500">
+                    {t('Amistades', 'Friendships')}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -511,7 +580,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     {dashboard.stats.unreadFeedback ?? 0}
                   </div>
                   <div className="text-[10px] font-bold text-zinc-500">
-                    Buzón sin leer
+                    {t('Buzón sin leer', 'Unread inbox')}
                   </div>
                 </button>
                 <button
@@ -522,7 +591,9 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                   <div className="text-lg font-black text-rose-400">
                     {dashboard.stats.openBugs}
                   </div>
-                  <div className="text-[10px] font-bold text-zinc-500">Bugs abiertos</div>
+                  <div className="text-[10px] font-bold text-zinc-500">
+                    {t('Bugs abiertos', 'Open bugs')}
+                  </div>
                 </button>
               </div>
 
@@ -531,7 +602,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
                     <Database className="w-3.5 h-3.5 text-sky-500" />
-                    Catálogo vivo del servidor
+                    {t('Catálogo vivo del servidor', 'Live server catalog')}
                   </div>
                   <button
                     type="button"
@@ -540,20 +611,26 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     className="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-500 text-[10px] font-extrabold flex items-center gap-1"
                   >
                     <RefreshCw className={`w-3 h-3 ${syncingCatalog ? 'animate-spin' : ''}`} />
-                    {syncingCatalog ? 'Sincronizando...' : 'Sincronizar ahora'}
+                    {syncingCatalog
+                      ? t('Sincronizando...', 'Syncing...')
+                      : t('Sincronizar ahora', 'Sync now')}
                   </button>
                 </div>
                 {dashboard.catalog ? (
                   <div className="text-[11px] text-zinc-600 space-y-0.5 font-mono">
-                    <div>Versión: {dashboard.catalog.catalogVersion}</div>
                     <div>
-                      Regionales: {dashboard.catalog.geographicRegionals} · Disfraces:{' '}
-                      {dashboard.catalog.costumeAdditions} · Raids:{' '}
+                      {t('Versión:', 'Version:')} {dashboard.catalog.catalogVersion}
+                    </div>
+                    <div>
+                      {t('Regionales:', 'Regionals:')} {dashboard.catalog.geographicRegionals} ·{' '}
+                      {t('Disfraces:', 'Costumes:')} {dashboard.catalog.costumeAdditions} · Raids:{' '}
                       {dashboard.catalog.featuredRaidBosses}
                     </div>
                   </div>
                 ) : (
-                  <div className="text-[11px] text-zinc-500">Sin estado en caché todavía.</div>
+                  <div className="text-[11px] text-zinc-500">
+                    {t('Sin estado en caché todavía.', 'No cached status yet.')}
+                  </div>
                 )}
               </div>
 
@@ -561,7 +638,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                 <div className="grid grid-cols-2 gap-2">
                   <div className="soft-card rounded-2xl p-3 space-y-1.5">
                     <div className="text-[10.5px] font-extrabold text-zinc-700">
-                      Escaneos por versión
+                      {t('Escaneos por versión', 'Scans by version')}
                     </div>
                     {dashboard.telemetry.byVersion.map((v) => (
                       <div
@@ -570,14 +647,14 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                       >
                         <span className="text-zinc-900 font-bold">v{v.version}</span>
                         <span className="text-zinc-500">
-                          {v.count} ({v.fails} fallos)
+                          {t(`${v.count} (${v.fails} fallos)`, `${v.count} (${v.fails} fails)`)}
                         </span>
                       </div>
                     ))}
                   </div>
                   <div className="soft-card rounded-2xl p-3 space-y-1.5">
                     <div className="text-[10.5px] font-extrabold text-zinc-700">
-                      Escaneos por modo
+                      {t('Escaneos por modo', 'Scans by mode')}
                     </div>
                     {dashboard.telemetry.byMode.map((m) => (
                       <div
@@ -586,7 +663,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                       >
                         <span className="text-zinc-900 font-bold uppercase">{m.mode}</span>
                         <span className="text-zinc-500">
-                          {m.count} ({m.fails} fallos)
+                          {t(`${m.count} (${m.fails} fallos)`, `${m.count} (${m.fails} fails)`)}
                         </span>
                       </div>
                     ))}
@@ -597,7 +674,10 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
               {dashboard.telemetry.topFailingSpecies.length > 0 && (
                 <div className="p-3.5 rounded-3xl bg-rose-500/10 border border-rose-500/25 space-y-1.5">
                   <div className="text-[10.5px] font-extrabold text-rose-400">
-                    Especies con más fallos OCR pendientes
+                    {t(
+                      'Especies con más fallos OCR pendientes',
+                      'Species with most pending OCR failures'
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {dashboard.telemetry.topFailingSpecies.map((f) => (
@@ -623,25 +703,34 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
                 <Inbox className="w-4 h-4 text-indigo-400" />
-                Buzón interno de comentarios ({feedbackList.length})
+                {t(
+                  `Buzón interno de comentarios (${feedbackList.length})`,
+                  `Internal feedback mailbox (${feedbackList.length})`
+                )}
               </div>
               {unreadFeedbackCount > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 text-[10px] font-extrabold">
-                  {unreadFeedbackCount} sin leer
+                  {t(`${unreadFeedbackCount} sin leer`, `${unreadFeedbackCount} unread`)}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-zinc-500 leading-snug">
-              Mensajes privados enviados desde tu tarjeta «Sobre el desarrollador». Solo visibles para ti y para la IA al revisar mejoras de la app.
+              {t(
+                'Mensajes privados enviados desde tu tarjeta «Sobre el desarrollador». Solo visibles para ti y para la IA al revisar mejoras de la app.',
+                'Private messages sent from your "About the developer" card. Visible only to you and the AI when reviewing app improvements.'
+              )}
             </p>
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {(
                 [
-                  ['all', `Todos (${feedbackList.length})`],
-                  ['unread', `Sin leer (${unreadFeedbackCount})`],
-                  ['bug', 'Errores'],
-                  ['suggestion', 'Ideas'],
-                  ['thanks', 'Gracias'],
+                  ['all', t(`Todos (${feedbackList.length})`, `All (${feedbackList.length})`)],
+                  [
+                    'unread',
+                    t(`Sin leer (${unreadFeedbackCount})`, `Unread (${unreadFeedbackCount})`),
+                  ],
+                  ['bug', t('Errores', 'Bugs')],
+                  ['suggestion', t('Ideas', 'Ideas')],
+                  ['thanks', t('Gracias', 'Thanks')],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -662,16 +751,17 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
 
           {loadingDash && feedbackList.length === 0 ? (
             <div className="soft-card rounded-3xl py-8 text-center text-xs text-zinc-500">
-              Cargando buzón de comentarios...
+              {t('Cargando buzón de comentarios...', 'Loading feedback mailbox...')}
             </div>
           ) : visibleFeedback.length === 0 ? (
             <div className="soft-card rounded-3xl py-8 text-center text-xs text-zinc-500">
-              No hay comentarios en esta vista todavía.
+              {t('No hay comentarios en esta vista todavía.', 'No comments in this view yet.')}
             </div>
           ) : (
             <div className="space-y-2">
               {visibleFeedback.map((item) => {
                 const meta = FEEDBACK_META[item.category] ?? FEEDBACK_META.suggestion;
+                const metaLabel = isEn ? meta.enLabel : meta.label;
                 const CatIcon = meta.Icon;
                 return (
                   <div
@@ -689,7 +779,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${meta.badgeClass}`}
                         >
                           <CatIcon className="w-3 h-3" />
-                          {meta.label}
+                          {metaLabel}
                         </span>
                         <span className="text-xs font-black text-zinc-900 truncate">
                           @{item.senderUsername}
@@ -697,7 +787,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                       </div>
                       <span className="text-[10px] font-mono text-zinc-500 shrink-0">
                         {item.appVersion ? `v${item.appVersion} · ` : ''}
-                        {formatShortDate(item.createdAt)}
+                        {formatShortDate(item.createdAt, dateLocale)}
                       </span>
                     </div>
 
@@ -715,12 +805,12 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                           {item.isRead ? (
                             <>
                               <Mail className="w-3 h-3" />
-                              Marcar sin leer
+                              {t('Marcar sin leer', 'Mark unread')}
                             </>
                           ) : (
                             <>
                               <MailOpen className="w-3 h-3 text-emerald-500" />
-                              Marcar leído
+                              {t('Marcar leído', 'Mark read')}
                             </>
                           )}
                         </button>
@@ -728,19 +818,19 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                           type="button"
                           onClick={async () => {
                             await copyTextToClipboard(
-                              `[${meta.label}] @${item.senderUsername} (v${item.appVersion}): ${item.message}`
+                              `[${metaLabel}] @${item.senderUsername} (v${item.appVersion}): ${item.message}`
                             );
-                            onToast('Comentario copiado');
+                            onToast(t('Comentario copiado', 'Comment copied'));
                           }}
                           className="px-2.5 py-1 rounded-full bg-zinc-100 text-[10.5px] font-bold text-zinc-700 inline-flex items-center gap-1"
                         >
                           <Copy className="w-3 h-3" />
-                          Copiar
+                          {t('Copiar', 'Copy')}
                         </button>
                       </div>
                       <button
                         type="button"
-                        aria-label="Eliminar comentario"
+                        aria-label={t('Eliminar comentario', 'Delete comment')}
                         onClick={() => void handleDeleteFeedback(item.id)}
                         className="p-1.5 rounded-full text-zinc-400 hover:text-rose-500"
                       >
@@ -760,7 +850,9 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
         <div className="space-y-2">
           {(dashboard?.accounts ?? []).length === 0 ? (
             <div className="soft-card rounded-3xl py-8 text-center text-xs text-zinc-500">
-              {loadingDash ? 'Cargando cuentas...' : 'No hay cuentas registradas todavía.'}
+              {loadingDash
+                ? t('Cargando cuentas...', 'Loading accounts...')
+                : t('No hay cuentas registradas todavía.', 'No registered accounts yet.')}
             </div>
           ) : (
             (dashboard?.accounts ?? []).map((acc) => (
@@ -772,11 +864,14 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     </span>
                     {acc.pendingPasswordSetup ? (
                       <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[9.5px] font-bold">
-                        Sin contraseña aún
+                        {t('Sin contraseña aún', 'No password yet')}
                       </span>
                     ) : (
                       <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 text-[9.5px] font-bold">
-                        {acc.activeSessions} sesión{acc.activeSessions === 1 ? '' : 'es'}
+                        {t(
+                          `${acc.activeSessions} sesión${acc.activeSessions === 1 ? '' : 'es'}`,
+                          `${acc.activeSessions} session${acc.activeSessions === 1 ? '' : 's'}`
+                        )}
                       </span>
                     )}
                   </div>
@@ -801,7 +896,8 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                         }`}
                       />
                     )}
-                    {acc.deviceLabel || 'Dispositivo sin reportar aún'}
+                    {(acc.deviceLabel ? acc.deviceLabel.replace(/\uFFFD/g, '·') : '') ||
+                      t('Dispositivo sin reportar aún', 'Device not reported yet')}
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
@@ -811,15 +907,25 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     }`}
                   >
                     <Tag className="w-2.5 h-2.5" />
-                    {acc.appVersion ? `v${acc.appVersion}` : 'Versión anterior'}
+                    {acc.appVersion
+                      ? `v${acc.appVersion}`
+                      : t('Versión anterior', 'Older version')}
                   </span>
                 </div>
                 <div className="text-[10.5px] text-zinc-500 flex flex-wrap gap-x-3 gap-y-0.5">
-                  <span>Alta: {formatShortDate(acc.createdAt)}</span>
                   <span>
-                    Bóveda: {acc.hasVault ? formatShortDate(acc.vaultUpdatedAt) : 'Sin copia'}
+                    {t('Alta:', 'Created:')} {formatShortDate(acc.createdAt, dateLocale)}
                   </span>
-                  <span>Últ. actividad: {formatShortDate(acc.lastOnlineAt)}</span>
+                  <span>
+                    {t('Bóveda:', 'Vault:')}{' '}
+                    {acc.hasVault
+                      ? formatShortDate(acc.vaultUpdatedAt, dateLocale)
+                      : t('Sin copia', 'No backup')}
+                  </span>
+                  <span>
+                    {t('Últ. actividad:', 'Last active:')}{' '}
+                    {formatShortDate(acc.lastOnlineAt, dateLocale)}
+                  </span>
                 </div>
               </div>
             ))
@@ -839,7 +945,10 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                   !onlyErrors ? 'team-pill-active' : 'bg-zinc-100 border-transparent text-zinc-500'
                 }`}
               >
-                Todos ({dashboard?.telemetry.recent.length ?? 0})
+                {t(
+                  `Todos (${dashboard?.telemetry.recent.length ?? 0})`,
+                  `All (${dashboard?.telemetry.recent.length ?? 0})`
+                )}
               </button>
               <button
                 type="button"
@@ -850,7 +959,10 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     : 'bg-zinc-100 border-transparent text-zinc-500'
                 }`}
               >
-                Solo fallos ({dashboard?.telemetry.failCount ?? 0})
+                {t(
+                  `Solo fallos (${dashboard?.telemetry.failCount ?? 0})`,
+                  `Failures only (${dashboard?.telemetry.failCount ?? 0})`
+                )}
               </button>
             </div>
             {(dashboard?.telemetry.total ?? 0) > 0 && (
@@ -861,46 +973,48 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                 className="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 text-[10px] font-extrabold flex items-center gap-1"
               >
                 <Trash2 className="w-3 h-3" />
-                {purgingTelemetry ? 'Purgando...' : 'Purgar revisados'}
+                {purgingTelemetry
+                  ? t('Purgando...', 'Purging...')
+                  : t('Purgar revisados', 'Purge reviewed')}
               </button>
             )}
           </div>
 
           {visibleTelemetry.length === 0 ? (
             <div className="soft-card rounded-3xl py-8 text-center text-xs text-zinc-500">
-              Sin registros de telemetría pendientes.
+              {t('Sin registros de telemetría pendientes.', 'No pending telemetry records.')}
             </div>
           ) : (
             <div className="space-y-2">
-              {visibleTelemetry.map((t) => (
+              {visibleTelemetry.map((row) => (
                 <div
-                  key={t.id}
+                  key={row.id}
                   className={`p-3 rounded-2xl border text-[11px] space-y-1 ${
-                    t.ok ? 'soft-card' : 'bg-rose-500/10 border-rose-500/30'
+                    row.ok ? 'soft-card' : 'bg-rose-500/10 border-rose-500/30'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 font-mono">
                     <span className="font-extrabold text-zinc-900 truncate">
-                      #{t.id} · {t.species || '(desconocido)'}{' '}
-                      <span className="text-[10px] text-zinc-500 uppercase">[{t.mode}]</span>
+                      #{row.id} · {row.species || t('(desconocido)', '(unknown)')}{' '}
+                      <span className="text-[10px] text-zinc-500 uppercase">[{row.mode}]</span>
                     </span>
                     <span className="text-[10px] text-zinc-500 shrink-0">
-                      v{t.appVersion} · {t.ok ? 'OK' : 'FALLO'}
+                      v{row.appVersion} · {row.ok ? 'OK' : t('FALLO', 'FAIL')}
                     </span>
                   </div>
                   <div className="text-[10.5px] text-zinc-600 font-mono">
                     {[
-                      t.iv ? `IV ${t.iv}` : null,
-                      t.h ? `${t.h}m` : null,
-                      t.w ? `${t.w}kg` : null,
-                      t.res ? `→ ${t.res}` : null,
+                      row.iv ? `IV ${row.iv}` : null,
+                      row.h ? `${row.h}m` : null,
+                      row.w ? `${row.w}kg` : null,
+                      row.res ? `→ ${row.res}` : null,
                     ]
                       .filter(Boolean)
-                      .join(' · ') || 'Sin datos extraídos'}
+                      .join(' · ') || t('Sin datos extraídos', 'No extracted data')}
                   </div>
-                  {t.errOcr && (
+                  {row.errOcr && (
                     <div className="text-[10px] font-mono text-rose-400 break-words bg-black/15 rounded-lg p-1.5">
-                      {t.errOcr.slice(0, 220)}
+                      {row.errOcr.slice(0, 220)}
                     </div>
                   )}
                 </div>
@@ -915,7 +1029,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
         <div className="space-y-2.5">
           {(dashboard?.bugs ?? []).length === 0 ? (
             <div className="soft-card rounded-3xl text-center py-8 text-xs text-zinc-500">
-              No hay reportes recibidos todavía.
+              {t('No hay reportes recibidos todavía.', 'No bug reports received yet.')}
             </div>
           ) : (
             <div className="space-y-2">
@@ -938,12 +1052,12 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                       type="button"
                       onClick={async () => {
                         await copyTextToClipboard(JSON.stringify(r, null, 2));
-                        onToast('Reporte copiado');
+                        onToast(t('Reporte copiado', 'Report copied'));
                       }}
                       className="px-2.5 py-1 rounded-full bg-zinc-100 text-[10px] font-bold text-zinc-700 flex items-center gap-1"
                     >
                       <Copy className="w-3 h-3" />
-                      Copiar JSON
+                      {t('Copiar JSON', 'Copy JSON')}
                     </button>
                     {!r.resolved && (
                       <button
@@ -952,7 +1066,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                         className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold flex items-center gap-1"
                       >
                         <CheckCircle2 className="w-3 h-3" />
-                        Resolver
+                        {t('Resolver', 'Resolve')}
                       </button>
                     )}
                   </div>
@@ -970,10 +1084,13 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
             <div>
               <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                Visible para todos los usuarios
+                {t('Visible para todos los usuarios', 'Visible to all users')}
               </div>
               <div className="text-[11px] text-zinc-500">
-                Actívalo solo cuando hayas ajustado la vista previa. Se aplica en vivo sin actualizar la app.
+                {t(
+                  'Actívalo solo cuando hayas ajustado la vista previa. Se aplica en vivo sin actualizar la app.',
+                  'Enable only after fine-tuning the preview. Applies live without an app update.'
+                )}
               </div>
             </div>
             <input
@@ -988,19 +1105,27 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
 
           <div className="soft-card rounded-3xl p-4 space-y-2.5">
             <div className="space-y-1">
-              <label className="text-[10.5px] font-extrabold text-zinc-600">Subtítulo / Rol</label>
+              <label className="text-[10.5px] font-extrabold text-zinc-600">
+                {t('Subtítulo / Rol', 'Subtitle / Role')}
+              </label>
               <input
                 type="text"
                 value={creditsCfg.role}
                 onChange={(e) => setCreditsCfg((prev) => ({ ...prev, role: e.target.value }))}
                 maxLength={90}
-                placeholder="Creador y desarrollador de TradeSync PG"
+                placeholder={t(
+                  'Creador y desarrollador de TradeSync PG',
+                  'Creator and developer of TradeSync PG'
+                )}
                 className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900"
               />
             </div>
             <div className="space-y-1">
               <label className="text-[10.5px] font-extrabold text-zinc-600">
-                Tu descripción personal ({creditsCfg.description.length}/500)
+                {t(
+                  `Tu descripción personal (${creditsCfg.description.length}/500)`,
+                  `Your personal description (${creditsCfg.description.length}/500)`
+                )}
               </label>
               <textarea
                 rows={3}
@@ -1009,13 +1134,19 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                   setCreditsCfg((prev) => ({ ...prev, description: e.target.value }))
                 }
                 maxLength={500}
-                placeholder="Cuéntale brevemente a la comunidad quién eres, cómo usas la app o cualquier nota..."
+                placeholder={t(
+                  'Cuéntale brevemente a la comunidad quién eres, cómo usas la app o cualquier nota...',
+                  'Briefly tell the community who you are, how you use the app, or any note...'
+                )}
                 className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900 resize-none"
               />
             </div>
             <label className="flex items-center justify-between gap-2 pt-1 cursor-pointer">
               <span className="text-[11px] font-bold text-zinc-700">
-                Mostrar resumen de colección (sin ubicación ni código GO)
+                {t(
+                  'Mostrar resumen de colección (sin ubicación ni código GO)',
+                  'Show collection summary (no location or GO code)'
+                )}
               </span>
               <input
                 type="checkbox"
@@ -1030,7 +1161,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
 
           <div className="soft-card rounded-3xl p-4 space-y-2">
             <div className="text-[11px] font-extrabold text-zinc-700">
-              Enlaces sociales opcionales
+              {t('Enlaces sociales opcionales', 'Optional social links')}
             </div>
             {creditsCfg.socials.map((soc, idx) => (
               <div
@@ -1066,7 +1197,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                           ),
                         }))
                       }
-                      placeholder="@usuario"
+                      placeholder={t('@usuario', '@username')}
                       className="px-2.5 py-1.5 rounded-lg bg-white text-[11px] text-zinc-900"
                     />
                     <input
@@ -1093,7 +1224,10 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
             <div className="text-[11px] font-extrabold text-zinc-700 flex items-center justify-between px-1">
               <span className="flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-indigo-400" />
-                Vista previa exacta (así lo verán los demás)
+                {t(
+                  'Vista previa exacta (así lo verán los demás)',
+                  'Exact preview (how others will see it)'
+                )}
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${
@@ -1102,7 +1236,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     : 'bg-amber-500/20 text-amber-500'
                 }`}
               >
-                {creditsCfg.visible ? 'PÚBLICO' : 'OCULTO'}
+                {creditsCfg.visible ? t('PÚBLICO', 'PUBLIC') : t('OCULTO', 'HIDDEN')}
               </span>
             </div>
             <DeveloperCardView card={livePreviewCard} isPreview onToast={onToast} />
@@ -1115,7 +1249,9 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
             className="w-full py-2.5 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
-            {savingCredits ? 'Guardando en servidor...' : 'Guardar y aplicar en vivo'}
+            {savingCredits
+              ? t('Guardando en servidor...', 'Saving to server...')
+              : t('Guardar y aplicar en vivo', 'Save and apply live')}
           </button>
         </div>
       )}
@@ -1125,34 +1261,34 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
         <div className="soft-card rounded-3xl p-4 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold text-zinc-700">
-              Logs locales ({logs.length})
+              {t(`Logs locales (${logs.length})`, `Local logs (${logs.length})`)}
             </span>
             <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={async () => {
                   await copyTextToClipboard(logs.join('\n'));
-                  onToast('Logs copiados');
+                  onToast(t('Logs copiados', 'Logs copied'));
                 }}
                 className="px-2.5 py-1 rounded-full bg-zinc-100 text-[10px] font-bold text-zinc-700"
               >
-                Copiar
+                {t('Copiar', 'Copy')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   clearDiagnosticLogs();
                   setLogs([]);
-                  onToast('Logs locales limpiados');
+                  onToast(t('Logs locales limpiados', 'Local logs cleared'));
                 }}
                 className="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 text-[10px] font-bold"
               >
-                Limpiar
+                {t('Limpiar', 'Clear')}
               </button>
             </div>
           </div>
           <pre className="p-3 rounded-2xl bg-zinc-900 text-zinc-100 text-[10px] font-mono overflow-x-auto max-h-96 whitespace-pre-wrap">
-            {logs.length > 0 ? logs.join('\n') : 'Sin entradas recientes.'}
+            {logs.length > 0 ? logs.join('\n') : t('Sin entradas recientes.', 'No recent entries.')}
           </pre>
         </div>
       )}

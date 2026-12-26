@@ -24,7 +24,57 @@ import { isIOSPlatform } from '../services/updaterService';
 import { analyzeAppraisalScreenshotFile } from '../engine/screenshotScannerEngine';
 import { POKEDEX } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
+import { useI18n } from '../i18n/useI18n';
 import type { TrainerTeam } from '../types/appTypes';
+
+function translateOverlayToast(msg: string, isEn: boolean): string {
+  if (!isEn || !msg) return msg;
+  const mapMode = (mode: string) =>
+    mode
+      .replace(/XXL \(Exhibiciones\)/g, 'XXL (Showcases)')
+      .replace(/Captura β/g, 'Catch β');
+  if (msg === 'El botón flotante sobre Pokémon GO funciona en el móvil Android (APK).') {
+    return 'The floating overlay over Pokémon GO works on Android devices (APK).';
+  }
+  if (
+    msg ===
+    'Activa "Mostrar sobre otras aplicaciones" para TradeSync PG y vuelve a pulsar Activar.'
+  ) {
+    return 'Enable "Display over other apps" for TradeSync PG and tap Enable again.';
+  }
+  if (msg === 'No se pudo iniciar el botón flotante.') {
+    return 'Could not start the floating overlay.';
+  }
+  if (msg === 'Botón flotante desactivado.') {
+    return 'Floating overlay disabled.';
+  }
+  if (msg === 'Error al detener el botón flotante.') {
+    return 'Error stopping the floating overlay.';
+  }
+  if (msg === 'El escaneo en pantalla (IV + altura/peso XXL) funciona en la app Android.') {
+    return 'On-screen scanning (IV + XXL height/weight) works in the Android app.';
+  }
+  if (msg === 'Escaneo automático (IV + XXL + Captura β) activado.') {
+    return 'Automatic scan (IV + XXL + Catch β) enabled.';
+  }
+  if (msg === 'Permiso de captura cancelado; el modo manual flotante sigue activo.') {
+    return 'Screen capture permission canceled; manual floating mode remains active.';
+  }
+  if (msg === 'No se pudo activar el escaneo de pantalla.') {
+    return 'Could not enable screen scanning.';
+  }
+  const activeFloating = msg.match(
+    /^Botón flotante (.+) activo\. Abre Pokémon GO y tócalo sobre cualquier Pokémon\.$/
+  );
+  if (activeFloating) {
+    return `Floating overlay (${mapMode(activeFloating[1])}) active. Open Pokémon GO and tap it over any Pokémon.`;
+  }
+  const activeScanner = msg.match(/^Escáner (.+) activo sobre Pokémon GO\.$/);
+  if (activeScanner) {
+    return `${mapMode(activeScanner[1])} scanner active over Pokémon GO.`;
+  }
+  return msg;
+}
 
 interface IvScannerPanelProps {
   rules: IvRenameRules;
@@ -39,6 +89,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
   onUpdateRules,
   onToast,
 }) => {
+  const { isEn, t } = useI18n();
   const [speciesInput, setSpeciesInput] = useState('');
   const [atk, setAtk] = useState(0);
   const [def, setDef] = useState(0);
@@ -90,7 +141,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
   const handleCopyNickname = async () => {
     await copyTextToClipboard(result.nickname);
     setCopied(true);
-    onToast(`Copiado: ${result.nickname}`);
+    onToast(t(`Copiado: ${result.nickname}`, `Copied: ${result.nickname}`));
     setTimeout(() => setCopied(false), 1600);
   };
 
@@ -107,12 +158,24 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
         setAtk(scan.atk);
         setDef(scan.def);
         setSta(scan.sta);
-        onToast(`Captura leída: IV ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`);
+        onToast(
+          t(
+            `Captura leída: IV ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`,
+            `Screenshot scanned: IV ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`
+          )
+        );
       } else {
-        onToast('No se detectaron las 3 barras de valoración en la captura. Ábrela con el líder visible.');
+        onToast(
+          t(
+            'No se detectaron las 3 barras de valoración en la captura. Ábrela con el líder visible.',
+            'Could not detect the 3 appraisal bars in the screenshot. Open it with the Team Leader visible.'
+          )
+        );
       }
     } catch {
-      onToast('No se pudo analizar la imagen seleccionada.');
+      onToast(
+        t('No se pudo analizar la imagen seleccionada.', 'Could not analyze the selected image.')
+      );
     } finally {
       setScanningShot(false);
     }
@@ -126,7 +189,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
       team,
       { initialTab: 'iv' }
     );
-    onToast(message);
+    onToast(translateOverlayToast(message, isEn));
     setOverlayStatus(status);
   };
 
@@ -140,15 +203,22 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
               <ImageUp className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1 text-xs space-y-0.5">
-              <div className="font-extrabold text-zinc-900">Escáner por captura (iPhone)</div>
+              <div className="font-extrabold text-zinc-900">
+                {t('Escáner por captura (iPhone)', 'Screenshot Scanner (iPhone)')}
+              </div>
               <div className="text-[11px] text-zinc-500 leading-snug">
-                Importa una captura de valoración de Pokémon GO para leer las 3 barras de IV al instante (100% local en tu iPhone).
+                {t(
+                  'Importa una captura de valoración de Pokémon GO para leer las 3 barras de IV al instante (100% local en tu iPhone).',
+                  'Import a Pokémon GO appraisal screenshot to read all 3 IV bars instantly (100% on-device on your iPhone).'
+                )}
               </div>
             </div>
           </div>
           <label className="w-full py-2 px-3 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
             <ImageUp className="w-4 h-4" />
-            {scanningShot ? 'Analizando captura...' : 'Importar captura de valoración'}
+            {scanningShot
+              ? t('Analizando captura...', 'Analyzing screenshot...')
+              : t('Importar captura de valoración', 'Import appraisal screenshot')}
             <input
               type="file"
               accept="image/*"
@@ -166,7 +236,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
           </div>
           <div className="min-w-0">
             <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
-              Escáner flotante IV
+              {t('Escáner flotante IV', 'Floating IV Scanner')}
               <span
                 className={`w-2 h-2 rounded-full ${
                   overlayStatus.running ? 'bg-emerald-500' : 'bg-zinc-300'
@@ -176,9 +246,9 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
             <div className="text-[11px] text-zinc-500 truncate">
               {overlayStatus.running
                 ? overlayStatus.hasScreenScanPermission
-                  ? 'Escaneo activo sobre Pokémon GO'
-                  : 'Flotante activo (modo manual)'
-                : 'Activa burbuja + lectura en 1 toque'}
+                  ? t('Escaneo activo sobre Pokémon GO', 'Live scan active over Pokémon GO')
+                  : t('Flotante activo (modo manual)', 'Overlay active (manual mode)')
+                : t('Activa burbuja + lectura en 1 toque', 'Enable bubble + 1-tap scan')}
             </div>
           </div>
         </div>
@@ -193,7 +263,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
             }`}
           >
             <Power className="w-3.5 h-3.5" />
-            {overlayStatus.running ? 'Quitar' : 'Activar'}
+            {overlayStatus.running ? t('Quitar', 'Stop') : t('Activar', 'Enable')}
           </button>
         </div>
       </div>
@@ -207,7 +277,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
             <div className="text-[11px] font-mono opacity-80">
               {speciesInput.trim()
                 ? `${result.ivPercent}% · ${atk}/${def}/${sta} · ${Array.from(result.nickname).length}/${rules.maxLength}`
-                : 'Sin Pokémon seleccionado'}
+                : t('Sin Pokémon seleccionado', 'No Pokémon selected')}
             </div>
             <div
               data-testid="generated-nickname"
@@ -223,7 +293,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
             className="shrink-0 px-4 py-2 rounded-full bg-white text-zinc-900 shadow-xs font-bold text-xs flex items-center gap-1.5 disabled:opacity-40"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copiado' : 'Copiar'}
+            {copied ? t('Copiado', 'Copied') : t('Copiar', 'Copy')}
           </button>
         </div>
 
@@ -235,7 +305,10 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
             type="text"
             value={speciesInput}
             onChange={(e) => setSpeciesInput(e.target.value)}
-            placeholder="Nombre Pokémon (ej: Litwick, Venusaur...)"
+            placeholder={t(
+              'Nombre Pokémon (ej: Litwick, Venusaur...)',
+              'Pokémon name (e.g. Litwick, Venusaur...)'
+            )}
             className="w-full px-4 py-2.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-300"
           />
           {suggestions.length > 0 && (
@@ -258,12 +331,12 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
         <div className="space-y-2.5">
           {(
             [
-              ['Atq IV', atk, setAtk],
-              ['Def IV', def, setDef],
-              ['Est IV', sta, setSta],
+              ['atk', t('Atq IV', 'Atk IV'), atk, setAtk],
+              ['def', t('Def IV', 'Def IV'), def, setDef],
+              ['sta', t('Est IV', 'HP IV'), sta, setSta],
             ] as const
-          ).map(([label, val, setter]) => (
-            <div key={label} className="flex items-center gap-3">
+          ).map(([key, label, val, setter]) => (
+            <div key={key} className="flex items-center gap-3">
               <span className="text-xs font-bold text-zinc-500 w-12">{label}</span>
               <input
                 type="range"
@@ -306,9 +379,15 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
         {/* Level Ticks */}
         <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-zinc-100">
           {[
-            { label: '< Nv. 40', val: 25 },
-            { label: `Nv. 40+ ${rules.tickSymbol}`, val: 40 },
-            { label: `Nv. 50 ${rules.tickSymbol}${rules.tickSymbol}`, val: 50 },
+            { label: t('< Nv. 40', '< Lv. 40'), val: 25 },
+            { label: t(`Nv. 40+ ${rules.tickSymbol}`, `Lv. 40+ ${rules.tickSymbol}`), val: 40 },
+            {
+              label: t(
+                `Nv. 50 ${rules.tickSymbol}${rules.tickSymbol}`,
+                `Lv. 50 ${rules.tickSymbol}${rules.tickSymbol}`
+              ),
+              val: 50,
+            },
           ].map((opt) => {
             const active =
               (opt.val === 25 && level < rules.level40Threshold) ||
@@ -318,7 +397,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
               (opt.val === 50 && level >= rules.level50Threshold);
             return (
               <button
-                key={opt.label}
+                key={opt.val}
                 type="button"
                 onClick={() => setLevel(opt.val)}
                 className={`py-1.5 rounded-full text-xs font-bold transition ${
@@ -339,7 +418,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
           onClick={() => setShowFormat((v) => !v)}
           className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-zinc-700"
         >
-          <span>Formato de renombrado</span>
+          <span>{t('Formato de renombrado', 'Nickname format')}</span>
           {showFormat ? (
             <ChevronUp className="w-4 h-4 text-zinc-400" />
           ) : (
@@ -387,7 +466,9 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
               </label>
 
               <label className="flex items-center justify-between px-3.5 py-2 rounded-2xl bg-zinc-50 border border-zinc-200/70 cursor-pointer">
-                <span className="font-semibold text-zinc-700">Oscuro ({rules.shadowSymbol})</span>
+                <span className="font-semibold text-zinc-700">
+                  {t('Oscuro', 'Shadow')} ({rules.shadowSymbol})
+                </span>
                 <input
                   type="checkbox"
                   checked={rules.includeShadowSymbol}

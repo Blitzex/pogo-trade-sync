@@ -5,10 +5,12 @@ import {
   analyzeFilter,
   evaluatePogoSearch,
   serializePogoFilter,
+  type FilterAnalysisWarning,
   type FilterConfig,
   type SimulatedPokemon,
 } from '../engine/pogoFilterEngine';
 import { normalizeToken } from '../data/vivillon';
+import { useI18n } from '../i18n/useI18n';
 
 interface TagsAndFiltersPanelProps {
   config: FilterConfig;
@@ -20,13 +22,6 @@ interface TagsAndFiltersPanelProps {
   onChangeOwnCustomTags?: (nextCustomTags: string[], changeSummary: string) => void;
 }
 
-const SIMULATOR_PRESETS: { label: string; mon: SimulatedPokemon }[] = [
-  { label: 'Scatterbug "Floral"', mon: { dex: 664, nickname: 'Floral' } },
-  { label: 'Farfetch’d (083)', mon: { dex: 83 } },
-  { label: 'Raichu Shiny', mon: { dex: 26, shiny: true } },
-  { label: 'Poliwag 100%', mon: { dex: 60, iv100: true } },
-];
-
 export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
   config,
   readOnly,
@@ -36,14 +31,48 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
   onChange,
   onChangeOwnCustomTags,
 }) => {
+  const { lang, isEn, t } = useI18n();
   const [newTag, setNewTag] = useState('');
   const [showSim, setShowSim] = useState(false);
   const [testDex, setTestDex] = useState('664');
-  const [testNickname, setTestNickname] = useState('Floral');
+  const [testNickname, setTestNickname] = useState(() => (isEn ? 'Meadow' : 'Floral'));
   const [testTags, setTestTags] = useState('');
 
+  const simulatorPresets = useMemo<{ label: string; mon: SimulatedPokemon }[]>(
+    () => [
+      {
+        label: isEn ? 'Scatterbug "Meadow"' : 'Scatterbug "Floral"',
+        mon: { dex: 664, nickname: isEn ? 'Meadow' : 'Floral' },
+      },
+      { label: 'Farfetch’d (083)', mon: { dex: 83 } },
+      { label: isEn ? 'Shiny Raichu' : 'Raichu Shiny', mon: { dex: 26, shiny: true } },
+      { label: 'Poliwag 100%', mon: { dex: 60, iv100: true } },
+    ],
+    [isEn]
+  );
+
   const warnings = useMemo(() => analyzeFilter(config), [config]);
-  const generatedCode = useMemo(() => serializePogoFilter(config), [config]);
+  const generatedCode = useMemo(
+    () => serializePogoFilter(config, { language: lang }),
+    [config, lang]
+  );
+
+  const localizeWarning = (w: FilterAnalysisWarning): string => {
+    if (!isEn) return w.message;
+    const excludedCount = Object.keys(config.excludedVivillon).length;
+    switch (w.code) {
+      case 'ORPHAN_VIVILLON_EXCLUSIONS':
+        return `You have ${excludedCount} Vivillon pattern${excludedCount === 1 ? '' : 's'} excluded, but Scatterbug/Spewpa/Vivillon (664–666) are no longer on your list.`;
+      case 'ALL_VIVILLON_OBTAINED':
+        return 'You have all 20 Vivillon patterns excluded! You can remove 664, 665, and 666 from your list.';
+      case 'CONFLICT_SHINY':
+        return 'Conflict: both "shiny" and "!shiny" are active at the same time, which will return 0 Pokémon.';
+      case 'CONFLICT_COSTUME':
+        return 'Conflict: both "costume" and "!costume" are active at the same time, which will return 0 Pokémon.';
+      default:
+        return w.message;
+    }
+  };
 
   const activeBuiltIns = useMemo(
     () => new Set(config.builtInFilters.map(normalizeToken)),
@@ -59,7 +88,9 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
       : [...config.builtInFilters, token];
     onChange(
       { ...config, builtInFilters: next },
-      `${has ? 'Desactivado' : 'Activado'} filtro ${token}`
+      has
+        ? t(`Desactivado filtro ${token}`, `Disabled filter ${token}`)
+        : t(`Activado filtro ${token}`, `Enabled filter ${token}`)
     );
   };
 
@@ -70,26 +101,38 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
     if (!canEditPersonalTags) return;
     const clean = newTag.replace(/^!+/, '').trim();
     if (!clean) return;
-    if (config.customTags.some((t) => normalizeToken(t) === normalizeToken(clean))) {
+    if (config.customTags.some((tag) => normalizeToken(tag) === normalizeToken(clean))) {
       setNewTag('');
       return;
     }
     const nextTags = [...config.customTags, clean];
     if (readOnly && onChangeOwnCustomTags) {
-      onChangeOwnCustomTags(nextTags, `Añadida etiqueta personal !${clean}`);
+      onChangeOwnCustomTags(
+        nextTags,
+        t(`Añadida etiqueta personal !${clean}`, `Added personal tag !${clean}`)
+      );
     } else {
-      onChange({ ...config, customTags: nextTags }, `Añadida etiqueta !${clean}`);
+      onChange(
+        { ...config, customTags: nextTags },
+        t(`Añadida etiqueta !${clean}`, `Added tag !${clean}`)
+      );
     }
     setNewTag('');
   };
 
   const removeCustomTag = (tag: string) => {
     if (!canEditPersonalTags) return;
-    const nextTags = config.customTags.filter((t) => t !== tag);
+    const nextTags = config.customTags.filter((item) => item !== tag);
     if (readOnly && onChangeOwnCustomTags) {
-      onChangeOwnCustomTags(nextTags, `Quitada etiqueta personal !${tag}`);
+      onChangeOwnCustomTags(
+        nextTags,
+        t(`Quitada etiqueta personal !${tag}`, `Removed personal tag !${tag}`)
+      );
     } else {
-      onChange({ ...config, customTags: nextTags }, `Quitada etiqueta !${tag}`);
+      onChange(
+        { ...config, customTags: nextTags },
+        t(`Quitada etiqueta !${tag}`, `Removed tag !${tag}`)
+      );
     }
   };
 
@@ -112,7 +155,23 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
           <div className="flex items-start gap-2 text-xs text-amber-800 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
             <span>
-              Hay <strong>{unknownItemsCount} elemento{unknownItemsCount === 1 ? '' : 's'} sin reconocer</strong> en tu código actual.
+              {isEn ? (
+                <>
+                  There {unknownItemsCount === 1 ? 'is' : 'are'}{' '}
+                  <strong>
+                    {unknownItemsCount} unrecognized item{unknownItemsCount === 1 ? '' : 's'}
+                  </strong>{' '}
+                  in your current code.
+                </>
+              ) : (
+                <>
+                  Hay{' '}
+                  <strong>
+                    {unknownItemsCount} elemento{unknownItemsCount === 1 ? '' : 's'} sin reconocer
+                  </strong>{' '}
+                  en tu código actual.
+                </>
+              )}
             </span>
           </div>
           <button
@@ -120,7 +179,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
             onClick={onOpenUnknownResolver}
             className="px-3 py-1.5 rounded-full bg-amber-500 text-zinc-950 font-bold text-[11px] shrink-0"
           >
-            Revisar
+            {t('Revisar', 'Review')}
           </button>
         </div>
       )}
@@ -130,14 +189,16 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
           {warnings.map((w, idx) => (
             <div key={idx} className="text-xs text-amber-900 flex items-start gap-2">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-              <span>{w.message}</span>
+              <span>{localizeWarning(w)}</span>
             </div>
           ))}
         </div>
       )}
 
       <div className="soft-card rounded-3xl p-4 space-y-3">
-        <div className="text-xs font-extrabold text-zinc-900">Filtros excluidos del código</div>
+        <div className="text-xs font-extrabold text-zinc-900">
+          {t('Filtros excluidos del código', 'Excluded code filters')}
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {BUILT_IN_FILTERS.map((f) => {
             const active = activeBuiltIns.has(normalizeToken(f.token));
@@ -146,6 +207,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
                 key={f.token}
                 type="button"
                 disabled={readOnly}
+                title={isEn ? (f.enDescription ?? f.description) : f.description}
                 onClick={() => toggleBuiltIn(f.token)}
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
                   active
@@ -153,7 +215,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
                     : 'bg-zinc-50 border-zinc-200 text-zinc-600'
                 }`}
               >
-                {f.label}
+                {isEn ? (f.enLabel ?? f.label) : f.label}
               </button>
             );
           })}
@@ -164,16 +226,25 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-extrabold text-zinc-900">
-              Tus etiquetas excluidas ({config.customTags.length})
+              {t(
+                `Tus etiquetas excluidas (${config.customTags.length})`,
+                `Your excluded tags (${config.customTags.length})`
+              )}
             </div>
             <span className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 text-[9.5px] font-bold">
-              Solo para ti
+              {t('Solo para ti', 'Private to you')}
             </span>
           </div>
           <p className="text-[10.5px] text-zinc-500 leading-snug">
             {viewingOwnerName
-              ? `Se añadirán automáticamente tus !etiqueta al copiar el código de ${viewingOwnerName}. Cada entrenador usa solo las suyas al buscar en su juego.`
-              : 'Se añaden como !etiqueta al copiar tu código, el de un amigo y al limpiar tu inventario. Nunca se comparten con los demás.'}
+              ? t(
+                  `Se añadirán automáticamente tus !etiqueta al copiar el código de ${viewingOwnerName}. Cada entrenador usa solo las suyas al buscar en su juego.`,
+                  `Your !tags will be appended automatically when copying ${viewingOwnerName}'s code. Each trainer only uses their own tags in-game.`
+                )
+              : t(
+                  'Se añaden como !etiqueta al copiar tu código, el de un amigo y al limpiar tu inventario. Nunca se comparten con los demás.',
+                  'Appended as !tag when copying your code, a friend’s code, or cleaning your storage. Never shared with others.'
+                )}
           </p>
         </div>
 
@@ -183,7 +254,10 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
               type="text"
               value={newTag}
               onChange={(e) => setNewTag(e.target.value)}
-              placeholder="Ej: pvp, intercambio, favorito..."
+              placeholder={t(
+                'Ej: pvp, intercambio, favorito...',
+                'e.g. pvp, trade, favorite...'
+              )}
               className="flex-1 px-3.5 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-300"
             />
             <button
@@ -191,14 +265,16 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
               className="px-4 py-2 rounded-full team-btn font-bold text-xs flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
-              Añadir
+              {t('Añadir', 'Add')}
             </button>
           </form>
         )}
 
         <div className="flex flex-wrap gap-1.5">
           {config.customTags.length === 0 ? (
-            <span className="text-xs text-zinc-400">Sin etiquetas personalizadas.</span>
+            <span className="text-xs text-zinc-400">
+              {t('Sin etiquetas personalizadas.', 'No custom tags yet.')}
+            </span>
           ) : (
             config.customTags.map((tag) => {
               const isRawClause = tag.startsWith('=');
@@ -212,6 +288,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
                   {canEditPersonalTags && (
                     <button
                       type="button"
+                      aria-label={t(`Quitar etiqueta ${display}`, `Remove tag ${display}`)}
                       onClick={() => removeCustomTag(tag)}
                       className="text-zinc-400 hover:text-rose-500"
                     >
@@ -231,7 +308,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
           onClick={() => setShowSim((v) => !v)}
           className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-zinc-700"
         >
-          <span>Probar código con un Pokémon</span>
+          <span>{t('Probar código con un Pokémon', 'Test code against a Pokémon')}</span>
           {showSim ? (
             <ChevronUp className="w-4 h-4 text-zinc-400" />
           ) : (
@@ -242,7 +319,7 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
         {showSim && (
           <div className="px-4 pb-4 pt-2 border-t border-zinc-100 space-y-2.5">
             <div className="flex flex-wrap gap-1.5">
-              {SIMULATOR_PRESETS.map((p) => (
+              {simulatorPresets.map((p) => (
                 <button
                   key={p.label}
                   type="button"
@@ -263,21 +340,21 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
                 type="number"
                 value={testDex}
                 onChange={(e) => setTestDex(e.target.value)}
-                placeholder="# Dex"
+                placeholder={t('# Dex', 'Dex #')}
                 className="px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-mono text-zinc-900"
               />
               <input
                 type="text"
                 value={testNickname}
                 onChange={(e) => setTestNickname(e.target.value)}
-                placeholder="Apodo"
+                placeholder={t('Apodo', 'Nickname')}
                 className="px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
               />
               <input
                 type="text"
                 value={testTags}
                 onChange={(e) => setTestTags(e.target.value)}
-                placeholder="Etiquetas"
+                placeholder={t('Etiquetas', 'Tags')}
                 className="px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
               />
             </div>
@@ -294,7 +371,9 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
               ) : (
                 <XCircle className="w-4 h-4 shrink-0" />
               )}
-              {simResult ? 'Aparece en Pokémon GO' : 'Queda excluido del buscador'}
+              {simResult
+                ? t('Aparece en Pokémon GO', 'Matches in Pokémon GO')
+                : t('Queda excluido del buscador', 'Excluded from search')}
             </div>
           </div>
         )}

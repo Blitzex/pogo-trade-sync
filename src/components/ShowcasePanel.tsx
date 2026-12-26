@@ -20,7 +20,8 @@ import {
   getTop5ForSpecies,
   upsertTop5Candidate,
 } from '../engine/showcaseTop5Engine';
-import { ES_STRINGS } from '../i18n/es';
+import { translateEventText, translatePokemonTypeName } from '../i18n/dynamicTranslator';
+import { useI18n } from '../i18n/useI18n';
 import { copyTextToClipboard } from '../services/storageService';
 import { isIOSPlatform } from '../services/updaterService';
 import { analyzeAppraisalScreenshotFile } from '../engine/screenshotScannerEngine';
@@ -31,6 +32,85 @@ import {
   type OverlayStatus,
 } from '../services/floatingOverlayService';
 import type { SavedShowcaseCandidate, TrainerTeam } from '../types/appTypes';
+
+function translateShowcaseOverlayToast(msg: string, isEn: boolean): string {
+  if (!isEn || !msg) return msg;
+  const mapMode = (mode: string) =>
+    mode
+      .replace(/XXL \(Exhibiciones\)/g, 'XXL (Showcases)')
+      .replace(/Captura β/g, 'Catch β');
+  if (msg === 'El botón flotante sobre Pokémon GO funciona en el móvil Android (APK).') {
+    return 'The floating overlay over Pokémon GO works on Android devices (APK).';
+  }
+  if (
+    msg ===
+    'Activa "Mostrar sobre otras aplicaciones" para TradeSync PG y vuelve a pulsar Activar.'
+  ) {
+    return 'Enable "Display over other apps" for TradeSync PG and tap Enable again.';
+  }
+  if (msg === 'No se pudo iniciar el botón flotante.') {
+    return 'Could not start the floating overlay.';
+  }
+  if (msg === 'Botón flotante desactivado.') {
+    return 'Floating overlay disabled.';
+  }
+  if (msg === 'Error al detener el botón flotante.') {
+    return 'Error stopping the floating overlay.';
+  }
+  if (msg === 'El escaneo en pantalla (IV + altura/peso XXL) funciona en la app Android.') {
+    return 'On-screen scanning (IV + XXL height/weight) works in the Android app.';
+  }
+  if (msg === 'Escaneo automático (IV + XXL + Captura β) activado.') {
+    return 'Automatic scan (IV + XXL + Catch β) enabled.';
+  }
+  if (msg === 'Permiso de captura cancelado; el modo manual flotante sigue activo.') {
+    return 'Screen capture permission canceled; manual floating mode remains active.';
+  }
+  if (msg === 'No se pudo activar el escaneo de pantalla.') {
+    return 'Could not enable screen scanning.';
+  }
+  const activeFloating = msg.match(
+    /^Botón flotante (.+) activo\. Abre Pokémon GO y tócalo sobre cualquier Pokémon\.$/
+  );
+  if (activeFloating) {
+    return `Floating overlay (${mapMode(activeFloating[1])}) active. Open Pokémon GO and tap it over any Pokémon.`;
+  }
+  const activeScanner = msg.match(/^Escáner (.+) activo sobre Pokémon GO\.$/);
+  if (activeScanner) {
+    return `${mapMode(activeScanner[1])} scanner active over Pokémon GO.`;
+  }
+  return msg;
+}
+
+function translateFormVariantLabel(label: string, isEn: boolean): string {
+  if (!isEn || !label) return label;
+  return translateEventText(label, 'en')
+    .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
+    .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
+    .replace(/^(.+?)\s+de Paldea\s*\(Acuática\)$/i, 'Paldean $1 (Aqua)')
+    .replace(/^Mewtwo Acorazado$/i, 'Armored Mewtwo')
+    .replace(/^Deoxys Ataque$/i, 'Deoxys Attack')
+    .replace(/^Deoxys Defensa$/i, 'Deoxys Defense')
+    .replace(/^Deoxys Velocidad$/i, 'Deoxys Speed')
+    .replace(/\bOrigen$/i, 'Origin')
+    .replace(/^Shaymin Cielo$/i, 'Shaymin Sky')
+    .replace(/\bTótem$/i, 'Therian')
+    .replace(/^Kyurem Negro$/i, 'Black Kyurem')
+    .replace(/^Kyurem Blanco$/i, 'White Kyurem')
+    .replace(/\bExtragrande$/i, 'Super')
+    .replace(/\bPequeño$/i, 'Small')
+    .replace(/\bGrande$/i, 'Large')
+    .replace(/^(Pumpkaboo|Gourgeist)\s+Normal$/i, '$1 Average')
+    .replace(/^Hoopa Desatado$/i, 'Hoopa Unbound')
+    .replace(/^Lycanroc Diurno$/i, 'Lycanroc Midday')
+    .replace(/^Lycanroc Nocturno$/i, 'Lycanroc Midnight')
+    .replace(/^Lycanroc Crepuscular$/i, 'Lycanroc Dusk')
+    .replace(/^Necrozma Melena Crepuscular$/i, 'Dusk Mane Necrozma')
+    .replace(/^Necrozma Alas del Alba$/i, 'Dawn Wings Necrozma')
+    .replace(/^Zacian Espada Suprema$/i, 'Crowned Sword Zacian')
+    .replace(/^Zamazenta Escudo Supremo$/i, 'Crowned Shield Zamazenta')
+    .replace(/^Basculegion Hembra$/i, 'Basculegion Female');
+}
 
 interface ShowcasePanelProps {
   rules?: IvRenameRules;
@@ -47,6 +127,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   onChangeCandidates,
   onToast,
 }) => {
+  const { lang, isEn, t, strings } = useI18n();
   const [uiMode, setUiMode] = useState<'type' | 'buddy'>('type');
   const [typeFilter, setTypeFilter] = useState<PokemonTypeId>('dragon');
   const mode: ShowcaseMode = uiMode === 'buddy' ? 'buddy' : 'species';
@@ -125,12 +206,22 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
         setAtk(scan.atk);
         setDef(scan.def);
         setSta(scan.sta);
-        onToast?.(`IVs leídos de captura: ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`);
+        onToast?.(
+          t(
+            `IVs leídos de captura: ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`,
+            `IVs scanned from screenshot: ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`
+          )
+        );
       } else {
-        onToast?.('No se detectaron las barras de valoración en esa captura.');
+        onToast?.(
+          t(
+            'No se detectaron las barras de valoración en esa captura.',
+            'Could not detect appraisal bars in that screenshot.'
+          )
+        );
       }
     } catch {
-      onToast?.('No se pudo analizar la captura.');
+      onToast?.(t('No se pudo analizar la captura.', 'Could not analyze the screenshot.'));
     } finally {
       setScanningShot(false);
     }
@@ -149,7 +240,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
         defaultIsXxl: isXxl,
       }
     );
-    onToast?.(message);
+    onToast?.(translateShowcaseOverlayToast(message, isEn));
     setOverlayStatus(status);
   };
 
@@ -237,7 +328,13 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       savedAt: Date.now(),
     };
     setCandidates((prev) => upsertTop5Candidate(prev, item));
-    onToast?.(`Guardado en tu Top 5: ${item.name} (${item.maxPoints} pts)`);
+    const displayName = translateFormVariantLabel(item.name, isEn);
+    onToast?.(
+      t(
+        `Guardado en tu Top 5: ${item.name} (${item.maxPoints} pts)`,
+        `Saved to your Top 5: ${displayName} (${item.maxPoints} pts)`
+      )
+    );
   };
 
   const handleCopyXxlLabel = async () => {
@@ -245,8 +342,11 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
     await copyTextToClipboard(copyLabel);
     onToast?.(
       wideRange
-        ? `Copiado "${copyLabel}" (rango aproximado — comprueba en la Poképarada)`
-        : `Copiado "${copyLabel}" al portapapeles`
+        ? t(
+            `Copiado "${copyLabel}" (rango aproximado — comprueba en la Poképarada)`,
+            `Copied "${copyLabel}" (approximate range — double-check at the PokéStop)`
+          )
+        : t(`Copiado "${copyLabel}" al portapapeles`, `Copied "${copyLabel}" to clipboard`)
     );
   };
 
@@ -267,15 +367,22 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
               <ImageUp className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1 text-xs space-y-0.5">
-              <div className="font-extrabold text-zinc-900">Exhibiciones XXL y Top 5 (iPhone)</div>
+              <div className="font-extrabold text-zinc-900">
+                {t('Exhibiciones XXL y Top 5 (iPhone)', 'XXL Showcases & Top 5 (iPhone)')}
+              </div>
               <div className="text-[11px] text-zinc-500 leading-snug">
-                Importa la captura de valoración para rellenar tus IVs al instante y completa altura/peso abajo.
+                {t(
+                  'Importa la captura de valoración para rellenar tus IVs al instante y completa altura/peso abajo.',
+                  'Import an appraisal screenshot to fill your IVs instantly, then enter height/weight below.'
+                )}
               </div>
             </div>
           </div>
           <label className="w-full py-2 px-3 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
             <ImageUp className="w-4 h-4" />
-            {scanningShot ? 'Leyendo barras IV...' : 'Leer IVs desde captura'}
+            {scanningShot
+              ? t('Leyendo barras IV...', 'Reading IV bars...')
+              : t('Leer IVs desde captura', 'Read IVs from screenshot')}
             <input
               type="file"
               accept="image/*"
@@ -293,7 +400,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           </div>
           <div className="min-w-0">
             <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
-              Escáner flotante XXL
+              {t('Escáner flotante XXL', 'Floating XXL Scanner')}
               <span
                 className={`w-2 h-2 rounded-full ${
                   overlayStatus.running ? 'bg-emerald-500' : 'bg-zinc-300'
@@ -303,9 +410,9 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
             <div className="text-[11px] text-zinc-500 truncate">
               {overlayStatus.running
                 ? overlayStatus.hasScreenScanPermission
-                  ? 'Escaneo activo sobre Pokémon GO'
-                  : 'Flotante activo (modo manual)'
-                : 'Activa burbuja + lectura en 1 toque'}
+                  ? t('Escaneo activo sobre Pokémon GO', 'Live scan active over Pokémon GO')
+                  : t('Flotante activo (modo manual)', 'Overlay active (manual mode)')
+                : t('Activa burbuja + lectura en 1 toque', 'Enable bubble + 1-tap scan')}
             </div>
           </div>
         </div>
@@ -322,7 +429,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
             }`}
           >
             <Power className="w-3.5 h-3.5" />
-            {overlayStatus.running ? 'Quitar' : 'Activar'}
+            {overlayStatus.running ? t('Quitar', 'Stop') : t('Activar', 'Enable')}
           </button>
         </div>
       </div>
@@ -335,7 +442,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-wider text-amber-800/80 font-bold">
-                Puntuación Exhibición
+                {t('Puntuación Exhibición', 'Showcase Score')}
               </div>
               <div
                 data-testid="showcase-points-output"
@@ -345,8 +452,8 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                 <span className="text-xs font-bold text-amber-800">pts</span>
               </div>
               <div className="text-[11px] text-amber-900/75 mt-0.5 font-mono">
-                Alt {score.heightPoints} · Peso {score.weightPoints} · IV {score.ivPoints} · +
-                {score.xxlBonus}
+                {t('Alt', 'Hgt')} {score.heightPoints} · {t('Peso', 'Wgt')} {score.weightPoints} · IV{' '}
+                {score.ivPoints} · +{score.xxlBonus}
               </div>
             </div>
 
@@ -384,11 +491,15 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
               <Trophy className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {top5Eval.isFirstRecord
-                  ? ES_STRINGS.showcase.firstRecord
+                  ? strings.showcase.firstRecord
                   : top5Eval.entersTop5 && top5Eval.projectedRank != null
-                  ? ES_STRINGS.showcase.entersTop5(top5Eval.projectedRank)
-                  : ES_STRINGS.showcase.transferable}
-                {top5Eval.fifthScore != null && ` (5.º actual: ${top5Eval.fifthScore} pts)`}
+                  ? strings.showcase.entersTop5(top5Eval.projectedRank)
+                  : strings.showcase.transferable}
+                {top5Eval.fifthScore != null &&
+                  t(
+                    ` (5.º actual: ${top5Eval.fifthScore} pts)`,
+                    ` (current 5th: ${top5Eval.fifthScore} pts)`
+                  )}
               </span>
             </div>
           )}
@@ -396,7 +507,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           {wideRange && (
             <div className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-950 text-[11px] font-semibold flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>{ES_STRINGS.showcase.approxRangeWarning}</span>
+              <span>{strings.showcase.approxRangeWarning}</span>
             </div>
           )}
         </div>
@@ -405,8 +516,8 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
         <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-zinc-100">
           {(
             [
-              ['type', 'Por tipo'],
-              ['buddy', 'Mejor Compañero'],
+              ['type', t('Por tipo', 'By type')],
+              ['buddy', t('Mejor Compañero', 'Best Buddy')],
             ] as ['type' | 'buddy', string][]
           ).map(([m, label]) => (
             <button
@@ -424,14 +535,17 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
         {uiMode === 'type' && (
           <select
-            aria-label="Tipo de exhibición"
+            aria-label={t('Tipo de exhibición', 'Showcase type')}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as PokemonTypeId)}
             className="w-full px-3.5 py-2.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-800"
           >
-            {POKEMON_TYPES_ES.map((t) => (
-              <option key={t.id} value={t.id}>
-                Exhibición tipo {t.label} (normalizada)
+            {POKEMON_TYPES_ES.map((typeMeta) => (
+              <option key={typeMeta.id} value={typeMeta.id}>
+                {t(
+                  `Exhibición tipo ${typeMeta.label} (normalizada)`,
+                  `${translatePokemonTypeName(typeMeta.label, lang)}-type Showcase (normalized)`
+                )}
               </option>
             ))}
           </select>
@@ -461,7 +575,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
               type="text"
               value={speciesSearch}
               onChange={(e) => setSpeciesSearch(e.target.value)}
-              placeholder="Buscar Pokémon..."
+              placeholder={t('Buscar Pokémon...', 'Search Pokémon...')}
               className="w-full pl-10 pr-4 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-300"
             />
           </div>
@@ -484,7 +598,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           {formVariants.length > 0 && (
             <div className="space-y-1">
               <div className="text-[11px] font-bold text-zinc-500">
-                Forma regional / tamaño base:
+                {t('Forma regional / tamaño base:', 'Regional form / base size:')}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -499,7 +613,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                       : 'bg-zinc-100 text-zinc-700 border-transparent'
                   }`}
                 >
-                  Forma normal
+                  {t('Forma normal', 'Standard form')}
                 </button>
                 {formVariants.map((fv) => (
                   <button
@@ -515,7 +629,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                         : 'bg-zinc-100 text-zinc-700 border-transparent'
                     }`}
                   >
-                    {fv.label} ({fv.heightM}m / {fv.weightKg}kg)
+                    {translateFormVariantLabel(fv.label, isEn)} ({fv.heightM}m / {fv.weightKg}kg)
                   </button>
                 ))}
               </div>
@@ -536,7 +650,8 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                   #{formatDexNumber(dexId)} {selectedSpecies.name}
                 </div>
                 <div className="text-[11px] text-zinc-500">
-                  Media: {baseSize.heightM} m · {baseSize.weightKg} kg · {score.sizeCategoryEstimate}
+                  {t('Media', 'Avg')}: {baseSize.heightM} m · {baseSize.weightKg} kg ·{' '}
+                  {score.sizeCategoryEstimate}
                 </div>
               </div>
               <button
@@ -549,12 +664,15 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                 }}
                 className="text-[11px] font-bold text-zinc-400 hover:text-zinc-700 px-2 py-1"
               >
-                Limpiar
+                {t('Limpiar', 'Clear')}
               </button>
             </div>
           ) : (
             <div className="p-3 rounded-2xl bg-zinc-50 border border-dashed border-zinc-300/70 text-center text-xs text-zinc-500">
-              Busca y selecciona un Pokémon arriba o usa el flotante XXL con OCR
+              {t(
+                'Busca y selecciona un Pokémon arriba o usa el flotante XXL con OCR',
+                'Search and select a Pokémon above or use the floating XXL OCR scanner'
+              )}
             </div>
           )}
         </div>
@@ -563,7 +681,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
         <div className="grid grid-cols-2 gap-2.5">
           <div className="space-y-1">
             <label htmlFor="showcase-height" className="text-[11px] font-bold text-zinc-500 pl-2">
-              Altura (m)
+              {t('Altura (m)', 'Height (m)')}
             </label>
             <input
               id="showcase-height"
@@ -577,7 +695,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
 
           <div className="space-y-1">
             <label htmlFor="showcase-weight" className="text-[11px] font-bold text-zinc-500 pl-2">
-              Peso (kg)
+              {t('Peso (kg)', 'Weight (kg)')}
             </label>
             <input
               id="showcase-weight"
@@ -594,12 +712,12 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
         <div className="grid grid-cols-3 gap-2">
           {(
             [
-              ['Atq', atk, setAtk],
-              ['Def', def, setDef],
-              ['Est', sta, setSta],
+              ['atk', t('Atq', 'Atk'), atk, setAtk],
+              ['def', t('Def', 'Def'), def, setDef],
+              ['sta', t('Est', 'HP'), sta, setSta],
             ] as const
-          ).map(([label, val, setter]) => (
-            <div key={label} className="space-y-1">
+          ).map(([key, label, val, setter]) => (
+            <div key={key} className="space-y-1">
               <label className="text-[11px] font-bold text-zinc-500 pl-2">{label} IV</label>
               <input
                 type="number"
@@ -614,7 +732,9 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
         </div>
 
         <label className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/70 text-xs cursor-pointer">
-          <span className="font-bold text-zinc-700">Etiqueta XXL (+178 pts)</span>
+          <span className="font-bold text-zinc-700">
+            {t('Etiqueta XXL (+178 pts)', 'XXL Badge (+178 pts)')}
+          </span>
           <input
             type="checkbox"
             checked={isXxl}
@@ -630,7 +750,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold text-zinc-800 flex items-center gap-1.5">
               <Trophy className="w-3.5 h-3.5 text-amber-500" />
-              {ES_STRINGS.showcase.top5Title} · {selectedSpecies.name} ({speciesTop5.length}/5)
+              {strings.showcase.top5Title} · {selectedSpecies.name} ({speciesTop5.length}/5)
             </span>
           </div>
           <div className="space-y-1.5">
@@ -641,7 +761,9 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
               >
                 <div className="min-w-0">
                   <span className="text-amber-600 font-black mr-1.5">#{idx + 1}</span>
-                  <span className="font-bold text-zinc-900">{c.name}</span>
+                  <span className="font-bold text-zinc-900">
+                    {translateFormVariantLabel(c.name, isEn)}
+                  </span>
                   <span className="text-[10px] text-zinc-500 ml-1.5 font-mono">
                     {c.heightM}m · {c.weightKg}kg
                   </span>
@@ -652,6 +774,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                   </span>
                   <button
                     type="button"
+                    aria-label={t('Eliminar registro', 'Delete record')}
                     onClick={() => setCandidates((prev) => prev.filter((x) => x.id !== c.id))}
                     className="text-zinc-400 hover:text-rose-500"
                   >
@@ -668,13 +791,18 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       {candidates.length > 0 && (
         <div className="soft-card rounded-3xl p-4 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-zinc-800">Todos mis Top 5 guardados ({candidates.length})</span>
+            <span className="text-xs font-extrabold text-zinc-800">
+              {t(
+                `Todos mis Top 5 guardados (${candidates.length})`,
+                `All my saved Top 5 (${candidates.length})`
+              )}
+            </span>
             <button
               type="button"
               onClick={() => setCandidates(() => [])}
               className="text-xs font-semibold text-zinc-400"
             >
-              Limpiar
+              {t('Limpiar', 'Clear')}
             </button>
           </div>
           <div className="space-y-1.5">
@@ -685,7 +813,9 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
               >
                 <div className="min-w-0">
                   <span className="text-zinc-400 font-bold mr-1.5">#{idx + 1}</span>
-                  <span className="font-bold text-zinc-900">{c.name}</span>
+                  <span className="font-bold text-zinc-900">
+                    {translateFormVariantLabel(c.name, isEn)}
+                  </span>
                   <span className="text-[10px] text-zinc-500 ml-1.5 font-mono">
                     {c.heightM}m · {c.weightKg}kg
                   </span>
@@ -698,6 +828,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                   </span>
                   <button
                     type="button"
+                    aria-label={t('Eliminar registro', 'Delete record')}
                     onClick={() => setCandidates((prev) => prev.filter((x) => x.id !== c.id))}
                     className="text-zinc-400 hover:text-rose-500"
                   >

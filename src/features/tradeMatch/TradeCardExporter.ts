@@ -1,4 +1,5 @@
 import { POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
+import { getAppLanguage, tr } from '../../i18n/es';
 import type { TrainerProfile, TradeOfferEntry } from '../../types/appTypes';
 
 export interface TradeCardExportOptions {
@@ -40,11 +41,12 @@ export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanv
 
   ctx.fillStyle = '#b5bac1';
   ctx.font = '600 26px sans-serif';
+  const lang = getAppLanguage();
   const primaryCode = options.profile.friendCodes?.[0]?.code;
   const sub = [
     'TradeSync PG',
-    options.profile.trainerLevel ? `Nv. ${options.profile.trainerLevel}` : '',
-    primaryCode ? `Código: ${primaryCode}` : '',
+    options.profile.trainerLevel ? `${tr('Nv.', 'Lv.', lang)} ${options.profile.trainerLevel}` : '',
+    primaryCode ? `${tr('Código:', 'Code:', lang)} ${primaryCode}` : '',
   ]
     .filter(Boolean)
     .join('  ·  ');
@@ -61,7 +63,7 @@ export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanv
       252,
       984,
       305,
-      `BUSCO · CIENES 100% (${options.wantedDexIds.length})`,
+      `${tr('BUSCO · CIENES 100%', 'WANTED · 100% HUNDOS', lang)} (${options.wantedDexIds.length})`,
       '#6366f1',
       options.wantedDexIds.slice(0, 18).map((id) => {
         const sp = POKEDEX_BY_ID.get(id);
@@ -76,7 +78,7 @@ export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanv
       582,
       984,
       305,
-      `BUSCO · ★ SHINIES (${shinyWanted.length})`,
+      `${tr('BUSCO · ★ SHINIES', 'WANTED · ★ SHINIES', lang)} (${shinyWanted.length})`,
       '#f59e0b',
       shinyWanted.slice(0, 18).map((id) => {
         const sp = POKEDEX_BY_ID.get(id);
@@ -91,7 +93,7 @@ export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanv
       912,
       984,
       350,
-      `OFREZCO PARA CAMBIAR (${options.offers.length})`,
+      `${tr('OFREZCO PARA CAMBIAR', 'OFFERING FOR TRADE', lang)} (${options.offers.length})`,
       '#23a55a',
       options.offers.slice(0, 21).map((o) => {
         const sp = POKEDEX_BY_ID.get(o.dexId);
@@ -103,8 +105,8 @@ export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanv
     const showingShinyOnly = options.wantedDexIds.length === 0 && shinyWanted.length > 0;
     const activeIds = showingShinyOnly ? shinyWanted : options.wantedDexIds;
     const activeTitle = showingShinyOnly
-      ? `BUSCO · ★ SHINIES (${shinyWanted.length})`
-      : `BUSCO (${options.wantedCategoryLabel} · ${options.wantedDexIds.length})`;
+      ? `${tr('BUSCO · ★ SHINIES', 'WANTED · ★ SHINIES', lang)} (${shinyWanted.length})`
+      : `${tr('BUSCO', 'WANTED', lang)} (${options.wantedCategoryLabel} · ${options.wantedDexIds.length})`;
     const activeAccent = showingShinyOnly ? '#f59e0b' : options.teamAccentHex;
 
     // Section 1: BUSCO
@@ -129,7 +131,7 @@ export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanv
       770,
       984,
       480,
-      `OFREZCO PARA CAMBIAR (${options.offers.length})`,
+      `${tr('OFREZCO PARA CAMBIAR', 'OFFERING FOR TRADE', lang)} (${options.offers.length})`,
       '#23a55a',
       options.offers.slice(0, 36).map((o) => {
         const sp = POKEDEX_BY_ID.get(o.dexId);
@@ -142,7 +144,7 @@ export function renderTradeCardCanvas(options: TradeCardExportOptions): HTMLCanv
   // Footer
   ctx.fillStyle = '#80848e';
   ctx.font = '600 22px sans-serif';
-  ctx.fillText('Generado con TradeSync PG v3.0', 48, 1304);
+  ctx.fillText(tr('Generado con TradeSync PG', 'Generated with TradeSync PG', lang), 48, 1304);
 
   return canvas;
 }
@@ -168,7 +170,7 @@ function drawSection(
   if (items.length === 0) {
     ctx.fillStyle = '#80848e';
     ctx.font = '500 24px sans-serif';
-    ctx.fillText('Sin elementos añadidos todavía.', x + 36, y + 112);
+    ctx.fillText(tr('Sin elementos añadidos todavía.', 'No items added yet.'), x + 36, y + 112);
     return;
   }
 

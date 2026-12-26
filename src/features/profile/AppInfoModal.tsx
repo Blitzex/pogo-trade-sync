@@ -14,6 +14,7 @@ import {
   type PublicDeveloperCard,
 } from '../../services/developerCardService';
 import { DeveloperCardView } from '../devTools/DeveloperCardView';
+import { useI18n } from '../../i18n/useI18n';
 
 interface AppInfoModalProps {
   open: boolean;
@@ -42,6 +43,7 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
   onOpenBugReport,
   onClose,
 }) => {
+  const { isEn, t, strings } = useI18n();
   const [remoteDevCard, setRemoteDevCard] = useState<PublicDeveloperCard | null>(null);
   const [remoteVisible, setRemoteVisible] = useState(false);
 
@@ -69,7 +71,7 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
     : fallbackVisible
       ? {
           username: APP_INFO.developer.name,
-          role: APP_INFO.developer.role,
+          role: isEn ? 'Creator & lead developer' : APP_INFO.developer.role,
           description: '',
           appFriendCode: '',
           team: 'harmony',
@@ -77,6 +79,16 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
           updatedAt: 0,
         }
       : null;
+
+  const privacyBullets = isEn
+    ? [
+        '100% local screen capture & OCR processing: when you enable the floating scanner, screenshots are analyzed strictly in your phone memory (offline ML Kit) and discarded immediately after reading the values. Images are never uploaded or stored on any server.',
+        'Private account & encrypted vault: your profile and cloud backup are linked to your username and password and end-to-end encrypted with AES-256-GCM on your device before being saved to the private TradeSync PG server.',
+        strings.legal.telemetryPrivacy,
+        'Location-free Vivillon Friend Finder: if you opt in to appear in the finder, only your username, Vivillon pattern, friend code, and trade summary are shown. Location and country are never requested or shared.',
+        'Zero trackers or ads: the app contains no commercial analytics SDKs and never sells data. You can export or delete all your local data anytime from Settings.',
+      ]
+    : APP_INFO.privacyPolicy;
 
   const isSelf =
     Boolean(currentUsername) &&
@@ -106,7 +118,7 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
           </div>
           <button
             type="button"
-            aria-label="Cerrar información"
+            aria-label={t('Cerrar información', 'Close app info')}
             onClick={onClose}
             className="p-2 rounded-full bg-zinc-100 text-zinc-600"
           >
@@ -124,14 +136,14 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
           className="w-full py-2.5 px-3 rounded-2xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5"
         >
           <Bug className="w-3.5 h-3.5" />
-          Reportar un fallo
+          {t('Reportar un fallo', 'Report a bug')}
         </button>
 
         {/* Developer Credits Card (controlled in real time from Blitzex's Developer Panel; hidden by default) */}
         {shouldShowCredits && cardToDisplay && (
           <div className="space-y-1.5">
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
-              Sobre el desarrollador
+              {t('Sobre el desarrollador', 'About the developer')}
             </div>
             <DeveloperCardView
               card={cardToDisplay}
@@ -151,19 +163,19 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
         <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/70 space-y-1.5">
           <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
             <Scale className="w-4 h-4 team-text" />
-            Aviso Legal
+            {t('Aviso Legal', 'Legal Notice')}
           </div>
-          <p className="text-[11px] text-zinc-600 leading-relaxed">{APP_INFO.legalNotice}</p>
+          <p className="text-[11px] text-zinc-600 leading-relaxed">{strings.legal.notice}</p>
         </div>
 
         {/* In-App Privacy Policy */}
         <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/70 space-y-2">
           <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            Política de Privacidad
+            {t('Política de Privacidad', 'Privacy Policy')}
           </div>
           <ul className="space-y-1.5 text-[11px] text-zinc-600 leading-relaxed list-disc pl-4">
-            {APP_INFO.privacyPolicy.map((item, idx) => (
+            {privacyBullets.map((item, idx) => (
               <li key={idx}>{item}</li>
             ))}
           </ul>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { User } from 'lucide-react';
 import { resolveTrainerAvatar } from '../data/trainerAvatars';
+import { useI18n } from '../i18n/useI18n';
 import type { TrainerTeam } from '../types/appTypes';
 
 interface TrainerAvatarProps {
@@ -53,8 +54,12 @@ export const TrainerAvatar: React.FC<TrainerAvatarProps> = ({
   size = 'md',
   className = '',
 }) => {
-  const resolved = resolveTrainerAvatar(avatarId, username);
+  const { lang, t } = useI18n();
+  const resolved = resolveTrainerAvatar(avatarId, username, lang);
   const bg = getTeamBgClass(team);
+  const altText = username
+    ? t(`Avatar de ${username}`, `${username}'s avatar`)
+    : resolved.label;
 
   return (
     <div
@@ -64,12 +69,12 @@ export const TrainerAvatar: React.FC<TrainerAvatarProps> = ({
       {resolved.isGenericPerson || !resolved.url ? (
         <User
           className={`${PERSON_ICON_CLASSES[size]} select-none pointer-events-none`}
-          aria-label={username ? `Avatar de ${username}` : resolved.label}
+          aria-label={altText}
         />
       ) : (
         <img
           src={resolved.url}
-          alt={username ? `Avatar de ${username}` : resolved.label}
+          alt={altText}
           loading="lazy"
           style={resolved.isUnown ? undefined : { imageRendering: 'pixelated' }}
           className={

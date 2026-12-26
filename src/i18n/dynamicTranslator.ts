@@ -1,0 +1,407 @@
+import type { AppLanguage } from '../types/appTypes';
+import { getAppLanguage } from './es';
+
+const TYPE_ES_TO_EN: Record<string, string> = {
+  bicho: 'Bug',
+  siniestro: 'Dark',
+  dragón: 'Dragon',
+  dragon: 'Dragon',
+  eléctrico: 'Electric',
+  electrico: 'Electric',
+  hada: 'Fairy',
+  lucha: 'Fighting',
+  fuego: 'Fire',
+  volador: 'Flying',
+  fantasma: 'Ghost',
+  planta: 'Grass',
+  tierra: 'Ground',
+  hielo: 'Ice',
+  normal: 'Normal',
+  veneno: 'Poison',
+  psíquico: 'Psychic',
+  psiquico: 'Psychic',
+  roca: 'Rock',
+  acero: 'Steel',
+  agua: 'Water',
+};
+
+const MONTH_ES_TO_EN: Record<string, string> = {
+  ene: 'Jan',
+  feb: 'Feb',
+  mar: 'Mar',
+  abr: 'Apr',
+  may: 'May',
+  jun: 'Jun',
+  jul: 'Jul',
+  ago: 'Aug',
+  sep: 'Sep',
+  oct: 'Oct',
+  nov: 'Nov',
+  dic: 'Dec',
+};
+
+export function translatePokemonTypeName(typeEs: string, lang?: AppLanguage): string {
+  const effective = lang ?? getAppLanguage();
+  if (effective !== 'en') return typeEs;
+  const key = typeEs.trim().toLowerCase();
+  return TYPE_ES_TO_EN[key] ?? typeEs;
+}
+
+export function translateDateRangeText(raw: string, lang?: AppLanguage): string {
+  const effective = lang ?? getAppLanguage();
+  if (effective !== 'en' || !raw) return raw;
+  return raw
+    .replace(/\bPróxima edición\b/gi, 'Next edition')
+    .replace(/\bFecha por confirmar\b/gi, 'Date TBA')
+    .replace(/\bEvento temporal\b/gi, 'Temporary event')
+    .replace(/\bEvento personalizado\b/gi, 'Custom event')
+    .replace(/\bEn curso\b/gi, 'Live now')
+    .replace(/\b(\d+)\s+rotaciones agrupadas\b/gi, '$1 grouped rotations')
+    .replace(/\b(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b/gi, (m) => MONTH_ES_TO_EN[m.toLowerCase()] ?? m);
+}
+
+/**
+ * Translates Spanish dynamic regional location hints (from static catalog or live D1 manifest)
+ * into clean, natural English when the app is set to English.
+ */
+export function translateRegionalLocationText(raw: string, lang?: AppLanguage): string {
+  const effective = lang ?? getAppLanguage();
+  if (effective !== 'en' || !raw) return raw;
+  return raw
+    .replace(/\bIncursiones\s*·\s*salvaje muy raro\b/gi, 'Raids · very rare wild')
+    .replace(/\bIncursiones\b/gi, 'Raids')
+    .replace(/\bHuevos de (\d+\s*km)\b/gi, '$1 Eggs')
+    .replace(/\bHuevos (\d+\s*km) de Mateo \(Rutas\)/gi, 'Mateo $1 Eggs (Routes)')
+    .replace(/\bHuevos (\d+\s*km)\b/gi, '$1 Eggs')
+    .replace(/\bHuevos\b/gi, 'Eggs')
+    .replace(/\bRutas Mateo\b/gi, 'Mateo Routes')
+    .replace(/\bRutas\b/gi, 'Routes')
+    .replace(/\bInvestigación\b/gi, 'Research')
+    .replace(/\bEventos\b/gi, 'Events')
+    .replace(/\btras rotación\b/gi, 'after rotation')
+    .replace(/\bEste meridiano Greenwich\b/gi, 'east of Prime Meridian')
+    .replace(/\bOeste meridiano Greenwich\b/gi, 'west of Prime Meridian')
+    .replace(/\bEste meridiano\b/gi, 'east of Prime Meridian')
+    .replace(/\bOeste meridiano\b/gi, 'west of Prime Meridian')
+    .replace(/solo evento San Valentín/gi, "Valentine's Day event only")
+    .replace(/San Valentín/gi, "Valentine's Day")
+    .replace(/\bevolución de\b/gi, 'evolves from')
+    .replace(/\by zonas fronterizas\b/gi, '& border areas')
+    .replace(/\bNueva York y alrededores\b/gi, 'New York & surrounding area')
+    .replace(/\bZonas tropicales\b/gi, 'Tropical regions')
+    .replace(/\bislas del Pacífico Sur\b/gi, 'South Pacific islands')
+    .replace(/\bIslas de África, Asia, Pacífico, Caribe y Canarias\b/gi, 'African, Asian, Pacific, Caribbean & Canary Islands')
+    .replace(/\bAsia Oriental\b/gi, 'East Asia')
+    .replace(/\bSur de Asia\b/gi, 'South Asia')
+    .replace(/\bSureste de EE\.\s*UU\./gi, 'Southeastern USA')
+    .replace(/\bsur de España \(Andalucía\)/gi, 'southern Spain (Andalusia)')
+    .replace(/\bsur de Texas\/Florida\b/gi, 'southern Texas/Florida')
+    .replace(/\bGlobales:/gi, 'Global:')
+    .replace(/\bExclusivos:/gi, 'Exclusive:')
+    .replace(/\bOeste \(Rosa\)/gi, 'West Sea (Pink)')
+    .replace(/\bEste \(Azul\)/gi, 'East Sea (Blue)')
+    .replace(/\bHemisferio Occidental \(oeste del Meridiano\)/gi, 'Western Hemisphere (west of Prime Meridian)')
+    .replace(/\bHemisferio Oriental \(este del Meridiano\)/gi, 'Eastern Hemisphere (east of Prime Meridian)')
+    .replace(/\bHemisferio Occidental\b/gi, 'Western Hemisphere')
+    .replace(/\bHemisferio Oriental\b/gi, 'Eastern Hemisphere')
+    .replace(/\bHemisferio Norte\b/gi, 'Northern Hemisphere')
+    .replace(/\bHemisferio Sur\b/gi, 'Southern Hemisphere')
+    .replace(/\bPenínsula Ibérica \(España y Portugal\)/gi, 'Iberian Peninsula (Spain & Portugal)')
+    .replace(/\bPenínsula Ibérica\b/gi, 'Iberian Peninsula')
+    .replace(/Europa, Oriente Medio, África e India/gi, 'Europe, Middle East, Africa & India')
+    .replace(/Europa, Oriente Medio y África/gi, 'Europe, Middle East & Africa')
+    .replace(/Europa\/África\/O\. Medio/gi, 'Europe/Africa/Middle East')
+    .replace(/Europa y África/gi, 'Europe & Africa')
+    .replace(/\bOriente Medio\b/gi, 'Middle East')
+    .replace(/\bEuropa\b/gi, 'Europe')
+    .replace(/Sudáfrica/gi, 'South Africa')
+    .replace(/África/gi, 'Africa')
+    .replace(/\bAmérica del Norte\b/gi, 'North America')
+    .replace(/\bNorteamérica\b/gi, 'North America')
+    .replace(/\bAmérica del Sur\b/gi, 'South America')
+    .replace(/\bSudamérica\b/gi, 'South America')
+    .replace(/\bCentroamérica\b/gi, 'Central America')
+    .replace(/\bAmérica y Groenlandia\b/gi, 'Americas & Greenland')
+    .replace(/\bAmérica\b/gi, 'Americas')
+    .replace(/\bAsia-Pacífico\b/gi, 'Asia-Pacific')
+    .replace(/\bSudeste Asiático\b/gi, 'Southeast Asia')
+    .replace(/\bNueva Zelanda\b/gi, 'New Zealand')
+    .replace(/\bReino Unido\b/gi, 'United Kingdom')
+    .replace(/\bEstados Unidos\b/gi, 'United States')
+    .replace(/\bEE\.\s*UU\./gi, 'USA')
+    .replace(/\bSur de EE\.\s*UU\./gi, 'Southern USA')
+    .replace(/\bEspaña\b/gi, 'Spain')
+    .replace(/\bFrancia\b/gi, 'France')
+    .replace(/\bAlemania\b/gi, 'Germany')
+    .replace(/\bItalia\b/gi, 'Italy')
+    .replace(/\bGrecia\b/gi, 'Greece')
+    .replace(/\bEgipto\b/gi, 'Egypt')
+    .replace(/Japón/gi, 'Japan')
+    .replace(/\bCorea del Sur\b/gi, 'South Korea')
+    .replace(/Taiwán/gi, 'Taiwan')
+    .replace(/\bMéxico\b/gi, 'Mexico')
+    .replace(/Canadá/gi, 'Canada')
+    .replace(/\bBrasil\b/gi, 'Brazil')
+    .replace(/\bCaribe\b/gi, 'Caribbean')
+    .replace(/\bIslas Canarias\b/gi, 'Canary Islands')
+    .replace(/\bCanarias\b/gi, 'Canary Islands')
+    .replace(/Hawái/gi, 'Hawaii')
+    .replace(/\bGroenlandia\b/gi, 'Greenland')
+    .replace(/\bPolonia\b/gi, 'Poland')
+    .replace(/\bRusia\b/gi, 'Russia')
+    .replace(/\bNoruega\b/gi, 'Norway')
+    .replace(/\bSuecia\b/gi, 'Sweden')
+    .replace(/\bFinlandia\b/gi, 'Finland')
+    .replace(/\bIslandia\b/gi, 'Iceland')
+    .replace(/\bIrlanda\b/gi, 'Ireland')
+    .replace(/\bBélgica\b/gi, 'Belgium')
+    .replace(/\bRepública Checa\b/gi, 'Czech Republic')
+    .replace(/\bR\.\s*Dominicana\b/gi, 'Dominican Rep.')
+    .replace(/\bEmiratos Árabes Unidos\b/gi, 'United Arab Emirates')
+    .replace(/\bSingapur\b/gi, 'Singapore')
+    .replace(/\bMalasia\b/gi, 'Malaysia')
+    .replace(/Panamá/gi, 'Panama')
+    .replace(/Perú/gi, 'Peru')
+    .replace(/Isla Reunión/gi, 'Réunion Island')
+    .replace(/Santa Lucía/gi, 'Saint Lucia')
+    .replace(/\bexcepto\b/gi, 'except')
+    .replace(/\bSalvaje, Dama, Caballero\b/gi, 'Natural, Matron, Dandy')
+    .replace(/\bRombo\b/g, 'Diamond')
+    .replace(/\bEstrella\b/g, 'Star')
+    .replace(/\bSeñorita\b/g, 'Debutante')
+    .replace(/\bFaraón\b/g, 'Pharaoh')
+    .replace(/\bAristócrata\b/g, 'La Reine')
+    .replace(/\bPluma Verde y Azul\b/gi, 'Green & Blue Plumage')
+    .replace(/\bAmarilla\b/g, 'Yellow')
+    .replace(/\bBlanca\b/g, 'White')
+    .replace(/\bCombate:/g, 'Combat:')
+    .replace(/\bArdiente:/g, 'Blaze:')
+    .replace(/\bAcuática:/g, 'Aqua:')
+    .replace(/\bRoja\b/g, 'Red')
+    .replace(/\bAzul\b/g, 'Blue')
+    .replace(/\bNaranja\b/g, 'Orange')
+    .replace(/\bRaya Roja\b/gi, 'Red-Striped')
+    .replace(/\bRaya Azul\b/gi, 'Blue-Striped')
+    .replace(/\bEstilo Apasionado\b/gi, 'Baile Style')
+    .replace(/\bEstilo Animado\b/gi, 'Pom-Pom Style')
+    .replace(/\bEstilo Plácido\b/gi, "Pa'u Style")
+    .replace(/\bEstilo Refinado\b/gi, 'Sensu Style')
+    .replace(/\bTeselia\b/gi, 'Unova')
+    .replace(/\bForma Normal\b/gi, 'Standard Form')
+    .replace(/\bForma Alterna\b/gi, 'Alternate Form')
+    .replace(/\b\(raras?\)/gi, '(rare)')
+    .replace(/\s+y\s+/g, ' & ')
+    .replace(/\s+e\s+/g, ' & ');
+}
+
+/**
+ * Translates dynamic Spanish event names, section titles, mission tasks, item rewards,
+ * bonuses, and form/costume display names to natural English when `lang === 'en'`.
+ */
+export function translateEventText(raw: string, lang?: AppLanguage): string {
+  const effective = lang ?? getAppLanguage();
+  if (effective !== 'en' || !raw) return raw;
+
+  let out = raw
+    // Event titles & rotations
+    .replace(/^Tour de Pokémon GO:\s*Alola \(Global\)$/i, 'Pokémon GO Tour: Alola (Global)')
+    .replace(/^Área Silvestre \(Formidables \/ Exclusivos\)$/i, 'Wild Area (Mighty / Exclusives)')
+    .replace(/^Rotación activa \(Incursiones y Max\)$/i, 'Active Rotation (Raids & Max)')
+    .replace(/^Fiestas de Invierno\b/i, 'Winter Holiday')
+    .replace(/^Año Nuevo\b/i, "New Year's")
+    .replace(/^Día de la Comunidad Clásico:\s*/i, 'Community Day Classic: ')
+    .replace(/^Día de la Comunidad:\s*/i, 'Community Day: ')
+    .replace(/^Hora Destacada:\s*/i, 'Spotlight Hour: ')
+    .replace(/^Hora de Incursiones:\s*/i, 'Raid Hour: ')
+    .replace(/^Día de Eclosión:\s*/i, 'Hatch Day: ')
+    .replace(/^Día de Incursiones:\s*/i, 'Raid Day: ')
+    .replace(/^Día de Combates Max:\s*/i, 'Max Battle Day: ')
+    .replace(/^Lunes Max:\s*/i, 'Max Monday: ')
+    .replace(/^Incursiones 5★:\s*/i, '5★ Raids: ')
+    .replace(/^Incursiones Oscuras:\s*/i, 'Shadow Raids: ')
+    .replace(/^Megaincursiones:\s*/i, 'Mega Raids: ')
+    .replace(/\bFormas Tótem\b/gi, 'Therian Formes')
+    .replace(/\bForma Tótem\b/gi, 'Therian Forme')
+    .replace(/\bFormas Avatar\b/gi, 'Incarnate Formes')
+    .replace(/\bForma Avatar\b/gi, 'Incarnate Forme')
+    .replace(/\bDinamax\b/gi, 'Dynamax')
+    .replace(/\bGigamax\b/gi, 'Gigantamax')
+
+    // Section titles & subtitles
+    .replace(/^Estrenos y Disfraces del evento$/i, 'Event Debuts & Costumes')
+    .replace(/^Salvaje \(Día de la Comunidad\)$/i, 'Wild Encounters (Community Day)')
+    .replace(/^Salvaje \(Hora Destacada\)$/i, 'Wild Encounters (Spotlight Hour)')
+    .replace(/^Salvaje$/i, 'Wild Encounters')
+    .replace(/^Incursiones destacadas$/i, 'Featured Raids')
+    .replace(/^Incursiones 5★ \(Hora de Incursiones\)$/i, '5★ Raids (Raid Hour)')
+    .replace(/^Incursiones 5★ \(Tapus, Solgaleo y Lunala\)$/i, '5★ Raids (Tapus, Solgaleo & Lunala)')
+    .replace(/^Incursiones$/i, 'Raids')
+    .replace(/^Megaincursiones$/i, 'Mega Raids')
+    .replace(/^Huevos \(Día de Eclosión\)$/i, 'Eggs (Hatch Day)')
+    .replace(/^Huevos 2 \/ 5 \/ 10 km \(Regionales Alola\)$/i, '2 / 5 / 10 km Eggs (Alola Regionals)')
+    .replace(/^Huevos$/i, 'Eggs')
+    .replace(/^Investigación de campo$/i, 'Field Research')
+    .replace(/^Investigación temporal$/i, 'Timed Research')
+    .replace(/^Investigación especial$/i, 'Special Research')
+    .replace(/^Combates Max$/i, 'Max Battles')
+    .replace(/^Pokémon destacados$/i, 'Featured Pokémon')
+    .replace(/^Debuts Shiny, 4 Pikachu de Alola e Investigación$/i, 'Shiny Debuts, 4 Alola Pikachu & Research')
+    .replace(/^Hábitat (\d+)\s*·\s*Isla (.+)$/i, 'Habitat $1 · $2 Island')
+    .replace(/^Incienso · Unown (.+)$/i, 'Incense · Unown $1')
+    .replace(/^Qué sale en cada tarea de Poképaradas \(Nv\. 15\)$/i, 'Encounters by PokéStop task (Lv. 15)')
+    .replace(/^Recompensas de tareas de Poképaradas$/i, 'PokéStop Field Research rewards')
+    .replace(/^Recompensas por tarea de investigación temporal \(con entrada\)$/i, 'Timed Research task rewards (ticketed)')
+    .replace(/^Recompensas por tarea de investigación temporal$/i, 'Timed Research task rewards')
+    .replace(/^Recompensas por tarea de investigación especial \(con entrada\)$/i, 'Special Research task rewards (ticketed)')
+    .replace(/^Recompensas por tarea de investigación especial$/i, 'Special Research task rewards')
+    .replace(/^Nuevas formas\/disfraces destacados \(marcados como Interesa por defecto\)$/i, 'New event forms/costumes (marked Interested by default)')
+    .replace(/^Encuentros salvajes durante el evento$/i, 'Wild encounters during the event')
+    .replace(/^Jefes de incursión destacados del evento$/i, 'Featured event Raid Bosses')
+    .replace(/^Eclosiones destacadas durante el evento$/i, 'Featured event Egg hatches')
+    .replace(/^Eclosiones con probabilidad variocolor potenciada$/i, 'Boosted Shiny Egg hatches')
+    .replace(/^Jefes Dinamax \/ Gigamax destacados$/i, 'Featured Dynamax / Gigantamax bosses')
+    .replace(/^Aparición masiva durante 1 hora$/i, 'Mass spawns for 1 hour')
+    .replace(/^Ratio variocolor potenciado 1\/25 durante el evento$/i, 'Boosted 1/25 Shiny odds during event')
+    .replace(/^Ratio variocolor 1\/20 en todas las incursiones legendarias$/i, '1/20 Shiny odds in all Legendary Raids')
+    .replace(/^Ratio variocolor 1\/64 en Megaincursiones$/i, '1/64 Shiny odds in Mega Raids')
+    .replace(/^Ratio variocolor 1\/20 en Incursiones 5★$/i, '1/20 Shiny odds in 5★ Raids')
+    .replace(/^Ratio variocolor 1\/20 durante 18:00–19:00$/i, '1/20 Shiny odds from 6:00–7:00 PM')
+    .replace(/^Cada letra sincronizada con tu lista de Unown \(potenciadas con entrada\)$/i, 'Each letter synced with your Unown list (boosted with ticket)')
+
+    // Entry subtitles & species forms/costumes
+    .replace(/^Encuentro de misión$/i, 'Research encounter')
+    .replace(/^Disfraz en misión$/i, 'Costume in research')
+    .replace(/^Forma regional en misión$/i, 'Regional form in research')
+    .replace(/^Forma regional del evento$/i, 'Event regional form')
+    .replace(/^Disfraz o estreno del evento$/i, 'Event costume / debut')
+    .replace(/^Incursión del evento \(disfraz\/especial\)$/i, 'Event raid (costume/special)')
+    .replace(/^Estreno del evento$/i, 'Event debut')
+    .replace(/^(.+?)\s+de Paldea\s+\(Atuendo invernal\)$/i, 'Paldean $1 (Winter Attire)')
+    .replace(/^(.+?)\s+de Paldea\s+\(Atuendo festivo\)$/i, 'Paldean $1 (Holiday Attire)')
+    .replace(/^(.+?)\s+\(Atuendo invernal\)$/i, '$1 (Winter Attire)')
+    .replace(/^(.+?)\s+\(Atuendo festivo\)$/i, '$1 (Holiday Attire)')
+    .replace(/^(.+?)\s+\(Gorro festivo\)$/i, '$1 (Holiday Hat)')
+    .replace(/^(.+?)\s+\(Gorro de fiesta\)$/i, '$1 (Party Hat)')
+    .replace(/^(.+?)\s+\(Lazo festivo\)$/i, '$1 (Holiday Ribbon)')
+    .replace(/^(.+?)\s+\(Gorra de Elio\)$/i, "$1 (Elio's Cap)")
+    .replace(/^(.+?)\s+\(Gorro de Selene\)$/i, "$1 (Selene's Beanie)")
+    .replace(/^(.+?)\s+\(Sombrero de Elio\)$/i, "$1 (Elio's Hat)")
+    .replace(/^(.+?)\s+\(Sombrero de Selene\)$/i, "$1 (Selene's Hat)")
+    .replace(/^(.+?)\s+\(Forma Crepuscular\)$/i, '$1 (Dusk Form)')
+    .replace(/^(.+?)\s+de Galar$/i, 'Galarian $1')
+    .replace(/^(.+?)\s+de Alola$/i, 'Alolan $1')
+    .replace(/^(.+?)\s+de Hisui$/i, 'Hisuian $1')
+    .replace(/^(.+?)\s+de Paldea$/i, 'Paldean $1')
+    .replace(/\bTeselia\b/gi, 'Unova')
+
+    // Mission tasks (Spanish -> English)
+    .replace(/^Misión por confirmar$/i, 'Task TBA')
+    .replace(/^Paso (\d+)\s*·\s*/i, 'Step $1 · ')
+    .replace(/^Ruta:\s*/i, 'Path: ')
+    .replace(
+      /(?:^|(?<=· )|(?<=Path: ))Captura (\d+) Pokémon de tipo ([A-Za-zÁÉÍÓÚáéíóú]+) o ([A-Za-zÁÉÍÓÚáéíóú]+)$/i,
+      (_m, n, t1, t2) =>
+        `Catch ${n} ${translatePokemonTypeName(t1, 'en')}- or ${translatePokemonTypeName(t2, 'en')}-type Pokémon`
+    )
+    .replace(
+      /(?:^|(?<=· )|(?<=Path: ))Captura (\d+) Pokémon de tipo ([A-Za-zÁÉÍÓÚáéíóú]+)$/i,
+      (_m, n, t) => `Catch ${n} ${translatePokemonTypeName(t, 'en')}-type Pokémon`
+    )
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Captura (\d+) Pokémon en equipo$/i, 'Catch $1 Pokémon while in a Party')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Captura (\d+) Pokémon potenciados por el clima$/i, 'Catch $1 Weather Boosted Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Captura (\d+) especies distintas de Pokémon$/i, 'Catch $1 different species of Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Captura un Pokémon$/i, 'Catch a Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Captura (\d+) Pokémon$/i, 'Catch $1 Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Captura (\d+) (.+)$/i, 'Catch $1 $2')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gira una Poképarada o Gimnasio$/i, 'Spin a PokéStop or Gym')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gira (\d+) Poképaradas o Gimnasios$/i, 'Spin $1 PokéStops or Gyms')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gira (\d+) Poképaradas?$/i, 'Spin $1 PokéStops')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gira Poképaradas$/i, 'Spin PokéStops')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Envía (\d+) regalos? con pegatina$/i, 'Send $1 Gifts with a sticker')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Envía (\d+) regalos? a amigos$/i, 'Send $1 Gifts to friends')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Envía (\d+) regalos?$/i, 'Send $1 Gifts')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Abre (\d+) regalos?$/i, 'Open $1 Gifts')
+    .replace(
+      /(?:^|(?<=· )|(?<=Path: ))Da más poder a Pokémon de tipo ([A-Za-zÁÉÍÓÚáéíóú]+) (\d+) (?:vez|veces)$/i,
+      (_m, t, n) => `Power up ${translatePokemonTypeName(t, 'en')}-type Pokémon ${n} times`
+    )
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Da más poder a un Pokémon (\d+) (?:vez|veces)$/i, 'Power up Pokémon $1 times')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gana una incursión de (\d+)★ o superior$/i, 'Win a $1-star or higher raid')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gana una incursión$/i, 'Win a raid')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gana (\d+) incursiones$/i, 'Win $1 raids')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Combate en una incursión$/i, 'Battle in a raid')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Combate en (\d+) incursiones$/i, 'Battle in $1 raids')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gana un Combate Max$/i, 'Win a Max Battle')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Gana (\d+) Combates? Max$/i, 'Win $1 Max Battles')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Eclosiona un Huevo$/i, 'Hatch an Egg')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Eclosiona (\d+) Huevos?$/i, 'Hatch $1 Eggs')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Explora (\d+(?:\.\d+)?) km$/i, 'Explore $1 km')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Lanza bolas curvas$/i, 'Throw Curveballs')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Usa (\d+) bayas? Pinia para capturar Pokémon$/i, 'Use $1 Pinap Berries to help catch Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Usa (\d+) bayas? Frambu para capturar Pokémon$/i, 'Use $1 Razz Berries to help catch Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Usa (\d+) bayas? para capturar Pokémon$/i, 'Use $1 Berries to help catch Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Usa bayas para capturar Pokémon$/i, 'Use Berries to catch Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Evoluciona un Pokémon$/i, 'Evolve a Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Evoluciona (\d+) Pokémon$/i, 'Evolve $1 Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Intercambia un Pokémon$/i, 'Trade a Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Intercambia (\d+) Pokémon$/i, 'Trade $1 Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Consigue (\d+) caramelos? caminando con tu compañero$/i, 'Earn $1 Candies walking with your buddy')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Consigue (\d+) corazones? con tu compañero$/i, 'Earn $1 Hearts with your buddy')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Saca una instantánea de un Pokémon salvaje$/i, 'Take a snapshot of a wild Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Saca (\d+) instantáneas? de Pokémon salvajes$/i, 'Take $1 snapshots of wild Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Derrota a (\d+) Reclutas del Team GO Rocket$/i, 'Defeat $1 Team GO Rocket Grunts')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Purifica (\d+) Pokémon oscuros$/i, 'Purify $1 Shadow Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Transfiere (\d+) Pokémon$/i, 'Transfer $1 Pokémon')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Consigue ([\d,]+) Polvos Estelares$/i, 'Earn $1 Stardust')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Consigue ([\d,]+) PX$/i, 'Earn $1 XP')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Completa (\d+) tareas de investigación de campo$/i, 'Complete $1 Field Research tasks')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Usa un Incienso$/i, 'Use an Incense')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Haz un nuevo amigo$/i, 'Make a new friend')
+    .replace(/(?:^|(?<=· )|(?<=Path: ))Juega con tu compañero$/i, 'Play with your buddy')
+
+    // Item rewards & bonuses
+    .replace(/^Megaenergía de (.+?)(\s*×\s*[\d,]+)?$/i, '$1 Mega Energy$2')
+    .replace(/\bPolvos Estelares\b/gi, 'Stardust')
+    .replace(/\bCaramelo Raro \+\+/gi, 'Rare Candy XL')
+    .replace(/\bCaramelo Raro\b/gi, 'Rare Candy')
+    .replace(/\bPase de combate prémium\b/gi, 'Premium Battle Pass')
+    .replace(/\bPase de incursión remota\b/gi, 'Remote Raid Pass')
+    .replace(/\bSuperincubadora\b/gi, 'Super Incubator')
+    .replace(/\bIncubadora\b/gi, 'Incubator')
+    .replace(/\bTrozo Estrella\b/gi, 'Star Piece')
+    .replace(/\bHuevo Suerte\b/gi, 'Lucky Egg')
+    .replace(/\bBaya Frambu Dorada\b/gi, 'Golden Razz Berry')
+    .replace(/\bBaya Pinia Plateada\b/gi, 'Silver Pinap Berry')
+    .replace(/\bBaya Pinia\b/gi, 'Pinap Berry')
+    .replace(/\bBaya Frambu\b/gi, 'Razz Berry')
+    .replace(/\bBaya Latano\b/gi, 'Nanab Berry')
+    .replace(/\bSuper Ball\b/gi, 'Great Ball')
+    .replace(/\bMT élite rápido\b/gi, 'Elite Fast TM')
+    .replace(/\bMT élite cargado\b/gi, 'Elite Charged TM')
+    .replace(/\bMT ataque rápido\b/gi, 'Fast TM')
+    .replace(/\bMT ataque cargado\b/gi, 'Charged TM')
+    .replace(/\bPX por captura\b/gi, 'Catch XP')
+    .replace(/\bPolvos Estelares por captura\b/gi, 'Catch Stardust')
+    .replace(/\bCaramelos por captura\b/gi, 'Catch Candy')
+    .replace(/\bCaramelos por transferencia\b/gi, 'Transfer Candy')
+    .replace(/\bPX por evolución\b/gi, 'Evolution XP')
+    .replace(/\bMayor aparición salvaje\b/gi, 'Increased Wild Spawns')
+    .replace(/\b1\/2 distancia de eclosión al incubar Huevos durante el evento\b/gi, '1/2 Egg Hatch Distance during the event')
+    .replace(/\b1\/2 distancia de eclosión de Huevos\b/gi, '1/2 Egg Hatch Distance')
+    .replace(/\b1\/4 distancia de eclosión de Huevos\b/gi, '1/4 Egg Hatch Distance')
+    .replace(/\bIncienso de 3 horas\b/gi, '3-hour Incense')
+    .replace(/\bMódulos Cebo de 3 horas\b/gi, '3-hour Lure Modules')
+    .replace(/\bMódulos Cebo de 1 hora\b/gi, '1-hour Lure Modules')
+    .replace(/\b1 intercambio especial adicional al día\b/gi, '1 additional Special Trade per day')
+    .replace(/\bEstándar del evento\b/gi, 'Standard event odds')
+    .replace(/\bIgual que gratis \(sin entrada especial\)\b/gi, 'Same as free (no special ticket)')
+    .replace(/\bIgual que gratis\b/gi, 'Same as free')
+    .replace(/\bPor confirmar\b/gi, 'TBA')
+    .replace(/\b1\/20 en 5★ · 1\/64 en Megas y Oscuras\b/gi, '1/20 in 5★ · 1/64 in Mega & Shadow')
+    .replace(/\b1\/20 en 5★ · 1\/64 en Megas\b/gi, '1/20 in 5★ · 1/64 in Megas')
+    .replace(/\b1\/25 \(Día de la Comunidad\)\b/gi, '1/25 (Community Day)')
+    .replace(/\bPX\b/g, 'XP');
+
+  out = translateDateRangeText(out, 'en');
+  return out;
+}

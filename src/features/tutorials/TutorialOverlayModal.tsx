@@ -15,9 +15,14 @@ import {
   ChevronRight,
   ChevronLeft,
 } from 'lucide-react';
-import { ES_STRINGS } from '../../i18n/es';
+import { useI18n, type I18nHookValue } from '../../i18n/useI18n';
 import type { ActiveTutorialResolution } from './tutorialEngine';
-import type { TutorialDemoKind, TutorialIconId } from './tutorialCatalog';
+import {
+  getLocalizedSectionTutorial,
+  getLocalizedTutorialStep,
+  type TutorialDemoKind,
+  type TutorialIconId,
+} from './tutorialCatalog';
 
 interface TutorialOverlayModalProps {
   active: ActiveTutorialResolution | null;
@@ -42,20 +47,24 @@ function renderTutorialIcon(icon: TutorialIconId): React.ReactNode {
   }
 }
 
-function renderGenericDemo(demoKind?: TutorialDemoKind): React.ReactNode {
+function renderGenericDemo(
+  demoKind: TutorialDemoKind | undefined,
+  i18n: Pick<I18nHookValue, 'isEn' | 't' | 'strings'>
+): React.ReactNode {
   if (!demoKind) return null;
+  const { isEn, t, strings } = i18n;
 
   if (demoKind === 'pokedex-raichu-alola') {
     return (
       <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200/80 flex items-center gap-3">
         <div className="w-24 rounded-xl overflow-hidden border border-sky-400/50 bg-white shrink-0">
           <div className="px-1.5 py-0.5 text-[9px] font-mono font-bold bg-sky-500/20 text-zinc-900">
-            N.° 0026
+            {t('N.° 0026', '#0026')}
           </div>
           <div className="p-1.5 flex flex-col items-center">
             <img
               src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10100.png"
-              alt="Raichu de Alola"
+              alt={t('Raichu de Alola', 'Alolan Raichu')}
               className="w-14 h-14 object-contain"
             />
             <span className="text-[10px] font-bold text-zinc-900">Raichu</span>
@@ -66,8 +75,19 @@ function renderGenericDemo(demoKind?: TutorialDemoKind): React.ReactNode {
           </div>
         </div>
         <div className="text-[11px] text-zinc-600 leading-snug">
-          Ejemplo visual: toca el sprite para marcarlo obtenido o pulsa la pastilla{' '}
-          <strong className="text-zinc-900">+ Forma / //alola</strong> para ajustar formas regionales y género.
+          {isEn ? (
+            <>
+              Visual example: tap the sprite to mark it caught or tap the{' '}
+              <strong className="text-zinc-900">+ Form / //alola</strong> pill to adjust regional
+              forms and gender.
+            </>
+          ) : (
+            <>
+              Ejemplo visual: toca el sprite para marcarlo obtenido o pulsa la pastilla{' '}
+              <strong className="text-zinc-900">+ Forma / //alola</strong> para ajustar formas
+              regionales y género.
+            </>
+          )}
         </div>
       </div>
     );
@@ -76,7 +96,7 @@ function renderGenericDemo(demoKind?: TutorialDemoKind): React.ReactNode {
   if (demoKind === 'profile-vivillon-tip') {
     return (
       <div className="p-3 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-[11px] text-zinc-700 leading-snug">
-        {ES_STRINGS.tutorials.openProfileTip}
+        {strings.tutorials.openProfileTip}
       </div>
     );
   }
@@ -84,7 +104,9 @@ function renderGenericDemo(demoKind?: TutorialDemoKind): React.ReactNode {
   if (demoKind === 'xxl-top5-demo') {
     return (
       <div className="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-between text-[11px] font-bold text-amber-500">
-        <span>1092 pts · ★ ¡Entra en tu Top 5! (#2)</span>
+        <span>
+          {t('1092 pts · ★ ¡Entra en tu Top 5! (#2)', '1092 pts · ★ Enters your Top 5! (#2)')}
+        </span>
         <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20">
           XXL 1092
         </span>
@@ -95,9 +117,11 @@ function renderGenericDemo(demoKind?: TutorialDemoKind): React.ReactNode {
   if (demoKind === 'events-ticket-demo') {
     return (
       <div className="p-2.5 rounded-2xl bg-violet-500/12 border border-violet-500/30 flex items-center justify-between text-[11px]">
-        <span className="font-bold text-violet-400">Gratis vs. Con entrada</span>
+        <span className="font-bold text-violet-400">
+          {t('Gratis vs. Con entrada', 'Free vs. Ticketed')}
+        </span>
         <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-extrabold">
-          ★ Objetivo Shundo
+          ★ {strings.events.tagShundoTarget}
         </span>
       </div>
     );
@@ -106,12 +130,12 @@ function renderGenericDemo(demoKind?: TutorialDemoKind): React.ReactNode {
   if (demoKind === 'friends-rooms-demo') {
     return (
       <div className="p-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 flex items-center gap-1.5 text-[10.5px] font-bold">
-        <span className="px-2.5 py-1 rounded-full team-btn">Mi lista</span>
+        <span className="px-2.5 py-1 rounded-full team-btn">{t('Mi lista', 'My list')}</span>
         <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500">
-          ● Amigo directo
+          {t('● Amigo directo', '● Direct friend')}
         </span>
         <span className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 ml-auto">
-          Amigos ▾
+          {t('Amigos ▾', 'Friends ▾')}
         </span>
       </div>
     );
@@ -125,13 +149,16 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
   onComplete,
   onOpenProfile,
 }) => {
+  const i18n = useI18n();
+  const { lang, t, strings } = i18n;
   const [stepIdx, setStepIdx] = useState(0);
   const [confirmingClose, setConfirmingClose] = useState(false);
 
   if (!active) return null;
 
+  const localizedTutorial = getLocalizedSectionTutorial(active.tutorial, lang);
   const safeIdx = Math.min(stepIdx, active.steps.length - 1);
-  const step = active.steps[safeIdx];
+  const step = getLocalizedTutorialStep(active.steps[safeIdx], lang);
   const isLast = safeIdx >= active.steps.length - 1;
 
   const handleFinish = () => {
@@ -145,16 +172,16 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
       className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-3"
       role="dialog"
       aria-modal="true"
-      aria-label={active.tutorial.title}
+      aria-label={localizedTutorial.title}
     >
       <div className="w-full max-w-md rounded-3xl soft-card overflow-hidden p-4 space-y-3.5 border border-zinc-200/80">
         {confirmingClose ? (
           <div className="space-y-3 py-1">
             <h3 className="text-sm font-black text-zinc-900">
-              {ES_STRINGS.tutorials.confirmCloseTitle}
+              {strings.tutorials.confirmCloseTitle}
             </h3>
             <p className="text-xs text-zinc-500 leading-relaxed">
-              {ES_STRINGS.tutorials.confirmCloseBody}
+              {strings.tutorials.confirmCloseBody}
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -162,14 +189,14 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
                 onClick={() => setConfirmingClose(false)}
                 className="flex-1 py-2.5 rounded-full bg-zinc-100 text-xs font-bold text-zinc-800"
               >
-                {ES_STRINGS.tutorials.confirmCloseContinue}
+                {strings.tutorials.confirmCloseContinue}
               </button>
               <button
                 type="button"
                 onClick={handleFinish}
                 className="flex-1 py-2.5 rounded-full team-btn text-xs font-extrabold"
               >
-                {ES_STRINGS.tutorials.confirmCloseYes}
+                {strings.tutorials.confirmCloseYes}
               </button>
             </div>
           </div>
@@ -184,8 +211,8 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
                 <div className="min-w-0">
                   <div className="text-[10px] font-extrabold uppercase tracking-wider team-text">
                     {active.mode === 'delta'
-                      ? `${ES_STRINGS.tutorials.deltaBadge} · v${active.tutorial.version}`
-                      : `${active.tutorial.title} · Paso ${safeIdx + 1}/${active.steps.length}`}
+                      ? `${strings.tutorials.deltaBadge} · v${localizedTutorial.version}`
+                      : `${localizedTutorial.title} · ${t('Paso', 'Step')} ${safeIdx + 1}/${active.steps.length}`}
                   </div>
                   <h3 className="text-sm font-black text-zinc-900 leading-tight mt-0.5">
                     {step.title}
@@ -196,7 +223,7 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmingClose(true)}
-                aria-label="Cerrar tutorial"
+                aria-label={t('Cerrar tutorial', 'Close tutorial')}
                 className="w-8 h-8 rounded-full bg-zinc-200/80 text-zinc-700 flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4" />
@@ -207,7 +234,7 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
             <p className="text-xs text-zinc-600 leading-relaxed">{step.body}</p>
 
             {/* Generic Visual Demo */}
-            {renderGenericDemo(step.demoKind)}
+            {renderGenericDemo(step.demoKind, i18n)}
 
             {step.demoKind === 'profile-vivillon-tip' && onOpenProfile && (
               <button
@@ -218,7 +245,7 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
                 }}
                 className="w-full py-2 rounded-2xl bg-emerald-500/15 text-emerald-500 text-xs font-extrabold"
               >
-                Abrir mi Perfil ahora
+                {t('Abrir mi Perfil ahora', 'Open my Profile now')}
               </button>
             )}
 
@@ -243,7 +270,7 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
                     className="px-3 py-2 rounded-full bg-zinc-100 text-xs font-bold text-zinc-700 flex items-center gap-0.5"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
-                    {ES_STRINGS.tutorials.prevStep}
+                    {strings.tutorials.prevStep}
                   </button>
                 )}
                 <button
@@ -251,7 +278,7 @@ export const TutorialOverlayModal: React.FC<TutorialOverlayModalProps> = ({
                   onClick={() => (isLast ? handleFinish() : setStepIdx((i) => i + 1))}
                   className="px-4 py-2 rounded-full team-btn text-xs font-extrabold flex items-center gap-1"
                 >
-                  {isLast ? ES_STRINGS.tutorials.finish : ES_STRINGS.tutorials.nextStep}
+                  {isLast ? strings.tutorials.finish : strings.tutorials.nextStep}
                   {!isLast && <ChevronRight className="w-3.5 h-3.5" />}
                 </button>
               </div>

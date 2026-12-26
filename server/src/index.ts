@@ -2718,7 +2718,10 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
 
         const hdrVersion = (request.headers.get('X-App-Version') || '').trim().slice(0, 24);
         const hdrPlatform = (request.headers.get('X-Device-Platform') || '').trim().slice(0, 16);
-        const hdrDevice = (request.headers.get('X-Device-Label') || '').trim().slice(0, 64);
+        const hdrDevice = (request.headers.get('X-Device-Label') || '')
+          .replace(/\uFFFD/g, '-')
+          .trim()
+          .slice(0, 64);
         if (hdrVersion || hdrPlatform || hdrDevice) {
           try {
             await env.DB.prepare(
@@ -2913,6 +2916,7 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         const deviceLabel = String(
           body.deviceLabel || request.headers.get('X-Device-Label') || ''
         )
+          .replace(/\uFFFD/g, '-')
           .trim()
           .slice(0, 64);
         const now = Date.now();

@@ -26,6 +26,7 @@ import {
   computeDayScore,
   computePlayerTotals,
 } from '../data/competitionTemplates';
+import { useI18n } from '../i18n/useI18n';
 import { copyTextToClipboard } from '../services/storageService';
 import type {
   CompetitionDayKey,
@@ -57,6 +58,62 @@ const GROUP_ORDER: CompetitionRuleGroup[] = [
   'custom',
 ];
 
+const EN_GROUP_LABELS: Record<CompetitionRuleGroup, string> = {
+  wild: 'Wild & Penalties',
+  special: 'Specials & Regionals',
+  raid: 'Raids & Legendaries',
+  background: 'Special Backgrounds',
+  mighty: 'Mighty Pokémon (Wild Area)',
+  custom: 'Custom Rules',
+};
+
+const EN_PRESET_COPY: Record<CompetitionPresetId, { name: string; subtitle: string }> = {
+  standard: {
+    name: 'Standard 8h',
+    subtitle: 'Balanced template for any major event',
+  },
+  gofest: {
+    name: 'GO Fest',
+    subtitle: 'Shiny Unown, Regionals, Costumes, Raids & Backgrounds',
+  },
+  gotour: {
+    name: 'GO Tour',
+    subtitle: 'Regionals, Costumes, Legendaries & Backgrounds w/ Special Move',
+  },
+  wildarea: {
+    name: 'Wild Area',
+    subtitle: 'Enables Mighty Pokémon, Costumes, Legendaries & Backgrounds',
+  },
+  custom: {
+    name: 'Custom',
+    subtitle: 'Custom scoring rules',
+  },
+};
+
+const EN_RULE_LABELS: Record<string, string> = {
+  shiny: 'Shiny',
+  hundo: '100% (Hundo)',
+  shundo: 'Shiny 100% (Shundo)',
+  cd_shiny: 'Community Day Shiny',
+  nundo: '0% (Nundo)',
+  costume_shiny: 'Costume Shiny',
+  unown_shiny: 'Shiny Unown',
+  regional_shiny: 'Regional Shiny',
+  regional_100: 'Regional 100%',
+  regional_shundo: 'Regional Shiny 100%',
+  legendary_shiny: 'Legendary Shiny',
+  legendary_100: 'Legendary 100%',
+  legendary_shiny_bg: 'Legendary Shiny w/ Background',
+  legendary_shundo: 'Legendary Shiny 100%',
+  bg_shiny: 'Shiny w/ Background',
+  bg_100: '100% w/ Background',
+  bg_shundo: 'Shiny 100% w/ Background',
+  bg_shundo_move: 'Shiny 100% w/ Background + Special Move',
+  mighty_shiny: 'Mighty Shiny',
+  mighty_100: 'Mighty 100%',
+  mighty_shundo: 'Mighty Shiny 100%',
+};
+
 export function computeCompetitionRulesHash(rules: CompetitionRule[]): string {
   return rules
     .filter((r) => r.enabled)
@@ -80,6 +137,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
   onChange,
   onToast,
 }) => {
+  const { isEn, t, strings } = useI18n();
   const [subTab, setSubTab] = useState<CompSubTab>('capture');
   const [editingTargetId, setEditingTargetId] = useState<string>('me');
   const [newGuestName, setNewGuestName] = useState('');
@@ -89,6 +147,14 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   const [nowMinuteTick, setNowMinuteTick] = useState(() => Math.floor(Date.now() / 60_000));
+
+  const getRuleLabel = (ruleId: string, fallbackLabel: string): string =>
+    isEn ? (EN_RULE_LABELS[ruleId] ?? fallbackLabel) : fallbackLabel;
+
+  const displayedEventName =
+    isEn && competition.eventName === 'Evento 8h · Competición'
+      ? '8h Event · Competition'
+      : competition.eventName;
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -108,14 +174,20 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     const endMin = parseHhMmToMinutes(scheduleEnd, 1080);
     if (curMin < startMin) {
       const diff = startMin - curMin;
-      return `Empieza en ${Math.floor(diff / 60)}h ${diff % 60}m`;
+      return isEn
+        ? `Starts in ${Math.floor(diff / 60)}h ${diff % 60}m`
+        : `Empieza en ${Math.floor(diff / 60)}h ${diff % 60}m`;
     }
     if (curMin >= endMin) {
-      return `Finalizado (${scheduleStart}–${scheduleEnd})`;
+      return isEn
+        ? `Ended (${scheduleStart}–${scheduleEnd})`
+        : `Finalizado (${scheduleStart}–${scheduleEnd})`;
     }
     const left = endMin - curMin;
-    return `Quedan ${Math.floor(left / 60)}h ${left % 60}m`;
-  }, [scheduleStart, scheduleEnd, nowMinuteTick]);
+    return isEn
+      ? `${Math.floor(left / 60)}h ${left % 60}m left`
+      : `Quedan ${Math.floor(left / 60)}h ${left % 60}m`;
+  }, [scheduleStart, scheduleEnd, nowMinuteTick, isEn]);
 
   const activeDay = competition.activeDay;
   const rules = competition.rules;
@@ -218,14 +290,14 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     }
     return GROUP_ORDER.filter((g) => (map.get(g)?.length ?? 0) > 0).map((g) => ({
       group: g,
-      title: COMPETITION_GROUP_LABELS[g],
+      title: isEn ? EN_GROUP_LABELS[g] : COMPETITION_GROUP_LABELS[g],
       items: map.get(g) ?? [],
     }));
-  }, [enabledRules]);
+  }, [enabledRules, isEn]);
 
   const updateCount = (rule: CompetitionRule, delta: 1 | -1) => {
     const now = Date.now();
-    const timeStr = new Date(now).toLocaleTimeString('es-ES', {
+    const timeStr = new Date(now).toLocaleTimeString(isEn ? 'en-US' : 'es-ES', {
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -297,7 +369,13 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       updatedAt: Date.now(),
     });
     const p = COMPETITION_PRESETS.find((x) => x.id === presetId);
-    onToast(`Plantilla aplicada: ${p?.name ?? presetId}`);
+    const presetNameEn = p ? (EN_PRESET_COPY[p.id]?.name ?? p.name) : presetId;
+    onToast(
+      t(
+        `Plantilla aplicada: ${p?.name ?? presetId}`,
+        `Template applied: ${presetNameEn}`
+      )
+    );
   };
 
   const handleToggleRule = (ruleId: string) => {
@@ -347,7 +425,12 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     });
     setNewRuleLabel('');
     setNewRulePoints('3');
-    onToast(`Regla añadida: ${label} (${pts >= 0 ? `+${pts}` : pts} pts)`);
+    onToast(
+      t(
+        `Regla añadida: ${label} (${pts >= 0 ? `+${pts}` : pts} pts)`,
+        `Rule added: ${label} (${pts >= 0 ? `+${pts}` : pts} pts)`
+      )
+    );
   };
 
   const handleDeleteCustomRule = (ruleId: string) => {
@@ -372,7 +455,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       updatedAt: Date.now(),
     });
     setNewGuestName('');
-    onToast(`Jugador añadido: ${name}`);
+    onToast(t(`Jugador añadido: ${name}`, `Player added: ${name}`));
   };
 
   const handleRemoveGuest = (guestId: string) => {
@@ -390,6 +473,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     const dayKey = last.day;
     const targetId = last.targetId ?? 'me';
     const remainingLog = competition.recentEvents.slice(1);
+    const undoLabel = getRuleLabel(last.ruleId, last.ruleLabel);
 
     if (targetId !== 'me') {
       const updatedGuests = competition.guestPlayers.map((g) => {
@@ -410,7 +494,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
         recentEvents: remainingLog,
         updatedAt: Date.now(),
       });
-      onToast(`Deshecho: ${last.ruleLabel}`);
+      onToast(t(`Deshecho: ${last.ruleLabel}`, `Undone: ${undoLabel}`));
       return;
     }
 
@@ -425,7 +509,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       recentEvents: remainingLog,
       updatedAt: Date.now(),
     });
-    onToast(`Deshecho: ${last.ruleLabel}`);
+    onToast(t(`Deshecho: ${last.ruleLabel}`, `Undone: ${undoLabel}`));
   };
 
   const handleAdoptRoomRules = () => {
@@ -438,7 +522,12 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       rulesHash: computeCompetitionRulesHash(mismatchedRoomRules.rules),
       updatedAt: Date.now(),
     });
-    onToast(`Reglas adoptadas de ${mismatchedRoomRules.username}`);
+    onToast(
+      t(
+        `Reglas adoptadas de ${mismatchedRoomRules.username}`,
+        `Adopted rules from ${mismatchedRoomRules.username}`
+      )
+    );
   };
 
   const handleResetScoresConfirmed = () => {
@@ -454,7 +543,12 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       recentEvents: [],
       updatedAt: Date.now(),
     });
-    onToast('Marcadores reiniciados a 0 para el nuevo evento');
+    onToast(
+      t(
+        'Marcadores reiniciados a 0 para el nuevo evento',
+        'Scores reset to 0 for the new event'
+      )
+    );
   };
 
   const handleRestoreDefaultRules = () => {
@@ -464,13 +558,13 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       rules: applyPresetToRules('standard', DEFAULT_COMPETITION_RULES),
       updatedAt: Date.now(),
     });
-    onToast('Plantilla por defecto restaurada');
+    onToast(t('Plantilla por defecto restaurada', 'Default template restored'));
   };
 
   const handleShareRanking = async () => {
     const medals = ['🥇', '🥈', '🥉'];
     const lines = [
-      `🏆 ${competition.eventName}`,
+      `🏆 ${displayedEventName}`,
       ...leaderboard.map((row, idx) => {
         const icon = medals[idx] ?? `${idx + 1}.`;
         return `${icon} ${row.name}: ${row.total} pts (D1: ${row.day1} · D2: ${row.day2})`;
@@ -478,7 +572,12 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     ];
     await copyTextToClipboard(lines.join('\n'));
     setCopiedSummary(true);
-    onToast('Clasificación copiada para WhatsApp / Discord');
+    onToast(
+      t(
+        'Clasificación copiada para WhatsApp / Discord',
+        'Leaderboard copied for WhatsApp / Discord'
+      )
+    );
     setTimeout(() => setCopiedSummary(false), 1800);
   };
 
@@ -490,12 +589,12 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           <div className="min-w-0 flex-1">
             <div className="text-[10px] font-extrabold uppercase tracking-wider team-text flex items-center gap-1">
               <Trophy className="w-3.5 h-3.5" />
-              Modo Competición · Evento 8h
+              {t('Modo Competición · Evento 8h', 'Competition Mode · 8h Event')}
             </div>
             <input
               type="text"
-              aria-label="Nombre del evento"
-              value={competition.eventName}
+              aria-label={t('Nombre del evento', 'Event name')}
+              value={displayedEventName}
               onChange={(e) =>
                 onChange({ ...competition, eventName: e.target.value, updatedAt: Date.now() })
               }
@@ -509,7 +608,9 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             >
               {myTotals.total}
             </div>
-            <div className="text-[10px] text-zinc-500 font-bold mt-0.5">pts totales</div>
+            <div className="text-[10px] text-zinc-500 font-bold mt-0.5">
+              {t('pts totales', 'total pts')}
+            </div>
           </div>
         </div>
 
@@ -522,13 +623,19 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
               className="px-2.5 py-1 rounded-full team-btn text-[10.5px] font-extrabold flex items-center gap-1"
             >
               <Users className="w-3 h-3 shrink-0" />
-              Mis Amigos ({Object.keys(remoteMembers).length})
+              {strings.navigation.directFriends} ({Object.keys(remoteMembers).length})
             </button>
           )}
           <span className="text-[10.5px] text-zinc-500 ml-auto">
             {competition.guestPlayers.length > 0
-              ? `${competition.guestPlayers.length} invitado${competition.guestPlayers.length === 1 ? '' : 's'} local${competition.guestPlayers.length === 1 ? '' : 'es'}`
-              : 'Sincronizado con tus amigos + invitados locales'}
+              ? t(
+                  `${competition.guestPlayers.length} invitado${competition.guestPlayers.length === 1 ? '' : 's'} local${competition.guestPlayers.length === 1 ? '' : 'es'}`,
+                  `${competition.guestPlayers.length} local guest${competition.guestPlayers.length === 1 ? '' : 's'}`
+                )
+              : t(
+                  'Sincronizado con tus amigos + invitados locales',
+                  'Synced with your friends + local guests'
+                )}
           </span>
         </div>
 
@@ -537,8 +644,8 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           <div className="flex-1 grid grid-cols-2 gap-1 p-1 rounded-full bg-zinc-100">
             {(
               [
-                ['day1', `Día 1 (${myTotals.day1})`],
-                ['day2', `Día 2 (${myTotals.day2})`],
+                ['day1', t(`Día 1 (${myTotals.day1})`, `Day 1 (${myTotals.day1})`)],
+                ['day2', t(`Día 2 (${myTotals.day2})`, `Day 2 (${myTotals.day2})`)],
               ] as [CompetitionDayKey, string][]
             ).map(([dKey, label]) => (
               <button
@@ -560,7 +667,8 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             type="button"
             onClick={handleShareRanking}
             className="px-3 py-2 rounded-full bg-zinc-100 text-zinc-700 text-xs font-bold flex items-center gap-1 shrink-0"
-            title="Copiar clasificación"
+            title={t('Copiar clasificación', 'Copy leaderboard')}
+            aria-label={t('Copiar clasificación', 'Copy leaderboard')}
           >
             {copiedSummary ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
           </button>
@@ -568,7 +676,8 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             type="button"
             onClick={() => setConfirmResetOpen(true)}
             className="px-3 py-2 rounded-full bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1 shrink-0"
-            title="Reiniciar marcadores a 0"
+            title={t('Reiniciar marcadores a 0', 'Reset scores to 0')}
+            aria-label={t('Reiniciar marcadores a 0', 'Reset scores to 0')}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -578,7 +687,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
         <div className="flex items-center justify-between gap-2 text-[11px] px-3 py-1.5 rounded-2xl bg-zinc-100/75 text-zinc-700">
           <span className="flex items-center gap-1.5 font-bold">
             <Clock className="w-3.5 h-3.5 team-text" />
-            Horario {scheduleStart}–{scheduleEnd}
+            {t(`Horario ${scheduleStart}–${scheduleEnd}`, `Schedule ${scheduleStart}–${scheduleEnd}`)}
           </span>
           <span className="font-mono font-extrabold team-text">{scheduleStatusText}</span>
         </div>
@@ -587,7 +696,10 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
         {confirmResetOpen && (
           <div className="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-between gap-2 text-xs">
             <span className="font-bold text-rose-700">
-              ¿Seguro que quieres poner todos los marcadores a 0?
+              {t(
+                '¿Seguro que quieres poner todos los marcadores a 0?',
+                'Are you sure you want to reset all scores to 0?'
+              )}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -595,14 +707,14 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                 onClick={() => setConfirmResetOpen(false)}
                 className="px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700 text-[11px] font-bold"
               >
-                Cancelar
+                {t('Cancelar', 'Cancel')}
               </button>
               <button
                 type="button"
                 onClick={handleResetScoresConfirmed}
                 className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold"
               >
-                Sí, reiniciar
+                {t('Sí, reiniciar', 'Yes, reset')}
               </button>
             </div>
           </div>
@@ -613,14 +725,17 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2 text-xs">
             <span className="flex items-center gap-1.5 font-bold text-amber-800">
               <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
-              {mismatchedRoomRules.username} usa otras reglas en esta competición
+              {t(
+                `${mismatchedRoomRules.username} usa otras reglas en esta competición`,
+                `${mismatchedRoomRules.username} is using different rules in this competition`
+              )}
             </span>
             <button
               type="button"
               onClick={handleAdoptRoomRules}
               className="shrink-0 px-3 py-1 rounded-full team-btn text-[11px] font-bold"
             >
-              Adoptar reglas
+              {t('Adoptar reglas', 'Adopt rules')}
             </button>
           </div>
         )}
@@ -629,9 +744,9 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
         <div className="grid grid-cols-3 border-b border-zinc-200/80 pt-1">
           {(
             [
-              ['capture', 'Capturar'],
-              ['ranking', `Ranking (${leaderboard.length})`],
-              ['rules', 'Reglas'],
+              ['capture', t('Capturar', 'Capture')],
+              ['ranking', t(`Ranking (${leaderboard.length})`, `Ranking (${leaderboard.length})`)],
+              ['rules', t('Reglas', 'Rules')],
             ] as [CompSubTab, string][]
           ).map(([id, label]) => (
             <button
@@ -665,7 +780,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                     : 'bg-zinc-100 border-transparent text-zinc-600'
                 }`}
               >
-                {activeProfile.username} (Tú · {computeDayScore(competition.myCountsByDay[activeDay], rules)}p)
+                {activeProfile.username} ({t('Tú', 'You')} · {computeDayScore(competition.myCountsByDay[activeDay], rules)}p)
               </button>
               {competition.guestPlayers.map((g) => (
                 <button
@@ -687,14 +802,14 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           {/* Active target banner */}
           <div className="px-3.5 py-2 rounded-2xl bg-zinc-100/80 border border-zinc-200/70 flex items-center justify-between text-xs">
             <span className="font-bold text-zinc-700">
-              Sumando a:{' '}
+              {t('Sumando a:', 'Scoring for:')}{' '}
               <span className="text-zinc-900">
                 {activeGuest ? activeGuest.name : activeProfile.username}
               </span>{' '}
-              ({activeDay === 'day1' ? 'Día 1' : 'Día 2'})
+              ({activeDay === 'day1' ? t('Día 1', 'Day 1') : t('Día 2', 'Day 2')})
             </span>
             <span className="font-mono font-black team-text">
-              {activeTargetDayScore} pts hoy
+              {activeTargetDayScore} {t('pts hoy', 'pts today')}
             </span>
           </div>
 
@@ -709,6 +824,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                   const qty = activeDayCounts[rule.id] ?? 0;
                   const subPts = qty * rule.points;
                   const isNeg = rule.points < 0;
+                  const displayRuleLabel = getRuleLabel(rule.id, rule.label);
                   return (
                     <div
                       key={rule.id}
@@ -722,7 +838,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                     >
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-extrabold text-zinc-900 leading-tight">
-                          {rule.label}
+                          {displayRuleLabel}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5">
                           <span
@@ -745,7 +861,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          aria-label={`Restar ${rule.label}`}
+                          aria-label={t(`Restar ${rule.label}`, `Subtract ${displayRuleLabel}`)}
                           disabled={qty === 0}
                           onClick={() => updateCount(rule, -1)}
                           className="w-8 h-8 rounded-full bg-zinc-200/90 text-zinc-800 flex items-center justify-center disabled:opacity-35"
@@ -757,7 +873,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                         </span>
                         <button
                           type="button"
-                          aria-label={`Sumar ${rule.label}`}
+                          aria-label={t(`Sumar ${rule.label}`, `Add ${displayRuleLabel}`)}
                           onClick={() => updateCount(rule, 1)}
                           className={`w-9 h-9 rounded-full flex items-center justify-center font-bold shadow-xs ${
                             isNeg ? 'bg-rose-600 text-white' : 'team-btn'
@@ -779,7 +895,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
               <div className="flex items-center justify-between px-1">
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
                   <History className="w-3.5 h-3.5" />
-                  Últimos registros
+                  {t('Últimos registros', 'Recent entries')}
                 </div>
                 <button
                   type="button"
@@ -787,7 +903,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-[11px] font-bold text-zinc-700"
                 >
                   <Undo2 className="w-3 h-3" />
-                  Deshacer último
+                  {t('Deshacer último', 'Undo last')}
                 </button>
               </div>
               <div className="space-y-1">
@@ -798,7 +914,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                   >
                     <span className="text-zinc-700 truncate">
                       <span className="font-mono text-zinc-500 mr-1.5">{ev.time}</span>
-                      {ev.delta > 0 ? '+1' : '-1'} {ev.ruleLabel}
+                      {ev.delta > 0 ? '+1' : '-1'} {getRuleLabel(ev.ruleId, ev.ruleLabel)}
                     </span>
                     <span
                       className={`font-mono font-extrabold shrink-0 ml-2 ${
@@ -822,7 +938,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             <div className="flex items-center justify-between">
               <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
                 <Crown className="w-4 h-4 text-amber-400" />
-                Clasificación en vivo
+                {t('Clasificación en vivo', 'Live leaderboard')}
               </div>
               <button
                 type="button"
@@ -830,7 +946,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                 className="px-3 py-1 rounded-full team-btn text-[11px] font-bold flex items-center gap-1"
               >
                 <Share2 className="w-3 h-3" />
-                Copiar tabla
+                {t('Copiar tabla', 'Copy table')}
               </button>
             </div>
 
@@ -870,17 +986,20 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                             {row.name}
                             {row.source === 'me' && (
                               <span className="text-[10px] px-1.5 py-0.5 rounded-full team-pill-active border">
-                                Tú
+                                {t('Tú', 'You')}
                               </span>
                             )}
                             {row.source === 'room' && (
                               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                                En vivo
+                                {t('En vivo', 'Live')}
                               </span>
                             )}
                           </div>
                           <div className="text-[11px] text-zinc-500 font-mono">
-                            Día 1: {row.day1} · Día 2: {row.day2} · {row.totalCatches} reg.
+                            {t(
+                              `Día 1: ${row.day1} · Día 2: ${row.day2} · ${row.totalCatches} reg.`,
+                              `Day 1: ${row.day1} · Day 2: ${row.day2} · ${row.totalCatches} logged`
+                            )}
                           </div>
                         </div>
                         {isExpanded ? (
@@ -898,7 +1017,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRemoveGuest(row.id)}
-                            aria-label={`Eliminar a ${row.name}`}
+                            aria-label={t(`Eliminar a ${row.name}`, `Remove ${row.name}`)}
                             className="p-1.5 text-zinc-400 hover:text-rose-500"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -911,7 +1030,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                       <div className="px-3 pb-3 pt-1.5 border-t border-zinc-200/60 space-y-1">
                         {breakdownItems.length === 0 ? (
                           <div className="text-[11px] text-zinc-500">
-                            Sin capturas registradas todavía.
+                            {t('Sin capturas registradas todavía.', 'No catches logged yet.')}
                           </div>
                         ) : (
                           breakdownItems.map((b) => (
@@ -920,7 +1039,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                               className="flex items-center justify-between text-[11px] font-mono text-zinc-700"
                             >
                               <span className="truncate font-sans font-semibold">
-                                {b.rule.label} ({b.tot}×)
+                                {getRuleLabel(b.rule.id, b.rule.label)} ({b.tot}×)
                               </span>
                               <span
                                 className={
@@ -946,24 +1065,27 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           <form onSubmit={handleAddGuest} className="soft-card rounded-3xl p-4 space-y-2.5">
             <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
               <UserPlus className="w-4 h-4 team-text" />
-              Añadir jugador manual (sin app)
+              {t('Añadir jugador manual (sin app)', 'Add manual player (no app)')}
             </div>
             <p className="text-[11px] text-zinc-500">
-              Tus amigos sincronizados aparecen solos en vivo. Aquí puedes añadir a alguien más del grupo (ej: Jugador 2, Jugador 3...) que no use la app para llevar su marcador.
+              {t(
+                'Tus amigos sincronizados aparecen solos en vivo. Aquí puedes añadir a alguien más del grupo (ej: Jugador 2, Jugador 3...) que no use la app para llevar su marcador.',
+                'Your synced friends appear live automatically. Add anyone else in your group (e.g. Player 2, Player 3...) who does not use the app to track their score.'
+              )}
             </p>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={newGuestName}
                 onChange={(e) => setNewGuestName(e.target.value)}
-                placeholder="Nombre del jugador..."
+                placeholder={t('Nombre del jugador...', 'Player name...')}
                 className="flex-1 px-3.5 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
               />
               <button
                 type="submit"
                 className="px-4 py-2 rounded-full team-btn text-xs font-extrabold shrink-0"
               >
-                Añadir
+                {t('Añadir', 'Add')}
               </button>
             </div>
           </form>
@@ -978,14 +1100,14 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             <div className="flex items-center justify-between">
               <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
                 <SlidersHorizontal className="w-4 h-4 team-text" />
-                Plantilla de evento
+                {t('Plantilla de evento', 'Event template')}
               </div>
               <button
                 type="button"
                 onClick={handleRestoreDefaultRules}
                 className="text-[11px] font-bold text-zinc-500 hover:text-zinc-800"
               >
-                Restaurar por defecto
+                {t('Restaurar por defecto', 'Restore defaults')}
               </button>
             </div>
 
@@ -1001,9 +1123,13 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                       : 'bg-zinc-50 border-zinc-200/70'
                   }`}
                 >
-                  <div className="text-xs font-extrabold text-zinc-900">{preset.name}</div>
+                  <div className="text-xs font-extrabold text-zinc-900">
+                    {isEn ? (EN_PRESET_COPY[preset.id]?.name ?? preset.name) : preset.name}
+                  </div>
                   <div className="text-[10px] text-zinc-500 leading-snug mt-0.5">
-                    {preset.subtitle}
+                    {isEn
+                      ? (EN_PRESET_COPY[preset.id]?.subtitle ?? preset.subtitle)
+                      : preset.subtitle}
                   </div>
                 </button>
               ))}
@@ -1014,11 +1140,11 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           <div className="soft-card rounded-3xl p-4 space-y-2.5">
             <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
               <Clock className="w-4 h-4 team-text" />
-              Horario del evento (temporizador)
+              {t('Horario del evento (temporizador)', 'Event schedule (timer)')}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="text-[11px] font-bold text-zinc-500 space-y-1">
-                <span>Inicio</span>
+                <span>{t('Inicio', 'Start')}</span>
                 <input
                   type="time"
                   value={scheduleStart}
@@ -1033,7 +1159,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                 />
               </label>
               <label className="text-[11px] font-bold text-zinc-500 space-y-1">
-                <span>Fin</span>
+                <span>{t('Fin', 'End')}</span>
                 <input
                   type="time"
                   value={scheduleEnd}
@@ -1053,21 +1179,27 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           {/* Add Custom Rule */}
           <form onSubmit={handleAddCustomRule} className="soft-card rounded-3xl p-4 space-y-2.5">
             <div className="text-xs font-extrabold text-zinc-900">
-              Crear regla personalizada (positiva o negativa)
+              {t(
+                'Crear regla personalizada (positiva o negativa)',
+                'Create custom rule (positive or penalty)'
+              )}
             </div>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={newRuleLabel}
                 onChange={(e) => setNewRuleLabel(e.target.value)}
-                placeholder="Ej: Dinamax Shiny, Galar huido..."
+                placeholder={t(
+                  'Ej: Dinamax Shiny, Galar huido...',
+                  'E.g. Dynamax Shiny, Galarian Bird fled...'
+                )}
                 className="flex-1 px-3.5 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
               />
               <input
                 type="number"
                 value={newRulePoints}
                 onChange={(e) => setNewRulePoints(e.target.value)}
-                aria-label="Puntos de la regla"
+                aria-label={t('Puntos de la regla', 'Rule points')}
                 className="w-16 px-2.5 py-2 rounded-full bg-zinc-100 text-xs font-mono font-bold text-center text-zinc-900 focus:outline-none"
               />
               <button
@@ -1082,61 +1214,78 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
           {/* Editable Rules List */}
           <div className="soft-card rounded-3xl p-4 space-y-2">
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
-              Puntuaciones activas y penalizaciones
+              {t('Puntuaciones activas y penalizaciones', 'Active scores & penalties')}
             </div>
-            {rules.map((rule) => (
-              <div
-                key={rule.id}
-                className={`px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 ${
-                  rule.enabled
-                    ? 'bg-zinc-50 border-zinc-200/70'
-                    : 'bg-zinc-100/40 border-transparent opacity-55'
-                }`}
-              >
-                <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rule.enabled}
-                    onChange={() => handleToggleRule(rule.id)}
-                    className="w-4 h-4 accent-[var(--team-accent)] shrink-0"
-                  />
-                  <span className="text-xs font-bold text-zinc-900 truncate">{rule.label}</span>
-                </label>
+            {rules.map((rule) => {
+              const displayRuleLabel = getRuleLabel(rule.id, rule.label);
+              return (
+                <div
+                  key={rule.id}
+                  className={`px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 ${
+                    rule.enabled
+                      ? 'bg-zinc-50 border-zinc-200/70'
+                      : 'bg-zinc-100/40 border-transparent opacity-55'
+                  }`}
+                >
+                  <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={rule.enabled}
+                      onChange={() => handleToggleRule(rule.id)}
+                      className="w-4 h-4 accent-[var(--team-accent)] shrink-0"
+                    />
+                    <span className="text-xs font-bold text-zinc-900 truncate">
+                      {displayRuleLabel}
+                    </span>
+                  </label>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleUpdateRulePoints(rule.id, rule.points - 1)}
-                    className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center text-xs font-black"
-                  >
-                    -
-                  </button>
-                  <span
-                    className={`w-10 text-center text-xs font-mono font-black ${
-                      rule.points < 0 ? 'text-rose-700' : 'text-emerald-700'
-                    }`}
-                  >
-                    {rule.points > 0 ? `+${rule.points}` : rule.points}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleUpdateRulePoints(rule.id, rule.points + 1)}
-                    className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center text-xs font-black"
-                  >
-                    +
-                  </button>
-                  {rule.group === 'custom' && (
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      onClick={() => handleDeleteCustomRule(rule.id)}
-                      className="p-1 text-zinc-400 hover:text-rose-500 ml-1"
+                      onClick={() => handleUpdateRulePoints(rule.id, rule.points - 1)}
+                      aria-label={t(
+                        `Reducir puntos de ${rule.label}`,
+                        `Decrease points for ${displayRuleLabel}`
+                      )}
+                      className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center text-xs font-black"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      -
                     </button>
-                  )}
+                    <span
+                      className={`w-10 text-center text-xs font-mono font-black ${
+                        rule.points < 0 ? 'text-rose-700' : 'text-emerald-700'
+                      }`}
+                    >
+                      {rule.points > 0 ? `+${rule.points}` : rule.points}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateRulePoints(rule.id, rule.points + 1)}
+                      aria-label={t(
+                        `Aumentar puntos de ${rule.label}`,
+                        `Increase points for ${displayRuleLabel}`
+                      )}
+                      className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center text-xs font-black"
+                    >
+                      +
+                    </button>
+                    {rule.group === 'custom' && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCustomRule(rule.id)}
+                        aria-label={t(
+                          `Eliminar regla ${rule.label}`,
+                          `Delete rule ${displayRuleLabel}`
+                        )}
+                        className="p-1 text-zinc-400 hover:text-rose-500 ml-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

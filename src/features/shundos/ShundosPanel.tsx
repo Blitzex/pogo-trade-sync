@@ -36,7 +36,8 @@ import {
   REGION_VISUAL_THEMES,
 } from '../../components/PokedexGrid';
 import { copyTextToClipboard } from '../../services/storageService';
-import { ES_STRINGS } from '../../i18n/es';
+import { useI18n } from '../../i18n/useI18n';
+import { translateRegionalLocationText } from '../../i18n/dynamicTranslator';
 
 type CollectionKind = 'shundo' | 'nundo';
 type CollectionTab = 'generaciones' | 'nacional' | 'formas';
@@ -191,6 +192,7 @@ export function buildRegionalCollectionGenerations(params: {
 
 export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
   ({ kind, ownedIds, ownedForms = {}, readOnly, ownerName, onChange, onToast }) => {
+    const { lang, isEn, t, strings } = useI18n();
     const isShundo = kind === 'shundo';
     const [activeTab, setActiveTab] = useState<CollectionTab>('nacional');
     const [statusFilter, setStatusFilter] = useState<CollectionStatusFilter>('owned');
@@ -205,10 +207,14 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
 
     const ownedSet = useMemo(() => new Set(ownedIds), [ownedIds]);
 
+    const formatRegionLabel = (region: string) =>
+      isEn && region === 'Teselia' ? 'Unova' : region;
+
     const matchesSearch = (p: PokemonSpecies, q: string) => {
       if (!q) return true;
       const forms = ownedForms[p.id] ?? [];
       const locHint = getSpeciesLocationHint(p.id);
+      const localizedLocHint = locHint ? translateRegionalLocationText(locHint, lang) : undefined;
       return (
         normalizeToken(p.name).includes(q) ||
         String(p.id) === q ||
@@ -216,7 +222,11 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
         forms.some((f) => normalizeToken(f).includes(q)) ||
         Boolean(
           locHint &&
-            (normalizeToken(locHint).includes(q) || q === 'regional' || q === 'regionales')
+            (normalizeToken(locHint).includes(q) ||
+              (localizedLocHint ? normalizeToken(localizedLocHint).includes(q) : false) ||
+              q === 'regional' ||
+              q === 'regionales' ||
+              q === 'regionals')
         )
       );
     };
@@ -231,7 +241,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
     const sortedAll = useMemo(() => {
       const q = normalizeToken(search);
       return POKEDEX.filter((p) => matchesStatus(p.id) && matchesSearch(p, q)).sort((a, b) => {
-        if (sortMode === 'name') return a.name.localeCompare(b.name, 'es');
+        if (sortMode === 'name') return a.name.localeCompare(b.name, lang);
         // Owned float first only when viewing "Todos" with no search so user immediately sees their collection
         if (statusFilter === 'all' && !q && activeTab === 'nacional') {
           const ah = ownedSet.has(a.id) ? 0 : 1;
@@ -240,7 +250,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
         }
         return a.id - b.id;
       });
-    }, [search, statusFilter, sortMode, ownedSet, ownedForms, activeTab]);
+    }, [search, statusFilter, sortMode, ownedSet, ownedForms, activeTab, lang]);
 
     const formsSpecies = useMemo(() => {
       const q = normalizeToken(search);
@@ -255,7 +265,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
         if (ah !== bh) return ah - bh;
         return a.id - b.id;
       });
-    }, [search, statusFilter, ownedSet, ownedForms]);
+    }, [search, statusFilter, ownedSet, ownedForms, lang]);
 
     const allGensExpanded = useMemo(
       () => GENERATIONS.every((g) => Boolean(expandedGens[g.id])),
@@ -304,7 +314,10 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
         onChange(
           nextIds,
           nextForms,
-          `Quitado ${label}: ${p.name} (${regionalContext})`
+          t(
+            `Quitado ${label}: ${p.name} (${regionalContext})`,
+            `Removed ${label}: ${p.name} (${formatRegionLabel(regionalContext)})`
+          )
         );
         return;
       }
@@ -320,7 +333,9 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
       onChange(
         nextIds,
         nextForms,
-        has ? `Quitado ${label}: ${p.name}` : `Añadido ${label}: ${p.name}`
+        has
+          ? t(`Quitado ${label}: ${p.name}`, `Removed ${label}: ${p.name}`)
+          : t(`Añadido ${label}: ${p.name}`, `Added ${label}: ${p.name}`)
       );
     };
 
@@ -349,16 +364,22 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
         nextIds,
         nextForms,
         exists
-          ? `Forma //${clean} quitada en ${pName}`
-          : `Forma //${clean} añadida en ${pName}`
+          ? t(`Forma //${clean} quitada en ${pName}`, `Form //${clean} removed from ${pName}`)
+          : t(`Forma //${clean} añadida en ${pName}`, `Form //${clean} added to ${pName}`)
       );
     };
 
     const handleCopyNundoFilter = async () => {
-      await copyTextToClipboard('0ataque&0defensa&0salud');
+      const filterStr = isEn ? '0attack&0defense&0hp' : '0ataque&0defensa&0salud';
+      await copyTextToClipboard(filterStr);
       setCopiedFilter(true);
       setTimeout(() => setCopiedFilter(false), 1800);
-      onToast?.('Filtro 0% copiado: 0ataque&0defensa&0salud');
+      onToast?.(
+        t(
+          'Filtro 0% copiado: 0ataque&0defensa&0salud',
+          '0% filter copied: 0attack&0defense&0hp'
+        )
+      );
     };
 
     const renderCard = (
@@ -395,7 +416,8 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           : getPokemonSpriteUrl(p.id, isShundo);
       const fallbackUrl = getPokemonSpriteUrl(p.id, isShundo);
       const cardKey = regionalContext ? `${p.id}-${regionalContext}` : String(p.id);
-      const geoHint = getSpeciesLocationHint(p.id);
+      const rawGeoHint = getSpeciesLocationHint(p.id);
+      const geoHint = rawGeoHint ? translateRegionalLocationText(rawGeoHint, lang) : undefined;
 
       return (
         <div
@@ -436,11 +458,14 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                 style={{ background: genTheme.barGradient }}
                 className="w-2 h-2 rounded-full shrink-0"
               />
-              N.° {formatHomeNumber(p.id)}
+              {t('N.°', 'No.')} {formatHomeNumber(p.id)}
             </span>
             <span className="flex items-center gap-0.5 shrink-0">
               {geoHint && (
-                <span title={`Exclusivo regional: ${geoHint}`} aria-label={`Regional: ${geoHint}`}>
+                <span
+                  title={t(`Exclusivo regional: ${geoHint}`, `Regional exclusive: ${geoHint}`)}
+                  aria-label={t(`Regional: ${geoHint}`, `Regional: ${geoHint}`)}
+                >
                   <Globe className="w-2.5 h-2.5 text-sky-600 shrink-0" />
                 </span>
               )}
@@ -507,7 +532,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                     className="w-full px-2 py-0.5 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-900 text-[9px] font-bold flex items-center justify-center gap-0.5 active:scale-95 transition"
                   >
                     <Plus className="w-2.5 h-2.5 shrink-0" />
-                    <span>Forma</span>
+                    <span>{t('Forma', 'Form')}</span>
                   </button>
                 )
               )}
@@ -538,13 +563,15 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
             <div className="min-w-0">
               <div className="text-xs font-black text-zinc-900 truncate">
                 {ownerName
-                  ? `${isShundo ? 'Shundos' : 'Nundos 0%'} de ${ownerName}`
+                  ? isShundo
+                    ? t(`Shundos de ${ownerName}`, `${ownerName}'s Shundos`)
+                    : t(`Nundos 0% de ${ownerName}`, `${ownerName}'s 0% Nundos`)
                   : isShundo
-                    ? ES_STRINGS.shundos.title
-                    : ES_STRINGS.nundos.title}
+                    ? strings.shundos.title
+                    : strings.nundos.title}
               </div>
               <div className="text-[10.5px] text-zinc-500 truncate">
-                {isShundo ? ES_STRINGS.shundos.subtitle : ES_STRINGS.nundos.subtitle}
+                {isShundo ? strings.shundos.subtitle : strings.nundos.subtitle}
               </div>
             </div>
           </div>
@@ -554,7 +581,10 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                 type="button"
                 onClick={handleCopyNundoFilter}
                 className="px-2.5 py-1.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold flex items-center gap-1"
-                title="Copiar 0ataque&0defensa&0salud para Pokémon GO"
+                title={t(
+                  'Copiar 0ataque&0defensa&0salud para Pokémon GO',
+                  'Copy 0attack&0defense&0hp for Pokémon GO'
+                )}
               >
                 {copiedFilter ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                 <span>0% GO</span>
@@ -576,9 +606,9 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
         <div className="grid grid-cols-3 border-b border-zinc-200/80">
           {(
             [
-              ['generaciones', 'Generaciones'],
-              ['nacional', 'Nacional'],
-              ['formas', 'Formas'],
+              ['generaciones', t('Generaciones', 'Generations')],
+              ['nacional', t('Nacional', 'National')],
+              ['formas', t('Formas', 'Forms')],
             ] as [CollectionTab, string][]
           ).map(([key, label]) => (
             <button
@@ -604,14 +634,15 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
                 isShundo
-                  ? ES_STRINGS.shundos.searchPlaceholder
-                  : ES_STRINGS.nundos.searchPlaceholder
+                  ? strings.shundos.searchPlaceholder
+                  : strings.nundos.searchPlaceholder
               }
               className="flex-1 bg-transparent text-xs font-semibold text-zinc-900 placeholder:text-zinc-500 focus:outline-none min-w-0"
             />
             {search && (
               <button
                 type="button"
+                aria-label={t('Limpiar búsqueda', 'Clear search')}
                 onClick={() => setSearch('')}
                 className="p-0.5 rounded-full bg-zinc-200 text-zinc-700"
               >
@@ -624,7 +655,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
               className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold flex items-center gap-1 shrink-0"
             >
               <ArrowUpDown className="w-3 h-3" />
-              {sortMode === 'dex' ? 'N.°' : 'A-Z'}
+              {sortMode === 'dex' ? t('N.°', 'No.') : 'A-Z'}
             </button>
             {activeTab === 'generaciones' ? (
               <button
@@ -632,7 +663,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                 onClick={toggleAllGenerations}
                 className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold shrink-0"
               >
-                {allGensExpanded ? 'Plegar' : 'Desplegar'}
+                {allGensExpanded ? t('Plegar', 'Collapse') : t('Desplegar', 'Expand')}
               </button>
             ) : (
               <button
@@ -649,9 +680,15 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {(
               [
-                ['owned', `Tengo (${ownedIds.length})`],
-                ['all', `Todos (${POKEDEX.length})`],
-                ['missing', `Faltan (${POKEDEX.length - ownedIds.length})`],
+                ['owned', t(`Tengo (${ownedIds.length})`, `Owned (${ownedIds.length})`)],
+                ['all', t(`Todos (${POKEDEX.length})`, `All (${POKEDEX.length})`)],
+                [
+                  'missing',
+                  t(
+                    `Faltan (${POKEDEX.length - ownedIds.length})`,
+                    `Missing (${POKEDEX.length - ownedIds.length})`
+                  ),
+                ],
               ] as [CollectionStatusFilter, string][]
             ).map(([k, label]) => (
               <button
@@ -704,7 +741,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                           style={{ background: genTheme.barGradient }}
                         />
                         <span className="text-xs font-extrabold text-zinc-900 truncate">
-                          {gen.title}
+                          {isEn ? gen.title.replace('Teselia', 'Unova') : gen.title}
                         </span>
                         <span className="text-[10px] font-mono text-zinc-500 shrink-0">
                           {gen.rangeLabel}
@@ -741,7 +778,10 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                     <div className="px-2.5 pb-2.5 pt-1">
                       {gen.items.length === 0 ? (
                         <div className="py-4 text-center text-[11px] text-zinc-500">
-                          Ningún Pokémon en esta generación con el filtro actual.
+                          {t(
+                            'Ningún Pokémon en esta generación con el filtro actual.',
+                            'No Pokémon in this generation match the current filter.'
+                          )}
                         </div>
                       ) : (
                         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
@@ -767,7 +807,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
             {sortedAll.length === 0 ? (
               <div className="soft-card rounded-3xl p-6 text-center space-y-3">
                 <div className="text-xs text-zinc-500">
-                  {isShundo ? ES_STRINGS.shundos.empty : ES_STRINGS.nundos.empty}
+                  {isShundo ? strings.shundos.empty : strings.nundos.empty}
                 </div>
                 {statusFilter === 'owned' && (
                   <button
@@ -775,7 +815,10 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                     onClick={() => setStatusFilter('all')}
                     className="px-4 py-2 rounded-full team-btn text-xs font-bold"
                   >
-                    Ver los {POKEDEX.length} Pokémon para marcar
+                    {t(
+                      `Ver los ${POKEDEX.length} Pokémon para marcar`,
+                      `View all ${POKEDEX.length} Pokémon to mark`
+                    )}
                   </button>
                 )}
               </div>
@@ -792,7 +835,10 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           <>
             {formsSpecies.length === 0 ? (
               <div className="soft-card rounded-3xl p-6 text-center text-xs text-zinc-500">
-                No hay formas que coincidan con el filtro actual.
+                {t(
+                  'No hay formas que coincidan con el filtro actual.',
+                  'No forms match the current filter.'
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
@@ -825,15 +871,19 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                   />
                   <div className="min-w-0">
                     <div className="text-sm font-black text-zinc-900 truncate">
-                      N.° {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
+                      {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
                     </div>
                     <div className="text-[11px] text-zinc-500">
-                      Formas y etiquetas en {isShundo ? 'Shundos (100% ★)' : 'Nundos (0%)'}
+                      {t(
+                        `Formas y etiquetas en ${isShundo ? 'Shundos (100% ★)' : 'Nundos (0%)'}`,
+                        `Forms & tags in ${isShundo ? 'Shundos (100% ★)' : 'Nundos (0%)'}`
+                      )}
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
+                  aria-label={t('Cerrar', 'Close')}
                   onClick={() => setEditingDex(null)}
                   className="p-2 rounded-full bg-zinc-200 text-zinc-900"
                 >
@@ -853,14 +903,20 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {ownedSet.has(editingSpecies.id)
-                  ? `Quitar de ${isShundo ? 'Shundos' : '0%'}`
-                  : `Marcar como ${isShundo ? 'Shundo 100% ★' : 'Nundo 0%'}`}
+                  ? t(
+                      `Quitar de ${isShundo ? 'Shundos' : '0%'}`,
+                      `Remove from ${isShundo ? 'Shundos' : '0%'}`
+                    )
+                  : t(
+                      `Marcar como ${isShundo ? 'Shundo 100% ★' : 'Nundo 0%'}`,
+                      `Mark as ${isShundo ? 'Shundo 100% ★' : 'Nundo 0%'}`
+                    )}
               </button>
 
               {editingSuggestions.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-bold text-zinc-600">
-                    Formas disponibles (//etiqueta)
+                    {t('Formas disponibles (//etiqueta)', 'Available forms (//tag)')}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {editingSuggestions.map((tag) => {
@@ -924,14 +980,17 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                     type="text"
                     value={customNoteInput}
                     onChange={(e) => setCustomNoteInput(e.target.value)}
-                    placeholder="Otra forma o nota (ej: disfraz, fondo, oscuro)..."
+                    placeholder={t(
+                      'Otra forma o nota (ej: disfraz, fondo, oscuro)...',
+                      'Other form or note (e.g. costume, background, shadow)...'
+                    )}
                     className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none"
                   />
                   <button
                     type="submit"
                     className="px-4 py-2 rounded-full team-btn text-xs font-bold shrink-0"
                   >
-                    Añadir
+                    {t('Añadir', 'Add')}
                   </button>
                 </form>
               )}

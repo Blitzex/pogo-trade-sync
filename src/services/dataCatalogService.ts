@@ -13,6 +13,7 @@ import { DEFAULT_COSTUMES, applyLiveCostumesPatch } from '../data/costumes';
 import { POKEMON_FORM_VARIANTS, applyLiveCombatStatsPatch } from '../data/pokemonCombatStats';
 import { applyLiveShowcaseSizesPatch } from '../data/showcaseSizes';
 import { applyLiveRegionalLocationsPatch } from '../data/regionalLocations';
+import { tr } from '../i18n/es';
 
 const CACHE_KEY = 'tradesync_pg_catalog_cache_v1';
 const LAST_AUTO_REFRESH_KEY = 'tradesync_pg_catalog_last_refresh_v1';
@@ -276,7 +277,10 @@ export async function refreshDataCatalog(
       return {
         ok: false,
         status: fallback,
-        message: 'Sin cambios remotos válidos; se mantienen los datos locales offline.',
+        message: tr(
+          'Sin cambios remotos válidos; se mantienen los datos locales offline.',
+          'No valid remote changes; keeping offline local data.'
+        ),
       };
     }
 
@@ -341,13 +345,19 @@ export async function refreshDataCatalog(
         formVariantsCount: POKEMON_FORM_VARIANTS.length,
         costumesCount: DEFAULT_COSTUMES.length,
       },
-      message: `Base de datos actualizada (${sanitizedManifest.catalogVersion})`,
+      message: tr(
+        `Base de datos actualizada (${sanitizedManifest.catalogVersion})`,
+        `Database updated (${sanitizedManifest.catalogVersion})`
+      ),
     };
   } catch {
     return {
       ok: false,
       status: fallback,
-      message: 'Modo offline: usando base de datos local verificada.',
+      message: tr(
+        'Modo offline: usando base de datos local verificada.',
+        'Offline mode: using verified local database.'
+      ),
     };
   }
 }

@@ -149,3 +149,29 @@ export function getPokemonSpriteUrl(dexId: number, shiny = false): string {
 export function formatDexNumber(dexId: number): string {
   return dexId < 1000 ? String(dexId).padStart(3, '0') : String(dexId);
 }
+
+const REGION_EN_LABELS: Record<RegionName, string> = {
+  Kanto: 'Kanto',
+  Johto: 'Johto',
+  Hoenn: 'Hoenn',
+  Sinnoh: 'Sinnoh',
+  Teselia: 'Unova',
+  Kalos: 'Kalos',
+  Alola: 'Alola',
+  Desconocida: 'Unknown',
+  Galar: 'Galar',
+  Hisui: 'Hisui',
+  Paldea: 'Paldea',
+};
+
+export function getLocalizedRegionName(region: RegionName, lang: 'es' | 'en' = 'es'): string {
+  return lang === 'en' ? (REGION_EN_LABELS[region] ?? region) : region;
+}
+
+export function getLocalizedSpeciesName(
+  species: Pick<PokemonSpecies, 'id' | 'name'>,
+  lang: 'es' | 'en' = 'es'
+): string {
+  if (lang === 'en' && species.id === 772) return 'Type: Null';
+  return species.name;
+}

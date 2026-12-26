@@ -48,7 +48,7 @@ import { APP_INFO } from './config/appInfo';
 import { IosInstallBanner } from './components/IosInstallBanner';
 import { ShareAppModal } from './components/ShareAppModal';
 import { TrainerAvatar } from './components/TrainerAvatar';
-import { ES_STRINGS, getUiCopy, setAppLanguage } from './i18n/es';
+import { getStrings, getUiCopy, setAppLanguage, tr } from './i18n/es';
 import { isDeveloperAccount } from './features/devTools/devAccountGuard';
 import {
   hydrateCachedCatalogSync,
@@ -315,11 +315,45 @@ const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   devLogs: 'Logs locales',
 };
 
-function getSectionTitle(tab: SubTab): string {
+const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
+  home: APP_INFO.appName,
+  dexHub: 'Pokédex & Code',
+  evalHub: 'IV, PvP & XXL',
+  eventsHub: 'Events & Competition',
+  pokedex: 'Pokédex',
+  vivillon: 'Vivillon',
+  unown: 'Unown',
+  forms: 'Forms',
+  costumes: 'Costumes',
+  competition: '8h Competition',
+  tradeMatch: 'Trades',
+  pvp: 'PvP Evaluator',
+  boxValue: 'Box Calculator',
+  events: 'Event Planner',
+  bagCleaner: 'Bag Cleaner',
+  raids: 'Raid Cheatsheet',
+  tags: 'Filters',
+  iv: 'IV Evaluator',
+  xxl: 'XXL Showcases',
+  shundos: 'Shundos (100% ★)',
+  nundos: 'Nundos (0%)',
+  vivillonFinder: 'Vivillon Finder',
+  devHub: 'Developer',
+  devOverview: 'Overview & Catalog',
+  devFeedback: 'Feedback Mailbox',
+  devAccounts: 'Accounts',
+  devTelemetry: 'OCR Scanner',
+  devBugs: 'Bug Reports',
+  devCredits: 'Profile & Credits',
+  devLogs: 'Local Logs',
+};
+
+function getSectionTitle(tab: SubTab, lang: 'es' | 'en' = 'es'): string {
   if (tab.startsWith('custom:')) {
-    return findCustomPageBySubTab(tab)?.title ?? 'Menú personalizado';
+    return findCustomPageBySubTab(tab)?.title ?? (lang === 'en' ? 'Custom menu' : 'Menú personalizado');
   }
-  return SECTION_TITLES[tab as BuiltinSubTab] ?? APP_INFO.appName;
+  const map = lang === 'en' ? SECTION_TITLES_EN : SECTION_TITLES;
+  return map[tab as BuiltinSubTab] ?? APP_INFO.appName;
 }
 
 const PARENT_HUB: Partial<Record<BuiltinSubTab, BuiltinSubTab>> = {
@@ -407,6 +441,7 @@ export default function App() {
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('me');
   const [subTab, setSubTab] = useState<SubTab>('home');
   const [roomMenuOpen, setRoomMenuOpen] = useState(false);
+  const [roomInitialProfileUser, setRoomInitialProfileUser] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileSetupMode, setProfileSetupMode] = useState<ProfileSetupMode>('edit');
   const [focusLocalRegionalsNonce, setFocusLocalRegionalsNonce] = useState(0);
@@ -582,6 +617,7 @@ export default function App() {
     let active = true;
     void loadPersistedState().then((loaded) => {
       if (!active) return;
+      setAppLanguage(loaded.settings.language ?? 'es');
       setState(loaded);
       setHydrated(true);
     });
@@ -596,8 +632,9 @@ export default function App() {
   const handleCheckUpdate = useCallback(
     async (sourceUrl: string, silent = false) => {
       if (!sourceUrl.trim()) return;
+      const lang = stateRef.current.settings.language ?? 'es';
       setCheckingUpdate(true);
-      if (!silent) setUpdateStatusMsg('Buscando nueva versión...');
+      if (!silent) setUpdateStatusMsg(tr('Buscando nueva versión...', 'Checking for updates...', lang));
       const res = await checkForAppUpdate(sourceUrl);
       setCheckingUpdate(false);
       setAppVersion(res.current);
@@ -612,24 +649,58 @@ export default function App() {
 
       if (res.hasUpdate && res.latest) {
         setAvailableUpdate(res.latest);
-        setUpdateStatusMsg(`Disponible versión ${res.latest.versionName}`);
+        setUpdateStatusMsg(
+          tr(
+            `Disponible versión ${res.latest.versionName}`,
+            `Version ${res.latest.versionName} available`,
+            lang
+          )
+        );
         if (notifiedUpdateVersionRef.current !== res.latest.versionName) {
           notifiedUpdateVersionRef.current = res.latest.versionName;
-          showToast(`🚀 Nueva actualización disponible: v${res.latest.versionName}`);
+          showToast(
+            tr(
+              `🚀 Nueva actualización disponible: v${res.latest.versionName}`,
+              `🚀 New update available: v${res.latest.versionName}`,
+              lang
+            )
+          );
           if (stateRef.current.settings.notificationsEnabled) {
             void sendUpdateNotification(
-              `Actualización ${APP_INFO.appName} v${res.latest.versionName}`,
-              'Abre la app y pulsa Actualizar para instalarla en 1 toque.'
+              tr(
+                `Actualización ${APP_INFO.appName} v${res.latest.versionName}`,
+                `${APP_INFO.appName} v${res.latest.versionName} update`,
+                lang
+              ),
+              tr(
+                'Abre la app y pulsa Actualizar para instalarla en 1 toque.',
+                'Open the app and tap Update to install in 1 tap.',
+                lang
+              )
             );
           }
         } else if (!silent) {
-          showToast(`Nueva actualización disponible: v${res.latest.versionName}`);
+          showToast(
+            tr(
+              `Nueva actualización disponible: v${res.latest.versionName}`,
+              `New update available: v${res.latest.versionName}`,
+              lang
+            )
+          );
         }
       } else {
         setAvailableUpdate(null);
         if (!silent) {
-          setUpdateStatusMsg(`Ya tienes la última versión (v${res.current.versionName})`);
-          showToast('Ya tienes la última versión instalada');
+          setUpdateStatusMsg(
+            tr(
+              `Ya tienes la última versión (v${res.current.versionName})`,
+              `You already have the latest version (v${res.current.versionName})`,
+              lang
+            )
+          );
+          showToast(
+            tr('Ya tienes la última versión instalada', 'You are on the latest version', lang)
+          );
         }
       }
     },
@@ -638,8 +709,9 @@ export default function App() {
 
   const handleInstallUpdate = useCallback(
     async (apkUrl: string) => {
+      const lang = stateRef.current.settings.language ?? 'es';
       setUpdateProgress({ percent: 0, downloadedBytes: 0, totalBytes: 0 });
-      setUpdateStatusMsg('Descargando APK...');
+      setUpdateStatusMsg(tr('Descargando APK...', 'Downloading APK...', lang));
       const res = await downloadAndInstallApk(apkUrl, (prog) => {
         setUpdateProgress(prog);
       });
@@ -965,7 +1037,6 @@ export default function App() {
       ),
       lastOnlineAt: Date.now(),
       version: s.version,
-      sharedUpdateSource: s.settings.updateSourceUrl?.trim() || undefined,
     };
   }, []);
 
@@ -973,7 +1044,7 @@ export default function App() {
   const refreshServerFriends = useCallback(
     async (pushOwnToo = false) => {
       const curr = stateRef.current;
-      if (!curr.activeProfile) return;
+      if (!curr.activeProfile || curr.activeProfile.id === 'studio-preview-local') return;
       const serverUrl = curr.settings.customBackendUrl;
 
       if (pushOwnToo) {
@@ -1005,14 +1076,15 @@ export default function App() {
         appVersionName: appVersion.versionName,
         serverUrl,
       });
+      const curLang = curr.settings.language ?? 'es';
       if (!res) {
         setConnectionState('offline');
-        setConnectionMessage('Modo local');
+        setConnectionMessage(tr('Modo local', 'Offline mode', curLang));
         return;
       }
 
       setConnectionState('live');
-      setConnectionMessage('Sincronizado en vivo');
+      setConnectionMessage(tr('Sincronizado en vivo', 'Synced live', curLang));
 
       if (res.myFriendCode) {
         setMyFriendCode(res.myFriendCode);
@@ -1032,8 +1104,16 @@ export default function App() {
         if (!notifiedRequestUsersRef.current.has(req.normalizedUsername)) {
           notifiedRequestUsersRef.current.add(req.normalizedUsername);
           if (curr.settings.notificationsEnabled && nextIncoming.length > 0) {
-            const msg = `${req.username} te ha enviado una solicitud de amistad`;
-            void sendUpdateNotification('TradeSync PG — Solicitud de amistad', msg, `req-${req.normalizedUsername}`);
+            const msg = tr(
+              `${req.username} te ha enviado una solicitud de amistad`,
+              `${req.username} sent you a friend request`,
+              curLang
+            );
+            void sendUpdateNotification(
+              tr('TradeSync PG — Solicitud de amistad', 'TradeSync PG — Friend Request', curLang),
+              msg,
+              `req-${req.normalizedUsername}`
+            );
           }
         }
       }
@@ -1214,7 +1294,7 @@ export default function App() {
       }
       return next;
     });
-    showToast('Último cambio deshecho');
+    showToast(tr('Último cambio deshecho', 'Last change undone', stateRef.current.settings.language));
   };
 
   const handleLogin = (
@@ -1274,7 +1354,7 @@ export default function App() {
       setProfileSetupMode('register');
       setProfileModalOpen(true);
     } else {
-      showToast(`¡Bienvenido, ${profile.username}!`);
+      showToast(tr(`¡Bienvenido, ${profile.username}!`, `Welcome, ${profile.username}!`, stateRef.current.settings.language));
     }
   };
 
@@ -1305,7 +1385,7 @@ export default function App() {
         luckyTrades: payload.luckyTrades ?? prev.luckyTrades ?? [],
         showcaseCandidates: payload.showcaseCandidates ?? prev.showcaseCandidates ?? [],
         savedRooms: payload.savedRooms ?? prev.savedRooms,
-        directFriends: payload.directFriends ?? prev.directFriends ?? [],
+        directFriends: [],
         eventPlans: payload.eventPlans ?? prev.eventPlans ?? {},
         playedEvents: payload.playedEvents ?? prev.playedEvents ?? [],
         customEvents: payload.customEvents ?? prev.customEvents ?? [],
@@ -1321,7 +1401,14 @@ export default function App() {
         version: prev.version + 1,
       };
     });
-    showToast(customToast ?? `Cuenta de ${payload.profile.username} restaurada correctamente`);
+    showToast(
+      customToast ??
+        tr(
+          `Cuenta de ${payload.profile.username} restaurada correctamente`,
+          `${payload.profile.username}'s account restored successfully`,
+          payload.settings?.language ?? stateRef.current.settings.language
+        )
+    );
   };
 
   const remoteList = useMemo(
@@ -1356,6 +1443,8 @@ export default function App() {
 
   const appLang = state.settings.language ?? 'es';
   const ui = getUiCopy(appLang);
+  const strings = getStrings(appLang);
+  const t = (es: string, en: string) => tr(es, en, appLang);
 
   useEffect(() => {
     setAppLanguage(appLang);
@@ -1482,7 +1571,7 @@ export default function App() {
   if (!hydrated) {
     return (
       <div className="min-h-screen bg-[#0b1020] flex items-center justify-center text-slate-400 text-sm">
-        Cargando {APP_INFO.appName}...
+        {t(`Cargando ${APP_INFO.appName}...`, `Loading ${APP_INFO.appName}...`)}
       </div>
     );
   }
@@ -1575,7 +1664,10 @@ export default function App() {
           },
         };
       },
-      `Añadido disfraz ${item.pokemonName} (${item.costumeName})`,
+      t(
+        `Añadido disfraz ${item.pokemonName} (${item.costumeName})`,
+        `Added costume ${item.pokemonName} (${item.costumeName})`
+      ),
       'costume'
     );
   };
@@ -1602,7 +1694,7 @@ export default function App() {
     );
   };
 
-  const categoryLabel = category === 'hundo' ? 'Cienes 100%' : 'Shinies';
+  const categoryLabel = category === 'hundo' ? t('Cienes 100%', 'Hundos 100%') : 'Shinies';
 
   const pinnedShortcuts: SubTab[] =
     Array.isArray(state.settings.pinnedShortcuts)
@@ -1618,11 +1710,16 @@ export default function App() {
         ...prev,
         settings: { ...prev.settings, pinnedShortcuts: next },
       }));
-      showToast(`"${getSectionTitle(key)}" quitado de la barra inferior`);
+      showToast(
+        t(
+          `"${getSectionTitle(key, appLang)}" quitado de la barra inferior`,
+          `"${getSectionTitle(key, appLang)}" unpinned from bottom bar`
+        )
+      );
       return;
     }
     if (pinnedShortcuts.length >= 4) {
-      showToast(ES_STRINGS.navigation.maxPinnedReached);
+      showToast(strings.navigation.maxPinnedReached);
       return;
     }
     const next = [...pinnedShortcuts, key].slice(0, 4);
@@ -1630,7 +1727,12 @@ export default function App() {
       ...prev,
       settings: { ...prev.settings, pinnedShortcuts: next },
     }));
-    showToast(`"${getSectionTitle(key)}" fijado en la barra inferior`);
+    showToast(
+      t(
+        `"${getSectionTitle(key, appLang)}" fijado en la barra inferior`,
+        `"${getSectionTitle(key, appLang)}" pinned to bottom bar`
+      )
+    );
   };
 
   const homeStatCards: readonly ('hundo' | 'shiny' | 'shundos' | 'nundos')[] =
@@ -1643,7 +1745,7 @@ export default function App() {
     const exists = current.includes(cardId);
     if (exists) {
       if (current.length <= 1) {
-        showToast('Debe quedar al menos 1 tarjeta visible en Inicio');
+        showToast(t('Debe quedar al menos 1 tarjeta visible en Inicio', 'Keep at least 1 card visible on Home'));
         return;
       }
       const next = current.filter((id) => id !== cardId);
@@ -1654,7 +1756,7 @@ export default function App() {
       return;
     }
     if (current.length >= 3) {
-      showToast('Máximo 3 tarjetas a la vez. Desmarca una primero.');
+      showToast(t('Máximo 3 tarjetas a la vez. Desmarca una primero.', 'Max 3 cards at once. Uncheck one first.'));
       return;
     }
     const next = [...current, cardId];
@@ -1708,13 +1810,13 @@ export default function App() {
   const isHome = subTab === 'home';
   const backTarget: BuiltinSubTab = getParentHub(subTab);
   const SHORT_BACK_LABELS: Partial<Record<BuiltinSubTab, string>> = {
-    home: 'Inicio',
-    dexHub: 'Código',
-    evalHub: 'Valorar',
-    eventsHub: 'Eventos',
+    home: t('Inicio', 'Home'),
+    dexHub: t('Código', 'Code'),
+    evalHub: t('Valorar', 'Eval'),
+    eventsHub: t('Eventos', 'Events'),
     devHub: 'Dev',
   };
-  const backLabel = SHORT_BACK_LABELS[backTarget] ?? getSectionTitle(backTarget);
+  const backLabel = SHORT_BACK_LABELS[backTarget] ?? getSectionTitle(backTarget, appLang);
   const pinnedFriendSet = new Set(
     (state.settings.pinnedFriendUsernames ?? []).map((u) => u.trim().toLowerCase())
   );
@@ -1732,11 +1834,7 @@ export default function App() {
         })()
       : pinnedRemoteBase;
 
-  const totalFriendsCount = Math.max(
-    serverFriends.length,
-    remoteList.length,
-    (state.directFriends ?? []).length
-  );
+  const totalFriendsCount = Math.max(serverFriends.length, remoteList.length);
 
   const togglePinFriend = (normalizedUsername: string, displayName: string) => {
     const norm = normalizedUsername.trim().toLowerCase();
@@ -1748,8 +1846,14 @@ export default function App() {
       const next = exists ? current.filter((u) => u !== norm) : [...current, norm];
       showToast(
         exists
-          ? `${displayName} quitado de destacados en Inicio`
-          : `★ ${displayName} destacado en Inicio y barra rápida`
+          ? t(
+              `${displayName} quitado de destacados en Inicio`,
+              `${displayName} unpinned from Home`
+            )
+          : t(
+              `★ ${displayName} destacado en Inicio y barra rápida`,
+              `★ ${displayName} pinned to Home & quick bar`
+            )
       );
       return {
         ...prev,
@@ -1820,8 +1924,8 @@ export default function App() {
       ? [
           {
             key: 'devHub',
-            title: 'Desarrollador',
-            subtitle: 'Métricas, buzón, cuentas y créditos',
+            title: t('Desarrollador', 'Developer'),
+            subtitle: t('Métricas, buzón, cuentas y créditos', 'Metrics, mailbox, accounts & credits'),
             icon: Shield,
             pastel: 'bg-indigo-100 text-indigo-700',
           },
@@ -1832,50 +1936,50 @@ export default function App() {
   const devHubCards = [
     {
       key: 'devOverview' as BuiltinSubTab,
-      title: 'Resumen y Catálogo',
-      subtitle: 'Métricas en vivo y catálogo',
+      title: t('Resumen y Catálogo', 'Overview & Catalog'),
+      subtitle: t('Métricas en vivo y catálogo', 'Live metrics & catalog'),
       icon: Activity,
       pastel: 'bg-sky-100 text-sky-700',
     },
     {
       key: 'devFeedback' as BuiltinSubTab,
-      title: 'Buzón de comentarios',
-      subtitle: 'Errores, ideas y agradecimientos',
+      title: t('Buzón de comentarios', 'Feedback Mailbox'),
+      subtitle: t('Errores, ideas y agradecimientos', 'Bugs, ideas & thanks'),
       icon: Inbox,
       pastel: 'bg-indigo-100 text-indigo-700',
     },
     {
       key: 'devAccounts' as BuiltinSubTab,
-      title: 'Cuentas',
-      subtitle: 'Usuarios, sesiones y bóvedas',
+      title: t('Cuentas', 'Accounts'),
+      subtitle: t('Usuarios, sesiones y bóvedas', 'Users, sessions & vaults'),
       icon: Users,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
       key: 'devTelemetry' as BuiltinSubTab,
-      title: 'Escáner OCR',
-      subtitle: 'Tasa de acierto y purga',
+      title: t('Escáner OCR', 'OCR Scanner'),
+      subtitle: t('Tasa de acierto y purga', 'Accuracy rate & purge'),
       icon: ScanLine,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'devBugs' as BuiltinSubTab,
-      title: 'Reportes de Bugs',
-      subtitle: 'Incidencias técnicas enviadas',
+      title: t('Reportes de Bugs', 'Bug Reports'),
+      subtitle: t('Incidencias técnicas enviadas', 'Submitted technical issues'),
       icon: Bug,
       pastel: 'bg-rose-100 text-rose-700',
     },
     {
       key: 'devCredits' as BuiltinSubTab,
-      title: 'Perfil y Créditos',
-      subtitle: 'Bio, redes y vista previa',
+      title: t('Perfil y Créditos', 'Profile & Credits'),
+      subtitle: t('Bio, redes y vista previa', 'Bio, socials & live preview'),
       icon: Flag,
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
       key: 'devLogs' as BuiltinSubTab,
-      title: 'Logs locales',
-      subtitle: 'Diagnóstico del dispositivo',
+      title: t('Logs locales', 'Local Logs'),
+      subtitle: t('Diagnóstico del dispositivo', 'Device diagnostics'),
       icon: Terminal,
       pastel: 'bg-cyan-100 text-cyan-700',
     },
@@ -1886,63 +1990,78 @@ export default function App() {
     {
       key: 'pokedex',
       title: 'Pokédex',
-      subtitle: `${activeCategoryState.filter.dexEntries.length} en lista`,
+      subtitle: t(
+        `${activeCategoryState.filter.dexEntries.length} en lista`,
+        `${activeCategoryState.filter.dexEntries.length} in list`
+      ),
       icon: Grid,
       pastel: 'bg-sky-100 text-sky-700',
     },
     {
       key: 'forms',
-      title: 'Formas',
-      subtitle: 'Sincronizado con Pokédex',
+      title: t('Formas', 'Forms'),
+      subtitle: t('Sincronizado con Pokédex', 'Synced with Pokédex'),
       icon: Layers,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'vivillon',
       title: 'Vivillon',
-      subtitle: `${Object.keys(activeCategoryState.filter.excludedVivillon).length}/20 obtenidos`,
+      subtitle: t(
+        `${Object.keys(activeCategoryState.filter.excludedVivillon).length}/20 obtenidos`,
+        `${Object.keys(activeCategoryState.filter.excludedVivillon).length}/20 obtained`
+      ),
       icon: Bug,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
       key: 'unown',
       title: 'Unown',
-      subtitle: `${Object.values(activeCategoryState.unownObtained ?? {}).filter(Boolean).length}/28 letras`,
+      subtitle: t(
+        `${Object.values(activeCategoryState.unownObtained ?? {}).filter(Boolean).length}/28 letras`,
+        `${Object.values(activeCategoryState.unownObtained ?? {}).filter(Boolean).length}/28 letters`
+      ),
       icon: HelpCircle,
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
       key: 'costumes',
-      title: 'Disfraces',
-      subtitle: `${DEFAULT_COSTUMES.length} eventos`,
+      title: t('Disfraces', 'Costumes'),
+      subtitle: t(`${DEFAULT_COSTUMES.length} eventos`, `${DEFAULT_COSTUMES.length} events`),
       icon: Shirt,
       pastel: 'bg-rose-100 text-rose-700',
     },
     {
       key: 'shundos',
       title: 'Shundos (100% ★)',
-      subtitle: `${shundoCount} en vitrina`,
+      subtitle: t(`${shundoCount} en vitrina`, `${shundoCount} in showcase`),
       icon: Sparkles,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'nundos',
       title: 'Nundos (0%)',
-      subtitle: nundoCount > 0 ? `${nundoCount} en colección` : 'Opcional · 0/0/0',
+      subtitle:
+        nundoCount > 0
+          ? t(`${nundoCount} en colección`, `${nundoCount} collected`)
+          : t('Opcional · 0/0/0', 'Optional · 0/0/0'),
       icon: Award,
       pastel: 'bg-rose-100 text-rose-700',
     },
     {
       key: 'bagCleaner',
-      title: 'Limpiar Inventario',
-      subtitle: 'Transferir Pokémon seguros',
+      title: t('Limpiar Inventario', 'Bag Cleaner'),
+      subtitle: t('Transferir Pokémon seguros', 'Safe transfer strings'),
       icon: Sparkles,
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
       key: 'tags',
-      title: 'Filtros',
-      subtitle: `${activeCategoryState.filter.customTags.length} etiquetas`,
+      title: t('Filtros', 'Filters'),
+      subtitle: t(
+        `${activeCategoryState.filter.customTags.length} etiquetas`,
+        `${activeCategoryState.filter.customTags.length} tags`
+      ),
       icon: SlidersHorizontal,
       pastel: 'bg-teal-100 text-teal-700',
     },
@@ -1951,29 +2070,29 @@ export default function App() {
   const evalHubCards = resolveStudioMenuCards('evalHub', [
     {
       key: 'iv',
-      title: 'Evaluador IV',
-      subtitle: 'Botón flotante y mote',
+      title: t('Evaluador IV', 'IV Evaluator'),
+      subtitle: t('Botón flotante y mote', 'Floating scanner & nickname'),
       icon: Gauge,
       pastel: 'bg-blue-100 text-blue-700',
     },
     {
       key: 'pvp',
-      title: 'Rangos PvP',
-      subtitle: 'Chica, Super, Ultra y Máster',
+      title: t('Rangos PvP', 'PvP Ranks'),
+      subtitle: t('Chica, Super, Ultra y Máster', 'Little, Great, Ultra & Master'),
       icon: Swords,
       pastel: 'bg-indigo-100 text-indigo-700',
     },
     {
       key: 'xxl',
-      title: 'Exhibiciones XXL',
-      subtitle: 'Escáner y puntos exactos',
+      title: t('Exhibiciones XXL', 'XXL Showcases'),
+      subtitle: t('Escáner y puntos exactos', 'Scanner & exact score'),
       icon: Trophy,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'raids',
-      title: 'Chuleta Raids',
-      subtitle: 'PC 100% y debilidades',
+      title: t('Chuleta Raids', 'Raid Cheatsheet'),
+      subtitle: t('PC 100% y debilidades', '100% CP & weaknesses'),
       icon: ShieldAlert,
       pastel: 'bg-rose-100 text-rose-700',
     },
@@ -1982,14 +2101,14 @@ export default function App() {
   const eventsHubCards = resolveStudioMenuCards('eventsHub', [
     {
       key: 'events',
-      title: 'Planificador de Eventos',
-      subtitle: 'Cruce con tus faltantes y PNG',
+      title: t('Planificador de Eventos', 'Event Planner'),
+      subtitle: t('Cruce con tus faltantes y PNG', 'Cross-match missing lists & PNG'),
       icon: Calendar,
       pastel: 'bg-violet-100 text-violet-700',
     },
     {
       key: 'competition',
-      title: 'Competición 8h',
+      title: t('Competición 8h', '8h Competition'),
       subtitle: `${myCompTotals.total} pts · ${activeCompetition.eventName}`,
       icon: Flame,
       pastel: 'bg-amber-100 text-amber-700',
@@ -2019,7 +2138,7 @@ export default function App() {
                   setProfileSetupMode('edit');
                   setProfileModalOpen(true);
                 }}
-                title="Mi perfil de entrenador, avatar y código QR"
+                title={t('Mi perfil de entrenador, avatar y código QR', 'My trainer profile, avatar & QR code')}
                 className="inline-flex items-center gap-2 pr-3 pl-1 py-1 rounded-full bg-zinc-100 border border-zinc-200/90 shadow-xs text-xs font-extrabold text-zinc-900 min-w-0 max-w-[72%]"
               >
                 <TrainerAvatar
@@ -2033,8 +2152,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShareAppModalOpen(true)}
-                aria-label="Compartir app"
-                title="Compartir app (Android e iPhone)"
+                aria-label={t('Compartir app', 'Share app')}
+                title={t('Compartir app (Android e iPhone)', 'Share app (Android & iPhone)')}
                 className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs shrink-0"
               >
                 <Share2 className="w-4 h-4" />
@@ -2044,7 +2163,7 @@ export default function App() {
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <button
                 type="button"
-                aria-label={`Volver a ${getSectionTitle(backTarget)}`}
+                aria-label={t(`Volver a ${getSectionTitle(backTarget, appLang)}`, `Back to ${getSectionTitle(backTarget, appLang)}`)}
                 onClick={() => setSubTab(backTarget)}
                 className="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200/90 shadow-xs text-[11px] font-bold text-zinc-800 shrink-0"
               >
@@ -2052,7 +2171,7 @@ export default function App() {
                 <span>{backLabel}</span>
               </button>
               <h1 className="text-xs font-extrabold tracking-tight text-zinc-900 truncate min-w-0">
-                {getSectionTitle(subTab)}
+                {getSectionTitle(subTab, appLang)}
               </h1>
             </div>
           )}
@@ -2062,7 +2181,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleUndo}
-                title="Deshacer último cambio"
+                title={t('Deshacer último cambio', 'Undo last change')}
                 className="p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
               >
                 <Undo2 className="w-4 h-4" />
@@ -2072,7 +2191,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setRoomMenuOpen(true)}
-              title="Sección de Amigos y solicitudes"
+              title={t('Sección de Amigos y solicitudes', 'Friends & requests')}
               className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200/90 text-zinc-800 text-[11px] font-extrabold shadow-xs"
             >
               <Users className="w-3.5 h-3.5 team-text shrink-0" />
@@ -2091,7 +2210,7 @@ export default function App() {
                 setModalTab('account');
                 setModalOpen(true);
               }}
-              title="Ajustes, cuenta y respaldo"
+              title={t('Ajustes, cuenta y respaldo', 'Settings, account & backup')}
               className="relative p-2 rounded-full bg-white border border-zinc-200/90 text-zinc-700 shadow-xs"
             >
               <Settings className="w-4 h-4" />
@@ -2166,7 +2285,7 @@ export default function App() {
                   onClick={() => setRoomMenuOpen(true)}
                   className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-700 border border-zinc-200"
                 >
-                  +{remoteList.length - pinnedRemoteList.length} más
+                  +{remoteList.length - pinnedRemoteList.length} {t('más', 'more')}
                 </button>
               )}
             </div>
@@ -2183,7 +2302,7 @@ export default function App() {
             incomingRequests={incomingRequests}
             outgoingRequests={outgoingRequests}
             pinnedFriendUsernames={state.settings.pinnedFriendUsernames}
-            directFriends={state.directFriends ?? []}
+            initialProfileUsername={roomInitialProfileUser}
             activeProfile={state.activeProfile}
             remoteMembers={state.remoteMembers}
             connectionState={connectionState}
@@ -2207,8 +2326,8 @@ export default function App() {
                 message:
                   res.message ||
                   (res.status === 'accepted'
-                    ? `¡Ahora sois amigos en TradeSync PG!`
-                    : 'Solicitud de amistad enviada'),
+                    ? t('¡Ahora sois amigos en TradeSync PG!', 'You are now friends on TradeSync PG!')
+                    : t('Solicitud de amistad enviada', 'Friend request sent')),
               };
             }}
             onAcceptFriendRequest={async (requesterNorm) => {
@@ -2221,9 +2340,9 @@ export default function App() {
               });
               if (ok) {
                 await refreshServerFriends(true);
-                showToast('Solicitud de amistad aceptada');
+                showToast(t('Solicitud de amistad aceptada', 'Friend request accepted'));
               } else {
-                showToast('No se pudo aceptar la solicitud');
+                showToast(t('No se pudo aceptar la solicitud', 'Could not accept friend request'));
               }
             }}
             onDeclineFriendRequest={async (targetNorm, direction) => {
@@ -2238,7 +2357,9 @@ export default function App() {
               if (ok) {
                 await refreshServerFriends(false);
                 showToast(
-                  direction === 'outgoing' ? 'Solicitud cancelada' : 'Solicitud rechazada'
+                  direction === 'outgoing'
+                    ? t('Solicitud cancelada', 'Request cancelled')
+                    : t('Solicitud rechazada', 'Request declined')
                 );
               }
             }}
@@ -2279,16 +2400,24 @@ export default function App() {
               ) {
                 setSelectedOwnerId('me');
               }
-              showToast('Amigo eliminado de tu lista');
+              showToast(t('Amigo eliminado de tu lista', 'Friend removed from your list'));
             }}
             onSelectMemberToView={(memberId) => {
               setSelectedOwnerId(memberId);
               setUnreadRemoteCount(0);
               if (memberId !== 'me' && state.remoteMembers[memberId]) {
-                showToast(`Viendo lista de ${state.remoteMembers[memberId].profile.username}`);
+                showToast(
+                  t(
+                    `Viendo lista de ${state.remoteMembers[memberId].profile.username}`,
+                    `Viewing ${state.remoteMembers[memberId].profile.username}'s list`
+                  )
+                );
               }
             }}
-            onClose={() => setRoomMenuOpen(false)}
+            onClose={() => {
+              setRoomMenuOpen(false);
+              setRoomInitialProfileUser(null);
+            }}
             onToast={showToast}
           />
         </Suspense>
@@ -2330,7 +2459,7 @@ export default function App() {
               if (wasRegister) {
                 setSubTab('home');
               } else {
-                showToast('Perfil de entrenador guardado');
+                showToast(t('Perfil de entrenador guardado', 'Trainer profile saved'));
               }
             }}
             onViewLocalRegionals={() => {
@@ -2369,10 +2498,18 @@ export default function App() {
               <div className="min-w-0">
                 <div className="font-extrabold text-zinc-900 truncate">
                   {updateProgress
-                    ? `Descargando v${availableUpdate.versionName}... ${updateProgress.percent}%`
-                    : `Nueva versión v${availableUpdate.versionName} lista`}
+                    ? t(
+                        `Descargando v${availableUpdate.versionName}... ${updateProgress.percent}%`,
+                        `Downloading v${availableUpdate.versionName}... ${updateProgress.percent}%`
+                      )
+                    : t(
+                        `Nueva versión v${availableUpdate.versionName} lista`,
+                        `New version v${availableUpdate.versionName} ready`
+                      )}
                 </div>
-                <div className="text-[10px] text-zinc-500">Toca para ver todas las novedades</div>
+                <div className="text-[10px] text-zinc-500">
+                  {t('Toca para ver todas las novedades', "Tap to see what's new")}
+                </div>
               </div>
             </button>
             <button
@@ -2381,7 +2518,7 @@ export default function App() {
               onClick={() => setDismissedUpdateVersion(null)}
               className="shrink-0 px-3.5 py-1.5 rounded-full team-btn disabled:opacity-50 font-bold text-xs"
             >
-              {updateProgress ? `${updateProgress.percent}%` : 'Ver novedades'}
+              {updateProgress ? `${updateProgress.percent}%` : t('Ver novedades', "What's new")}
             </button>
           </div>
         )}
@@ -2401,23 +2538,41 @@ export default function App() {
                   )}
                   <div className="min-w-0 flex items-baseline gap-1.5">
                     <span className="text-xs font-black text-zinc-900 truncate">
-                      {viewingRemote ? `Viendo a ${viewingRemote.profile.username}` : ui.friends}
+                      {viewingRemote
+                        ? t(`Viendo a ${viewingRemote.profile.username}`, `Viewing ${viewingRemote.profile.username}`)
+                        : ui.friends}
                     </span>
                     <span className="text-[10.5px] font-semibold text-zinc-500 truncate">
                       {viewingRemote
-                        ? '· Solo lectura'
+                        ? t('· Solo lectura', '· Read-only')
                         : totalFriendsCount > 0
                           ? `· ${ui.myList}`
-                          : '· Sin amigos aún'}
+                          : t('· Sin amigos aún', '· No friends yet')}
                     </span>
                   </div>
                 </div>
 
-                <span className="shrink-0 text-[10.5px] font-bold text-zinc-500">
-                  {totalFriendsCount > 0
-                    ? `${totalFriendsCount} amigo${totalFriendsCount === 1 ? '' : 's'}`
-                    : 'Solo tú'}
-                </span>
+                {viewingRemote ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRoomInitialProfileUser(viewingRemote.profile.username.trim().toLowerCase());
+                      setRoomMenuOpen(true);
+                    }}
+                    className="shrink-0 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200/80 text-[10.5px] font-extrabold text-zinc-800 active:scale-95 transition"
+                  >
+                    {t('Ver perfil', 'View profile')}
+                  </button>
+                ) : (
+                  <span className="shrink-0 text-[10.5px] font-bold text-zinc-500">
+                    {totalFriendsCount > 0
+                      ? t(
+                          `${totalFriendsCount} amigo${totalFriendsCount === 1 ? '' : 's'}`,
+                          `${totalFriendsCount} friend${totalFriendsCount === 1 ? '' : 's'}`
+                        )
+                      : t('Solo tú', 'Just you')}
+                  </span>
+                )}
               </div>
 
               {/* Instagram-Stories-inspired circular avatar strip (fits 5-6 friends comfortably) */}
@@ -2428,7 +2583,12 @@ export default function App() {
                   onClick={() => {
                     if (selectedOwnerId !== 'me') {
                       setSelectedOwnerId('me');
-                      showToast(`Volviendo a tu lista (${state.activeProfile!.username})`);
+                      showToast(
+                        t(
+                          `Volviendo a tu lista (${state.activeProfile!.username})`,
+                          `Back to your list (${state.activeProfile!.username})`
+                        )
+                      );
                     }
                   }}
                   className="shrink-0 flex flex-col items-center gap-1 w-14 group active:scale-95 transition"
@@ -2460,7 +2620,7 @@ export default function App() {
 
                 {/* Pinned / Favorite Synced Friends */}
                 {pinnedRemoteList.map(([id, snap]) => {
-                  const pres = getFriendPresenceInfo(snap);
+                  const pres = getFriendPresenceInfo(snap, Date.now(), appLang);
                   const isViewingThis = selectedOwnerId === id;
                   return (
                     <button
@@ -2469,7 +2629,7 @@ export default function App() {
                       onClick={() => {
                         setSelectedOwnerId(id);
                         setUnreadRemoteCount(0);
-                        showToast(`Viendo lista de ${snap.profile.username} (solo lectura)`);
+                        showToast(ui.viewingReadOnly(snap.profile.username));
                       }}
                       title={`${snap.profile.username} · ${pres.label}`}
                       className="shrink-0 flex flex-col items-center gap-1 w-14 group active:scale-95 transition"
@@ -2506,46 +2666,34 @@ export default function App() {
                   );
                 })}
 
-                {/* Pending / Not-yet-synced Pinned Friends */}
-                {[
-                  ...serverFriends
-                    .filter(
-                      (sf) =>
-                        !remoteList.some(
-                          ([, s]) =>
-                            s.profile.id === sf.profileId ||
-                            s.profile.username.trim().toLowerCase() === sf.username.trim().toLowerCase()
-                        ) &&
-                        (!hasExplicitFriendPins ||
-                          pinnedFriendSet.has(sf.normalizedUsername.toLowerCase()))
-                    )
-                    .slice(0, 2)
-                    .map((sf) => ({ id: sf.normalizedUsername, username: sf.username })),
-                  ...(state.directFriends ?? [])
-                    .filter(
-                      (df) =>
-                        !remoteList.some(
-                          ([, s]) =>
-                            s.profile.id === df.id ||
-                            s.profile.username.trim().toLowerCase() === df.username.trim().toLowerCase()
-                        ) &&
-                        !serverFriends.some(
-                          (sf) => sf.username.trim().toLowerCase() === df.username.trim().toLowerCase()
-                        )
-                    )
-                    .slice(0, 2)
-                    .map((df) => ({ id: df.id, username: df.username })),
-                ].map((pendingFriend) => (
+                {/* Accepted Friends who have not uploaded their first list snapshot yet */}
+                {serverFriends
+                  .filter(
+                    (sf) =>
+                      !remoteList.some(
+                        ([, s]) =>
+                          s.profile.id === sf.profileId ||
+                          s.profile.username.trim().toLowerCase() === sf.username.trim().toLowerCase()
+                      ) &&
+                      (!hasExplicitFriendPins ||
+                        pinnedFriendSet.has(sf.normalizedUsername.toLowerCase()))
+                  )
+                  .slice(0, 2)
+                  .map((sf) => ({ id: sf.normalizedUsername, username: sf.username }))
+                  .map((pendingFriend) => (
                   <button
                     key={`pending-${pendingFriend.id}`}
                     type="button"
                     onClick={() => {
                       void refreshServerFriends(true);
                       showToast(
-                        `${pendingFriend.username} aún no ha actualizado la app al servidor nuevo. Su lista aparecerá aquí automáticamente en cuanto la abra.`
+                        t(
+                          `${pendingFriend.username} todavía no ha subido su lista de Pokémon. Aparecerá aquí automáticamente en cuanto abra la app.`,
+                          `${pendingFriend.username} hasn't uploaded their Pokémon list yet. It will appear here automatically once they open the app.`
+                        )
                       );
                     }}
-                    title="Pendiente de sincronizar"
+                    title={t('Pendiente de sincronizar', 'Pending sync')}
                     className="shrink-0 flex flex-col items-center gap-1 w-14 opacity-80 active:scale-95 transition"
                   >
                     <div className="relative p-[2.5px] rounded-full bg-amber-500/45">
@@ -2563,7 +2711,7 @@ export default function App() {
                   type="button"
                   onClick={() => setRoomMenuOpen(true)}
                   className="shrink-0 flex flex-col items-center gap-1 w-14 active:scale-95 transition"
-                  title="Gestionar amigos, favoritos y solicitudes"
+                  title={t('Gestionar amigos, favoritos y solicitudes', 'Manage friends, favorites & requests')}
                 >
                   <div className="w-[49px] h-[49px] rounded-full bg-zinc-100 border border-dashed border-zinc-300 text-zinc-500 flex items-center justify-center">
                     {remoteList.length > pinnedRemoteList.length ? (
@@ -2575,7 +2723,7 @@ export default function App() {
                     )}
                   </div>
                   <span className="w-full text-center text-[10.5px] font-bold text-zinc-500 truncate leading-tight">
-                    {remoteList.length > pinnedRemoteList.length ? 'Más' : 'Añadir'}
+                    {remoteList.length > pinnedRemoteList.length ? t('Más', 'More') : t('Añadir', 'Add')}
                   </span>
                 </button>
               </div>
@@ -2620,7 +2768,7 @@ export default function App() {
                 <div className="p-2.5 rounded-2xl bg-zinc-100 border border-zinc-200 flex flex-wrap items-center gap-1.5">
                   {(
                     [
-                      ['hundo', 'Cienes 100%'],
+                      ['hundo', t('Cienes 100%', 'Hundos 100%')],
                       ['shiny', 'Shinies'],
                       ['shundos', 'Shundos ★'],
                       ['nundos', 'Nundos 0%'],
@@ -2643,7 +2791,7 @@ export default function App() {
                       </button>
                     );
                   })}
-                  <span className="text-[10px] text-zinc-500 ml-auto">Máx. 3</span>
+                  <span className="text-[10px] text-zinc-500 ml-auto">{t('Máx. 3', 'Max 3')}</span>
                 </div>
               )}
 
@@ -2672,7 +2820,7 @@ export default function App() {
                           {hundoCount}
                         </div>
                         <div className="text-[11px] font-semibold text-indigo-950/75 mt-1.5 leading-tight">
-                          Cienes 100%
+                          {t('Cienes 100%', 'Hundos 100%')}
                         </div>
                       </button>
                     );
@@ -2746,7 +2894,7 @@ export default function App() {
                       : 'text-zinc-700'
                   }`}
                 >
-                  Cienes (100%)
+                  {ui.hundos}
                 </button>
                 <button
                   type="button"
@@ -2757,7 +2905,7 @@ export default function App() {
                       : 'text-zinc-700'
                   }`}
                 >
-                  Shinies
+                  {ui.shinies}
                 </button>
               </div>
             </div>
@@ -2771,17 +2919,23 @@ export default function App() {
                     ? 'hundo'
                     : 'shiny';
               const targetItems = targetCat === 'hundo' ? hundoUnknownItems : shinyUnknownItems;
-              const targetLabel = targetCat === 'hundo' ? 'Cienes (100%)' : 'Shinies';
+              const targetLabel = targetCat === 'hundo' ? ui.hundos : ui.shinies;
               return (
                 <div className="rounded-3xl p-3.5 bg-amber-500/12 border border-amber-500/35 flex items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <div className="text-xs font-extrabold text-amber-400">
-                        {targetItems.length} elemento{targetItems.length === 1 ? '' : 's'} sin reconocer en tu código
+                        {t(
+                          `${targetItems.length} elemento${targetItems.length === 1 ? '' : 's'} sin reconocer en tu código`,
+                          `${targetItems.length} unrecognized item${targetItems.length === 1 ? '' : 's'} in your code`
+                        )}
                       </div>
                       <div className="text-[11px] text-zinc-500 leading-snug mt-0.5">
-                        Lista de {targetLabel}: revisa cada caso y elige qué hacer.
+                        {t(
+                          `Lista de ${targetLabel}: revisa cada caso y elige qué hacer.`,
+                          `${targetLabel} list: review each item and choose what to do.`
+                        )}
                       </div>
                     </div>
                   </div>
@@ -2800,7 +2954,7 @@ export default function App() {
                     }
                     className="px-3.5 py-2 rounded-full bg-amber-500 text-zinc-950 font-bold text-xs shrink-0 transition active:scale-95"
                   >
-                    Revisar
+                    {t('Revisar', 'Review')}
                   </button>
                 </div>
               );
@@ -2810,10 +2964,13 @@ export default function App() {
             {!isReadOnly && activeCategoryState.filter.dexEntries.length === 0 && (
               <div className="soft-card rounded-3xl p-4 text-center space-y-2.5">
                 <div className="text-sm font-bold text-zinc-900">
-                  Tu lista está vacía (0 Pokémon)
+                  {t('Tu lista está vacía (0 Pokémon)', 'Your list is empty (0 Pokémon)')}
                 </div>
                 <p className="text-xs text-zinc-500">
-                  Pega tu código de Pokémon GO o entra a Pokédex para ir marcándolos.
+                  {t(
+                    'Pega tu código de Pokémon GO o entra a Pokédex para ir marcándolos.',
+                    'Paste your Pokémon GO search string or open Pokédex to start marking them.'
+                  )}
                 </p>
                 <button
                   type="button"
@@ -2821,7 +2978,7 @@ export default function App() {
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full team-btn text-xs font-bold"
                 >
                   <ClipboardPaste className="w-3.5 h-3.5" />
-                  Pegar mi código personalizado de Pokémon GO
+                  {t('Pegar mi código personalizado de Pokémon GO', 'Paste my custom Pokémon GO string')}
                 </button>
               </div>
             )}
@@ -2873,9 +3030,9 @@ export default function App() {
                       {editingHomePins && (
                         <button
                           type="button"
-                          aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                          aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                           onClick={() => togglePinnedShortcut(cardKey)}
-                          title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                          title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                           className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                             isPinned
                               ? 'team-pill-active'
@@ -2896,10 +3053,12 @@ export default function App() {
         {!isHome && !isToolTab && viewingRemote && (
           <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2 text-emerald-900">
             <span className="truncate">
-              Viendo lista de <strong>{viewingRemote.profile.username}</strong>
+              {t('Viendo lista de ', 'Viewing ')}
+              <strong>{viewingRemote.profile.username}</strong>
+              {t('', "'s list")}
             </span>
             <span className="shrink-0 text-[10px] font-semibold text-emerald-700">
-              Solo lectura
+              {t('Solo lectura', 'Read-only')}
             </span>
           </div>
         )}
@@ -2934,9 +3093,9 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                      aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                       onClick={() => togglePinnedShortcut(cardKey)}
-                      title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                      title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                       className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                         isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
                       }`}
@@ -2980,9 +3139,9 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                     onClick={() => togglePinnedShortcut(cardKey)}
-                    title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                     className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                       isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
                     }`}
@@ -3024,9 +3183,9 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                     onClick={() => togglePinnedShortcut(cardKey)}
-                    title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                     className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                       isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
                     }`}
@@ -3068,9 +3227,9 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    aria-label={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                     onClick={() => togglePinnedShortcut(cardKey)}
-                    title={isPinned ? ES_STRINGS.navigation.unpinAction : ES_STRINGS.navigation.pinAction}
+                    title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
                     className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
                       isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
                     }`}
@@ -3175,7 +3334,7 @@ export default function App() {
         <Suspense
           fallback={
             <div className="soft-card rounded-3xl p-8 text-center text-xs text-zinc-500">
-              Cargando sección...
+              {t('Cargando sección...', 'Loading section...')}
             </div>
           }
         >
@@ -3252,17 +3411,49 @@ export default function App() {
             myHundo={state.myHundo}
             myShiny={state.myShiny}
             myOffers={state.myOffers ?? []}
-            directFriends={state.directFriends ?? []}
+            serverFriends={serverFriends}
+            incomingRequests={incomingRequests}
+            outgoingRequests={outgoingRequests}
             hiddenUserIds={state.hiddenDirectoryUserIds ?? []}
             activeRoomCode={state.roomConfig.roomCode}
             backendMode={state.settings.backendMode}
             customBackendUrl={state.settings.customBackendUrl}
-            onAddDirectFriend={(friend) => {
-              setState((prev) => {
-                const existing = prev.directFriends ?? [];
-                if (existing.some((f) => f.id === friend.id)) return prev;
-                return { ...prev, directFriends: [friend, ...existing] };
+            onSendFriendRequest={async (query) => {
+              const res = await addFriendByQuery({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                query,
+                serverUrl: state.settings.customBackendUrl,
               });
+              if (!res.ok) {
+                return { ok: false, message: res.message };
+              }
+              await refreshServerFriends(false);
+              return {
+                ok: true,
+                status: res.status,
+                message:
+                  res.message ||
+                  (res.status === 'accepted'
+                    ? t('¡Ahora sois amigos en TradeSync PG!', 'You are now friends on TradeSync PG!')
+                    : t('Solicitud de amistad enviada', 'Friend request sent')),
+              };
+            }}
+            onAcceptFriendRequest={async (requesterNorm) => {
+              const ok = await acceptFriendRequest({
+                session: accountSession,
+                username: state.activeProfile!.username,
+                profileId: state.activeProfile!.id,
+                requesterNormalizedUsername: requesterNorm,
+                serverUrl: state.settings.customBackendUrl,
+              });
+              if (ok) {
+                await refreshServerFriends(true);
+                showToast(t('Solicitud de amistad aceptada', 'Friend request accepted'));
+              } else {
+                showToast(t('No se pudo aceptar la solicitud', 'Could not accept friend request'));
+              }
             }}
             onHideUser={(profileId) => {
               setState((prev) => ({
@@ -3271,11 +3462,11 @@ export default function App() {
                   new Set([...(prev.hiddenDirectoryUserIds ?? []), profileId])
                 ),
               }));
-              showToast('Usuario ocultado localmente');
+              showToast(t('Usuario ocultado localmente', 'User hidden locally'));
             }}
             onRestoreHidden={() => {
               setState((prev) => ({ ...prev, hiddenDirectoryUserIds: [] }));
-              showToast('Usuarios ocultos restaurados');
+              showToast(t('Usuarios ocultos restaurados', 'Hidden users restored'));
             }}
             onOpenProfile={() => setProfileModalOpen(true)}
             onToast={showToast}
@@ -3528,7 +3719,7 @@ export default function App() {
           >
             <div className="flex flex-col items-center gap-1">
               <div className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400">
-                Menú rápido
+                {ui.quickMenu}
               </div>
               <TrainerAvatar
                 username={state.activeProfile.username}
@@ -3541,9 +3732,15 @@ export default function App() {
                   @{state.activeProfile.username}
                 </div>
                 <div className="text-[11px] font-bold text-zinc-400">
-                  {totalFriendsCount} amigo{totalFriendsCount === 1 ? '' : 's'}
+                  {t(
+                    `${totalFriendsCount} amigo${totalFriendsCount === 1 ? '' : 's'}`,
+                    `${totalFriendsCount} friend${totalFriendsCount === 1 ? '' : 's'}`
+                  )}
                   {incomingRequests.length > 0
-                    ? ` · ${incomingRequests.length} solicitud${incomingRequests.length === 1 ? '' : 'es'}`
+                    ? t(
+                        ` · ${incomingRequests.length} solicitud${incomingRequests.length === 1 ? '' : 'es'}`,
+                        ` · ${incomingRequests.length} request${incomingRequests.length === 1 ? '' : 's'}`
+                      )
                     : ''}
                 </div>
               </div>
@@ -3553,25 +3750,25 @@ export default function App() {
             <div className="grid grid-cols-4 gap-2">
               {[
                 {
-                  label: 'Amigos',
+                  label: ui.friends,
                   icon: Users,
                   badge: incomingRequests.length,
                   onClick: () => setRoomMenuOpen(true),
                 },
                 {
-                  label: 'Compartir',
+                  label: ui.share,
                   icon: Share2,
                   badge: 0,
                   onClick: () => setShareAppModalOpen(true),
                 },
                 {
-                  label: 'Info',
+                  label: ui.info,
                   icon: Info,
                   badge: 0,
                   onClick: () => setAppInfoOpen(true),
                 },
                 {
-                  label: 'Actividad',
+                  label: ui.activity,
                   icon: BellRing,
                   badge: unreadRemoteCount,
                   onClick: () => {
@@ -3606,22 +3803,22 @@ export default function App() {
 
             <div className="grid grid-cols-4 gap-x-2 gap-y-3">
               {[
-                { label: 'Inicio', icon: Home, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('home') },
+                { label: ui.home, icon: Home, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('home') },
                 { label: 'Pokédex', icon: Grid, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('pokedex') },
                 { label: 'Shundos ★', icon: Sparkles, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('shundos') },
                 { label: 'Nundos 0%', icon: Award, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('nundos') },
                 { label: 'Vivillon', icon: Bug, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('vivillon') },
                 { label: 'Unown', icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
-                { label: 'Formas', icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
-                { label: 'Disfraces', icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
-                { label: 'Intercambios', icon: ArrowLeftRight, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('tradeMatch') },
-                { label: 'Eventos', icon: Calendar, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('events') },
-                { label: 'Inventario', icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
-                { label: 'Competición', icon: Flame, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('competition') },
+                { label: t('Formas', 'Forms'), icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
+                { label: t('Disfraces', 'Costumes'), icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
+                { label: t('Intercambios', 'Trades'), icon: ArrowLeftRight, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('tradeMatch') },
+                { label: t('Eventos', 'Events'), icon: Calendar, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('events') },
+                { label: t('Inventario', 'Bag Clean'), icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
+                { label: t('Competición', 'Compete'), icon: Flame, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('competition') },
                 { label: 'IV', icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
                 { label: 'XXL', icon: Trophy, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('xxl') },
                 {
-                  label: state.settings.themeMode === 'light' ? 'Lujo' : 'Honor',
+                  label: state.settings.themeMode === 'light' ? strings.theme.darkLabel : strings.theme.lightLabel,
                   icon: state.settings.themeMode === 'light' ? Moon : Sun,
                   bg: 'bg-amber-100 text-amber-700',
                   onClick: () => {
@@ -3632,13 +3829,13 @@ export default function App() {
                     }));
                     showToast(
                       nextMode === 'light'
-                        ? 'Tema Honor activado'
-                        : 'Tema Lujo activado'
+                        ? t('Tema Honor activado', 'Premier theme enabled')
+                        : t('Tema Lujo activado', 'Luxury theme enabled')
                     );
                   },
                 },
                 {
-                  label: 'Ajustes',
+                  label: ui.settings,
                   icon: Settings,
                   bg: 'bg-zinc-200 text-zinc-900',
                   onClick: () => {
@@ -3672,7 +3869,7 @@ export default function App() {
             <div className="flex justify-center pt-2 safe-bottom">
               <button
                 type="button"
-                aria-label="Cerrar menú"
+                aria-label={t('Cerrar menú', 'Close menu')}
                 onClick={() => setRadialMenuOpen(false)}
                 className="w-13 h-13 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center active:scale-95 transition"
               >
@@ -3690,8 +3887,8 @@ export default function App() {
             open={true}
             contextLabel={
               pendingUnknownReview.targetCategory === 'hundo'
-                ? 'Lista de Cienes (100%)'
-                : 'Lista de Shinies'
+                ? t('Lista de Cienes (100%)', 'Hundos (100%) List')
+                : t('Lista de Shinies', 'Shinies List')
             }
             isNewImport={pendingUnknownReview.isNewImport}
             items={pendingUnknownReview.items}
@@ -3705,7 +3902,10 @@ export default function App() {
               const targetCat = pendingUnknownReview.targetCategory;
               const isNew = pendingUnknownReview.isNewImport;
               const changeLabel = isNew
-                ? `Código importado (${resolvedConfig.dexEntries.length} Pokémon) · ${summary}`
+                ? t(
+                    `Código importado (${resolvedConfig.dexEntries.length} Pokémon) · ${summary}`,
+                    `Code imported (${resolvedConfig.dexEntries.length} Pokémon) · ${summary}`
+                  )
                 : summary;
               pushUpdate(
                 (prev) => {
@@ -3767,12 +3967,21 @@ export default function App() {
                   }
                   updateActiveFilter(
                     nextConfig,
-                    `Importado filtro (${nextConfig.dexEntries.length} Pokémon)`
+                    t(
+                      `Importado filtro (${nextConfig.dexEntries.length} Pokémon)`,
+                      `Imported filter (${nextConfig.dexEntries.length} Pokémon)`
+                    )
                   );
                   showToast(
                     warnings.length > 0
-                      ? `Importado (${nextConfig.dexEntries.length} Pokémon) · ${warnings[0]}`
-                      : `Código importado (${nextConfig.dexEntries.length} Pokémon)`
+                      ? t(
+                          `Importado (${nextConfig.dexEntries.length} Pokémon) · ${warnings[0]}`,
+                          `Imported (${nextConfig.dexEntries.length} Pokémon) · ${warnings[0]}`
+                        )
+                      : t(
+                          `Código importado (${nextConfig.dexEntries.length} Pokémon)`,
+                          `Code imported (${nextConfig.dexEntries.length} Pokémon)`
+                        )
                   );
                 }}
                 onToast={showToast}
@@ -3783,41 +3992,41 @@ export default function App() {
           {/* Symmetrical 5-Icon Bottom Floating Bar:
               Fixed center House icon (no text) flanked by up to 2 customizable icons on each side (default: IV | 🏠 | XXL) */}
           <nav
-            aria-label="Navegación principal"
+            aria-label={t('Navegación principal', 'Main navigation')}
             className="pointer-events-auto flex items-center gap-2 px-3 w-full max-w-md justify-center"
           >
             {(() => {
               const SHORTCUT_META: Record<BuiltinSubTab, { label: string; icon: typeof Home }> = {
-                home: { label: 'Inicio', icon: Home },
-                dexHub: { label: 'Pokédex y Código', icon: Grid },
-                evalHub: { label: 'Valoración, PvP y XXL', icon: Gauge },
-                eventsHub: { label: 'Eventos y Competición', icon: Flame },
-                pokedex: { label: 'Pokédex', icon: Grid },
-                vivillon: { label: 'Vivillon', icon: Bug },
-                unown: { label: 'Unown', icon: HelpCircle },
-                forms: { label: 'Formas', icon: Layers },
-                costumes: { label: 'Disfraces', icon: Shirt },
-                competition: { label: 'Competición 8h', icon: Flame },
-                tradeMatch: { label: 'Intercambios', icon: ArrowLeftRight },
-                pvp: { label: 'Rangos PvP', icon: Swords },
-                boxValue: { label: 'Cajas Tienda', icon: Package },
-                events: { label: 'Planificador de Eventos', icon: Calendar },
-                bagCleaner: { label: 'Limpiar Inventario', icon: Sparkles },
-                raids: { label: 'Chuleta Raids', icon: ShieldAlert },
-                iv: { label: 'Evaluador IV', icon: Gauge },
-                xxl: { label: 'Exhibiciones XXL', icon: Trophy },
-                tags: { label: 'Filtros', icon: SlidersHorizontal },
-                shundos: { label: 'Shundos (100% ★)', icon: Sparkles },
-                nundos: { label: 'Nundos (0%)', icon: Award },
-                vivillonFinder: { label: 'Buscador Vivillon', icon: Bug },
-                devHub: { label: 'Desarrollador', icon: Shield },
-                devOverview: { label: 'Resumen Dev', icon: Activity },
-                devFeedback: { label: 'Buzón Dev', icon: Inbox },
-                devAccounts: { label: 'Cuentas Dev', icon: Users },
-                devTelemetry: { label: 'Escáner OCR', icon: ScanLine },
-                devBugs: { label: 'Bugs Dev', icon: Bug },
-                devCredits: { label: 'Créditos Dev', icon: Flag },
-                devLogs: { label: 'Logs Dev', icon: Terminal },
+                home: { label: getSectionTitle('home', appLang), icon: Home },
+                dexHub: { label: getSectionTitle('dexHub', appLang), icon: Grid },
+                evalHub: { label: getSectionTitle('evalHub', appLang), icon: Gauge },
+                eventsHub: { label: getSectionTitle('eventsHub', appLang), icon: Flame },
+                pokedex: { label: getSectionTitle('pokedex', appLang), icon: Grid },
+                vivillon: { label: getSectionTitle('vivillon', appLang), icon: Bug },
+                unown: { label: getSectionTitle('unown', appLang), icon: HelpCircle },
+                forms: { label: getSectionTitle('forms', appLang), icon: Layers },
+                costumes: { label: getSectionTitle('costumes', appLang), icon: Shirt },
+                competition: { label: getSectionTitle('competition', appLang), icon: Flame },
+                tradeMatch: { label: getSectionTitle('tradeMatch', appLang), icon: ArrowLeftRight },
+                pvp: { label: getSectionTitle('pvp', appLang), icon: Swords },
+                boxValue: { label: getSectionTitle('boxValue', appLang), icon: Package },
+                events: { label: getSectionTitle('events', appLang), icon: Calendar },
+                bagCleaner: { label: getSectionTitle('bagCleaner', appLang), icon: Sparkles },
+                raids: { label: getSectionTitle('raids', appLang), icon: ShieldAlert },
+                iv: { label: getSectionTitle('iv', appLang), icon: Gauge },
+                xxl: { label: getSectionTitle('xxl', appLang), icon: Trophy },
+                tags: { label: getSectionTitle('tags', appLang), icon: SlidersHorizontal },
+                shundos: { label: getSectionTitle('shundos', appLang), icon: Sparkles },
+                nundos: { label: getSectionTitle('nundos', appLang), icon: Award },
+                vivillonFinder: { label: getSectionTitle('vivillonFinder', appLang), icon: Bug },
+                devHub: { label: getSectionTitle('devHub', appLang), icon: Shield },
+                devOverview: { label: getSectionTitle('devOverview', appLang), icon: Activity },
+                devFeedback: { label: getSectionTitle('devFeedback', appLang), icon: Inbox },
+                devAccounts: { label: getSectionTitle('devAccounts', appLang), icon: Users },
+                devTelemetry: { label: getSectionTitle('devTelemetry', appLang), icon: ScanLine },
+                devBugs: { label: getSectionTitle('devBugs', appLang), icon: Bug },
+                devCredits: { label: getSectionTitle('devCredits', appLang), icon: Flag },
+                devLogs: { label: getSectionTitle('devLogs', appLang), icon: Terminal },
               };
 
               // Distribute up to 4 shortcuts evenly: indices 0 & 2 on the LEFT, indices 1 & 3 on the RIGHT
@@ -3864,8 +4073,8 @@ export default function App() {
                   {/* Fixed Center Home House Icon (cannot be moved or removed) */}
                   <button
                     type="button"
-                    aria-label="Inicio"
-                    title="Inicio"
+                    aria-label={ui.home}
+                    title={ui.home}
                     onClick={() => setSubTab('home')}
                     className={`w-11 h-9 rounded-full flex items-center justify-center shrink-0 transition active:scale-95 ${
                       isHome
@@ -3885,7 +4094,7 @@ export default function App() {
 
             <button
               type="button"
-              aria-label="Abrir menú rápido"
+              aria-label={t('Abrir menú rápido', 'Open quick menu')}
               onClick={() => setRadialMenuOpen(true)}
               className="w-12 h-12 rounded-full team-btn shadow-lg flex items-center justify-center shrink-0 active:scale-95 transition border-2 border-white"
             >
@@ -3954,7 +4163,7 @@ export default function App() {
           <BugReportModal
             open={bugReportOpen}
             reporterName={state.activeProfile.username}
-            currentScreen={getSectionTitle(subTab)}
+            currentScreen={getSectionTitle(subTab, appLang)}
             appVersion={appVersion}
             backendMode={state.settings.backendMode}
             customBackendUrl={state.settings.customBackendUrl}
@@ -3990,9 +4199,9 @@ export default function App() {
             setAccountSession((prev) =>
               prev ? { ...prev, lastVaultSyncAt: res.syncedAt! } : prev
             );
-            showToast('Copia privada cifrada guardada en la nube.');
+            showToast(t('Copia privada cifrada guardada en la nube.', 'Encrypted private backup saved to the cloud.'));
           } else {
-            showToast('No se pudo subir ahora; tu copia local sigue a salvo.');
+            showToast(t('No se pudo subir ahora; tu copia local sigue a salvo.', 'Could not upload right now; your local copy is safe.'));
           }
         }}
         onAccountSessionUpdated={(next) => setAccountSession(next)}
@@ -4006,7 +4215,7 @@ export default function App() {
         onClose={() => setModalOpen(false)}
         onForceSyncNow={() => {
           void refreshServerFriends(true);
-          showToast('Sincronizando tus listas y amigos...');
+          showToast(t('Sincronizando tus listas y amigos...', 'Syncing your lists and friends...'));
         }}
         onUpdateSettings={(next) => {
           setState((prev) => ({ ...prev, settings: next }));
@@ -4029,10 +4238,10 @@ export default function App() {
               myHundo: createEmptyHundoState(),
               myShiny: createEmptyShinyState(),
             }),
-            'Listas reiniciadas a vacío (0 Pokémon)',
+            t('Listas reiniciadas a vacío (0 Pokémon)', 'Lists reset to empty (0 Pokémon)'),
             'sync'
           );
-          showToast('Listas vaciadas (0 Pokémon)');
+          showToast(t('Listas vaciadas (0 Pokémon)', 'Lists cleared (0 Pokémon)'));
         }}
         onLogout={() => {
           setModalOpen(false);
@@ -4070,7 +4279,12 @@ export default function App() {
               if (restoredBackup) {
                 handleRestoreBackup(restoredBackup, session);
               } else {
-                showToast(`Cuenta @${session.username} protegida y cifrada en la nube.`);
+                showToast(
+                  t(
+                    `Cuenta @${session.username} protegida y cifrada en la nube.`,
+                    `Account @${session.username} secured and encrypted in the cloud.`
+                  )
+                );
               }
             }}
             onDismissForNow={() => {

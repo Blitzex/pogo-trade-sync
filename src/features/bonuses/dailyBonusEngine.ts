@@ -1,3 +1,7 @@
+import type { AppLanguage } from '../../types/appTypes';
+import { getAppLanguage } from '../../i18n/es';
+import { translateEventText } from '../../i18n/dynamicTranslator';
+
 export interface DailyBonusItem {
   id: string;
   title: string;
@@ -20,7 +24,7 @@ const DAILY_BONUS_CACHE_KEY = 'tradesync_daily_bonuses_override_v1';
 /**
  * Pokémon GO Daily Discoveries (valid Dec 2026) by JS weekday (0 = Sunday .. 6 = Saturday).
  */
-const WEEKLY_DAILY_DISCOVERIES: Record<number, DailyBonusItem> = {
+const WEEKLY_DAILY_DISCOVERIES_ES: Record<number, DailyBonusItem> = {
   0: {
     id: 'sunday-discovery',
     title: 'Domingo de Exploración',
@@ -79,6 +83,65 @@ const WEEKLY_DAILY_DISCOVERIES: Record<number, DailyBonusItem> = {
   },
 };
 
+const WEEKLY_DAILY_DISCOVERIES_EN: Record<number, DailyBonusItem> = {
+  0: {
+    id: 'sunday-discovery',
+    title: 'Exploration Sunday',
+    subtitle: 'Weekend raids, trades & Routes bonuses',
+    accent: 'sky',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  1: {
+    id: 'monday-discovery',
+    title: 'Adventure Sync Monday',
+    subtitle: 'Weekly walking rewards & Max Monday battles',
+    accent: 'violet',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  2: {
+    id: 'tuesday-showcases',
+    title: 'Showcase Tuesday (Top 5)',
+    subtitle: 'Up to 5 Pokémon in XXL Showcases · Spotlight Hour 6:00 PM',
+    accent: 'amber',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  3: {
+    id: 'wednesday-raids',
+    title: 'Raid Wednesday',
+    subtitle: 'Raid Hour 6:00 PM · Catch β Lv. 20 / 25 ready',
+    accent: 'rose',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  4: {
+    id: 'thursday-discovery',
+    title: 'Candy & XP Thursday',
+    subtitle: 'Great day to clean your storage and prep trades/evolutions',
+    accent: 'sky',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  5: {
+    id: 'friday-friendship',
+    title: 'Friendship Friday',
+    subtitle: '+2 Special Trades · -20% Stardust · ↑ Lucky trade odds',
+    accent: 'emerald',
+    kind: 'daily',
+    specialTradesCap: 3,
+  },
+  6: {
+    id: 'saturday-discovery',
+    title: 'Community & Event Saturday',
+    subtitle: 'Check active bonuses for this weekend’s event',
+    accent: 'violet',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+};
+
 export function loadCachedBonusOverride(): DailyBonusScheduleOverride | null {
   try {
     const raw = localStorage.getItem(DAILY_BONUS_CACHE_KEY);
@@ -102,23 +165,33 @@ export function getSpecialTradesCapForDate(
   date: Date = new Date(),
   override?: DailyBonusScheduleOverride | null
 ): number {
-  const base = WEEKLY_DAILY_DISCOVERIES[date.getDay()]?.specialTradesCap ?? 1;
+  const base = WEEKLY_DAILY_DISCOVERIES_ES[date.getDay()]?.specialTradesCap ?? 1;
   const extra = override?.extraSpecialTrades ?? 0;
   return Math.max(1, base + extra);
 }
 
 export function getActiveBonusesForDate(
   date: Date = new Date(),
-  override?: DailyBonusScheduleOverride | null
+  override?: DailyBonusScheduleOverride | null,
+  lang?: AppLanguage
 ): DailyBonusItem[] {
-  const daily = WEEKLY_DAILY_DISCOVERIES[date.getDay()] ?? WEEKLY_DAILY_DISCOVERIES[0];
+  const effective = lang ?? getAppLanguage();
+  const isEn = effective === 'en';
+  const map = isEn ? WEEKLY_DAILY_DISCOVERIES_EN : WEEKLY_DAILY_DISCOVERIES_ES;
+  const daily = map[date.getDay()] ?? map[0];
   const items: DailyBonusItem[] = [daily];
 
-  const seasonName = override?.seasonName || 'Temporada activa · Pokémon GO';
+  const seasonName = override?.seasonName
+    ? translateEventText(override.seasonName, effective)
+    : isEn
+      ? 'Active Season · Pokémon GO'
+      : 'Temporada activa · Pokémon GO';
   const seasonSubtitle =
     override?.seasonBonuses && override.seasonBonuses.length > 0
-      ? override.seasonBonuses.join(' · ')
-      : '1 intercambio especial diario (+2 los Viernes) · Top 5 Exhibiciones los Martes';
+      ? override.seasonBonuses.map((b) => translateEventText(b, effective)).join(' · ')
+      : isEn
+        ? '1 daily Special Trade (+2 on Fridays) · Top 5 Showcases on Tuesdays'
+        : '1 intercambio especial diario (+2 los Viernes) · Top 5 Exhibiciones los Martes';
 
   items.push({
     id: 'season-active',
@@ -131,8 +204,8 @@ export function getActiveBonusesForDate(
   if (override?.activeEventName && override.activeEventBonuses?.length) {
     items.push({
       id: 'event-live',
-      title: override.activeEventName,
-      subtitle: override.activeEventBonuses.join(' · '),
+      title: translateEventText(override.activeEventName, effective),
+      subtitle: override.activeEventBonuses.map((b) => translateEventText(b, effective)).join(' · '),
       accent: 'rose',
       kind: 'event',
     });

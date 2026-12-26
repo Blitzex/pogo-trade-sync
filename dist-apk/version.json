@@ -1,12 +1,12 @@
 {
-  "versionName": "3.5.6",
-  "versionCode": 41,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.6/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Misiones de cada evento en el Planificador (con tareas, PC 100% y formas/disfraces), etiquetas personales unificadas en Filtros y limpieza total de elementos duplicados en Ajustes, Info, Pokédex, Inicio y Amigos.",
+  "versionName": "3.5.7",
+  "versionCode": 42,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.7/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Traducción completa al inglés (100 %, incluido Teselia → Unova), nueva ficha de Perfil de amigo con códigos QR y resumen de colección, solicitudes reales en el Buscador de Vivillon, limpieza de herencias obsoletas y Planificador de Eventos con secciones plegables y filtro de interés.",
   "highlights": [
-    "Misiones en el Planificador de Eventos: muestra qué Pokémon sale y en qué tarea exacta (Investigación de campo, temporal y especial), su PC 100% (Nv. 15), formas/disfraces y objetos, cruzado con tus listas",
-    "Etiquetas personales sin duplicados: se gestionan solo desde Filtros y se reutilizan automáticamente en tus códigos, los de tus amigos y Limpiar Inventario",
-    "Interfaz más limpia: eliminadas las opciones repetidas en Ajustes, el selector doble de Cienes/Shinies en Pokédex y Código, y botones duplicados en Info, Inicio y Amigos"
+    "Inglés al 100 %: todas las pantallas, modales, filtros, escáneres, tutoriales, eventos/misiones, formas, disfraces, Vivillon y regionales cambian al instante al inglés (Teselia → Unova y Código Cero → Type: Null)",
+    "Perfil de amigo y solicitudes reales: ficha de perfil de cualquier amigo (avatar, equipo, nivel, Vivillon, códigos Pokémon GO con QR y resumen sin código ni ubicación), solicitudes reales desde el Buscador de Vivillon y retirada de amigos fantasma y herencias obsoletas",
+    "Planificador de Eventos más limpio: secciones plegables/desplegables (Salvajes, Misiones, Incursiones…) con botón Plegar todo y filtro rápido Todos | Interesa / Prioridad | Solo Prioridad"
   ],
-  "publishedAt": "2026-12-23T14:28:00Z"
+  "publishedAt": "2026-12-26T13:55:00Z"
 }

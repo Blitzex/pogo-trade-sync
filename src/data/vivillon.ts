@@ -1,3 +1,7 @@
+import type { AppLanguage } from '../types/appTypes';
+import { getAppLanguage } from '../i18n/es';
+import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
+
 export interface VivillonPattern {
   id: string;
   name: string;
@@ -250,6 +254,28 @@ export function getVivillonEnglishTag(patternId: string): string | undefined {
  * Returns the Vivillon search tag adapted to the copying player's game language ('es' or 'en'),
  * so copying a friend's list across different languages always produces a tag that works in YOUR game.
  */
+export function getVivillonLocalizedName(
+  pattern: VivillonPattern,
+  lang?: AppLanguage
+): string {
+  const effective = lang ?? getAppLanguage();
+  if (effective === 'en') {
+    return pattern.enName ?? getVivillonEnglishTag(pattern.id) ?? pattern.name;
+  }
+  return pattern.name;
+}
+
+export function getVivillonLocalizedRegionHint(
+  pattern: VivillonPattern,
+  lang?: AppLanguage
+): string {
+  const effective = lang ?? getAppLanguage();
+  if (effective !== 'en') return pattern.regionHint;
+  if (pattern.id === 'fancy') return 'Event / Paldea';
+  if (pattern.id === 'pokeball') return 'Event exclusive only';
+  return translateRegionalLocationText(pattern.regionHint, 'en');
+}
+
 export function getVivillonLocalizedTag(
   patternId: string,
   storedTag: string,

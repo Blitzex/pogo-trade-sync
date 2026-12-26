@@ -15,7 +15,12 @@ import {
   Globe,
   Share2,
 } from 'lucide-react';
-import { VIVILLON_PATTERNS, getVivillonSpriteUrl } from '../../data/vivillon';
+import {
+  VIVILLON_PATTERNS,
+  getVivillonLocalizedName,
+  getVivillonLocalizedRegionHint,
+  getVivillonSpriteUrl,
+} from '../../data/vivillon';
 import {
   TRAINER_AVATARS,
   TRAINER_AVATAR_CATEGORIES,
@@ -28,7 +33,8 @@ import {
   formatFriendCode,
   shareTextNative,
 } from '../../services/storageService';
-import { ES_STRINGS } from '../../i18n/es';
+import { getTeamLabel } from '../../theme/teamTheme';
+import { useI18n } from '../../i18n/useI18n';
 import {
   getRegionalSpawnsForLocation,
   getVivillonPatternForLocation,
@@ -71,11 +77,61 @@ interface ProfileModalProps {
   onToast: (msg: string) => void;
 }
 
-const TEAMS: { id: TrainerTeam; label: string; color: string }[] = [
-  { id: 'mystic', label: 'Sabiduría', color: 'bg-[#5865F2] text-white' },
-  { id: 'valor', label: 'Valor', color: 'bg-[#F23F43] text-white' },
-  { id: 'instinct', label: 'Instinto', color: 'bg-[#F0B232] text-[#141310]' },
+const TEAMS: { id: TrainerTeam; color: string }[] = [
+  { id: 'mystic', color: 'bg-[#5865F2] text-white' },
+  { id: 'valor', color: 'bg-[#F23F43] text-white' },
+  { id: 'instinct', color: 'bg-[#F0B232] text-[#141310]' },
 ];
+
+const AVATAR_CATEGORY_EN: Record<TrainerAvatarCategory, string> = {
+  pogo: 'Pokémon GO',
+  protagonist: 'Protagonists',
+  champion: 'Champions & Rivals',
+  npc: 'Professors & NPCs',
+};
+
+const AVATAR_LABEL_EN: Record<string, string> = {
+  'trainer:red': 'Red',
+  'trainer:blue': 'Blue',
+  'trainer:leaf': 'Leaf',
+  'trainer:ethan': 'Ethan',
+  'trainer:lyra': 'Lyra',
+  'trainer:silver': 'Silver',
+  'trainer:brendan': 'Brendan',
+  'trainer:may': 'May',
+  'trainer:lucas': 'Lucas (Sinnoh)',
+  'trainer:dawn': 'Dawn',
+  'trainer:hilbert': 'Hilbert',
+  'trainer:hilda': 'Hilda',
+  'trainer:rosa': 'Rosa',
+  'trainer:nate': 'Nate',
+  'trainer:calem': 'Calem',
+  'trainer:victor': 'Victor',
+  'trainer:akari': 'Akari',
+  'trainer:rei': 'Rei',
+  'trainer:cynthia': 'Cynthia',
+  'trainer:steven': 'Steven',
+  'trainer:leon': 'Leon',
+  'trainer:volo': 'Volo',
+  'trainer:lillie': 'Lillie',
+  'trainer:marnie': 'Marnie',
+  'trainer:nemona': 'Nemona',
+  'trainer:arven': 'Arven',
+  'trainer:penny': 'Penny',
+  'trainer:sada': 'Prof. Sada',
+  'trainer:rocketgrunt': 'Rocket Grunt ♂',
+  'trainer:rocketgruntf': 'Rocket Grunt ♀',
+  'trainer:acetrainer': 'Ace Trainer ♂',
+  'trainer:acetrainerf': 'Ace Trainer ♀',
+  'trainer:hexmaniac': 'Hex Maniac',
+  'trainer:ballguy': 'Ball Guy',
+};
+
+function getLocalizedAvatarLabel(id: string, isEn: boolean): string | undefined {
+  const found = TRAINER_AVATARS.find((item) => item.id === id);
+  if (!found) return undefined;
+  return isEn ? (AVATAR_LABEL_EN[id] ?? found.label) : found.label;
+}
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   open,
@@ -88,6 +144,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   onToast,
 }) => {
+  const { lang, isEn, t, strings } = useI18n();
   const [level, setLevel] = useState(String(profile.trainerLevel ?? 40));
   const [team, setTeam] = useState<TrainerTeam>(profile.team);
   const [avatarId, setAvatarId] = useState<string>(profile.avatarId ?? '');
@@ -197,7 +254,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const addExtraCode = () => {
     setFriendCodes((prev) => [
       ...prev,
-      { id: `fc-${Date.now()}`, code: '', label: `Código ${prev.length + 1}` },
+      { id: `fc-${Date.now()}`, code: '', label: t(`Código ${prev.length + 1}`, `Code ${prev.length + 1}`) },
     ]);
   };
 
@@ -214,29 +271,40 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     if (!digits) return;
     await copyTextToClipboard(digits);
     setCopiedId(id);
-    onToast(`Código copiado: ${formatFriendCode(digits)}`);
+    onToast(t(`Código copiado: ${formatFriendCode(digits)}`, `Code copied: ${formatFriendCode(digits)}`));
     setTimeout(() => setCopiedId(null), 1500);
   };
 
   const handleCopyAppFriendCode = async () => {
     if (!myFriendCode) {
-      onToast('Conectando con el servidor para generar tu código de la app...');
+      onToast(
+        t(
+          'Conectando con el servidor para generar tu código de la app...',
+          'Connecting to server to generate your app code...'
+        )
+      );
       return;
     }
     await copyTextToClipboard(myFriendCode);
     setCopiedId('app-friend-code');
-    onToast(`Tu código de amigo ${myFriendCode} copiado`);
+    onToast(t(`Tu código de amigo ${myFriendCode} copiado`, `Your friend code ${myFriendCode} copied`));
     setTimeout(() => setCopiedId(null), 1500);
   };
 
   const handleShareAppFriendCode = async () => {
     if (!myFriendCode) {
-      onToast('Conectando con el servidor...');
+      onToast(t('Conectando con el servidor...', 'Connecting to server...'));
       return;
     }
-    const msg = `Envíame solicitud de amistad en TradeSync PG con mi código: ${myFriendCode} (o buscando @${profile.username})`;
-    await shareTextNative('Mi código de amigo en TradeSync PG', msg);
-    onToast('Código listo para compartir');
+    const msg = t(
+      `Envíame solicitud de amistad en TradeSync PG con mi código: ${myFriendCode} (o buscando @${profile.username})`,
+      `Send me a friend request on TradeSync PG with my code: ${myFriendCode} (or search @${profile.username})`
+    );
+    await shareTextNative(
+      t('Mi código de amigo en TradeSync PG', 'My TradeSync PG Friend Code'),
+      msg
+    );
+    onToast(t('Código listo para compartir', 'Code ready to share'));
   };
 
   const handleSave = (e: React.FormEvent) => {
@@ -261,8 +329,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     );
     onToast(
       setupMode === 'register'
-        ? '¡Perfil configurado! Bienvenido a TradeSync PG'
-        : 'Perfil de entrenador actualizado'
+        ? t('¡Perfil configurado! Bienvenido a TradeSync PG', 'Profile set up! Welcome to TradeSync PG')
+        : t('Perfil de entrenador actualizado', 'Trainer profile updated')
     );
     onClose();
   };
@@ -275,7 +343,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-3"
       role="dialog"
       aria-modal="true"
-      aria-label="Perfil de entrenador"
+      aria-label={t('Perfil de entrenador', 'Trainer profile')}
     >
       <form
         onSubmit={handleSave}
@@ -292,18 +360,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div>
               <h2 className="text-base font-black text-zinc-900">
                 {isFirstSetup
-                  ? 'Configura tu perfil'
+                  ? t('Configura tu perfil', 'Set up your profile')
                   : isPromptedUpdate
-                    ? 'Completa tu perfil'
+                    ? t('Completa tu perfil', 'Complete your profile')
                     : profile.username}
               </h2>
               <div className="text-[11px] text-zinc-500 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                 {isFirstSetup
-                  ? `@${profile.username} · Paso inicial antes de empezar`
+                  ? `@${profile.username} · ${t('Paso inicial antes de empezar', 'Quick setup before getting started')}`
                   : isPromptedUpdate
-                    ? `@${profile.username} · Faltan algunos datos recomendados`
-                    : 'Nick único protegido'}
+                    ? `@${profile.username} · ${t('Faltan algunos datos recomendados', 'Some recommended details are missing')}`
+                    : t('Nick único protegido', 'Protected unique username')}
               </div>
             </div>
           </div>
@@ -311,7 +379,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Cerrar perfil"
+              aria-label={t('Cerrar perfil', 'Close profile')}
               className="w-8 h-8 rounded-full bg-zinc-200/80 text-zinc-700 flex items-center justify-center"
             >
               <X className="w-4 h-4" />
@@ -326,14 +394,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">
-                    Tu código de amigo (TradeSync PG)
+                    {t('Tu código de amigo (TradeSync PG)', 'Your Friend Code (TradeSync PG)')}
                   </div>
                   <div className="text-xl font-mono font-black team-text tracking-widest mt-0.5 select-all">
-                    {myFriendCode || 'Conectando...'}
+                    {myFriendCode || t('Conectando...', 'Connecting...')}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] text-zinc-500 font-semibold">Tu nick</div>
+                  <div className="text-[10px] text-zinc-500 font-semibold">{t('Tu nick', 'Your username')}</div>
                   <div className="text-xs font-extrabold text-zinc-800">@{profile.username}</div>
                 </div>
               </div>
@@ -348,7 +416,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )}
-                  {copiedId === 'app-friend-code' ? 'Copiado' : 'Copiar código'}
+                  {copiedId === 'app-friend-code' ? t('Copiado', 'Copied') : t('Copiar código', 'Copy code')}
                 </button>
                 <button
                   type="button"
@@ -356,7 +424,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   className="py-2 rounded-xl team-btn text-xs font-extrabold flex items-center justify-center gap-1.5"
                 >
                   <Share2 className="w-3.5 h-3.5" />
-                  Compartir
+                  {t('Compartir', 'Share')}
                 </button>
               </div>
             </div>
@@ -373,13 +441,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   size="md"
                 />
                 <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-zinc-900">Icono de perfil</div>
+                  <div className="text-xs font-extrabold text-zinc-900">
+                    {t('Icono de perfil', 'Profile icon')}
+                  </div>
                   <div className="text-[10.5px] text-zinc-500 truncate">
                     {avatarId
-                      ? TRAINER_AVATARS.find((t) => t.id === avatarId)?.label || 'Entrenador Pokémon'
+                      ? getLocalizedAvatarLabel(avatarId, isEn) || t('Entrenador Pokémon', 'Pokémon Trainer')
                       : getUnownInitialKey(profile.username)
-                        ? 'Por defecto: Unown de tu inicial'
-                        : 'Por defecto: Icono genérico de entrenador'}
+                        ? t('Por defecto: Unown de tu inicial', 'Default: Unown of your initial')
+                        : t('Por defecto: Icono genérico de entrenador', 'Default: Generic trainer icon')}
                   </div>
                 </div>
               </div>
@@ -388,7 +458,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 onClick={() => setAvatarPickerOpen((v) => !v)}
                 className="px-3 py-1.5 rounded-full bg-zinc-200 text-zinc-900 text-[11px] font-extrabold shrink-0"
               >
-                {avatarPickerOpen ? 'Ocultar' : 'Cambiar'}
+                {avatarPickerOpen ? t('Ocultar', 'Hide') : t('Cambiar', 'Change')}
               </button>
             </div>
 
@@ -407,13 +477,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <div className="min-w-0">
                     <div className="text-[11px] font-extrabold">
                       {getUnownInitialKey(profile.username)
-                        ? `Unown inicial de «${profile.username}» (Por defecto)`
-                        : 'Icono genérico de entrenador (Por defecto)'}
+                        ? t(
+                            `Unown inicial de «${profile.username}» (Por defecto)`,
+                            `Initial Unown for "${profile.username}" (Default)`
+                          )
+                        : t('Icono genérico de entrenador (Por defecto)', 'Generic trainer icon (Default)')}
                     </div>
                     <div className="text-[10px] text-zinc-500">
                       {getUnownInitialKey(profile.username)
-                        ? 'Sprite oficial de Unown según la primera letra de tu nick'
-                        : 'Tu nick empieza por un número o símbolo sin Unown'}
+                        ? t(
+                            'Sprite oficial de Unown según la primera letra de tu nick',
+                            'Official Unown sprite matching the first letter of your username'
+                          )
+                        : t(
+                            'Tu nick empieza por un número o símbolo sin Unown',
+                            'Your username starts with a number or symbol without an Unown'
+                          )}
                     </div>
                   </div>
                 </button>
@@ -430,28 +509,29 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                           : 'bg-white border-zinc-200 text-zinc-600'
                       }`}
                     >
-                      {cat.label}
+                      {isEn ? AVATAR_CATEGORY_EN[cat.id] : cat.label}
                     </button>
                   ))}
                 </div>
 
                 <div className="grid grid-cols-4 gap-1.5 max-h-52 overflow-y-auto pr-0.5">
-                  {TRAINER_AVATARS.filter((t) => t.category === avatarCategory).map((t) => {
-                    const selected = avatarId === t.id;
+                  {TRAINER_AVATARS.filter((item) => item.category === avatarCategory).map((item) => {
+                    const selected = avatarId === item.id;
+                    const displayLabel = isEn ? (AVATAR_LABEL_EN[item.id] ?? item.label) : item.label;
                     return (
                       <button
-                        key={t.id}
+                        key={item.id}
                         type="button"
-                        onClick={() => setAvatarId(t.id)}
+                        onClick={() => setAvatarId(item.id)}
                         className={`p-1.5 rounded-xl border flex flex-col items-center gap-1 transition ${
                           selected
                             ? 'team-pill-active shadow-xs'
                             : 'bg-white border-zinc-200 text-zinc-700 hover:border-zinc-300'
                         }`}
                       >
-                        <TrainerAvatar avatarId={t.id} team={team} size="sm" />
+                        <TrainerAvatar avatarId={item.id} team={team} size="sm" />
                         <span className="text-[9.5px] font-bold leading-tight text-center truncate w-full">
-                          {t.label}
+                          {displayLabel}
                         </span>
                       </button>
                     );
@@ -464,21 +544,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {/* Team selector */}
           <div className="space-y-1.5">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
-              Equipo
+              {t('Equipo', 'Team')}
             </span>
             <div className="grid grid-cols-3 gap-2">
-              {TEAMS.map((t) => (
+              {TEAMS.map((tm) => (
                 <button
-                  key={t.id}
+                  key={tm.id}
                   type="button"
-                  onClick={() => setTeam(t.id)}
+                  onClick={() => setTeam(tm.id)}
                   className={`py-2 rounded-2xl text-xs font-extrabold border transition ${
-                    team === t.id
-                      ? `${t.color} border-transparent`
+                    team === tm.id
+                      ? `${tm.color} border-transparent`
                       : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
                   }`}
                 >
-                  {t.label}
+                  {getTeamLabel(tm.id, lang)}
                 </button>
               ))}
             </div>
@@ -487,7 +567,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {/* Trainer Level (city removed — private geo zone + Vivillon cover location privately) */}
           <div className="space-y-1">
             <label htmlFor="prof-level" className="text-[11px] font-extrabold text-zinc-500">
-              Nivel de entrenador (1–80)
+              {t('Nivel de entrenador (1–80)', 'Trainer level (1–80)')}
             </label>
             <input
               id="prof-level"
@@ -505,14 +585,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[11px] font-black text-sky-500">
                 <Lock className="w-3.5 h-3.5 shrink-0" />
-                <span>Mi zona exacta para regionales</span>
+                <span>{t('Mi zona exacta para regionales', 'My exact area for regionals')}</span>
               </div>
               <span className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 text-[9.5px] font-bold">
-                Solo tú la ves
+                {t('Solo tú la ves', 'Only visible to you')}
               </span>
             </div>
             <p className="text-[10.5px] text-zinc-600 leading-snug">
-              Indica tu ciudad o zona (ej. Madrid, París, Tokio…) para saber exactamente qué Pokémon y formas regionales salen ahí. Nunca se comparte con amigos ni en el buscador.
+              {t(
+                'Indica tu ciudad o zona (ej. Madrid, París, Tokio…) para saber exactamente qué Pokémon y formas regionales salen ahí. Nunca se comparte con amigos ni en el buscador.',
+                'Enter your city or area (e.g. Madrid, Paris, Tokyo...) to see exactly which regional Pokémon and forms spawn there. Never shared with friends or in the finder.'
+              )}
             </p>
 
             {geoLocation && (
@@ -523,18 +606,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <span className="truncate">{geoLocation.label}</span>
                   </div>
                   <div className="text-[10px] text-zinc-500 mt-0.5">
-                    {new Set(getRegionalSpawnsForLocation(geoLocation).map((s) => s.dexId)).size} especies regionales en esta zona
+                    {new Set(getRegionalSpawnsForLocation(geoLocation).map((s) => s.dexId)).size}{' '}
+                    {t('especies regionales en esta zona', 'regional species in this area')}
                   </div>
                   {(() => {
                     const viv = getVivillonPatternForLocation(geoLocation);
+                    const vivName = getVivillonLocalizedName(viv, lang);
                     return (
                       <div className="mt-1 inline-flex items-center gap-1.5 text-[10.5px] font-bold text-zinc-700">
                         <img
                           src={getVivillonSpriteUrl(viv, false)}
-                          alt={`Vivillon ${viv.name}`}
+                          alt={`Vivillon ${vivName}`}
                           className="w-4 h-4 object-contain shrink-0"
                         />
-                        <span>Postales: Vivillon {viv.name}</span>
+                        <span>{t('Postales: Vivillon', 'Postcards: Vivillon')} {vivName}</span>
                       </div>
                     );
                   })()}
@@ -569,13 +654,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       className="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-500 text-[10px] font-extrabold flex items-center gap-1"
                     >
                       <Globe className="w-3 h-3" />
-                      Ver aquí
+                      {t('Ver aquí', 'View here')}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setGeoLocation(undefined)}
-                    aria-label="Quitar zona privada"
+                    aria-label={t('Quitar zona privada', 'Remove private area')}
                     className="p-1.5 rounded-full bg-zinc-200 text-zinc-600"
                   >
                     <X className="w-3 h-3" />
@@ -592,8 +677,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 onChange={(e) => setGeoQuery(e.target.value)}
                 placeholder={
                   geoLocation
-                    ? `Cambiar ciudad (actual: ${geoLocation.label})...`
-                    : 'Buscar ciudad o zona (ej: Madrid, París, Tokio)...'
+                    ? t(
+                        `Cambiar ciudad (actual: ${geoLocation.label})...`,
+                        `Change city (current: ${geoLocation.label})...`
+                      )
+                    : t(
+                        'Buscar ciudad o zona (ej: Madrid, París, Tokio)...',
+                        'Search city or area (e.g. Madrid, Paris, Tokyo)...'
+                      )
                 }
                 className="w-full pl-8 pr-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900"
               />
@@ -636,7 +727,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   ))
                 ) : (
                   <div className="px-3 py-2 text-[11px] text-zinc-500">
-                    {geoSearching ? 'Buscando ubicación...' : 'Sin resultados. Prueba con otra ciudad cercana.'}
+                    {geoSearching
+                      ? t('Buscando ubicación...', 'Searching location...')
+                      : t('Sin resultados. Prueba con otra ciudad cercana.', 'No results. Try a nearby city.')}
                   </div>
                 )}
               </div>
@@ -650,7 +743,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               className="text-[11px] font-extrabold text-zinc-500 flex items-center gap-1"
             >
               <Bug className="w-3.5 h-3.5" />
-              Región de Vivillon (tu postal)
+              {t('Región de Vivillon (tu postal)', 'Vivillon region (your postcard)')}
             </label>
             <select
               id="prof-vivillon"
@@ -658,10 +751,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               onChange={(e) => setVivillonId(e.target.value)}
               className="w-full px-3 py-2.5 rounded-2xl bg-zinc-100 text-xs font-bold text-zinc-900"
             >
-              <option value="">Sin especificar</option>
+              <option value="">{t('Sin especificar', 'Unspecified')}</option>
               {VIVILLON_PATTERNS.slice(0, 18).map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.name} — {v.regionHint}
+                  {getVivillonLocalizedName(v, lang)} — {getVivillonLocalizedRegionHint(v, lang)}
                 </option>
               ))}
             </select>
@@ -674,10 +767,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               />
               <div className="min-w-0">
                 <div className="text-xs font-extrabold text-zinc-900">
-                  {ES_STRINGS.vivillonFinder.optInLabel}
+                  {strings.vivillonFinder.optInLabel}
                 </div>
                 <div className="text-[10.5px] text-zinc-500 leading-snug mt-0.5">
-                  {ES_STRINGS.vivillonFinder.optInHint}
+                  {strings.vivillonFinder.optInHint}
                 </div>
               </div>
             </label>
@@ -687,7 +780,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
-                Código de Pokémon GO (12 dígitos)
+                {t('Código de Pokémon GO (12 dígitos)', 'Pokémon GO Friend Code (12 digits)')}
               </span>
               <button
                 type="button"
@@ -695,7 +788,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 className="text-[11px] font-extrabold team-text flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Añadir otro código
+                {t('Añadir otro código', 'Add another code')}
               </button>
             </div>
 
@@ -712,7 +805,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       type="text"
                       value={entry.label ?? ''}
                       onChange={(e) => updateCode(idx, { label: e.target.value })}
-                      placeholder="Etiqueta opcional (ej: Principal, Secundaria)"
+                      placeholder={t('Etiqueta opcional (ej: Principal, Secundaria)', 'Optional label (e.g. Main, Alt)')}
                       className="w-full px-2.5 py-1 rounded-xl bg-white text-[11px] font-semibold text-zinc-800"
                     />
                   )}
@@ -720,7 +813,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <input
                       type="text"
                       inputMode="numeric"
-                      aria-label={`Código de amigo ${idx + 1}`}
+                      aria-label={t(`Código de amigo ${idx + 1}`, `Friend code ${idx + 1}`)}
                       value={entry.code}
                       onChange={(e) => updateCode(idx, { code: e.target.value })}
                       placeholder="0000 0000 0000"
@@ -731,7 +824,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       type="button"
                       disabled={!isValid12}
                       onClick={() => void handleCopyCode(entry.id, entry.code)}
-                      title="Copiar código"
+                      title={t('Copiar código', 'Copy code')}
                       className="w-9 h-9 rounded-xl bg-zinc-200 text-zinc-800 flex items-center justify-center disabled:opacity-35"
                     >
                       {copiedId === entry.id ? (
@@ -744,7 +837,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       type="button"
                       disabled={!isValid12}
                       onClick={() => setQrCodeIdx(qrCodeIdx === idx ? null : idx)}
-                      title="Mostrar código QR"
+                      title={t('Mostrar código QR', 'Show QR code')}
                       className={`w-9 h-9 rounded-xl flex items-center justify-center disabled:opacity-35 ${
                         qrCodeIdx === idx ? 'team-btn' : 'bg-zinc-200 text-zinc-800'
                       }`}
@@ -755,7 +848,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       <button
                         type="button"
                         onClick={() => removeCode(idx)}
-                        aria-label="Eliminar código"
+                        aria-label={t('Eliminar código', 'Remove code')}
                         className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -768,12 +861,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
             {qrDataUrl && qrCodeIdx !== null && (
               <div className="p-4 rounded-2xl bg-white flex flex-col items-center gap-2 border border-zinc-200">
-                <img src={qrDataUrl} alt="QR Código de Amigo" className="w-44 h-44" />
+                <img src={qrDataUrl} alt={t('QR Código de Amigo', 'Friend Code QR')} className="w-44 h-44" />
                 <div className="text-xs font-mono font-black text-zinc-900">
                   {friendCodes[qrCodeIdx]?.code}
                 </div>
                 <div className="text-[10px] text-zinc-500">
-                  Escanea directamente desde «Añadir amigos» en Pokémon GO
+                  {t(
+                    'Escanea directamente desde «Añadir amigos» en Pokémon GO',
+                    'Scan directly from "Add Friend" in Pokémon GO'
+                  )}
                 </div>
               </div>
             )}
@@ -783,7 +879,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200/70 flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 team-text shrink-0" />
             <div className="text-[11px] text-zinc-600 leading-snug">
-              Tu perfil está protegido con tu usuario y contraseña. Puedes cambiar tu contraseña o guardar una copia en la nube desde <strong>Ajustes → Cuenta</strong>.
+              {isEn ? (
+                <>
+                  Your profile is protected with your username and password. You can change your password or save a cloud backup in <strong>Settings → Account</strong>.
+                </>
+              ) : (
+                <>
+                  Tu perfil está protegido con tu usuario y contraseña. Puedes cambiar tu contraseña o guardar una copia en la nube desde <strong>Ajustes → Cuenta</strong>.
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -795,7 +899,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               onClick={onClose}
               className="px-4 py-2.5 rounded-2xl bg-zinc-200 text-zinc-700 text-xs font-bold"
             >
-              {isPromptedUpdate ? 'Ahora no' : 'Cancelar'}
+              {isPromptedUpdate ? t('Ahora no', 'Not now') : t('Cancelar', 'Cancel')}
             </button>
           )}
           <button
@@ -803,10 +907,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             className="flex-1 py-2.5 rounded-2xl team-btn text-xs font-extrabold"
           >
             {isFirstSetup
-              ? 'Guardar y entrar a Inicio'
+              ? t('Guardar y entrar a Inicio', 'Save & go to Home')
               : isPromptedUpdate
-                ? 'Guardar y continuar'
-                : 'Guardar perfil'}
+                ? t('Guardar y continuar', 'Save & continue')
+                : t('Guardar perfil', 'Save profile')}
           </button>
         </div>
       </form>

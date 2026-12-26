@@ -9,6 +9,7 @@ import {
   refreshDataCatalog,
   subscribeDataCatalogUpdates,
 } from '../../services/dataCatalogService';
+import { useI18n } from '../../i18n/useI18n';
 
 let catalogAutoSyncedThisSession = false;
 
@@ -25,6 +26,7 @@ const ACCENT_STYLES: Record<DailyBonusItem['accent'], string> = {
 };
 
 export const DailyBonusBanner: React.FC<DailyBonusBannerProps> = React.memo(({ compact = false }) => {
+  const { lang, t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [catalogTick, setCatalogTick] = useState(0);
 
@@ -39,8 +41,8 @@ export const DailyBonusBanner: React.FC<DailyBonusBannerProps> = React.memo(({ c
 
   const bonuses = useMemo(() => {
     const override = loadCachedBonusOverride();
-    return getActiveBonusesForDate(new Date(), override);
-  }, [catalogTick]);
+    return getActiveBonusesForDate(new Date(), override, lang);
+  }, [catalogTick, lang]);
 
   const primary = bonuses[0];
   const secondary = bonuses[1];
@@ -62,7 +64,7 @@ export const DailyBonusBanner: React.FC<DailyBonusBannerProps> = React.memo(({ c
         </div>
         {secondary && !compact && (
           <span className="text-[10px] font-bold opacity-80 flex items-center gap-0.5 shrink-0">
-            Hoy
+            {t('Hoy', 'Today')}
             {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </span>
         )}

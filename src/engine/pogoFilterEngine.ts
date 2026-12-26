@@ -42,34 +42,36 @@ export interface BuiltInFilterDef {
   id: string;
   token: string; // Exact Spanish Pokémon GO keyword, e.g. "!legendario"
   label: string;
+  enLabel?: string;
   description: string;
+  enDescription?: string;
   categoryHint?: 'common' | 'shiny-only' | 'costume';
 }
 
 export const BUILT_IN_FILTERS: BuiltInFilterDef[] = [
-  { id: 'not-legendario', token: '!legendario', label: 'Sin Legendarios', description: 'Excluye Pokémon legendarios' },
-  { id: 'not-mitico', token: '!mítico', label: 'Sin Míticos', description: 'Excluye Pokémon míticos' },
-  { id: 'not-singular', token: '!singular', label: 'Sin Singulares', description: 'Excluye Pokémon singulares' },
-  { id: 'not-ultraente', token: '!ultraente', label: 'Sin Ultraentes', description: 'Excluye Ultraentes' },
-  { id: 'not-variocolor', token: '!variocolor', label: 'Sin Shinies', description: 'Excluye variocolor (ideal para Cienes)' },
-  { id: 'only-variocolor', token: 'variocolor', label: 'Solo Shinies', description: 'Muestra únicamente variocolor (ideal para Shinies)', categoryHint: 'shiny-only' },
-  { id: 'not-oscuro', token: '!oscuro', label: 'Sin Oscuros', description: 'Excluye Pokémon oscuros (no intercambiables)' },
-  { id: 'not-purificado', token: '!purificado', label: 'Sin Purificados', description: 'Excluye purificados' },
-  { id: 'not-intercambiados', token: '!intercambiados', label: 'Sin Intercambiados', description: 'Excluye ya intercambiados' },
-  { id: 'not-4star', token: '!4*', label: 'Sin 100% (4*)', description: 'Excluye Pokémon que ya son 4*' },
-  { id: 'not-favoritos', token: '!+favoritos', label: 'Sin Favoritos (+)', description: 'Excluye favoritos / etiqueta +favoritos' },
-  { id: 'not-favorito', token: '!favorito', label: 'Sin Favorito (nativo)', description: 'Filtro nativo !favorito de Pokémon GO' },
-  { id: 'only-disfraz', token: 'disfraz', label: 'Solo Disfraces', description: 'Muestra solo Pokémon con disfraz', categoryHint: 'costume' },
-  { id: 'not-disfraz', token: '!disfraz', label: 'Sin Disfraces', description: 'Excluye Pokémon con disfraz', categoryHint: 'costume' },
-  { id: 'not-suerte', token: '!suerte', label: 'Sin Suerte', description: 'Excluye Pokémon con suerte' },
-  { id: 'not-xxs', token: '!xxs', label: 'Sin XXS', description: 'Excluye tamaño XXS' },
-  { id: 'not-xxl', token: '!xxl', label: 'Sin XXL', description: 'Excluye tamaño XXL' },
-  { id: 'not-tagged', token: '!#', label: 'Sin Etiquetas (!#)', description: 'Muestra solo Pokémon sin ninguna etiqueta tuya puesta' },
-  { id: 'only-tagged', token: '#', label: 'Solo Etiquetados (#)', description: 'Muestra solo Pokémon con alguna etiqueta tuya' },
-  { id: 'not-alola', token: '!alola', label: 'Sin Alola', description: 'Excluye formas regionales de Alola' },
-  { id: 'not-galar', token: '!galar', label: 'Sin Galar', description: 'Excluye formas regionales de Galar' },
-  { id: 'not-hisui', token: '!hisui', label: 'Sin Hisui', description: 'Excluye formas regionales de Hisui' },
-  { id: 'not-paldea', token: '!paldea', label: 'Sin Paldea', description: 'Excluye formas regionales de Paldea' },
+  { id: 'not-legendario', token: '!legendario', label: 'Sin Legendarios', enLabel: 'No Legendaries', description: 'Excluye Pokémon legendarios', enDescription: 'Excludes Legendary Pokémon' },
+  { id: 'not-mitico', token: '!mítico', label: 'Sin Míticos', enLabel: 'No Mythicals (ES)', description: 'Excluye Pokémon míticos', enDescription: 'Excludes Mythical Pokémon' },
+  { id: 'not-singular', token: '!singular', label: 'Sin Singulares', enLabel: 'No Mythicals', description: 'Excluye Pokémon singulares', enDescription: 'Excludes Mythical Pokémon' },
+  { id: 'not-ultraente', token: '!ultraente', label: 'Sin Ultraentes', enLabel: 'No Ultra Beasts', description: 'Excluye Ultraentes', enDescription: 'Excludes Ultra Beasts' },
+  { id: 'not-variocolor', token: '!variocolor', label: 'Sin Shinies', enLabel: 'No Shinies', description: 'Excluye variocolor (ideal para Cienes)', enDescription: 'Excludes Shiny Pokémon (ideal for Hundos)' },
+  { id: 'only-variocolor', token: 'variocolor', label: 'Solo Shinies', enLabel: 'Shinies Only', description: 'Muestra únicamente variocolor (ideal para Shinies)', enDescription: 'Shows only Shiny Pokémon', categoryHint: 'shiny-only' },
+  { id: 'not-oscuro', token: '!oscuro', label: 'Sin Oscuros', enLabel: 'No Shadows', description: 'Excluye Pokémon oscuros (no intercambiables)', enDescription: 'Excludes Shadow Pokémon (not tradeable)' },
+  { id: 'not-purificado', token: '!purificado', label: 'Sin Purificados', enLabel: 'No Purified', description: 'Excluye purificados', enDescription: 'Excludes Purified Pokémon' },
+  { id: 'not-intercambiados', token: '!intercambiados', label: 'Sin Intercambiados', enLabel: 'No Traded', description: 'Excluye ya intercambiados', enDescription: 'Excludes already traded Pokémon' },
+  { id: 'not-4star', token: '!4*', label: 'Sin 100% (4*)', enLabel: 'No 100% (4*)', description: 'Excluye Pokémon que ya son 4*', enDescription: 'Excludes 4* Hundos' },
+  { id: 'not-favoritos', token: '!+favoritos', label: 'Sin Favoritos (+)', enLabel: 'No Favorites (+)', description: 'Excluye favoritos / etiqueta +favoritos', enDescription: 'Excludes +favorites tag' },
+  { id: 'not-favorito', token: '!favorito', label: 'Sin Favorito (nativo)', enLabel: 'No Favorites (native)', description: 'Filtro nativo !favorito de Pokémon GO', enDescription: 'Native !favorite Pokémon GO filter' },
+  { id: 'only-disfraz', token: 'disfraz', label: 'Solo Disfraces', enLabel: 'Costumes Only', description: 'Muestra solo Pokémon con disfraz', enDescription: 'Shows only costumed Pokémon', categoryHint: 'costume' },
+  { id: 'not-disfraz', token: '!disfraz', label: 'Sin Disfraces', enLabel: 'No Costumes', description: 'Excluye Pokémon con disfraz', enDescription: 'Excludes costumed Pokémon', categoryHint: 'costume' },
+  { id: 'not-suerte', token: '!suerte', label: 'Sin Suerte', enLabel: 'No Lucky', description: 'Excluye Pokémon con suerte', enDescription: 'Excludes Lucky Pokémon' },
+  { id: 'not-xxs', token: '!xxs', label: 'Sin XXS', enLabel: 'No XXS', description: 'Excluye tamaño XXS', enDescription: 'Excludes XXS size' },
+  { id: 'not-xxl', token: '!xxl', label: 'Sin XXL', enLabel: 'No XXL', description: 'Excluye tamaño XXL', enDescription: 'Excludes XXL size' },
+  { id: 'not-tagged', token: '!#', label: 'Sin Etiquetas (!#)', enLabel: 'Untagged Only (!#)', description: 'Muestra solo Pokémon sin ninguna etiqueta tuya puesta', enDescription: 'Shows only Pokémon with no personal tags' },
+  { id: 'only-tagged', token: '#', label: 'Solo Etiquetados (#)', enLabel: 'Tagged Only (#)', description: 'Muestra solo Pokémon con alguna etiqueta tuya', enDescription: 'Shows only tagged Pokémon' },
+  { id: 'not-alola', token: '!alola', label: 'Sin Alola', enLabel: 'No Alola', description: 'Excluye formas regionales de Alola', enDescription: 'Excludes Alolan regional forms' },
+  { id: 'not-galar', token: '!galar', label: 'Sin Galar', enLabel: 'No Galar', description: 'Excluye formas regionales de Galar', enDescription: 'Excludes Galarian regional forms' },
+  { id: 'not-hisui', token: '!hisui', label: 'Sin Hisui', enLabel: 'No Hisui', description: 'Excluye formas regionales de Hisui', enDescription: 'Excludes Hisuian regional forms' },
+  { id: 'not-paldea', token: '!paldea', label: 'Sin Paldea', enLabel: 'No Paldea', description: 'Excluye formas regionales de Paldea', enDescription: 'Excludes Paldean regional forms' },
 ];
 
 const BUILT_IN_TOKEN_SET = new Set(BUILT_IN_FILTERS.map((f) => normalizeToken(f.token)));

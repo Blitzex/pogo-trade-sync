@@ -4,6 +4,7 @@ import {
   normalizeToken,
   type VivillonPattern,
 } from '../data/vivillon';
+import { getAppLanguage } from '../i18n/es';
 
 export type LocalRegionalAvailabilityKind = 'wild' | 'egg' | 'raid' | 'trim';
 
@@ -116,7 +117,8 @@ export async function searchGeoPlaces(query: string): Promise<GeoPlaceSuggestion
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4500);
-    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(clean)}&count=6&language=es&format=json`;
+    const apiLang = getAppLanguage() === 'en' ? 'en' : 'es';
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(clean)}&count=6&language=${apiLang}&format=json`;
     const res = await fetch(url, { signal: controller.signal });
     clearTimeout(timer);
     if (!res.ok) return offline;

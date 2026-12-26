@@ -21,6 +21,18 @@ export const FRIENDSHIP_LABELS: Record<FriendshipLevel, string> = {
   forever: 'Amistad eterna (5★ · Remoto)',
 };
 
+export const FRIENDSHIP_LABELS_EN: Record<FriendshipLevel, string> = {
+  good: 'Good Friends (1★)',
+  great: 'Great Friends (2★)',
+  ultra: 'Ultra Friends (3★)',
+  best: 'Best Friends (4★)',
+  forever: 'Forever Friends (5★ · Remote)',
+};
+
+export function getFriendshipLabel(level: FriendshipLevel, lang: 'es' | 'en' = 'es'): string {
+  return lang === 'en' ? FRIENDSHIP_LABELS_EN[level] : FRIENDSHIP_LABELS[level];
+}
+
 /**
  * Official Pokémon GO Stardust trade costs by Friendship Level.
  * Normal registered is always 100 dust.

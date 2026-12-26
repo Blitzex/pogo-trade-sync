@@ -1,9 +1,12 @@
-import type { ThemeMode, TrainerTeam } from '../types/appTypes';
+import type { AppLanguage, ThemeMode, TrainerTeam } from '../types/appTypes';
+import { getAppLanguage } from '../i18n/es';
 
 export interface AppThemeModeMeta {
   id: ThemeMode;
   label: string;
+  enLabel: string;
   subtitle: string;
+  enSubtitle: string;
   statusBarHex: string;
   isDark: boolean;
 }
@@ -12,14 +15,18 @@ export const APP_THEME_MODES: Record<ThemeMode, AppThemeModeMeta> = {
   dark: {
     id: 'dark',
     label: 'Lujo',
+    enLabel: 'Luxury',
     subtitle: 'Grafito carbón, rojo carmesí y toques dorados',
+    enSubtitle: 'Charcoal graphite, crimson red, and gold accents',
     statusBarHex: '#15141b',
     isDark: true,
   },
   light: {
     id: 'light',
     label: 'Honor',
+    enLabel: 'Premier',
     subtitle: 'Perla suave, rojo Honor Ball y grafito',
+    enSubtitle: 'Soft pearl, Premier Ball red, and graphite',
     statusBarHex: '#e7ebf1',
     isDark: false,
   },
@@ -28,6 +35,7 @@ export const APP_THEME_MODES: Record<ThemeMode, AppThemeModeMeta> = {
 export interface TeamThemePalette {
   id: TrainerTeam;
   label: string;
+  enLabel: string;
   accentHex: string;
   statusBarHex: string;
   headerBg: string;
@@ -44,6 +52,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
   mystic: {
     id: 'mystic',
     label: 'Sabiduría',
+    enLabel: 'Mystic',
     accentHex: '#5865f2',
     statusBarHex: '#15171e',
     headerBg: 'bg-[#15171e]/92',
@@ -58,6 +67,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
   valor: {
     id: 'valor',
     label: 'Valor',
+    enLabel: 'Valor',
     accentHex: '#f23f43',
     statusBarHex: '#171518',
     headerBg: 'bg-[#171518]/92',
@@ -72,6 +82,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
   instinct: {
     id: 'instinct',
     label: 'Instinto',
+    enLabel: 'Instinct',
     accentHex: '#f0b232',
     statusBarHex: '#171614',
     headerBg: 'bg-[#171614]/92',
@@ -84,6 +95,11 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
     avatarBg: 'bg-[#f0b232]/25 text-[#fef08a]',
   },
 };
+
+export function getTeamLabel(team?: TrainerTeam, lang?: AppLanguage): string {
+  const palette = getTeamTheme(team);
+  return (lang ?? getAppLanguage()) === 'en' ? palette.enLabel : palette.label;
+}
 
 export function getTeamTheme(team?: TrainerTeam): TeamThemePalette {
   return TEAM_THEMES[team ?? 'mystic'] ?? TEAM_THEMES.mystic;

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Bug, Send } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
+import { useI18n } from '../../i18n/useI18n';
 import { getBackendProvider } from '../../services/backend/BackendRegistry';
 import { getRecentDiagnosticLogs, recordDiagnosticLog } from '../../services/loggerService';
 import type { AppVersionInfo } from '../../services/updaterService';
@@ -17,18 +18,26 @@ interface BugReportModalProps {
   onToast: (msg: string) => void;
 }
 
-const SCREEN_OPTIONS = [
-  'Inicio / Amigos',
-  'Pokédex / Filtros',
-  'Escáner flotante IV / XXL / Captura β',
-  'Evaluador PvP',
-  'Intercambios / Tarjeta PNG',
-  'Competición 8h',
-  'Calculadora de Cajas',
-  'Planificador de Eventos',
-  'Limpiar Inventario / Raids',
-  'Perfil / Respaldo / Otro',
+const SCREEN_OPTIONS: ReadonlyArray<{ es: string; en: string }> = [
+  { es: 'Inicio / Amigos', en: 'Home / Friends' },
+  { es: 'Pokédex / Filtros', en: 'Pokédex / Filters' },
+  { es: 'Escáner flotante IV / XXL / Captura β', en: 'Floating Scanner IV / XXL / Catch β' },
+  { es: 'Evaluador PvP', en: 'PvP Evaluator' },
+  { es: 'Intercambios / Tarjeta PNG', en: 'Trades / PNG Card' },
+  { es: 'Competición 8h', en: '8h Competition' },
+  { es: 'Calculadora de Cajas', en: 'Shop Box Calculator' },
+  { es: 'Planificador de Eventos', en: 'Event Planner' },
+  { es: 'Limpiar Inventario / Raids', en: 'Storage Cleaner / Raids' },
+  { es: 'Perfil / Respaldo / Otro', en: 'Profile / Backup / Other' },
 ];
+
+function resolveInitialScreen(currentScreen: string): string {
+  if (!currentScreen) return SCREEN_OPTIONS[0].es;
+  const match = SCREEN_OPTIONS.find(
+    (opt) => opt.es === currentScreen || opt.en === currentScreen
+  );
+  return match ? match.es : currentScreen;
+}
 
 export const BugReportModal: React.FC<BugReportModalProps> = ({
   open,
@@ -40,7 +49,8 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
   onClose,
   onToast,
 }) => {
-  const [screen, setScreen] = useState(currentScreen || SCREEN_OPTIONS[0]);
+  const { isEn, t } = useI18n();
+  const [screen, setScreen] = useState(() => resolveInitialScreen(currentScreen));
   const [description, setDescription] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -50,7 +60,12 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
     e.preventDefault();
     const text = description.trim();
     if (text.length < 8) {
-      onToast('Describe el fallo brevemente (mínimo 8 caracteres)');
+      onToast(
+        t(
+          'Describe el fallo brevemente (mínimo 8 caracteres)',
+          'Briefly describe the bug (at least 8 characters)'
+        )
+      );
       return;
     }
 
@@ -59,7 +74,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
     const report: BugReportItem = {
       id: `bug-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       createdAt: Date.now(),
-      reporterName: reporterName || 'Entrenador',
+      reporterName: reporterName || t('Entrenador', 'Trainer'),
       screen,
       description: text,
       appVersion: `${appVersion.versionName} (${appVersion.versionCode})`,
@@ -76,11 +91,18 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
         onClose();
       }
     } catch {
-      onToast('No se pudo enviar el reporte; inténtalo con conexión.');
+      onToast(
+        t(
+          'No se pudo enviar el reporte; inténtalo con conexión.',
+          'Could not send the report; please try again when online.'
+        )
+      );
     } finally {
       setSending(false);
     }
   };
+
+  const logLinesCount = getRecentDiagnosticLogs(20).length;
 
   return (
     <div
@@ -98,15 +120,20 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
               <Bug className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-zinc-900">Reportar un error</h3>
+              <h3 className="text-sm font-black text-zinc-900">
+                {t('Reportar un error', 'Report a bug')}
+              </h3>
               <p className="text-[11px] text-zinc-500">
-                Se envía cifrado junto a la versión y registros técnicos
+                {t(
+                  'Se envía cifrado junto a la versión y registros técnicos',
+                  'Sent encrypted along with app version and diagnostic logs'
+                )}
               </p>
             </div>
           </div>
           <button
             type="button"
-            aria-label="Cerrar reporte de error"
+            aria-label={t('Cerrar reporte de error', 'Close bug report')}
             onClick={onClose}
             className="p-2 rounded-full bg-zinc-100 text-zinc-600"
           >
@@ -116,35 +143,38 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <label className="block text-[11px] font-bold text-zinc-500 space-y-1">
-            <span>Sección afectada</span>
+            <span>{t('Sección afectada', 'Affected section')}</span>
             <select
               value={screen}
               onChange={(e) => setScreen(e.target.value)}
               className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-bold text-zinc-900"
             >
               {SCREEN_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
+                <option key={opt.es} value={opt.es}>
+                  {isEn ? opt.en : opt.es}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="block text-[11px] font-bold text-zinc-500 space-y-1">
-            <span>¿Qué ha ocurrido?</span>
+            <span>{t('¿Qué ha ocurrido?', 'What happened?')}</span>
             <textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ej: Al escanear un Pikachu con sombrero no detectó la altura..."
+              placeholder={t(
+                'Ej: Al escanear un Pikachu con sombrero no detectó la altura...',
+                'E.g.: When scanning a costumed Pikachu it failed to detect the height...'
+              )}
               className="w-full p-3 rounded-2xl bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
             />
           </label>
 
           <div className="text-[10px] font-mono text-zinc-500 px-1">
-            Adjunto automático: v{appVersion.versionName} ·{' '}
+            {t('Adjunto automático:', 'Auto-attached:')} v{appVersion.versionName} ·{' '}
             {Capacitor.isNativePlatform() ? 'Android' : 'Web'} ·{' '}
-            {getRecentDiagnosticLogs(20).length} líneas de diagnóstico
+            {t(`${logLinesCount} líneas de diagnóstico`, `${logLinesCount} diagnostic lines`)}
           </div>
 
           <button
@@ -153,7 +183,9 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
             className="w-full py-2.5 rounded-full team-btn text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5" />
-            {sending ? 'Enviando cifrado...' : 'Enviar reporte'}
+            {sending
+              ? t('Enviando cifrado...', 'Sending encrypted...')
+              : t('Enviar reporte', 'Send report')}
           </button>
         </form>
       </div>

@@ -32,7 +32,11 @@ import type {
   FilterConfig,
   NamedFilterEntry,
 } from '../engine/pogoFilterEngine';
-import { getVivillonSpriteUrl, normalizeToken } from '../data/vivillon';
+import {
+  getVivillonLocalizedName,
+  getVivillonSpriteUrl,
+  normalizeToken,
+} from '../data/vivillon';
 import {
   getGeographicRegionalCount,
   getSpeciesLocationHint,
@@ -44,7 +48,7 @@ import {
   getVivillonPatternForLocation,
   type LocalRegionalSpawn,
 } from '../engine/regionalSpawnEngine';
-import type { PrivateGeoLocation } from '../types/appTypes';
+import type { AppLanguage, PrivateGeoLocation } from '../types/appTypes';
 import {
   POKEMON_FORM_GROUPS,
   classifyDexEntryRegionalStatus,
@@ -53,6 +57,8 @@ import {
   isNoteForRegion,
   type DexRegionalClassification,
 } from '../data/pokemonForms';
+import { useI18n } from '../i18n/useI18n';
+import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
 
 export interface RegionVisualTheme {
   /** Vivid gradient for progress bar, indicator dot, and 2px card top accent */
@@ -300,6 +306,179 @@ function formatHomeNumber(id: number): string {
   return String(id).padStart(4, '0');
 }
 
+function localizeRegionName(r: RegionName | 'Todas', isEn: boolean): string {
+  if (!isEn) return r;
+  if (r === 'Todas') return 'All';
+  if (r === 'Teselia') return 'Unova';
+  if (r === 'Desconocida') return 'Unknown';
+  return r;
+}
+
+const NOTE_TAG_EN_MAP: Readonly<Record<string, string>> = {
+  teselia: 'unova',
+  macho: 'male',
+  hembra: 'female',
+  combate: 'combat',
+  ardiente: 'blaze',
+  acuatica: 'aqua',
+  sol: 'sunny',
+  lluvia: 'rainy',
+  hielo: 'snowy',
+  ataque: 'attack',
+  defensa: 'defense',
+  velocidad: 'speed',
+  planta: 'plant',
+  arena: 'sandy',
+  basura: 'trash',
+  encapuchado: 'overcast',
+  soleado: 'sunshine',
+  oeste: 'west',
+  este: 'east',
+  calor: 'heat',
+  lavado: 'wash',
+  frio: 'frost',
+  ventilador: 'fan',
+  corte: 'mow',
+  roja: 'red',
+  rojo: 'red',
+  azul: 'blue',
+  blanca: 'white',
+  blanco: 'white',
+  amarilla: 'yellow',
+  amarillo: 'yellow',
+  naranja: 'orange',
+  verde: 'green',
+  anil: 'indigo',
+  violeta: 'violet',
+  primavera: 'spring',
+  verano: 'summer',
+  otono: 'autumn',
+  invierno: 'winter',
+  avatar: 'incarnate',
+  totem: 'therian',
+  salvaje: 'natural',
+  corazon: 'heart',
+  estrella: 'star',
+  rombo: 'diamond',
+  senorita: 'debutante',
+  dama: 'matron',
+  caballero: 'dandy',
+  aristocrata: 'la-reine',
+  faraon: 'pharaoh',
+  pequeno: 'small',
+  grande: 'large',
+  extragrande: 'super',
+  apasionado: 'baile',
+  animado: 'pom-pom',
+  placido: 'pau',
+  refinado: 'sensu',
+  diurno: 'midday',
+  nocturno: 'midnight',
+  crepuscular: 'dusk',
+  origen: 'origin',
+  modificada: 'altered',
+  tierra: 'land',
+  cielo: 'sky',
+  curvada: 'curly',
+  languida: 'droopy',
+  recta: 'stretchy',
+  andante: 'roaming',
+  cofre: 'chest',
+};
+
+function localizeNoteTag(tag: string, isEn: boolean): string {
+  if (!isEn) return tag;
+  const norm = normalizeToken(tag);
+  return NOTE_TAG_EN_MAP[norm] ?? tag;
+}
+
+function localizeGenTitle(gen: GenerationDef, isEn: boolean): string {
+  if (!isEn) return gen.title;
+  if (gen.id === 'teselia') return 'Gen 5 · Unova';
+  if (gen.id === 'desconocida') return 'GO Dex · Meltan';
+  return gen.title;
+}
+
+function translateRegionalDisplay(raw: string, lang: AppLanguage): string {
+  if (lang !== 'en' || !raw) return raw;
+  const pre = raw
+    .replace(/\bEste \(Azul\)/gi, 'East Sea (Blue)')
+    .replace(/\bOeste \(Rosa\)/gi, 'West Sea (Pink)')
+    .replace(/\bPaldea Combate\b/gi, 'Paldean Combat')
+    .replace(/\bPaldea Ardiente\b/gi, 'Paldean Blaze')
+    .replace(/\bPaldea Acuática\b/gi, 'Paldean Aqua')
+    .replace(/\bRaya Blanca\b/gi, 'White-Striped')
+    .replace(/\bNúcleo Rojo\b/gi, 'Red Core')
+    .replace(/\bNúcleo Azul\b/gi, 'Blue Core')
+    .replace(/\bFlor Roja\b/gi, 'Red Flower')
+    .replace(/\bFlor Amarilla\b/gi, 'Yellow Flower')
+    .replace(/\bFlor Azul\b/gi, 'Blue Flower')
+    .replace(/\bFlor Naranja\b/gi, 'Orange Flower')
+    .replace(/\bFlor Blanca\b/gi, 'White Flower')
+    .replace(/\bPlumaje Verde\b/gi, 'Green Plumage')
+    .replace(/\bPlumaje Azul\b/gi, 'Blue Plumage')
+    .replace(/\bPlumaje Amarillo\b/gi, 'Yellow Plumage')
+    .replace(/\bPlumaje Blanco\b/gi, 'White Plumage')
+    .replace(/\bForma Curvada\b/gi, 'Curly Form')
+    .replace(/\bForma Lánguida\b/gi, 'Droopy Form')
+    .replace(/\bForma Recta\b/gi, 'Stretchy Form')
+    .replace(/\bHuevos (\d+\s*km) de Mateo \(Rutas\)/gi, 'Mateo $1 Eggs (Routes)')
+    .replace(/\bHuevos (\d+\s*km)\b/gi, '$1 Eggs')
+    .replace(/\bRutas Mateo\b/gi, 'Mateo Routes')
+    .replace(/\bNueva York y alrededores\b/gi, 'New York & surrounding area')
+    .replace(/\bFrancia \(y zonas fronterizas\)/gi, 'France (& border areas)')
+    .replace(/\bsolo evento San Valentín\b/gi, "Valentine's Day event only")
+    .replace(/\bSan Valentín\b/gi, "Valentine's Day")
+    .replace(/\bOeste meridiano Greenwich\b/gi, 'west of Prime Meridian')
+    .replace(/\bEste meridiano Greenwich\b/gi, 'east of Prime Meridian')
+    .replace(/\bEste meridiano\b/gi, 'east of Prime Meridian')
+    .replace(/\btras rotación\b/gi, 'after rotation')
+    .replace(/\bislas del Pacífico Sur\b/gi, 'South Pacific islands')
+    .replace(
+      /\bIslas de África, Asia, Pacífico, Caribe y Canarias\b/gi,
+      'Islands of Africa, Asia, Pacific, Caribbean & Canary Islands'
+    )
+    .replace(/\bel Caribe\b/gi, 'Caribbean');
+
+  return translateRegionalLocationText(pre, lang)
+    .replace(/\bEventos\s*\/\s*Investigación\b/gi, 'Events / Research')
+    .replace(/\bEventos\s*\/\s*Rutas\b/gi, 'Events / Routes')
+    .replace(/\bEventos\b/gi, 'Events')
+    .replace(/\bInvestigación\b/gi, 'Research')
+    .replace(/\bRutas\b/gi, 'Routes')
+    .replace(/\bAsia Oriental\b/gi, 'East Asia')
+    .replace(/\bSur de Asia\b/gi, 'South Asia')
+    .replace(/\bSureste de\b/gi, 'Southeastern')
+    .replace(/\b([Ss])ur de\b/g, (_m, c) => (c === 'S' ? 'Southern' : 'southern'))
+    .replace(/\bZonas tropicales\b/gi, 'Tropical regions')
+    .replace(/\bOceanía\b/gi, 'Oceania')
+    .replace(/\bFiyi\b/gi, 'Fiji')
+    .replace(/\bAndalucía\b/gi, 'Andalusia')
+    .replace(/\bSudáfrica\b/gi, 'South Africa')
+    .replace(/\bCorea\b/gi, 'Korea')
+    .replace(/\bTailandia\b/gi, 'Thailand')
+    .replace(/\bEmiratos Árabes\b/gi, 'UAE')
+    .replace(/\bevolución de\b/gi, 'evolves from')
+    .replace(/\(raras?\)/gi, '(rare)')
+    .replace(/\bCurvada\b/gi, 'Curly')
+    .replace(/\bLánguida\b/gi, 'Droopy')
+    .replace(/\bRecta\b/gi, 'Stretchy')
+    .replace(/\bApasionado\b/gi, 'Baile')
+    .replace(/\bAnimado\b/gi, 'Pom-Pom')
+    .replace(/\bPlácido\b/gi, "Pa'u")
+    .replace(/\bRefinado\b/gi, 'Sensu')
+    .replace(/\bCorazón\b/gi, 'Heart')
+    .replace(/\bGlobales\b/gi, 'Global')
+    .replace(/\bAmarillo\b/gi, 'Yellow')
+    .replace(/\bBlanco\b/gi, 'White')
+    .replace(/\bVerde\b/gi, 'Green')
+    .replace(/\bAñil\b/gi, 'Indigo')
+    .replace(/\bVioleta\b/gi, 'Violet')
+    .replace(/\bSalvaje\b/gi, 'Natural')
+    .replace(/\bDama\b/gi, 'Matron')
+    .replace(/\bCaballero\b/gi, 'Dandy');
+}
+
 export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   config,
   category,
@@ -310,6 +489,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   onOpenProfile,
   focusLocalRegionalsNonce,
 }) => {
+  const { lang, isEn, t } = useI18n();
   const [homeTab, setHomeTab] = useState<HomeDexTab>('nacional');
   const [expandedOthersKeys, setExpandedOthersKeys] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
@@ -414,9 +594,20 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     if (dexStr.includes(q) || formatHomeNumber(p.id).includes(q) || String(p.id) === q)
       return true;
     if (normalizeToken(p.name).includes(q)) return true;
-    if (normalizeToken(p.region).includes(q)) return true;
+    if (
+      normalizeToken(p.region).includes(q) ||
+      normalizeToken(localizeRegionName(p.region, true)).includes(q)
+    )
+      return true;
     const locHint = getSpeciesLocationHint(p.id);
-    if (locHint && (normalizeToken(locHint).includes(q) || q === 'regional' || q === 'regionales')) {
+    if (
+      locHint &&
+      (normalizeToken(locHint).includes(q) ||
+        normalizeToken(translateRegionalDisplay(locHint, 'en')).includes(q) ||
+        q === 'regional' ||
+        q === 'regionales' ||
+        q === 'regionals')
+    ) {
       return true;
     }
     if (entry?.notes.some((n) => normalizeToken(n).includes(q))) return true;
@@ -448,11 +639,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         if (aMissing !== bMissing) return aMissing - bMissing;
       }
       if (sortMode === 'name') {
-        return a.name.localeCompare(b.name, 'es');
+        return a.name.localeCompare(b.name, lang);
       }
       return a.id - b.id;
     });
-  }, [homeTab, search, region, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, wantedMap, regionalStatusByDex]);
+  }, [homeTab, search, region, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, lang, wantedMap, regionalStatusByDex]);
 
   const generationSections = useMemo(() => {
     const q = normalizeToken(search);
@@ -493,7 +684,12 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           if (!regionSet.has(altReg)) continue;
           regionalMissingTotal++;
           if (statusFilter === 'obtained') continue;
-          if (!matchesSearch(sp, entry, q) && !normalizeToken(altReg).includes(q)) continue;
+          if (
+            !matchesSearch(sp, entry, q) &&
+            !normalizeToken(altReg).includes(q) &&
+            !normalizeToken(localizeRegionName(altReg, true)).includes(q)
+          )
+            continue;
           regionalAltItems.push({ species: sp, regionalContext: altReg });
         }
       }
@@ -513,7 +709,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           if (aMissing !== bMissing) return aMissing - bMissing;
         }
         if (sortMode === 'name') {
-          return a.species.name.localeCompare(b.species.name, 'es');
+          return a.species.name.localeCompare(b.species.name, lang);
         }
         return a.species.id - b.species.id;
       });
@@ -529,7 +725,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         items: combined,
       };
     });
-  }, [config.dexEntries, search, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, wantedMap, regionalStatusByDex]);
+  }, [config.dexEntries, search, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, lang, wantedMap, regionalStatusByDex]);
 
   const allGensExpanded = useMemo(
     () => GENERATIONS.every((g) => Boolean(expandedGens[g.id])),
@@ -576,7 +772,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       }
       onChange(
         { ...config, dexEntries: nextEntries },
-        `Obtenido #${formatDexNumber(species.id)} ${species.name} (${targetReg})`
+        t(
+          `Obtenido #${formatDexNumber(species.id)} ${species.name} (${targetReg})`,
+          `Obtained #${formatDexNumber(species.id)} ${species.name} (${localizeRegionName(targetReg, true)})`
+        )
       );
       return;
     }
@@ -592,7 +791,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         );
         onChange(
           { ...config, dexEntries: nextEntries },
-          `Añadido #${formatDexNumber(species.id)} ${species.name} (${species.region})`
+          t(
+            `Añadido #${formatDexNumber(species.id)} ${species.name} (${species.region})`,
+            `Added #${formatDexNumber(species.id)} ${species.name} (${localizeRegionName(species.region, true)})`
+          )
         );
         return;
       } else {
@@ -603,7 +805,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         );
         onChange(
           { ...config, dexEntries: nextEntries },
-          `Obtenido #${formatDexNumber(species.id)} ${species.name} (${species.region})`
+          t(
+            `Obtenido #${formatDexNumber(species.id)} ${species.name} (${species.region})`,
+            `Obtained #${formatDexNumber(species.id)} ${species.name} (${localizeRegionName(species.region, true)})`
+          )
         );
         return;
       }
@@ -621,8 +826,14 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     onChange(
       { ...config, dexEntries: nextEntries },
       exists
-        ? `Obtenido #${formatDexNumber(species.id)} ${species.name}`
-        : `Añadido #${formatDexNumber(species.id)} ${species.name}`
+        ? t(
+            `Obtenido #${formatDexNumber(species.id)} ${species.name}`,
+            `Obtained #${formatDexNumber(species.id)} ${species.name}`
+          )
+        : t(
+            `Añadido #${formatDexNumber(species.id)} ${species.name}`,
+            `Added #${formatDexNumber(species.id)} ${species.name}`
+          )
     );
   };
 
@@ -644,8 +855,8 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     onChange(
       { ...config, dexEntries: nextEntries },
       allWanted
-        ? `Quitada familia de ${species.name}`
-        : `Añadida familia de ${species.name}`
+        ? t(`Quitada familia de ${species.name}`, `Removed ${species.name} family`)
+        : t(`Añadida familia de ${species.name}`, `Added ${species.name} family`)
     );
   };
 
@@ -663,7 +874,15 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     const nextEntries = Array.from(map.values()).sort((a, b) => a.dexId - b.dexId);
     onChange(
       { ...config, dexEntries: nextEntries },
-      `${hasNote ? 'Quitada' : 'Añadida'} nota //${clean} en #${formatDexNumber(dexId)}`
+      hasNote
+        ? t(
+            `Quitada nota //${clean} en #${formatDexNumber(dexId)}`,
+            `Removed note //${clean} on #${formatDexNumber(dexId)}`
+          )
+        : t(
+            `Añadida nota //${clean} en #${formatDexNumber(dexId)}`,
+            `Added note //${clean} on #${formatDexNumber(dexId)}`
+          )
     );
   };
 
@@ -679,7 +898,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     const entry: NamedFilterEntry = { token, notes };
     onChange(
       { ...config, namedEntries: [...config.namedEntries, entry] },
-      `Añadida entrada especial ${token}`
+      t(`Añadida entrada especial ${token}`, `Added special entry ${token}`)
     );
     setNewNamedToken('');
     setNewNamedNote('');
@@ -691,7 +910,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     const next = config.namedEntries.filter((_, i) => i !== idx);
     onChange(
       { ...config, namedEntries: next },
-      `Quitada entrada especial ${target?.token ?? ''}`
+      t(
+        `Quitada entrada especial ${target?.token ?? ''}`,
+        `Removed special entry ${target?.token ?? ''}`
+      )
     );
   };
 
@@ -737,18 +959,27 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     const visualRegion: RegionName = regionalContext ?? p.region;
     const genTheme = REGION_VISUAL_THEMES[visualRegion] ?? REGION_VISUAL_THEMES.Kanto;
     const geoHint = getSpeciesLocationHint(p.id);
+    const localizedGeoHint = geoHint ? translateRegionalDisplay(geoHint, lang) : undefined;
     const localSpawns = localSpawnsByDex.get(p.id);
     const localSpawnLabel =
       statusFilter === 'geoRegional' && localGeoOnly && localSpawns && localSpawns.length > 0
         ? localSpawns
-            .map((s) => s.formLabel || (s.kind === 'egg' ? 'Huevos 5 km' : s.kind === 'raid' ? 'Incursión' : ''))
+            .map((s) =>
+              s.formLabel
+                ? translateRegionalDisplay(s.formLabel, lang)
+                : s.kind === 'egg'
+                  ? t('Huevos 5 km', '5 km Eggs')
+                  : s.kind === 'raid'
+                    ? t('Incursión', 'Raid')
+                    : ''
+            )
             .filter(Boolean)
             .join(' / ')
         : '';
     const localGlobalLabel =
       statusFilter === 'geoRegional' && localGeoOnly && localSpawns && localSpawns.length > 0
         ? localSpawns
-            .map((s) => s.globalForms)
+            .map((s) => (s.globalForms ? translateRegionalDisplay(s.globalForms, lang) : ''))
             .filter(Boolean)
             .join(', ')
         : '';
@@ -790,11 +1021,17 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 isWanted ? '' : 'bg-emerald-500'
               }`}
             />
-            N.° {formatHomeNumber(p.id)}
+            {t('N.°', 'No.')} {formatHomeNumber(p.id)}
           </span>
           <span className="flex items-center gap-0.5 shrink-0">
-            {geoHint && (
-              <span title={`Exclusivo regional: ${geoHint}`} aria-label={`Regional: ${geoHint}`}>
+            {localizedGeoHint && (
+              <span
+                title={t(
+                  `Exclusivo regional: ${localizedGeoHint}`,
+                  `Regional exclusive: ${localizedGeoHint}`
+                )}
+                aria-label={`Regional: ${localizedGeoHint}`}
+              >
                 <Globe className="w-2.5 h-2.5 text-sky-600 shrink-0" />
               </span>
             )}
@@ -815,7 +1052,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         >
           <img
             src={spriteUrl}
-            alt={regionalContext ? `${p.name} (${regionalContext})` : p.name}
+            alt={regionalContext ? `${p.name} (${localizeRegionName(regionalContext, isEn)})` : p.name}
             loading="lazy"
             decoding="async"
             className="w-[74px] h-[74px] object-contain"
@@ -841,7 +1078,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             (options?.inNativeGen || statusFilter === 'obtained') &&
             isBaseObtainedOnlyAltMissing && (
               <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[9px] font-mono font-semibold truncate max-w-full">
-                solo //{cls?.missingAlternateRegions[0]?.toLowerCase()}
+                {t('solo', 'only')} //
+                {cls?.missingAlternateRegions[0]
+                  ? localizeRegionName(cls.missingAlternateRegions[0], isEn).toLowerCase()
+                  : ''}
               </div>
             )}
         </button>
@@ -853,32 +1093,32 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
               <button
                 type="button"
                 disabled={readOnly}
-                aria-label={`Notas de ${p.name}`}
+                aria-label={t(`Notas de ${p.name}`, `Notes for ${p.name}`)}
                 onClick={() => {
                   setEditingDex(p.id);
                   setCustomNoteInput('');
                 }}
                 style={{ background: genTheme.pillBg, color: genTheme.pillText }}
                 className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate border border-current/20 hover:brightness-110 active:scale-95 transition text-center"
-                title="Editar formas y notas"
+                title={t('Editar formas y notas', 'Edit forms and notes')}
               >
-                {visibleNotes.slice(0, 2).map((n) => `//${n}`).join(' ')}
+                {visibleNotes.slice(0, 2).map((n) => `//${localizeNoteTag(n, isEn)}`).join(' ')}
                 {visibleNotes.length > 2 ? ` +${visibleNotes.length - 2}` : ''}
               </button>
             ) : (
               !readOnly && (
                 <button
                   type="button"
-                  aria-label={`Notas de ${p.name}`}
+                  aria-label={t(`Notas de ${p.name}`, `Notes for ${p.name}`)}
                   onClick={() => {
                     setEditingDex(p.id);
                     setCustomNoteInput('');
                   }}
                   className="w-full px-2 py-0.5 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-900 text-[9px] font-bold flex items-center justify-center gap-0.5 active:scale-95 transition"
-                  title="Añadir forma o nota"
+                  title={t('Añadir forma o nota', 'Add form or note')}
                 >
                   <Plus className="w-2.5 h-2.5 shrink-0" />
-                  <span>Forma</span>
+                  <span>{t('Forma', 'Form')}</span>
                 </button>
               )
             )}
@@ -894,9 +1134,9 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
       <div className="grid grid-cols-3 border-b border-zinc-200/80">
         {(
           [
-            ['generaciones', 'Generaciones'],
-            ['nacional', 'Nacional'],
-            ['otros', 'Otros'],
+            ['generaciones', t('Generaciones', 'Generations')],
+            ['nacional', t('Nacional', 'National')],
+            ['otros', t('Otros', 'Other')],
           ] as [HomeDexTab, string][]
         ).map(([key, label]) => (
           <button
@@ -927,7 +1167,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   setSearch(e.target.value);
                   setVisibleLimit(60);
                 }}
-                placeholder="Buscar Pokémon, nº (083) o nota..."
+                placeholder={t(
+                  'Buscar Pokémon, nº (083) o nota...',
+                  'Search Pokémon, # (083) or note...'
+                )}
                 className="flex-1 bg-transparent text-xs font-semibold text-zinc-900 placeholder:text-zinc-500 focus:outline-none min-w-0"
               />
               {search && (
@@ -941,29 +1184,29 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
               )}
               <button
                 type="button"
-                aria-label="Ordenar"
+                aria-label={t('Ordenar', 'Sort')}
                 onClick={() => setSortMode((s) => (s === 'dex' ? 'name' : 'dex'))}
                 className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold flex items-center gap-1 shrink-0"
-                title="Cambiar orden N.° / A-Z"
+                title={t('Cambiar orden N.° / A-Z', 'Toggle sort No. / A-Z')}
               >
                 <ArrowUpDown className="w-3 h-3" />
-                {sortMode === 'dex' ? 'N.°' : 'A-Z'}
+                {sortMode === 'dex' ? t('N.°', 'No.') : 'A-Z'}
               </button>
               {homeTab === 'nacional' ? (
                 <>
                   <button
                     type="button"
-                    aria-label="Clasificar por generaciones"
+                    aria-label={t('Clasificar por generaciones', 'Group by generations')}
                     onClick={() => setHomeTab('generaciones')}
                     className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold flex items-center gap-1 shrink-0"
-                    title="Agrupar por generaciones plegables"
+                    title={t('Agrupar por generaciones plegables', 'Group by collapsible generations')}
                   >
                     <Layers className="w-3 h-3" />
                     Gen
                   </button>
                   <button
                     type="button"
-                    aria-label="Desplegar filtros"
+                    aria-label={t('Desplegar filtros', 'Toggle filters')}
                     onClick={() => setFiltersOpen((v) => !v)}
                     className="w-6 h-6 rounded-full bg-zinc-200 text-zinc-900 flex items-center justify-center shrink-0"
                   >
@@ -980,7 +1223,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   onClick={toggleAllGenerations}
                   className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-900 text-[10px] font-bold shrink-0"
                 >
-                  {allGensExpanded ? 'Plegar' : 'Desplegar'}
+                  {allGensExpanded ? t('Plegar', 'Collapse') : t('Desplegar', 'Expand')}
                 </button>
               )}
             </div>
@@ -989,11 +1232,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {(
                 [
-                  ['wanted', `Faltan (${config.dexEntries.length})`],
-                  ['all', `Todos (${POKEDEX.length})`],
-                  ['obtained', `Tengo (${POKEDEX.length - baseMissingCount})`],
-                  ['noted', `Notas (${notedEntries.length})`],
-                  ['geoRegional', `Regionales (${getGeographicRegionalCount()})`],
+                  ['wanted', t(`Faltan (${config.dexEntries.length})`, `Missing (${config.dexEntries.length})`)],
+                  ['all', t(`Todos (${POKEDEX.length})`, `All (${POKEDEX.length})`)],
+                  ['obtained', t(`Tengo (${POKEDEX.length - baseMissingCount})`, `Have (${POKEDEX.length - baseMissingCount})`)],
+                  ['noted', t(`Notas (${notedEntries.length})`, `Notes (${notedEntries.length})`)],
+                  ['geoRegional', t(`Regionales (${getGeographicRegionalCount()})`, `Regionals (${getGeographicRegionalCount()})`)],
                 ] as [StatusFilter, string][]
               ).map(([key, label]) => (
                 <button
@@ -1019,7 +1262,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   onClick={() => setRegion('Todas')}
                   className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold team-btn flex items-center gap-1"
                 >
-                  {region}
+                  {localizeRegionName(region, isEn)}
                   <X className="w-3 h-3" />
                 </button>
               )}
@@ -1041,7 +1284,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           : 'bg-white border-zinc-200 text-zinc-600'
                       }`}
                     >
-                      Todos ({getGeographicRegionalCount()})
+                      {t(`Todos (${getGeographicRegionalCount()})`, `All (${getGeographicRegionalCount()})`)}
                     </button>
                     {privateGeoLocation ? (
                       <button
@@ -1058,7 +1301,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                       >
                         <MapPin className="w-3 h-3 shrink-0" />
                         <span>
-                          En {privateGeoLocation.label} ({localSpawnsByDex.size})
+                          {t(
+                            `En ${privateGeoLocation.label} (${localSpawnsByDex.size})`,
+                            `In ${privateGeoLocation.label} (${localSpawnsByDex.size})`
+                          )}
                         </span>
                       </button>
                     ) : (
@@ -1069,7 +1315,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           className="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-sky-500/15 border border-sky-500/35 text-sky-500 flex items-center gap-1"
                         >
                           <MapPin className="w-3 h-3 shrink-0" />
-                          Elegir mi zona (privado)
+                          {t('Elegir mi zona (privado)', 'Choose my area (private)')}
                         </button>
                       )
                     )}
@@ -1080,7 +1326,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                       onClick={onOpenProfile}
                       className="text-[10px] font-bold text-sky-500 hover:underline px-1.5"
                     >
-                      Cambiar zona
+                      {t('Cambiar zona', 'Change area')}
                     </button>
                   )}
                 </div>
@@ -1089,12 +1335,19 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   <div className="px-2.5 py-1.5 rounded-xl bg-white border border-zinc-200 flex items-center gap-2 text-[11px]">
                     <img
                       src={getVivillonSpriteUrl(localVivillonPattern, isShiny)}
-                      alt={`Vivillon ${localVivillonPattern.name}`}
+                      alt={`Vivillon ${getVivillonLocalizedName(localVivillonPattern, lang)}`}
                       className="w-7 h-7 object-contain shrink-0"
                     />
                     <div className="min-w-0 leading-tight">
-                      <span className="text-zinc-500">Postales de {privateGeoLocation.label}: </span>
-                      <strong className="text-zinc-900">Vivillon {localVivillonPattern.name}</strong>
+                      <span className="text-zinc-500">
+                        {t(
+                          `Postales de ${privateGeoLocation.label}: `,
+                          `Postcards from ${privateGeoLocation.label}: `
+                        )}
+                      </span>
+                      <strong className="text-zinc-900">
+                        Vivillon {getVivillonLocalizedName(localVivillonPattern, lang)}
+                      </strong>
                     </div>
                   </div>
                 )}
@@ -1117,7 +1370,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                         : 'bg-white border-zinc-200 text-zinc-500'
                     }`}
                   >
-                    {r}
+                    {localizeRegionName(r, isEn)}
                   </button>
                 ))}
               </div>
@@ -1128,7 +1381,8 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           {!readOnly && config.dexEntries.length === 0 && onRequestImportCode && (
             <div className="soft-card rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2">
               <div className="text-xs text-zinc-700 text-center sm:text-left">
-                <strong>Tu lista está vacía (0 Pokémon).</strong> Pega tu código o toca los que buscas.
+                <strong>{t('Tu lista está vacía (0 Pokémon).', 'Your list is empty (0 Pokémon).')}</strong>{' '}
+                {t('Pega tu código o toca los que buscas.', 'Paste your code or tap the ones you want.')}
               </div>
               <button
                 type="button"
@@ -1136,7 +1390,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 className="shrink-0 px-3.5 py-1.5 rounded-full team-btn text-xs font-bold flex items-center gap-1.5"
               >
                 <ClipboardPaste className="w-3.5 h-3.5" />
-                Pegar mi código personalizado de Pokémon GO
+                {t('Pegar mi código personalizado de Pokémon GO', 'Paste my custom Pokémon GO code')}
               </button>
             </div>
           )}
@@ -1173,7 +1427,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                             style={{ background: genTheme.barGradient }}
                           />
                           <span className="text-[13px] font-extrabold text-zinc-900 leading-tight">
-                            {sec.title}
+                            {localizeGenTitle(sec, isEn)}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0 font-mono text-xs font-bold">
@@ -1196,7 +1450,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           {sec.complete && (
                             <span className="inline-flex items-center gap-1 text-amber-400">
                               <Crown className="w-3.5 h-3.5" />
-                              {sec.regionalMissing === 0 && 'Completa'}
+                              {sec.regionalMissing === 0 && t('Completa', 'Complete')}
                             </span>
                           )}
                           {sec.missing > 0 && (
@@ -1204,7 +1458,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                               style={{ background: genTheme.pillBg, color: genTheme.pillText }}
                               className="px-2 py-0.5 rounded-full"
                             >
-                              {sec.missing} faltan
+                              {t(`${sec.missing} faltan`, `${sec.missing} missing`)}
                             </span>
                           )}
                           {sec.regionalMissing > 0 && (
@@ -1237,7 +1491,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           </div>
                         ) : (
                           <div className="py-4 text-center text-[11px] text-zinc-500">
-                            Sin Pokémon en esta generación con el filtro actual.
+                            {t(
+                              'Sin Pokémon en esta generación con el filtro actual.',
+                              'No Pokémon in this generation match the current filter.'
+                            )}
                           </div>
                         )}
                       </div>
@@ -1262,7 +1519,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                     onClick={() => setVisibleLimit((n) => n + 90)}
                     className="w-full py-2.5 rounded-full bg-white border border-zinc-200 text-xs font-bold text-zinc-700"
                   >
-                    Mostrar más ({filteredList.length - visibleLimit} restantes)
+                    {t(
+                      `Mostrar más (${filteredList.length - visibleLimit} restantes)`,
+                      `Show more (${filteredList.length - visibleLimit} remaining)`
+                    )}
                   </button>
                 </div>
               )}
@@ -1277,21 +1537,24 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           {!readOnly && (
             <form onSubmit={handleAddNamed} className="soft-card rounded-2xl p-3 space-y-2">
               <div className="text-xs font-bold text-zinc-800">
-                Añadir entrada especial (+mr.mime, raichu, disfraz...)
+                {t(
+                  'Añadir entrada especial (+mr.mime, raichu, disfraz...)',
+                  'Add special entry (+mr.mime, raichu, costume...)'
+                )}
               </div>
               <div className="flex gap-1.5">
                 <input
                   type="text"
                   value={newNamedToken}
                   onChange={(e) => setNewNamedToken(e.target.value)}
-                  placeholder="Ej: +mr.mime"
+                  placeholder={t('Ej: +mr.mime', 'e.g. +mr.mime')}
                   className="flex-1 px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
                 />
                 <input
                   type="text"
                   value={newNamedNote}
                   onChange={(e) => setNewNamedNote(e.target.value)}
-                  placeholder="Nota (galar)"
+                  placeholder={t('Nota (galar)', 'Note (galar)')}
                   className="flex-1 px-3 py-1.5 rounded-full bg-zinc-100 text-xs text-zinc-900"
                 />
                 <button
@@ -1341,7 +1604,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           key={n}
                           className="px-2 py-0.5 rounded-full team-pill-active text-[10px] font-mono font-semibold"
                         >
-                          //{n}
+                          //{localizeNoteTag(n, isEn)}
                         </span>
                       ))}
                       {hiddenCount > 0 && (
@@ -1352,7 +1615,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           }
                           className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold"
                         >
-                          {isExpanded ? 'Ver menos' : `+${hiddenCount} más`}
+                          {isExpanded ? t('Ver menos', 'Show less') : t(`+${hiddenCount} más`, `+${hiddenCount} more`)}
                         </button>
                       )}
                     </div>
@@ -1390,11 +1653,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                         className="w-7 h-7 object-contain shrink-0"
                       />
                       <span className="text-xs font-bold text-zinc-900 truncate">
-                        N.° {formatHomeNumber(e.dexId)} {sp?.name}
+                        {t('N.°', 'No.')} {formatHomeNumber(e.dexId)} {sp?.name}
                       </span>
                     </div>
                     <span className="text-[10px] font-bold text-zinc-400 shrink-0">
-                      {e.notes.length} {e.notes.length === 1 ? 'forma' : 'formas'}
+                      {e.notes.length} {e.notes.length === 1 ? t('forma', 'form') : t('formas', 'forms')}
                     </span>
                   </button>
                   <div className="flex flex-wrap gap-1.5">
@@ -1408,7 +1671,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                         }}
                         className="px-2 py-0.5 rounded-full team-pill-active text-[10px] font-mono font-semibold"
                       >
-                        //{n}
+                        //{localizeNoteTag(n, isEn)}
                       </button>
                     ))}
                     {hiddenCount > 0 && (
@@ -1419,7 +1682,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                         }
                         className="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold"
                       >
-                        {isExpanded ? 'Ver menos' : `+${hiddenCount} más`}
+                        {isExpanded ? t('Ver menos', 'Show less') : t(`+${hiddenCount} más`, `+${hiddenCount} more`)}
                       </button>
                     )}
                   </div>
@@ -1429,7 +1692,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
 
             {config.namedEntries.length === 0 && notedEntries.length === 0 && (
               <div className="text-center py-8 text-xs text-zinc-500">
-                No tienes notas ni entradas especiales todavía.
+                {t(
+                  'No tienes notas ni entradas especiales todavía.',
+                  'You have no notes or special entries yet.'
+                )}
               </div>
             )}
           </div>
@@ -1459,10 +1725,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 />
                 <div className="min-w-0">
                   <h3 className="text-base font-extrabold text-zinc-900 truncate">
-                    N.° {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
+                    {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
                   </h3>
                   <p className="text-xs text-zinc-500">
-                    {editingSpecies.region}
+                    {localizeRegionName(editingSpecies.region, isEn)}
                   </p>
                 </div>
               </div>
@@ -1480,21 +1746,35 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 {privateGeoLocation && localSpawnsByDex.has(editingSpecies.id) && (() => {
                   const spList = localSpawnsByDex.get(editingSpecies.id) ?? [];
                   const localForms = spList
-                    .map((s) => s.formLabel || (s.kind === 'egg' ? 'Huevos 5 km' : s.kind === 'raid' ? 'Incursión' : ''))
+                    .map((s) =>
+                      s.formLabel
+                        ? translateRegionalDisplay(s.formLabel, lang)
+                        : s.kind === 'egg'
+                          ? t('Huevos 5 km', '5 km Eggs')
+                          : s.kind === 'raid'
+                            ? t('Incursión', 'Raid')
+                            : ''
+                    )
                     .filter(Boolean);
-                  const globalForms = spList.map((s) => s.globalForms).filter(Boolean);
+                  const globalForms = spList
+                    .map((s) => (s.globalForms ? translateRegionalDisplay(s.globalForms, lang) : ''))
+                    .filter(Boolean);
                   return (
                     <div className="px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[11px] space-y-0.5">
                       <div className="font-extrabold flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 shrink-0" />
                         <span>
-                          Sale en {privateGeoLocation.label}
+                          {t(
+                            `Sale en ${privateGeoLocation.label}`,
+                            `Spawns in ${privateGeoLocation.label}`
+                          )}
                           {localForms.length > 0 ? `: ${localForms.join(' · ')}` : ''}
                         </span>
                       </div>
                       {globalForms.length > 0 && (
                         <div className="text-[10.5px] text-zinc-600 pl-5">
-                          También globales: <strong className="text-zinc-800">{globalForms.join(', ')}</strong>
+                          {t('También globales:', 'Also global:')}{' '}
+                          <strong className="text-zinc-800">{globalForms.join(', ')}</strong>
                         </div>
                       )}
                     </div>
@@ -1503,7 +1783,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 {editingRegionalRows.length === 1 && !editingRegionalRows[0].form ? (
                   <div className="flex items-start gap-2 text-xs text-zinc-700 leading-snug">
                     <Globe className="w-3.5 h-3.5 text-sky-500 shrink-0 mt-0.5" />
-                    <span>{editingRegionalRows[0].region}</span>
+                    <span>{translateRegionalDisplay(editingRegionalRows[0].region, lang)}</span>
                   </div>
                 ) : (
                   <div className="divide-y divide-sky-500/15">
@@ -1518,12 +1798,12 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           )}
                           {row.form && (
                             <span className="px-2 py-0.5 rounded-lg bg-sky-500/18 text-sky-500 font-extrabold text-[10px]">
-                              {row.form}
+                              {translateRegionalDisplay(row.form, lang)}
                             </span>
                           )}
                         </div>
                         <span className="text-zinc-700 text-right flex-1">
-                          {row.region}
+                          {translateRegionalDisplay(row.region, lang)}
                         </span>
                       </div>
                     ))}
@@ -1540,7 +1820,9 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   editingEntry ? 'bg-zinc-100 text-zinc-800' : 'team-btn'
                 }`}
               >
-                {editingEntry ? 'Marcar obtenido (quitar)' : 'Añadir a mi lista'}
+                {editingEntry
+                  ? t('Marcar obtenido (quitar)', 'Mark obtained (remove)')
+                  : t('Añadir a mi lista', 'Add to my list')}
               </button>
               <button
                 type="button"
@@ -1548,7 +1830,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 className="px-3.5 py-2.5 rounded-full bg-zinc-100 text-zinc-800 text-xs font-bold flex items-center gap-1"
               >
                 <GitBranch className="w-3.5 h-3.5" />
-                Familia
+                {t('Familia', 'Family')}
               </button>
             </div>
 
@@ -1563,7 +1845,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   {speciesForms.length > 0 ? (
                     <>
                       <div className="text-xs font-bold text-zinc-700">
-                        Formas disponibles (//etiqueta)
+                        {t('Formas disponibles (//etiqueta)', 'Available forms (//tag)')}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {speciesForms.map((sug) => {
@@ -1588,11 +1870,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                             >
                               <img
                                 src={formSprite}
-                                alt={`${editingSpecies.name} ${sug}`}
+                                alt={`${editingSpecies.name} ${localizeNoteTag(sug, isEn)}`}
                                 loading="lazy"
                                 className="w-6 h-6 object-contain shrink-0"
                               />
-                              //{sug}
+                              //{localizeNoteTag(sug, isEn)}
                             </button>
                           );
                         })}
@@ -1600,7 +1882,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                     </>
                   ) : (
                     <div className="text-xs font-bold text-zinc-700">
-                      Notas personales en código (sin formas alternas)
+                      {t(
+                        'Notas personales en código (sin formas alternas)',
+                        'Personal code notes (no alternate forms)'
+                      )}
                     </div>
                   )}
 
@@ -1613,7 +1898,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           onClick={() => toggleNoteForDex(editingSpecies.id, note)}
                           className="px-3 py-1 rounded-full text-xs font-mono font-semibold border team-pill-active"
                         >
-                          //{note} ✕
+                          //{localizeNoteTag(note, isEn)} ✕
                         </button>
                       ))}
                     </div>
@@ -1624,7 +1909,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                       type="text"
                       value={customNoteInput}
                       onChange={(e) => setCustomNoteInput(e.target.value)}
-                      placeholder="Otra nota (ej: disfraz, fondo)..."
+                      placeholder={t(
+                        'Otra nota (ej: disfraz, fondo)...',
+                        'Another note (e.g. costume, background)...'
+                      )}
                       className="flex-1 px-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
                     />
                     <button
@@ -1637,7 +1925,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                       }}
                       className="px-4 py-2 rounded-full team-btn text-xs font-bold"
                     >
-                      Añadir
+                      {t('Añadir', 'Add')}
                     </button>
                   </div>
                 </div>

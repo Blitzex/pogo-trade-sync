@@ -3,6 +3,7 @@ import { Preferences } from '@capacitor/preferences';
 import { DEFAULT_TRADESYNC_SERVER_URL } from './backend/BackendRegistry';
 import { normalizeProfileName, parseAndValidateBackup } from './storageService';
 import type { AccountBackupPayload } from '../types/appTypes';
+import { tr } from '../i18n/es';
 
 const SESSION_STORAGE_KEY = 'tradesync_pg_auth_session_v1';
 const VAULT_PBKDF2_ITERATIONS = 100_000;
@@ -225,10 +226,22 @@ export async function registerAccountWithPassword(params: {
   const cleanUser = params.username.trim();
   const norm = normalizeProfileName(cleanUser);
   if (norm.length < 2) {
-    return { ok: false, error: 'El usuario debe tener al menos 2 caracteres.' };
+    return {
+      ok: false,
+      error: tr(
+        'El usuario debe tener al menos 2 caracteres.',
+        'Username must be at least 2 characters.'
+      ),
+    };
   }
   if (params.password.length < 6) {
-    return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
+    return {
+      ok: false,
+      error: tr(
+        'La contraseña debe tener al menos 6 caracteres.',
+        'Password must be at least 6 characters.'
+      ),
+    };
   }
 
   const vaultKeyHex = await deriveVaultKeyHex(params.password, cleanUser);
@@ -275,7 +288,12 @@ export async function registerAccountWithPassword(params: {
       return {
         ok: false,
         code: data.error,
-        error: data.message || 'No se pudo registrar la cuenta en el servidor.',
+        error:
+          data.message ||
+          tr(
+            'No se pudo registrar la cuenta en el servidor.',
+            'Could not register account on the server.'
+          ),
       };
     }
 
@@ -293,7 +311,10 @@ export async function registerAccountWithPassword(params: {
     return {
       ok: false,
       code: 'network_error',
-      error: 'Sin conexión con el servidor. Comprueba tu internet e inténtalo de nuevo.',
+      error: tr(
+        'Sin conexión con el servidor. Comprueba tu internet e inténtalo de nuevo.',
+        'No connection to server. Check your internet and try again.'
+      ),
     };
   }
 }
@@ -311,7 +332,10 @@ export async function loginAccountWithPassword(params: {
   const cleanUser = params.username.trim();
   const norm = normalizeProfileName(cleanUser);
   if (norm.length < 2 || !params.password) {
-    return { ok: false, error: 'Introduce tu usuario y contraseña.' };
+    return {
+      ok: false,
+      error: tr('Introduce tu usuario y contraseña.', 'Enter your username and password.'),
+    };
   }
 
   try {
@@ -332,7 +356,12 @@ export async function loginAccountWithPassword(params: {
     };
 
     if (!res.ok || !data.ok || !data.sessionToken) {
-      return { ok: false, error: data.message || 'Usuario o contraseña incorrectos.' };
+      return {
+        ok: false,
+        error:
+          data.message ||
+          tr('Usuario o contraseña incorrectos.', 'Incorrect username or password.'),
+      };
     }
 
     const displayUser = data.username || cleanUser;
@@ -362,7 +391,10 @@ export async function loginAccountWithPassword(params: {
   } catch {
     return {
       ok: false,
-      error: 'No se pudo conectar con el servidor para iniciar sesión.',
+      error: tr(
+        'No se pudo conectar con el servidor para iniciar sesión.',
+        'Could not connect to the server to sign in.'
+      ),
     };
   }
 }
@@ -404,10 +436,22 @@ export async function changeAccountPassword(params: {
 }): Promise<{ ok: boolean; session?: AccountSession; error?: string }> {
   const session = await loadAccountSession();
   if (!session) {
-    return { ok: false, error: 'No hay ninguna cuenta vinculada en este móvil.' };
+    return {
+      ok: false,
+      error: tr(
+        'No hay ninguna cuenta vinculada en este móvil.',
+        'No account is linked on this device.'
+      ),
+    };
   }
   if (params.newPassword.length < 6) {
-    return { ok: false, error: 'La nueva contraseña debe tener al menos 6 caracteres.' };
+    return {
+      ok: false,
+      error: tr(
+        'La nueva contraseña debe tener al menos 6 caracteres.',
+        'New password must be at least 6 characters.'
+      ),
+    };
   }
   try {
     const nextVaultKeyHex = await deriveVaultKeyHex(params.newPassword, session.username);
@@ -433,7 +477,12 @@ export async function changeAccountPassword(params: {
       message?: string;
     };
     if (!res.ok || !data.ok || !data.sessionToken) {
-      return { ok: false, error: data.message || 'No se pudo cambiar la contraseña.' };
+      return {
+        ok: false,
+        error:
+          data.message ||
+          tr('No se pudo cambiar la contraseña.', 'Could not change password.'),
+      };
     }
     const nextSession: AccountSession = {
       ...session,
@@ -444,7 +493,10 @@ export async function changeAccountPassword(params: {
     await saveAccountSession(nextSession);
     return { ok: true, session: nextSession };
   } catch {
-    return { ok: false, error: 'Sin conexión con el servidor.' };
+    return {
+      ok: false,
+      error: tr('Sin conexión con el servidor.', 'No connection to server.'),
+    };
   }
 }
 

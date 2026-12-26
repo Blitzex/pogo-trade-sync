@@ -10,12 +10,19 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { EVOLUTION_CHAINS, POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../data/pokedex';
-import { normalizeToken } from '../data/vivillon';
+import {
+  VIVILLON_PATTERNS,
+  getVivillonLocalizedName,
+  getVivillonLocalizedTag,
+  normalizeToken,
+} from '../data/vivillon';
+import { BUILT_IN_FILTERS } from '../engine/pogoFilterEngine';
 import type {
   UnknownCodeItem,
   UnknownTokenResolution,
   UnknownTokenSuggestion,
 } from '../engine/unknownTokenEngine';
+import { useI18n } from '../i18n/useI18n';
 
 interface UnknownCodeResolverModalProps {
   open: boolean;
@@ -117,6 +124,105 @@ function isSameResolution(a: UnknownTokenResolution | undefined, b: UnknownToken
   return true;
 }
 
+function localizeUnknownReason(reason: string, isEn: boolean): string {
+  if (!isEn) return reason;
+  const exactMap: Record<string, string> = {
+    'Número de Pokédex fuera de rango (solo existen del #001 al #1025).':
+      'Pokédex number out of range (only #001 to #1025 exist).',
+    'Nota "//..." sin ningún Pokémon delante al que asociarla.':
+      'Note "//..." has no Pokémon before it to attach to.',
+    'Región entera en la lista: puedes expandirla a sus Pokémon individuales en la Pokédex y quitar esta palabra del código.':
+      'Whole region in list: you can expand it to its individual Pokémon in the Pokédex and remove this keyword from the code.',
+    'Rango numérico sin expandir: no marca los Pokémon individuales en la Pokédex.':
+      'Unexpanded number range: does not mark individual Pokémon in the Pokédex.',
+    'Escrito por nombre (o nombre incompleto) en vez de número de Pokédex.':
+      'Written by name (or partial name) instead of Pokédex number.',
+    'Elemento en la lista de búsqueda que no corresponde a ningún número de Pokédex.':
+      'Search list item that does not match any Pokédex number.',
+    'Región entera tras "&": puedes expandir sus Pokémon en tu Pokédex y quitar la etiqueta de región del código.':
+      'Whole region after "&": you can expand its Pokémon in your Pokédex and remove the region keyword from the code.',
+    'Cláusula positiva tras "&" que la app no reconoce como filtro oficial.':
+      'Positive clause after "&" not recognized as an official Pokémon GO filter.',
+    'Parece un patrón de Vivillon con errata en lugar de una etiqueta propia.':
+      'Looks like a misspelled Vivillon pattern rather than a custom tag.',
+    'Parece un filtro oficial de Pokémon GO en inglés o con errata.':
+      'Looks like an English or misspelled official Pokémon GO filter.',
+    'Exclusión de línea evolutiva (+) ya obtenida: se quitará el Pokémon y todas sus evoluciones de tu lista y se limpiará esta etiqueta.':
+      'Excluded evolution family (+) already obtained: removes this Pokémon and all its evolutions from your list and cleans up this tag.',
+    'Exclusión de Pokémon ya obtenido: puedes marcarlo como obtenido en tu Pokédex y quitar esta etiqueta del código.':
+      'Excluded Pokémon already obtained: you can mark it as obtained in your Pokédex and remove this tag from the code.',
+  };
+  if (exactMap[reason]) return exactMap[reason];
+
+  const partialPlusMatch = reason.match(/^Nombre incompleto con "\+" \(([^)]+)\):/);
+  if (partialPlusMatch) {
+    return `Partial name with "+" (${partialPlusMatch[1]}): choose which Pokémon it refers to and its entire evolution family will be removed from your missing list.`;
+  }
+  const partialMatch = reason.match(/^Parece el nombre incompleto de un Pokémon excluido \(([^)]+)\)\./);
+  if (partialMatch) {
+    return `Looks like a partial name of an excluded Pokémon (${partialMatch[1]}). Which one should be marked as obtained to clean up the code?`;
+  }
+  return reason;
+}
+
+function localizeSuggestionLabel(sug: UnknownTokenSuggestion, isEn: boolean): string {
+  if (!isEn) return sug.label;
+
+  if (sug.kind === 'expand_region') {
+    const m = sug.label.match(/^Expandir región (.+?) \((\d+) Pokémon\) y quitar "(.+)"$/);
+    if (m) {
+      const regionName = m[1] === 'Teselia' ? 'Unova' : m[1];
+      return `Expand ${regionName} region (${m[2]} Pokémon) & remove "${m[3]}"`;
+    }
+  }
+
+  if (sug.kind === 'mark_family_obtained') {
+    const m1 = sug.label.match(/^Familia (#\d+ .+?) obtenida \((.+)\)$/);
+    if (m1) return `${m1[1]} family obtained (${m1[2]})`;
+    const m2 = sug.label.match(/^Toda la familia de (.+?) obtenida \((.+)\)$/);
+    if (m2) return `Entire ${m2[1]} family obtained (${m2[2]})`;
+  }
+
+  if (sug.kind === 'mark_pokemon_obtained') {
+    const m1 = sug.label.match(/^Marcar (#\d+ .+?) como obtenido$/);
+    if (m1) return `Mark ${m1[1]} as obtained`;
+    const m2 = sug.label.match(/^Solo (#\d+ .+?) como obtenido$/);
+    if (m2) return `Only ${m2[1]} as obtained`;
+  }
+
+  if (sug.kind === 'pokemon_family') {
+    const m1 = sug.label.match(/^Toda la familia de (.+?) \((.+)\)$/);
+    if (m1) return `Entire ${m1[1]} family (${m1[2]})`;
+    const m2 = sug.label.match(/^Familia de (.+?) \((\d+) Pokémon\)$/);
+    if (m2) return `${m2[1]} family (${m2[2]} Pokémon)`;
+  }
+
+  if (sug.kind === 'dex_range') {
+    const m = sug.label.match(/^Expandir a (\d+) Pokémon \((.+)\)$/);
+    if (m) return `Expand to ${m[1]} Pokémon (${m[2]})`;
+  }
+
+  if (sug.kind === 'built_in_filter' && sug.builtInToken) {
+    const def = BUILT_IN_FILTERS.find(
+      (f) => normalizeToken(f.token) === normalizeToken(sug.builtInToken!)
+    );
+    if (def?.enLabel) {
+      return `Official filter "${sug.builtInToken}" (${def.enLabel})`;
+    }
+    return `Official filter "${sug.builtInToken}"`;
+  }
+
+  if (sug.kind === 'vivillon' && sug.vivillonId) {
+    const pat = VIVILLON_PATTERNS.find((v) => v.id === sug.vivillonId);
+    if (pat) {
+      const enTag = getVivillonLocalizedTag(pat.id, pat.defaultTag, 'en');
+      return `Vivillon pattern "${getVivillonLocalizedName(pat, 'en')}" (!${enTag})`;
+    }
+  }
+
+  return sug.label;
+}
+
 export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> = ({
   open,
   contextLabel,
@@ -125,6 +231,7 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
   onApply,
   onCancel,
 }) => {
+  const { isEn, t } = useI18n();
   const [resolutions, setResolutions] = useState<Record<string, UnknownTokenResolution>>({});
   const [manualSearchKey, setManualSearchKey] = useState<string | null>(null);
   const [manualQuery, setManualQuery] = useState('');
@@ -167,7 +274,7 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
       role="dialog"
       aria-modal="true"
-      aria-label="Elementos no reconocidos en el código"
+      aria-label={t('Elementos no reconocidos en el código', 'Unrecognized items in code')}
     >
       <div className="w-full max-w-lg rounded-3xl overflow-hidden soft-card border shadow-2xl flex flex-col max-h-[88vh]">
         {/* Header */}
@@ -178,20 +285,25 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-500">
-                {isNewImport ? 'Revisión antes de importar' : 'Revisión del código actual'}
+                {isNewImport
+                  ? t('Revisión antes de importar', 'Review before importing')
+                  : t('Revisión del código actual', 'Review current code')}
               </div>
               <h2 className="text-base font-black text-zinc-900 leading-tight mt-0.5">
-                {items.length} elemento{items.length === 1 ? '' : 's'} sin reconocer
+                {t(
+                  `${items.length} elemento${items.length === 1 ? '' : 's'} sin reconocer`,
+                  `${items.length} unrecognized item${items.length === 1 ? '' : 's'}`
+                )}
               </h2>
               <p className="text-[11px] text-zinc-500 mt-0.5">
-                {contextLabel} · Elige qué hacer con cada uno.
+                {contextLabel} · {t('Elige qué hacer con cada uno.', 'Choose what to do with each one.')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Cerrar revisión"
+            aria-label={t('Cerrar revisión', 'Close review')}
             className="p-2 rounded-full bg-zinc-200/80 text-zinc-600 shrink-0"
           >
             <X className="w-4 h-4" />
@@ -201,21 +313,23 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
         {/* Quick bulk helpers when > 1 item */}
         {items.length > 1 && (
           <div className="px-4 py-2 border-b border-zinc-200/70 flex items-center justify-between gap-2 bg-zinc-100/50">
-            <span className="text-[11px] font-semibold text-zinc-500">Acción rápida:</span>
+            <span className="text-[11px] font-semibold text-zinc-500">
+              {t('Acción rápida:', 'Quick action:')}
+            </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setAllTo('keep')}
                 className="px-2.5 py-1 rounded-full bg-zinc-200/80 hover:bg-zinc-200 text-[11px] font-semibold text-zinc-700"
               >
-                Mantener todos
+                {t('Mantener todos', 'Keep all')}
               </button>
               <button
                 type="button"
                 onClick={() => setAllTo('delete')}
                 className="px-2.5 py-1 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-[11px] font-semibold text-rose-600"
               >
-                Eliminar todos
+                {t('Eliminar todos', 'Delete all')}
               </button>
             </div>
           </div>
@@ -255,7 +369,9 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                     <span className="inline-block px-2.5 py-0.5 rounded-lg bg-zinc-900 text-amber-300 font-mono text-xs font-bold break-all">
                       {item.displayToken}
                     </span>
-                    <p className="text-[11px] text-zinc-600 mt-1.5 leading-snug">{item.reason}</p>
+                    <p className="text-[11px] text-zinc-600 mt-1.5 leading-snug">
+                      {localizeUnknownReason(item.reason, isEn)}
+                    </p>
                   </div>
                 </div>
 
@@ -265,6 +381,7 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                     const targetRes = resolutionFromSuggestion(sug, item.notes);
                     if (!targetRes) return null;
                     const active = isSameResolution(selected, targetRes);
+                    const localizedSugLabel = localizeSuggestionLabel(sug, isEn);
                     return (
                       <button
                         key={sIdx}
@@ -284,8 +401,13 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                           {sug.kind === 'expand_region' ||
                           sug.kind === 'mark_pokemon_obtained' ||
                           sug.kind === 'mark_family_obtained'
-                            ? sug.label
-                            : `Convertir a ${sug.label}`}
+                            ? localizedSugLabel
+                            : isEn && sug.kind === 'dex_range'
+                              ? localizedSugLabel
+                              : t(
+                                  `Convertir a ${localizedSugLabel}`,
+                                  `Convert to ${localizedSugLabel}`
+                                )}
                         </span>
                       </button>
                     );
@@ -310,7 +432,11 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                     }`}
                   >
                     <Search className="w-3.5 h-3.5 shrink-0" />
-                    <span>{manualPickedLabel ? `Pokémon: ${manualPickedLabel}` : 'Elegir Pokémon…'}</span>
+                    <span>
+                      {manualPickedLabel
+                        ? `Pokémon: ${manualPickedLabel}`
+                        : t('Elegir Pokémon…', 'Choose Pokémon…')}
+                    </span>
                   </button>
 
                   {/* Convert to excluded !tag (when it isn't already an excluded tag) */}
@@ -336,7 +462,9 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                         }`}
                       >
                         <Tag className="w-3.5 h-3.5 shrink-0" />
-                        <span>Etiqueta !{cleanTagCandidate}</span>
+                        <span>
+                          {t(`Etiqueta !${cleanTagCandidate}`, `Tag !${cleanTagCandidate}`)}
+                        </span>
                       </button>
                     )}
 
@@ -354,7 +482,7 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                    <span>Mantener tal cual</span>
+                    <span>{t('Mantener tal cual', 'Keep as-is')}</span>
                   </button>
 
                   {/* Delete */}
@@ -371,7 +499,7 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                     }`}
                   >
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Eliminar</span>
+                    <span>{t('Eliminar', 'Delete')}</span>
                   </button>
                 </div>
 
@@ -382,7 +510,10 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
                       type="text"
                       value={manualQuery}
                       onChange={(e) => setManualQuery(e.target.value)}
-                      placeholder="Buscar Pokémon por nombre o nº (ej. Pikachu o 25)..."
+                      placeholder={t(
+                        'Buscar Pokémon por nombre o nº (ej. Pikachu o 25)...',
+                        'Search Pokémon by name or # (e.g. Pikachu or 25)...'
+                      )}
                       autoFocus
                       className="w-full px-3 py-1.5 rounded-xl bg-white border border-zinc-300 text-xs text-zinc-900 focus:outline-none focus:border-zinc-500"
                     />
@@ -442,7 +573,7 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
             onClick={onCancel}
             className="px-4 py-2.5 rounded-full bg-zinc-200/80 text-zinc-700 font-bold text-xs"
           >
-            {isNewImport ? 'Cancelar' : 'Más tarde'}
+            {isNewImport ? t('Cancelar', 'Cancel') : t('Más tarde', 'Later')}
           </button>
           <button
             type="button"
@@ -450,7 +581,9 @@ export const UnknownCodeResolverModal: React.FC<UnknownCodeResolverModalProps> =
             className="flex-1 py-2.5 rounded-full team-btn font-bold text-xs flex items-center justify-center gap-1.5"
           >
             <Check className="w-4 h-4" />
-            <span>Aplicar decisiones ({items.length})</span>
+            <span>
+              {t(`Aplicar decisiones (${items.length})`, `Apply decisions (${items.length})`)}
+            </span>
           </button>
         </div>
       </div>

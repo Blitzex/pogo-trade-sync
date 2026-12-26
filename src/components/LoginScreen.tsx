@@ -34,6 +34,8 @@ import {
   registerAccountWithPassword,
   type AccountSession,
 } from '../services/accountAuthService';
+import { getTeamLabel } from '../theme/teamTheme';
+import { useI18n } from '../i18n/useI18n';
 
 export type InitialListChoice =
   | { kind: 'empty' }
@@ -50,10 +52,10 @@ interface LoginScreenProps {
   onRestoreBackup: (payload: AccountBackupPayload, session?: AccountSession) => void;
 }
 
-const TEAMS: { id: TrainerTeam; name: string; activeBg: string }[] = [
-  { id: 'mystic', name: 'Sabiduría', activeBg: 'bg-[#5865F2] text-white' },
-  { id: 'valor', name: 'Valor', activeBg: 'bg-[#F23F43] text-white' },
-  { id: 'instinct', name: 'Instinto', activeBg: 'bg-[#F0B232] text-[#141310]' },
+const TEAMS: { id: TrainerTeam; activeBg: string }[] = [
+  { id: 'mystic', activeBg: 'bg-[#5865F2] text-white' },
+  { id: 'valor', activeBg: 'bg-[#F23F43] text-white' },
+  { id: 'instinct', activeBg: 'bg-[#F0B232] text-[#141310]' },
 ];
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
@@ -61,6 +63,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   onLogin,
   onRestoreBackup,
 }) => {
+  const { lang, isEn, t } = useI18n();
   const [authTab, setAuthTab] = useState<'register' | 'signin'>('register');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -89,7 +92,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setError(null);
     const trimmed = username.trim();
     if (trimmed.length < 2 || !password) {
-      setError('Introduce tu nombre de usuario y contraseña.');
+      setError(t('Introduce tu nombre de usuario y contraseña.', 'Enter your username and password.'));
       return;
     }
 
@@ -100,7 +103,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         password,
       });
       if (!res.ok || !res.session) {
-        setError(res.error ?? 'Usuario o contraseña incorrectos.');
+        setError(res.error ?? t('Usuario o contraseña incorrectos.', 'Incorrect username or password.'));
         return;
       }
 
@@ -151,11 +154,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setError(null);
     const trimmed = username.trim();
     if (trimmed.length < 2) {
-      setError('Introduce un nombre de entrenador de al menos 2 caracteres.');
+      setError(t('Introduce un nombre de entrenador de al menos 2 caracteres.', 'Enter a trainer name of at least 2 characters.'));
       return;
     }
     if (password.length < 6) {
-      setError('Crea una contraseña de al menos 6 caracteres para proteger tu cuenta.');
+      setError(
+        t(
+          'Crea una contraseña de al menos 6 caracteres para proteger tu cuenta.',
+          'Create a password of at least 6 characters to protect your account.'
+        )
+      );
       return;
     }
 
@@ -173,7 +181,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     let initialList: InitialListChoice = { kind: 'empty' };
     if (listMode === 'paste') {
       if (!initialHundoCode.trim()) {
-        setError('Pega tu código de Pokémon GO o elige "Empezar vacía".');
+        setError(
+          t(
+            'Pega tu código de Pokémon GO o elige "Empezar vacía".',
+            'Paste your Pokémon GO search string or choose "Start empty".'
+          )
+        );
         return;
       }
       initialList = { kind: 'paste', hundoCode: initialHundoCode };
@@ -200,10 +213,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       if (!reg.ok || !reg.session) {
         if (reg.code === 'username_taken') {
           setAuthTab('signin');
-          setError('Ese usuario ya existe. Inicia sesión con tu contraseña.');
+          setError(
+            t(
+              'Ese usuario ya existe. Inicia sesión con tu contraseña.',
+              'That username already exists. Sign in with your password.'
+            )
+          );
           return;
         }
-        setError(reg.error ?? 'No se pudo registrar tu cuenta.');
+        setError(reg.error ?? t('No se pudo registrar tu cuenta.', 'Could not register your account.'));
         return;
       }
       onLogin(profile, chosenRoom, initialList, reg.session);
@@ -248,7 +266,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
           <h1 className="text-2xl font-black tracking-tight text-zinc-900">{APP_INFO.appName}</h1>
           <p className="text-sm text-zinc-500">
-            Cienes, Shinies, PvP, Exhibiciones XXL y tus listas privadas sincronizadas con tu cuenta.
+            {t(
+              'Cienes, Shinies, PvP, Exhibiciones XXL y tus listas privadas sincronizadas con tu cuenta.',
+              'Hundos, Shinies, PvP, XXL Showcases, and your private lists synced with your account.'
+            )}
           </p>
         </div>
 
@@ -258,7 +279,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         {savedProfiles.length > 0 && (
           <div className="soft-card rounded-3xl p-4 space-y-2">
             <p className="text-xs font-extrabold uppercase tracking-wider text-zinc-500">
-              Cuentas en este dispositivo
+              {t('Cuentas en este dispositivo', 'Accounts on this device')}
             </p>
             <div className="space-y-2">
               {savedProfiles.map((p) => {
@@ -289,8 +310,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         <div className="font-bold text-sm text-zinc-900">{p.username}</div>
                         <div className="text-xs text-zinc-500">
                           {hasLiveSession
-                            ? `Sesión activa · Nv. ${p.trainerLevel ?? 40}`
-                            : 'Toca para iniciar sesión con tu contraseña'}
+                            ? t(
+                                `Sesión activa · Nv. ${p.trainerLevel ?? 40}`,
+                                `Active session · Lv. ${p.trainerLevel ?? 40}`
+                              )
+                            : t(
+                                'Toca para iniciar sesión con tu contraseña',
+                                'Tap to sign in with your password'
+                              )}
                         </div>
                       </div>
                     </div>
@@ -315,7 +342,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             }`}
           >
             <UserPlus className="w-3.5 h-3.5" />
-            Crear cuenta
+            {t('Crear cuenta', 'Create account')}
           </button>
           <button
             type="button"
@@ -328,7 +355,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             }`}
           >
             <LogIn className="w-3.5 h-3.5" />
-            Iniciar sesión
+            {t('Iniciar sesión', 'Sign in')}
           </button>
         </div>
 
@@ -339,7 +366,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 htmlFor="signin-username"
                 className="text-xs font-extrabold text-zinc-700 uppercase tracking-wider"
               >
-                Usuario
+                {t('Usuario', 'Username')}
               </label>
               <input
                 id="signin-username"
@@ -347,7 +374,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Tu nombre de entrenador"
+                placeholder={t('Tu nombre de entrenador', 'Your trainer name')}
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[var(--team-accent)]"
                 required
               />
@@ -358,7 +385,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 htmlFor="signin-password"
                 className="text-xs font-extrabold text-zinc-700 uppercase tracking-wider"
               >
-                Contraseña
+                {t('Contraseña', 'Password')}
               </label>
               <div className="relative">
                 <input
@@ -367,21 +394,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Tu contraseña privada"
+                  placeholder={t('Tu contraseña privada', 'Your private password')}
                   className="w-full pl-3.5 pr-10 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[var(--team-accent)]"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
-                  aria-label="Mostrar u ocultar contraseña"
+                  aria-label={t('Mostrar u ocultar contraseña', 'Show or hide password')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500"
                 >
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               <p className="text-[11px] text-zinc-500">
-                Al entrar se descargan y descifran automáticamente tu perfil y todas tus listas privadas.
+                {t(
+                  'Al entrar se descargan y descifran automáticamente tu perfil y todas tus listas privadas.',
+                  'Signing in automatically downloads and decrypts your profile and all your private lists.'
+                )}
               </p>
             </div>
 
@@ -397,7 +427,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               className="w-full py-3 rounded-2xl team-btn font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
             >
               <LogIn className="w-4 h-4" />
-              {busy ? 'Iniciando sesión...' : 'Entrar con mi cuenta'}
+              {busy ? t('Iniciando sesión...', 'Signing in...') : t('Entrar con mi cuenta', 'Sign in to my account')}
             </button>
           </form>
         ) : (
@@ -407,7 +437,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 htmlFor="trainer-username"
                 className="text-xs font-extrabold text-zinc-700 uppercase tracking-wider"
               >
-                Nombre de entrenador
+                {t('Nombre de entrenador', 'Trainer name')}
               </label>
               <input
                 id="trainer-username"
@@ -415,7 +445,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Tu nick único en Pokémon GO"
+                placeholder={t('Tu nick único en Pokémon GO', 'Your unique Pokémon GO nickname')}
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[var(--team-accent)]"
                 required
               />
@@ -426,7 +456,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 htmlFor="trainer-password"
                 className="text-xs font-extrabold text-zinc-700 uppercase tracking-wider"
               >
-                Contraseña privada
+                {t('Contraseña privada', 'Private password')}
               </label>
               <div className="relative">
                 <input
@@ -435,41 +465,44 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder={t('Mínimo 6 caracteres', 'At least 6 characters')}
                   className="w-full pl-3.5 pr-10 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[var(--team-accent)]"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
-                  aria-label="Mostrar u ocultar contraseña"
+                  aria-label={t('Mostrar u ocultar contraseña', 'Show or hide password')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500"
                 >
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               <p className="text-[11px] text-zinc-500">
-                Protege tu perfil y cifra tu copia privada en la nube para entrar desde cualquier móvil. Justo al entrar podrás configurar tu avatar, equipo, nivel y Vivillon.
+                {t(
+                  'Protege tu perfil y cifra tu copia privada en la nube para entrar desde cualquier móvil. Justo al entrar podrás configurar tu avatar, equipo, nivel y Vivillon.',
+                  'Protects your profile and encrypts your private cloud backup so you can sign in from any phone. Right after signing in you can set up your avatar, team, level, and Vivillon.'
+                )}
               </p>
             </div>
 
             <div className="space-y-1.5">
               <span className="text-xs font-extrabold text-zinc-700 uppercase tracking-wider block">
-                Equipo
+                {t('Equipo', 'Team')}
               </span>
               <div className="grid grid-cols-3 gap-2">
-                {TEAMS.map((t) => (
+                {TEAMS.map((tm) => (
                   <button
-                    key={t.id}
+                    key={tm.id}
                     type="button"
-                    onClick={() => setTeam(t.id)}
+                    onClick={() => setTeam(tm.id)}
                     className={`py-2 px-2 rounded-2xl text-xs font-extrabold border transition ${
-                      team === t.id
-                        ? `${t.activeBg} border-transparent shadow-sm`
+                      team === tm.id
+                        ? `${tm.activeBg} border-transparent shadow-sm`
                         : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
                     }`}
                   >
-                    {t.name}
+                    {getTeamLabel(tm.id, lang)}
                   </button>
                 ))}
               </div>
@@ -478,7 +511,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {/* Initial List Selection */}
             <div className="pt-2 border-t border-zinc-200/80 space-y-2.5">
               <span className="text-xs font-extrabold text-zinc-700 uppercase tracking-wider block">
-                Tu lista inicial de Cienes (100%)
+                {t('Tu lista inicial de Cienes (100%)', 'Your initial Hundo (100%) list')}
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -491,7 +524,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   }`}
                 >
                   <FilePlus2 className="w-3.5 h-3.5" />
-                  Empezar vacía
+                  {t('Empezar vacía', 'Start empty')}
                 </button>
                 <button
                   type="button"
@@ -503,13 +536,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   }`}
                 >
                   <ClipboardPaste className="w-3.5 h-3.5" />
-                  Pegar mi código
+                  {t('Pegar mi código', 'Paste my string')}
                 </button>
               </div>
 
               {listMode === 'empty' ? (
                 <p className="text-[11px] text-zinc-500">
-                  Empiezas con 0 Pokémon seleccionados. Podrás marcarlos en la Pokédex o pegar tu código cuando quieras.
+                  {t(
+                    'Empiezas con 0 Pokémon seleccionados. Podrás marcarlos en la Pokédex o pegar tu código cuando quieras.',
+                    'Start with 0 Pokémon selected. You can mark them in the Pokédex or paste your string anytime.'
+                  )}
                 </p>
               ) : (
                 <div className="space-y-1">
@@ -517,12 +553,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     rows={3}
                     value={initialHundoCode}
                     onChange={(e) => setInitialHundoCode(e.target.value)}
-                    placeholder="Pega aquí tu código actual de Pokémon GO (ej: 026,083,//kanto,...&!4*&!variocolor...)"
+                    placeholder={t(
+                      'Pega aquí tu código actual de Pokémon GO (ej: 026,083,//kanto,...&!4*&!variocolor...)',
+                      'Paste your current Pokémon GO search string here (e.g. 026,083,//kanto,...&!4*&!shiny...)'
+                    )}
                     className="w-full p-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-xs font-mono text-zinc-900 focus:outline-none focus:border-[var(--team-accent)]"
                   />
                   {initialHundoCode.trim() && (
                     <p className="text-[11px] team-text font-bold">
-                      Detectados {pastedPreviewCount} Pokémon en tu código.
+                      {t(
+                        `Detectados ${pastedPreviewCount} Pokémon en tu código.`,
+                        `Detected ${pastedPreviewCount} Pokémon in your search string.`
+                      )}
                     </p>
                   )}
                 </div>
@@ -542,8 +584,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             >
               <Shield className="w-4 h-4" />
               {busy
-                ? 'Creando cuenta...'
-                : `Crear cuenta y entrar${username.trim() ? ` como ${username.trim()}` : ''}`}
+                ? t('Creando cuenta...', 'Creating account...')
+                : isEn
+                  ? `Create account & enter${username.trim() ? ` as ${username.trim()}` : ''}`
+                  : `Crear cuenta y entrar${username.trim() ? ` como ${username.trim()}` : ''}`}
             </button>
           </form>
         )}
@@ -556,7 +600,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           >
             <span className="flex items-center gap-2">
               <Upload className="w-4 h-4 text-emerald-500" />
-              Respaldo manual desde archivo (.json)
+              {t('Respaldo manual desde archivo (.json)', 'Manual backup from file (.json)')}
             </span>
             <ChevronRight className={`w-4 h-4 transition ${showBackupInput ? 'rotate-90' : ''}`} />
           </button>
@@ -564,7 +608,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           {showBackupInput && (
             <div className="space-y-2.5 pt-1">
               <label className="block w-full text-center py-2 px-3 rounded-2xl border border-dashed border-zinc-300 text-xs text-zinc-700 cursor-pointer">
-                Seleccionar archivo .json de respaldo
+                {t('Seleccionar archivo .json de respaldo', 'Select backup .json file')}
                 <input
                   type="file"
                   accept=".json,application/json"
@@ -576,7 +620,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 rows={3}
                 value={backupJson}
                 onChange={(e) => setBackupJson(e.target.value)}
-                placeholder="O pega aquí el JSON exportado de tu otro móvil..."
+                placeholder={t(
+                  'O pega aquí el JSON exportado de tu otro móvil...',
+                  'Or paste the exported JSON from your other phone here...'
+                )}
                 className="w-full p-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-xs font-mono text-zinc-900 focus:outline-none"
               />
               <button
@@ -584,7 +631,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 onClick={handleRestore}
                 className="w-full py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold transition"
               >
-                Restaurar cuenta y listas
+                {t('Restaurar cuenta y listas', 'Restore account & lists')}
               </button>
             </div>
           )}

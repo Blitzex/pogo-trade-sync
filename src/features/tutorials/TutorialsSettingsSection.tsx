@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
-import { ES_STRINGS } from '../../i18n/es';
+import { useI18n } from '../../i18n/useI18n';
 import {
   SECTION_TUTORIALS,
-  TUTORIAL_MENU_GROUPS,
+  getLocalizedSectionTutorial,
+  getLocalizedTutorialGroups,
   type TutorialMenuGroupId,
 } from './tutorialCatalog';
 import { filterTutorialStepsForPlatform } from './tutorialEngine';
@@ -15,8 +16,10 @@ interface TutorialsSettingsSectionProps {
 export const TutorialsSettingsSection: React.FC<TutorialsSettingsSectionProps> = ({
   onResetTutorials,
 }) => {
+  const { lang, t, strings } = useI18n();
   const [openGroupId, setOpenGroupId] = useState<TutorialMenuGroupId | null>(null);
   const [openSectionId, setOpenSectionId] = useState<string | null>(null);
+  const groups = getLocalizedTutorialGroups(lang);
 
   return (
     <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
@@ -25,10 +28,10 @@ export const TutorialsSettingsSection: React.FC<TutorialsSettingsSectionProps> =
           <BookOpen className="w-4 h-4 team-text shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-extrabold text-zinc-900">
-              {ES_STRINGS.tutorials.sectionTitle}
+              {strings.tutorials.sectionTitle}
             </div>
             <div className="text-[10.5px] text-zinc-500">
-              {ES_STRINGS.tutorials.settingsSubtitle}
+              {strings.tutorials.settingsSubtitle}
             </div>
           </div>
         </div>
@@ -38,14 +41,16 @@ export const TutorialsSettingsSection: React.FC<TutorialsSettingsSectionProps> =
           className="px-2.5 py-1.5 rounded-full bg-zinc-200 border border-zinc-300 text-[10.5px] font-bold text-zinc-900 flex items-center gap-1 shrink-0"
         >
           <RotateCcw className="w-3 h-3 shrink-0" />
-          Reiniciar
+          {t('Reiniciar', 'Reset')}
         </button>
       </div>
 
       {/* Grouped by Parent Menu so the view never gets cluttered */}
       <div className="space-y-1.5">
-        {TUTORIAL_MENU_GROUPS.map((group) => {
-          const items = SECTION_TUTORIALS.filter((t) => t.menuGroup === group.id);
+        {groups.map((group) => {
+          const items = SECTION_TUTORIALS.filter((tut) => tut.menuGroup === group.id).map((tut) =>
+            getLocalizedSectionTutorial(tut, lang)
+          );
           if (items.length === 0) return null;
           const isGroupOpen = openGroupId === group.id;
 

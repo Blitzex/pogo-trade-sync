@@ -17,6 +17,7 @@ import { createDefaultCompetitionState } from '../data/competitionTemplates';
 import { DEFAULT_IV_RENAME_RULES } from '../engine/ivRenameEngine';
 import { DEFAULT_TRADESYNC_SERVER_URL } from './backend/BackendRegistry';
 import { APP_INFO } from '../config/appInfo';
+import { tr } from '../i18n/es';
 
 const STORAGE_KEY = 'pogo_trade_sync_state_v1';
 
@@ -448,18 +449,36 @@ export function parseAndValidateBackup(rawJson: string):
     if (!validApp || !validSchema) {
       return {
         ok: false,
-        error: 'El archivo no corresponde a una copia de seguridad válida de TradeSync PG.',
+        error: tr(
+          'El archivo no corresponde a una copia de seguridad válida de TradeSync PG.',
+          'This file is not a valid TradeSync PG backup.'
+        ),
       };
     }
     if (!data.profile?.username || !data.hundo?.filter || !data.shiny?.filter) {
-      return { ok: false, error: 'La copia de seguridad está incompleta o dañada.' };
+      return {
+        ok: false,
+        error: tr(
+          'La copia de seguridad está incompleta o dañada.',
+          'The backup file is incomplete or corrupted.'
+        ),
+      };
     }
     if (!Array.isArray(data.hundo.filter.dexEntries) || !Array.isArray(data.shiny.filter.dexEntries)) {
-      return { ok: false, error: 'Formato de listas de Pokémon inválido en la copia de seguridad.' };
+      return {
+        ok: false,
+        error: tr(
+          'Formato de listas de Pokémon inválido en la copia de seguridad.',
+          'Invalid Pokémon list format in the backup file.'
+        ),
+      };
     }
     const migratedProfile = migrateProfile(data.profile);
     if (!migratedProfile) {
-      return { ok: false, error: 'Perfil inválido en la copia de seguridad.' };
+      return {
+        ok: false,
+        error: tr('Perfil inválido en la copia de seguridad.', 'Invalid profile in backup.'),
+      };
     }
     return {
       ok: true,
@@ -473,7 +492,13 @@ export function parseAndValidateBackup(rawJson: string):
       } as AccountBackupPayload,
     };
   } catch {
-    return { ok: false, error: 'JSON inválido. Asegúrate de pegar o seleccionar el respaldo completo.' };
+    return {
+      ok: false,
+      error: tr(
+        'JSON inválido. Asegúrate de pegar o seleccionar el respaldo completo.',
+        'Invalid JSON. Make sure to paste or select the complete backup.'
+      ),
+    };
   }
 }
 

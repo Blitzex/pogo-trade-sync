@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Copy, Share2, Smartphone, X } from 'lucide-react';
 import { APP_INFO } from '../config/appInfo';
 import { copyTextToClipboard, shareTextNative } from '../services/storageService';
+import { useI18n } from '../i18n/useI18n';
 
 type ShareTarget = 'android' | 'ios' | 'both';
 
@@ -20,6 +21,7 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
   onToast,
   onClose,
 }) => {
+  const { t } = useI18n();
   const [target, setTarget] = useState<ShareTarget>('both');
   const [includeFriendCode, setIncludeFriendCode] = useState(Boolean(myFriendCode));
 
@@ -30,40 +32,55 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
 
   const buildShareMessage = (): string => {
     const lines = [
-      'TradeSync PG — Listas sincronizadas de Pokémon GO (100%, Shinies, Vivillon, Eventos e Intercambios):',
+      t(
+        'TradeSync PG — Listas sincronizadas de Pokémon GO (100%, Shinies, Vivillon, Eventos e Intercambios):',
+        'TradeSync PG — Synced Pokémon GO lists (100%, Shinies, Vivillon, Events & Trades):'
+      ),
     ];
     if (target === 'android' || target === 'both') {
-      lines.push(`Android (descarga directa de APK): ${APP_INFO.directApkDownloadUrl}`);
+      lines.push(
+        `${t('Android (descarga directa de APK):', 'Android (direct APK download):')} ${APP_INFO.directApkDownloadUrl}`
+      );
     }
     if (target === 'ios' || target === 'both') {
       lines.push(
-        `iPhone / iOS (abrir en Safari → Compartir → Añadir a pantalla de inicio): ${APP_INFO.iosPwaUrl}`
+        `${t(
+          'iPhone / iOS (abrir en Safari → Compartir → Añadir a pantalla de inicio):',
+          'iPhone / iOS (open in Safari → Share → Add to Home Screen):'
+        )} ${APP_INFO.iosPwaUrl}`
       );
     }
     if (includeFriendCode && cleanCode) {
       lines.push(
         cleanUser
-          ? `Mi Código de Amigo (${cleanUser}): ${cleanCode}`
-          : `Mi Código de Amigo: ${cleanCode}`
+          ? t(
+              `Mi Código de Amigo (${cleanUser}): ${cleanCode}`,
+              `My Friend Code (${cleanUser}): ${cleanCode}`
+            )
+          : t(`Mi Código de Amigo: ${cleanCode}`, `My Friend Code: ${cleanCode}`)
       );
     }
     return lines.join('\n');
   };
 
   const targetLabel =
-    target === 'android' ? 'Android' : target === 'ios' ? 'iPhone' : 'Android e iPhone';
+    target === 'android'
+      ? 'Android'
+      : target === 'ios'
+        ? 'iPhone'
+        : t('Android e iPhone', 'Android & iPhone');
 
   const handleNativeShare = async () => {
     const ok = await shareTextNative(`TradeSync PG (${targetLabel})`, buildShareMessage());
     if (ok) {
-      onToast(`Enlace para ${targetLabel} listo para compartir.`);
+      onToast(t(`Enlace para ${targetLabel} listo para compartir.`, `Link for ${targetLabel} ready to share.`));
     }
   };
 
   const handleCopyMessage = async () => {
     const ok = await copyTextToClipboard(buildShareMessage());
     if (ok) {
-      onToast(`Mensaje para ${targetLabel} copiado al portapapeles.`);
+      onToast(t(`Mensaje para ${targetLabel} copiado al portapapeles.`, `Message for ${targetLabel} copied to clipboard.`));
     }
   };
 
@@ -72,7 +89,7 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
       role="dialog"
       aria-modal="true"
-      aria-label="Compartir TradeSync PG"
+      aria-label={t('Compartir TradeSync PG', 'Share TradeSync PG')}
       onClick={onClose}
     >
       <div
@@ -83,14 +100,18 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <Share2 className="w-5 h-5 shrink-0" />
             <div className="min-w-0">
-              <h2 className="text-base font-black leading-tight truncate">Compartir TradeSync PG</h2>
-              <p className="text-[11px] opacity-90">Elige si compartes para Android, iPhone o ambos</p>
+              <h2 className="text-base font-black leading-tight truncate">
+                {t('Compartir TradeSync PG', 'Share TradeSync PG')}
+              </h2>
+              <p className="text-[11px] opacity-90">
+                {t('Elige si compartes para Android, iPhone o ambos', 'Choose whether to share for Android, iPhone, or both')}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar compartir"
+            aria-label={t('Cerrar compartir', 'Close share')}
             className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0"
           >
             <X className="w-4 h-4" />
@@ -101,14 +122,14 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
           {/* Selector Android / iPhone / Ambos */}
           <div className="space-y-1.5">
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-              ¿Para qué móvil lo compartes?
+              {t('¿Para qué móvil lo compartes?', 'Which phone are you sharing for?')}
             </div>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
                   { id: 'android', label: 'Android' },
                   { id: 'ios', label: 'iPhone' },
-                  { id: 'both', label: 'Ambos' },
+                  { id: 'both', label: t('Ambos', 'Both') },
                 ] as const
               ).map((opt) => (
                 <button
@@ -132,7 +153,9 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
           <div className="p-3 rounded-xl bg-slate-950/75 border border-slate-800 space-y-2 text-xs">
             {(target === 'android' || target === 'both') && (
               <div className="space-y-0.5">
-                <div className="font-extrabold text-amber-300">Android (descarga directa de APK)</div>
+                <div className="font-extrabold text-amber-300">
+                  {t('Android (descarga directa de APK)', 'Android (direct APK download)')}
+                </div>
                 <div className="text-[11px] font-mono text-slate-300 break-all">
                   {APP_INFO.directApkDownloadUrl}
                 </div>
@@ -145,7 +168,10 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
                   {APP_INFO.iosPwaUrl}
                 </div>
                 <div className="text-[10.5px] text-slate-400">
-                  Abrir en Safari → Compartir (↑) → Añadir a pantalla de inicio.
+                  {t(
+                    'Abrir en Safari → Compartir (↑) → Añadir a pantalla de inicio.',
+                    'Open in Safari → Share (↑) → Add to Home Screen.'
+                  )}
                 </div>
               </div>
             )}
@@ -160,7 +186,9 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
                 className="w-4 h-4 accent-amber-400"
               />
               <div className="min-w-0">
-                <div className="font-bold text-slate-100">Incluir mi Código de Amigo</div>
+                <div className="font-bold text-slate-100">
+                  {t('Incluir mi Código de Amigo', 'Include my Friend Code')}
+                </div>
                 <div className="text-[11px] font-mono text-amber-300">{cleanCode}</div>
               </div>
             </label>
@@ -173,7 +201,7 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
               className="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm"
             >
               <Share2 className="w-4 h-4" />
-              Compartir
+              {t('Compartir', 'Share')}
             </button>
             <button
               type="button"
@@ -181,7 +209,7 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
               className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-extrabold flex items-center justify-center gap-1.5"
             >
               <Copy className="w-4 h-4" />
-              Copiar texto
+              {t('Copiar texto', 'Copy text')}
             </button>
           </div>
         </div>

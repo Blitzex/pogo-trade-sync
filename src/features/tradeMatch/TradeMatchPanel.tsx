@@ -24,7 +24,8 @@ import {
   getSpecialTradesCapForDate,
   loadCachedBonusOverride,
 } from '../bonuses/dailyBonusEngine';
-import { ES_STRINGS, getAppLanguage, getStrings } from '../../i18n/es';
+import { translateEventText } from '../../i18n/dynamicTranslator';
+import { useI18n } from '../../i18n/useI18n';
 import { copyTextToClipboard } from '../../services/storageService';
 import {
   FRIENDSHIP_LABELS,
@@ -42,6 +43,72 @@ import type {
   TrainerProfile,
 } from '../../types/appTypes';
 import { getTeamTheme } from '../../theme/teamTheme';
+
+const FRIENDSHIP_LABELS_EN: Record<FriendshipLevel, string> = {
+  good: 'Good Friend (1★)',
+  great: 'Great Friend (2★)',
+  ultra: 'Ultra Friend (3★)',
+  best: 'Best Friend (4★)',
+  forever: 'Forever Friend (5★ · Remote)',
+};
+
+function translateCostumeName(raw: string, isEn: boolean): string {
+  if (!isEn || !raw) return raw;
+  return translateEventText(raw, 'en')
+    .replace(/\bGorro de fiesta\b/gi, 'Party Hat')
+    .replace(/\bGorro de Navidad\b/gi, 'Santa Hat')
+    .replace(/\bGorro navideño\b/gi, 'Holiday Hat')
+    .replace(/\bGorro de invierno\b/gi, 'Winter Hat')
+    .replace(/\bGorro festivo\b/gi, 'Holiday Hat')
+    .replace(/\bGorro de dormir\b/gi, 'Nightcap')
+    .replace(/\bGorro de Pikachu\b/gi, 'Pikachu Visor')
+    .replace(/\bGorro Meloetta\b/gi, 'Meloetta Hat')
+    .replace(/\bGorro Safari\b/gi, 'Safari Hat')
+    .replace(/\bGorra de Ash\b/gi, 'Ash Hat')
+    .replace(/\bGorra de (.+?)\b/gi, '$1 Hat')
+    .replace(/\bGorra especial\b/gi, 'Special Cap')
+    .replace(/\bGorra\b/gi, 'Cap')
+    .replace(/\bSombrero de bruja\b/gi, 'Witch Hat')
+    .replace(/\bSombrero de explorador\b/gi, 'Explorer Hat')
+    .replace(/\bSombrero de cowboy\b/gi, 'Cowboy Hat')
+    .replace(/\bSombrero tarta\b/gi, 'Cake Hat')
+    .replace(/\bSombrero de verano\b/gi, 'Summer Hat')
+    .replace(/\bSombrero floral de primavera\b/gi, 'Spring Flower Hat')
+    .replace(/\bSombrero de paja y gafas\b/gi, 'Straw Hat & Sunglasses')
+    .replace(/\bCorona de flores\b/gi, 'Flower Crown')
+    .replace(/\bCorona de Luna\b/gi, 'Moon Crown')
+    .replace(/\bCorona de Sol\b/gi, 'Sun Crown')
+    .replace(/\bCorona real\b/gi, 'Royal Crown')
+    .replace(/\bFlores de cerezo\b/gi, 'Cherry Blossoms')
+    .replace(/\bGafas de sol\b/gi, 'Sunglasses')
+    .replace(/\bGafas de aviador\b/gi, 'Aviator Goggles')
+    .replace(/\bGafas elegantes\b/gi, 'Dapper Goggles')
+    .replace(/\bMonóculo elegante\b/gi, 'Dapper Monocle')
+    .replace(/\bGafas\b/gi, 'Glasses')
+    .replace(/\bSemana de la Moda\b/gi, 'Fashion Week')
+    .replace(/\bChaqueta de cuero\b/gi, 'Studded Jacket')
+    .replace(/\bTraje navideño\b/gi, 'Holiday Attire')
+    .replace(/\bTraje de invierno\b/gi, 'Winter Attire')
+    .replace(/\bTraje festivo\b/gi, 'Holiday Attire')
+    .replace(/\bLazo festivo\b/gi, 'Holiday Ribbon')
+    .replace(/\bLazo\b/gi, 'Ribbon')
+    .replace(/\bBufanda solar\b/gi, 'Sun Scarf')
+    .replace(/\bBufanda lunar\b/gi, 'Moon Scarf')
+    .replace(/\bFlotador de verano\b/gi, 'Summer Floatie')
+    .replace(/\bDisfraz de Halloween\b/gi, 'Halloween Costume')
+    .replace(/\bDisfraz de (.+?)\b/gi, '$1 Costume')
+    .replace(/\bDisfraz\b/gi, 'Costume')
+    .replace(/\bClon \(Película\)/gi, 'Clone (Movie)')
+    .replace(/\bAcorazado \(Película\)/gi, 'Armored (Movie)')
+    .replace(/\bOscuro Apex\b/gi, 'Apex Shadow')
+    .replace(/\bAño Nuevo\b/gi, "New Year's")
+    .replace(/\bPrimavera\b/gi, 'Spring')
+    .replace(/\bVerano\b/gi, 'Summer')
+    .replace(/\bOtoño\b/gi, 'Fall')
+    .replace(/\bInvierno\b/gi, 'Winter')
+    .replace(/\bAniversario\b/gi, 'Anniversary')
+    .replace(/\bAniv\./gi, 'Anniv.');
+}
 
 interface TradeMatchPanelProps {
   profile: TrainerProfile;
@@ -74,6 +141,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   onOpenPokedex,
   onToast,
 }) => {
+  const { isEn, t, strings } = useI18n();
   const [tab, setTab] = useState<'matches' | 'wanted' | 'offers' | 'lucky'>('matches');
   const [matchCategoryFilter, setMatchCategoryFilter] = useState<'all' | 'hundo' | 'shiny'>('all');
   const [wantedCategoryTab, setWantedCategoryTab] = useState<'hundo' | 'shiny'>(() =>
@@ -143,13 +211,18 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   const addOffer = (dexId: number) => {
     const exists = myOffers.some((o) => o.dexId === dexId && Boolean(o.shiny) === offerShiny);
     if (exists) {
-      onToast('Ya está en tu lista de Ofrezco');
+      onToast(t('Ya está en tu lista de Ofrezco', 'Already in your Offers list'));
       return;
     }
     onChangeOffers([{ dexId, shiny: offerShiny, quantity: 1 }, ...myOffers]);
     setOfferSearch('');
     const sp = POKEDEX_BY_ID.get(dexId);
-    onToast(`Añadido a Ofrezco: ${offerShiny ? '★ ' : ''}${sp?.name ?? `#${dexId}`}`);
+    onToast(
+      t(
+        `Añadido a Ofrezco: ${offerShiny ? '★ ' : ''}${sp?.name ?? `#${dexId}`}`,
+        `Added to Offers: ${offerShiny ? '★ ' : ''}${sp?.name ?? `#${dexId}`}`
+      )
+    );
   };
 
   const removeOffer = (dexId: number, shiny: boolean) => {
@@ -171,7 +244,12 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
     setLuckyFriend('');
     setLuckyMine('');
     setLuckyTheirs('');
-    onToast(`Intercambio con Suerte guardado con ${item.friendName}`);
+    onToast(
+      t(
+        `Intercambio con Suerte guardado con ${item.friendName}`,
+        `Lucky Trade saved with ${item.friendName}`
+      )
+    );
   };
 
   const handleExportPng = () => {
@@ -180,11 +258,16 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       profile,
       wantedDexIds: myWantedHundoEntries.map((e) => e.dexId),
       wantedShinyDexIds: myWantedShinyEntries.map((e) => e.dexId),
-      wantedCategoryLabel: 'Cienes 100%',
+      wantedCategoryLabel: t('Cienes 100%', 'Hundos 100%'),
       offers: myOffers,
       teamAccentHex: theme.accentHex,
     });
-    onToast('Infografía PNG de Busco (100% / Shinies) y Ofrezco exportada');
+    onToast(
+      t(
+        'Infografía PNG de Busco (100% / Shinies) y Ofrezco exportada',
+        'Wanted (100% / Shinies) & Offers PNG card exported'
+      )
+    );
   };
 
   const totalMatchesCount = matches.reduce((acc, m) => acc + m.totalMatches, 0);
@@ -229,10 +312,14 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       )
     ).sort((a, b) => a - b);
     if (ids.length === 0) {
-      onToast(`${friendName} no tiene Pokémon pendientes en esta categoría.`);
+      onToast(
+        t(
+          `${friendName} no tiene Pokémon pendientes en esta categoría.`,
+          `${friendName} has no wanted Pokémon in this category.`
+        )
+      );
       return;
     }
-    const isEn = getAppLanguage() === 'en';
     const prefix = matchCategoryFilter === 'shiny' ? (isEn ? 'shiny&' : 'variocolor&') : '';
     const myPersonalTags = Array.from(
       new Set(
@@ -242,16 +329,16 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
             ? myShiny.filter.customTags
             : [...myHundo.filter.customTags, ...myShiny.filter.customTags]
         )
-          .filter((t) => !t.startsWith('='))
-          .map((t) => t.replace(/^!+/, '').trim())
+          .filter((tag) => !tag.startsWith('='))
+          .map((tag) => tag.replace(/^!+/, '').trim())
           .filter(Boolean)
       )
     );
-    const extraExclusions = myPersonalTags.map((t) => `&!${t}`).join('');
+    const extraExclusions = myPersonalTags.map((tag) => `&!${tag}`).join('');
     const favExclude = isEn ? '!favorite' : '!favorito';
     const query = `${prefix}${ids.join(',')}&!4*&${favExclude}${extraExclusions}`;
     await copyTextToClipboard(query);
-    onToast(getStrings().trades.copiedGoSearch(friendName));
+    onToast(strings.trades.copiedGoSearch(friendName));
   };
 
   const filterMatchItems = (items: TradeMatchItem[]) => {
@@ -311,7 +398,8 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           </div>
         </div>
         <span className="text-[10px] font-mono font-bold text-amber-400 shrink-0">
-          {m.stardustRegistered.toLocaleString('es-ES')} / {m.stardustUnregistered.toLocaleString('es-ES')} polvo
+          {m.stardustRegistered.toLocaleString(isEn ? 'en-US' : 'es-ES')} /{' '}
+          {m.stardustUnregistered.toLocaleString(isEn ? 'en-US' : 'es-ES')} {t('polvo', 'dust')}
         </span>
       </div>
     );
@@ -335,7 +423,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
         {hundoItems.length > 0 && (
           <div className="space-y-1.5">
             <div className="text-[10px] font-bold text-indigo-400 px-1">
-              Cienes (100%) · {hundoItems.length}
+              {t('Cienes (100%)', 'Hundos (100%)')} · {hundoItems.length}
             </div>
             {hundoItems.map((m) => renderMatchRow(`${keyPrefix}-h`, m))}
           </div>
@@ -363,10 +451,13 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           <div className="min-w-0">
             <div className="text-[10px] font-extrabold uppercase tracking-wider team-text flex items-center gap-1">
               <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
-              Intercambios y Match Automático
+              {t('Intercambios y Match Automático', 'Trades & Auto-Match')}
             </div>
             <h2 className="text-base font-black text-zinc-900">
-              {totalMatchesCount} coincidencias con amigos
+              {t(
+                `${totalMatchesCount} coincidencias con amigos`,
+                `${totalMatchesCount} ${totalMatchesCount === 1 ? 'match' : 'matches'} with friends`
+              )}
             </h2>
           </div>
           <button
@@ -387,7 +478,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
             className="flex-1 py-1.5 px-2.5 rounded-xl bg-zinc-100 text-zinc-900 text-[11px] font-extrabold flex items-center justify-center gap-1"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
-            {ES_STRINGS.trades.newOfferCta}
+            {strings.trades.newOfferCta}
           </button>
           <button
             type="button"
@@ -395,7 +486,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
             className="flex-1 py-1.5 px-2.5 rounded-xl bg-zinc-100 text-zinc-900 text-[11px] font-extrabold flex items-center justify-center gap-1"
           >
             <Search className="w-3.5 h-3.5 shrink-0" />
-            {ES_STRINGS.trades.newWantedCta}
+            {strings.trades.newWantedCta}
           </button>
           {onOpenVivillonFinder && (
             <button
@@ -413,7 +504,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
         <div className="p-2.5 rounded-2xl bg-zinc-100/80 border border-zinc-200/70 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-zinc-500">
-              {ES_STRINGS.trades.sessionTitle}
+              {strings.trades.sessionTitle}
             </span>
             <label className="flex items-center gap-1.5 text-[11px] font-bold text-zinc-800 cursor-pointer">
               <input
@@ -422,12 +513,12 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                 onChange={(e) => updateSession({ dailyLimitCompleted: e.target.checked })}
                 className="accent-emerald-500 w-3.5 h-3.5"
               />
-              {ES_STRINGS.trades.dailyLimitDone}
+              {strings.trades.dailyLimitDone}
             </label>
           </div>
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-zinc-700">{ES_STRINGS.trades.specialTradesDone}:</span>
+              <span className="font-bold text-zinc-700">{strings.trades.specialTradesDone}:</span>
               <div className="flex items-center gap-1">
                 {Array.from({ length: specialCap }, (_, idx) => {
                   const checked = idx < activeSession.specialTradesDone;
@@ -435,7 +526,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                     <button
                       key={idx}
                       type="button"
-                      aria-label={`Especial ${idx + 1}`}
+                      aria-label={t(`Especial ${idx + 1}`, `Special ${idx + 1}`)}
                       onClick={() =>
                         updateSession({
                           specialTradesDone: checked ? idx : idx + 1,
@@ -452,9 +543,10 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-bold text-amber-500">★ Con Suerte:</span>
+              <span className="font-bold text-amber-500">{t('★ Con Suerte:', '★ Lucky:')}</span>
               <button
                 type="button"
+                aria-label={t('Restar Con Suerte', 'Decrease Lucky count')}
                 onClick={() =>
                   updateSession({ luckyCount: Math.max(0, activeSession.luckyCount - 1) })
                 }
@@ -467,6 +559,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               </span>
               <button
                 type="button"
+                aria-label={t('Sumar Con Suerte', 'Increase Lucky count')}
                 onClick={() => updateSession({ luckyCount: activeSession.luckyCount + 1 })}
                 className="w-6 h-6 rounded-lg bg-amber-400/25 text-amber-500 font-black text-xs"
               >
@@ -479,10 +572,13 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
         <div className="grid grid-cols-4 gap-1 p-1 rounded-full bg-zinc-100">
           {(
             [
-              ['matches', `Matches (${totalMatchesCount})`],
-              ['wanted', `Busco (${totalWantedCount})`],
-              ['offers', `Ofrezco (${myOffers.length})`],
-              ['lucky', `Suerte (${luckyTrades.filter((l) => !l.completed).length})`],
+              ['matches', `${t('Matches', 'Matches')} (${totalMatchesCount})`],
+              ['wanted', `${t('Busco', 'Wanted')} (${totalWantedCount})`],
+              ['offers', `${t('Ofrezco', 'Offers')} (${myOffers.length})`],
+              [
+                'lucky',
+                `${t('Suerte', 'Lucky')} (${luckyTrades.filter((l) => !l.completed).length})`,
+              ],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -506,17 +602,17 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
                 <Coins className="w-4 h-4 text-amber-400" />
-                Amistad (5 niveles):
+                {t('Amistad (5 niveles):', 'Friendship (5 tiers):')}
               </span>
               <select
-                aria-label="Nivel de amistad"
+                aria-label={t('Nivel de amistad', 'Friendship level')}
                 value={friendship}
                 onChange={(e) => setFriendship(e.target.value as FriendshipLevel)}
                 className="px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-bold text-zinc-900"
               >
                 {(Object.keys(FRIENDSHIP_LABELS) as FriendshipLevel[]).map((lvl) => (
                   <option key={lvl} value={lvl}>
-                    {FRIENDSHIP_LABELS[lvl]}
+                    {isEn ? FRIENDSHIP_LABELS_EN[lvl] : FRIENDSHIP_LABELS[lvl]}
                   </option>
                 ))}
               </select>
@@ -525,15 +621,18 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
             {friendship === 'forever' && (
               <div className="px-3 py-1.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-[11px] font-semibold text-emerald-500 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 shrink-0" />
-                Intercambio remoto desbloqueado · Mismo polvo que 4★ y suelo IV 5/5/5
+                {t(
+                  'Intercambio remoto desbloqueado · Mismo polvo que 4★ y suelo IV 5/5/5',
+                  'Remote trading unlocked · Same dust cost as 4★ and 5/5/5 IV floor'
+                )}
               </div>
             )}
 
             <div className="flex items-center gap-1.5">
               {(
                 [
-                  ['all', 'Todos'],
-                  ['hundo', 'Cienes (100%)'],
+                  ['all', t('Todos', 'All')],
+                  ['hundo', t('Cienes (100%)', 'Hundos (100%)')],
                   ['shiny', '★ Shinies'],
                 ] as const
               ).map(([key, label]) => (
@@ -555,22 +654,31 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
 
           {matches.length === 0 ? (
             <div className="soft-card rounded-3xl p-6 text-center space-y-1.5">
-              <div className="text-sm font-extrabold text-zinc-900">Sin amigos añadidos aún</div>
+              <div className="text-sm font-extrabold text-zinc-900">
+                {t('Sin amigos añadidos aún', 'No friends added yet')}
+              </div>
               <p className="text-xs text-zinc-500">
-                Tu lista de «Busco» ya se sincroniza automáticamente con tus códigos (Cienes 100% y Shinies). Añade tus repetidos en «Ofrezco» para cruzar coincidencias al instante.
+                {t(
+                  'Tu lista de «Busco» ya se sincroniza automáticamente con tus códigos (Cienes 100% y Shinies). Añade tus repetidos en «Ofrezco» para cruzar coincidencias al instante.',
+                  'Your "Wanted" list automatically syncs with your search codes (100% Hundos & Shinies). Add your spare Pokémon in "Offers" to cross-match instantly.'
+                )}
               </p>
             </div>
           ) : (
             matches.map((friend) => {
               const giveCount = filterMatchItems(friend.iCanGiveThem).length;
               const getCount = filterMatchItems(friend.theyCanGiveMe).length;
+              const directCount = giveCount + getCount;
               return (
                 <div key={friend.friendId} className="soft-card rounded-3xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-sm font-black text-zinc-900 truncate">{friend.friendName}</div>
                       <div className="text-[11px] text-zinc-500">
-                        {giveCount + getCount} coincidencias directas
+                        {t(
+                          `${directCount} coincidencias directas`,
+                          `${directCount} direct ${directCount === 1 ? 'match' : 'matches'}`
+                        )}
                       </div>
                     </div>
                     <button
@@ -579,27 +687,36 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                       className="px-2.5 py-1.5 rounded-full team-pill-active text-[10.5px] font-extrabold flex items-center gap-1 shrink-0"
                     >
                       <Copy className="w-3 h-3 shrink-0" />
-                      {ES_STRINGS.trades.copyGoSearch}
+                      {strings.trades.copyGoSearch}
                     </button>
                   </div>
 
                   {renderSeparatedMatchGroup(
                     `give-${friend.friendId}`,
-                    `Tú ofreces y ${friend.friendName} busca`,
+                    t(
+                      `Tú ofreces y ${friend.friendName} busca`,
+                      `You offer & ${friend.friendName} wants`
+                    ),
                     'text-emerald-500',
                     friend.iCanGiveThem
                   )}
 
                   {renderSeparatedMatchGroup(
                     `get-${friend.friendId}`,
-                    `${friend.friendName} ofrece y tú buscas`,
+                    t(
+                      `${friend.friendName} ofrece y tú buscas`,
+                      `${friend.friendName} offers & you want`
+                    ),
                     'team-text',
                     friend.theyCanGiveMe
                   )}
 
-                  {giveCount + getCount === 0 && (
+                  {directCount === 0 && (
                     <div className="text-xs text-zinc-500">
-                      Sin coincidencias en esta categoría entre «Ofrezco» y «Busco».
+                      {t(
+                        'Sin coincidencias en esta categoría entre «Ofrezco» y «Busco».',
+                        'No matches in this category between "Offers" and "Wanted".'
+                      )}
                     </div>
                   )}
                 </div>
@@ -614,10 +731,25 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
         <div className="soft-card rounded-3xl p-4 space-y-3">
           <div className="space-y-1">
             <div className="text-xs font-extrabold text-zinc-900">
-              Lo que buscas (automático desde tus códigos)
+              {t(
+                'Lo que buscas (automático desde tus códigos)',
+                'What you want (auto-synced from your codes)'
+              )}
             </div>
             <p className="text-[11px] text-zinc-500 leading-snug">
-              Se actualiza solo con lo que te falta en tu código de <strong>Cienes (100%)</strong> y de <strong>Shinies</strong>. No hace falta gestionarlo aquí; edita tus faltantes en Pokédex y se reflejarán al instante.
+              {isEn ? (
+                <>
+                  Auto-updated with what is missing in your <strong>Hundos (100%)</strong> and{' '}
+                  <strong>Shinies</strong> search codes. No need to manage it here; edit your
+                  missing entries in Pokédex and they will appear instantly.
+                </>
+              ) : (
+                <>
+                  Se actualiza solo con lo que te falta en tu código de <strong>Cienes (100%)</strong> y de{' '}
+                  <strong>Shinies</strong>. No hace falta gestionarlo aquí; edita tus faltantes en Pokédex y
+                  se reflejarán al instante.
+                </>
+              )}
             </p>
           </div>
 
@@ -631,7 +763,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                   : 'text-zinc-500'
               }`}
             >
-              Cienes 100% ({myWantedHundoEntries.length})
+              {t('Cienes 100%', 'Hundos 100%')} ({myWantedHundoEntries.length})
             </button>
             <button
               type="button"
@@ -652,14 +784,17 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               type="text"
               value={wantedSearch}
               onChange={(e) => setWantedSearch(e.target.value)}
-              placeholder={`Filtrar en ${wantedCategoryTab === 'hundo' ? 'Cienes 100%' : 'Shinies'}...`}
+              placeholder={t(
+                `Filtrar en ${wantedCategoryTab === 'hundo' ? 'Cienes 100%' : 'Shinies'}...`,
+                `Filter ${wantedCategoryTab === 'hundo' ? 'Hundos 100%' : 'Shinies'}...`
+              )}
               className="w-full pl-9 pr-8 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
             />
             {wantedSearch && (
               <button
                 type="button"
                 onClick={() => setWantedSearch('')}
-                aria-label="Limpiar búsqueda"
+                aria-label={t('Limpiar búsqueda', 'Clear search')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400"
               >
                 <X className="w-3.5 h-3.5" />
@@ -670,22 +805,34 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           {unregisteredCostumes.length > 0 && (
             <div className="p-2.5 rounded-2xl bg-amber-500/12 border border-amber-500/35 space-y-2">
               <div className="text-[11px] font-extrabold text-amber-400 flex items-center justify-between gap-2">
-                <span>★ Disfraces sin registrar ({unregisteredCostumes.length})</span>
-                <span className="text-[10px] font-normal text-zinc-500">Prioridad intercambio</span>
+                <span>
+                  {t(
+                    `★ Disfraces sin registrar (${unregisteredCostumes.length})`,
+                    `★ Unregistered Costumes (${unregisteredCostumes.length})`
+                  )}
+                </span>
+                <span className="text-[10px] font-normal text-zinc-500">
+                  {t('Prioridad intercambio', 'Trade priority')}
+                </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {unregisteredCostumes.slice(0, 18).map((c) => {
                   const icon = getCostumeIconUrl(c, wantedCategoryTab === 'shiny');
+                  const displayCostumeName = translateCostumeName(c.costumeName, isEn);
                   return (
                     <span
                       key={c.id}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-500/35 text-[10px] font-bold text-zinc-900"
                     >
                       {icon && (
-                        <img src={icon} alt={c.costumeName} className="w-4 h-4 object-contain" />
+                        <img
+                          src={icon}
+                          alt={displayCostumeName}
+                          className="w-4 h-4 object-contain"
+                        />
                       )}
                       <span>
-                        {c.pokemonName} · {c.costumeName}
+                        {c.pokemonName} · {displayCostumeName}
                       </span>
                     </span>
                   );
@@ -697,10 +844,15 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           {filteredWantedEntries.length === 0 ? (
             <div className="text-xs text-zinc-500 text-center py-5">
               {wantedSearch
-                ? 'Sin resultados con esa búsqueda.'
-                : `No tienes Pokémon pendientes en tu código de ${
-                    wantedCategoryTab === 'hundo' ? 'Cienes (100%)' : 'Shinies'
-                  }.`}
+                ? t('Sin resultados con esa búsqueda.', 'No results matching your search.')
+                : t(
+                    `No tienes Pokémon pendientes en tu código de ${
+                      wantedCategoryTab === 'hundo' ? 'Cienes (100%)' : 'Shinies'
+                    }.`,
+                    `You have no pending Pokémon in your ${
+                      wantedCategoryTab === 'hundo' ? 'Hundos (100%)' : 'Shinies'
+                    } code.`
+                  )}
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-2">
@@ -757,7 +909,10 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
 
           {filteredWantedEntries.length > 90 && (
             <div className="text-[11px] text-zinc-500 text-center">
-              Mostrando 90 de {filteredWantedEntries.length} (usa el buscador para filtrar)
+              {t(
+                `Mostrando 90 de ${filteredWantedEntries.length} (usa el buscador para filtrar)`,
+                `Showing 90 of ${filteredWantedEntries.length} (use search to filter)`
+              )}
             </div>
           )}
         </div>
@@ -773,7 +928,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                 type="text"
                 value={offerSearch}
                 onChange={(e) => setOfferSearch(e.target.value)}
-                placeholder="Añadir Pokémon que ofreces..."
+                placeholder={t('Añadir Pokémon que ofreces...', 'Add Pokémon you offer...')}
                 className="w-full pl-9 pr-3 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900"
               />
             </div>
@@ -809,14 +964,20 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
 
           {myOffers.length === 0 ? (
             <div className="text-xs text-zinc-500 text-center py-4">
-              Aún no has añadido Pokémon en tu lista de «Ofrezco para cambiar».
+              {t(
+                'Aún no has añadido Pokémon en tu lista de «Ofrezco para cambiar».',
+                'You have not added any Pokémon to your "Offers for trade" list yet.'
+              )}
             </div>
           ) : (
             <div className="space-y-3">
               {normalOffers.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400">
-                    Para Cienes / Normales ({normalOffers.length})
+                    {t(
+                      `Para Cienes / Normales (${normalOffers.length})`,
+                      `For Hundos / Regular (${normalOffers.length})`
+                    )}
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {normalOffers.map((o) => {
@@ -829,7 +990,10 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => removeOffer(o.dexId, false)}
-                            aria-label={`Quitar ${sp?.name ?? o.dexId}`}
+                            aria-label={t(
+                              `Quitar ${sp?.name ?? o.dexId}`,
+                              `Remove ${sp?.name ?? o.dexId}`
+                            )}
                             className="absolute top-1 right-1 p-1 text-zinc-400 hover:text-rose-500"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -848,7 +1012,10 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               {shinyOffers.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
-                    ★ Shinies que ofreces ({shinyOffers.length})
+                    {t(
+                      `★ Shinies que ofreces (${shinyOffers.length})`,
+                      `★ Shinies you offer (${shinyOffers.length})`
+                    )}
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {shinyOffers.map((o) => {
@@ -861,7 +1028,10 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => removeOffer(o.dexId, true)}
-                            aria-label={`Quitar ${sp?.name ?? o.dexId}`}
+                            aria-label={t(
+                              `Quitar ${sp?.name ?? o.dexId}`,
+                              `Remove ${sp?.name ?? o.dexId}`
+                            )}
                             className="absolute top-1 right-1 p-1 text-zinc-400 hover:text-rose-500"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -887,13 +1057,13 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           <form onSubmit={addLuckyTrade} className="soft-card rounded-3xl p-4 space-y-2.5">
             <div className="text-xs font-extrabold text-amber-400 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4" />
-              Registrar Intercambio con Suerte pactado
+              {t('Registrar Intercambio con Suerte pactado', 'Log planned Lucky Trade')}
             </div>
             <input
               type="text"
               value={luckyFriend}
               onChange={(e) => setLuckyFriend(e.target.value)}
-              placeholder="Nombre del amigo con Suerte"
+              placeholder={t('Nombre del amigo con Suerte', 'Lucky Friend name')}
               className="w-full px-3 py-2 rounded-xl bg-zinc-100 text-xs text-zinc-900"
               required
             />
@@ -902,7 +1072,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                 type="text"
                 value={luckyMine}
                 onChange={(e) => setLuckyMine(e.target.value)}
-                placeholder="Yo doy (ej: Rayquaza ★)"
+                placeholder={t('Yo doy (ej: Rayquaza ★)', 'I give (e.g. Rayquaza ★)')}
                 className="px-3 py-2 rounded-xl bg-zinc-100 text-xs text-zinc-900"
                 required
               />
@@ -910,13 +1080,13 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                 type="text"
                 value={luckyTheirs}
                 onChange={(e) => setLuckyTheirs(e.target.value)}
-                placeholder="Me da (ej: Mewtwo ★)"
+                placeholder={t('Me da (ej: Mewtwo ★)', 'They give (e.g. Mewtwo ★)')}
                 className="px-3 py-2 rounded-xl bg-zinc-100 text-xs text-zinc-900"
                 required
               />
             </div>
             <button type="submit" className="w-full py-2.5 rounded-2xl team-btn text-xs font-extrabold">
-              Añadir intercambio con Suerte
+              {t('Añadir intercambio con Suerte', 'Add Lucky Trade')}
             </button>
           </form>
 
@@ -948,10 +1118,11 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  {lt.completed ? 'Hecho' : 'Pendiente'}
+                  {lt.completed ? t('Hecho', 'Done') : t('Pendiente', 'Pending')}
                 </button>
                 <button
                   type="button"
+                  aria-label={t('Eliminar intercambio con Suerte', 'Delete Lucky Trade')}
                   onClick={() => onChangeLuckyTrades(luckyTrades.filter((x) => x.id !== lt.id))}
                   className="p-1.5 text-zinc-400 hover:text-rose-500"
                 >

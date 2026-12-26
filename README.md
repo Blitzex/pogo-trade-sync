@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.7 (Inglés al 100 %, Perfil de amigos, Solicitudes reales en Vivillon y Eventos plegables)
+- **Traducción completa al inglés (100 %):** todas las pantallas, modales, filtros, escáneres, tutoriales, eventos/misiones, formas, disfraces, Vivillon y regionales cambian al instante al inglés (incluyendo **Teselia → Unova** y **Código Cero → Type: Null**).
+- **Perfil de amigo y solicitudes reales:** nueva ficha de perfil de cualquier amigo (avatar, equipo, nivel, Vivillon, códigos de Pokémon GO con QR escaneable y resumen de colección sin mostrar su código ni su ubicación), arreglo del Buscador de Vivillon para enviar solicitudes reales al servidor y retirada definitiva de amigos locales fantasma y herencias antiguas.
+- **Planificador de Eventos más limpio:** secciones plegables/desplegables (*Salvajes*, *Misiones*, *Incursiones*, *Huevos*…) con botón `Plegar todo` y filtro rápido **`Todos` | `Interesa / Prioridad` | `Solo Prioridad`**.
+
 ### v3.5.6 (Misiones de eventos y limpieza total de redundancias)
 - **Misiones en el Planificador de Eventos:** cada evento muestra ahora sus tareas de Investigación de campo, temporal y especial traducidas al español, agrupando los Pokémon que salen en cada misión, su **PC 100% (Nv. 15)**, formas regionales/disfraces y recompensas de objetos, cruzadas con tus listas.
 - **Etiquetas personales en un único sitio:** eliminada la duplicidad de etiquetas en Ajustes y en la barra de código; ahora se gestionan solo desde **Filtros** y **Limpiar Inventario** las reutiliza automáticamente.

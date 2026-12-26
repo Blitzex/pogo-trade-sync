@@ -6,6 +6,7 @@ import {
   registerAccountWithPassword,
   type AccountSession,
 } from '../services/accountAuthService';
+import { useI18n } from '../i18n/useI18n';
 
 interface AccountPasswordSetupModalProps {
   open: boolean;
@@ -29,6 +30,7 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
   onSuccess,
   onDismissForNow,
 }) => {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'create' | 'link_existing'>('create');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -43,12 +45,12 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
     setError(null);
 
     if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
+      setError(t('La contraseña debe tener al menos 6 caracteres.', 'Password must be at least 6 characters long.'));
       return;
     }
 
     if (mode === 'create' && password !== confirmPassword) {
-      setError('Las contraseñas no coinciden.');
+      setError(t('Las contraseñas no coinciden.', 'Passwords do not match.'));
       return;
     }
 
@@ -66,11 +68,14 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
           if (res.code === 'username_taken') {
             setMode('link_existing');
             setError(
-              `@${profile.username} ya tiene contraseña registrada en el servidor. Introdúcela para vincular este móvil.`
+              t(
+                `@${profile.username} ya tiene contraseña registrada en el servidor. Introdúcela para vincular este móvil.`,
+                `@${profile.username} already has a password registered on the server. Enter it to link this phone.`
+              )
             );
             return;
           }
-          setError(res.error || 'No se pudo vincular tu cuenta.');
+          setError(res.error || t('No se pudo vincular tu cuenta.', 'Could not link your account.'));
           return;
         }
         onSuccess(res.session);
@@ -81,7 +86,7 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
           serverUrl,
         });
         if (!res.ok || !res.session) {
-          setError(res.error || 'Contraseña incorrecta.');
+          setError(res.error || t('Contraseña incorrecta.', 'Incorrect password.'));
           return;
         }
         onSuccess(res.session, res.restoredBackup);
@@ -96,7 +101,7 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
       role="dialog"
       aria-modal="true"
-      aria-label="Protege tu cuenta con contraseña"
+      aria-label={t('Protege tu cuenta con contraseña', 'Protect your account with a password')}
     >
       <div className="w-full max-w-md rounded-3xl overflow-hidden soft-card border luxury-accent-border shadow-2xl">
         <div className="px-5 pt-5 pb-3.5 border-b border-zinc-200/80 bg-amber-500/10 flex items-start gap-3">
@@ -105,24 +110,30 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
           </div>
           <div className="min-w-0">
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-500">
-              Nuevo servidor privado
+              {t('Seguridad de cuenta', 'Account security')}
             </div>
             <h2 className="text-base font-black text-zinc-900 leading-tight mt-0.5">
               {mode === 'create'
-                ? `Pon una contraseña a @${profile.username}`
-                : `Vincula tu cuenta @${profile.username}`}
+                ? t(`Pon una contraseña a @${profile.username}`, `Set a password for @${profile.username}`)
+                : t(`Vincula tu cuenta @${profile.username}`, `Link your account @${profile.username}`)}
             </h2>
             <p className="text-[11.5px] text-zinc-500 mt-1 leading-snug">
               {mode === 'create'
-                ? 'Tu perfil actual y todas tus listas se vincularán a este usuario de forma privada y cifrada. Así podrás iniciar sesión en cualquier móvil sin depender de archivos .json.'
-                : 'Este usuario ya está protegido en el servidor. Introduce su contraseña para vincular este dispositivo.'}
+                ? t(
+                    'Tu perfil actual y todas tus listas se vincularán a este usuario de forma privada y cifrada. Así podrás iniciar sesión en cualquier móvil sin depender de archivos .json.',
+                    'Your current profile and all your lists will be linked privately and encrypted to this account, so you can sign in on any phone without relying on .json files.'
+                  )
+                : t(
+                    'Este usuario ya está protegido en el servidor. Introduce su contraseña para vincular este dispositivo.',
+                    'This username is already protected on the server. Enter its password to link this device.'
+                  )}
             </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-3.5">
           <div className="px-3 py-2 rounded-2xl bg-zinc-100 border border-zinc-200/80 flex items-center justify-between">
-            <span className="text-[11px] font-bold text-zinc-500">Usuario</span>
+            <span className="text-[11px] font-bold text-zinc-500">{t('Usuario', 'Username')}</span>
             <span className="text-xs font-black text-zinc-900">@{profile.username}</span>
           </div>
 
@@ -131,7 +142,7 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
               htmlFor="claim-account-password"
               className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-700"
             >
-              Contraseña
+              {t('Contraseña', 'Password')}
             </label>
             <div className="relative">
               <input
@@ -140,14 +151,14 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
                 autoComplete={mode === 'create' ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
+                placeholder={t('Mínimo 6 caracteres', 'At least 6 characters')}
                 className="w-full pl-3.5 pr-10 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[var(--team-accent)]"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPass((v) => !v)}
-                aria-label="Mostrar u ocultar contraseña"
+                aria-label={t('Mostrar u ocultar contraseña', 'Show or hide password')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500"
               >
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -161,7 +172,7 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
                 htmlFor="claim-account-password-confirm"
                 className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-700"
               >
-                Confirmar contraseña
+                {t('Confirmar contraseña', 'Confirm password')}
               </label>
               <input
                 id="claim-account-password-confirm"
@@ -169,7 +180,7 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Repite la contraseña"
+                placeholder={t('Repite la contraseña', 'Repeat password')}
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[var(--team-accent)]"
                 required
               />
@@ -189,10 +200,10 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
           >
             <Lock className="w-4 h-4" />
             {busy
-              ? 'Cifrando y vinculando...'
+              ? t('Cifrando y vinculando...', 'Encrypting and linking...')
               : mode === 'create'
-                ? 'Proteger y vincular mi cuenta'
-                : 'Iniciar sesión y vincular móvil'}
+                ? t('Proteger y vincular mi cuenta', 'Protect & link my account')
+                : t('Iniciar sesión y vincular móvil', 'Sign in & link phone')}
           </button>
 
           <div className="flex items-center justify-between pt-1">
@@ -204,14 +215,16 @@ export const AccountPasswordSetupModal: React.FC<AccountPasswordSetupModalProps>
               }}
               className="text-[11px] font-bold team-text"
             >
-              {mode === 'create' ? 'Ya puse contraseña en otro móvil' : 'Crear contraseña nueva'}
+              {mode === 'create'
+                ? t('Ya puse contraseña en otro móvil', 'I already set a password on another phone')
+                : t('Crear contraseña nueva', 'Create a new password')}
             </button>
             <button
               type="button"
               onClick={onDismissForNow}
               className="text-[11px] font-semibold text-zinc-500"
             >
-              Ahora no
+              {t('Ahora no', 'Not now')}
             </button>
           </div>
         </form>

@@ -532,3 +532,155 @@ export function applyLiveFormGroupsPatch(
   }
   return changes;
 }
+
+const FORM_LABEL_EN_MAP: Readonly<Record<string, string>> = {
+  Teselia: 'Unova',
+  'Paldea (Combate)': 'Paldea (Combat)',
+  'Paldea (Ardiente)': 'Paldea (Blaze)',
+  'Paldea (Acuática)': 'Paldea (Aqua)',
+  Sol: 'Sunny',
+  Lluvia: 'Rainy',
+  Hielo: 'Snowy',
+  Ataque: 'Attack',
+  Defensa: 'Defense',
+  Velocidad: 'Speed',
+  'Tronco Planta': 'Plant Cloak',
+  'Tronco Arena': 'Sandy Cloak',
+  'Tronco Basura': 'Trash Cloak',
+  Encapuchado: 'Overcast',
+  Soleado: 'Sunshine',
+  'Mar Oeste (Rosa)': 'West Sea (Pink)',
+  'Mar Este (Azul)': 'East Sea (Blue)',
+  Macho: 'Male',
+  Hembra: 'Female',
+  'Macho (Azul)': 'Male (Blue)',
+  'Hembra (Rosa)': 'Female (Pink)',
+  'Macho (Rojo)': 'Male (Red)',
+  'Hembra (Blanco)': 'Female (White)',
+  Calor: 'Heat',
+  Lavado: 'Wash',
+  'Frío': 'Frost',
+  Ventilador: 'Fan',
+  Corte: 'Mow',
+  'Forma Normal': 'Standard Form',
+  'Forma Origen': 'Origin Forme',
+  'Forma Modificada': 'Altered Forme',
+  'Forma Tierra': 'Land Forme',
+  'Forma Cielo': 'Sky Forme',
+  'Raya Roja': 'Red-Striped',
+  'Raya Azul': 'Blue-Striped',
+  'Raya Blanca': 'White-Striped',
+  Primavera: 'Spring',
+  Verano: 'Summer',
+  'Otoño': 'Autumn',
+  Invierno: 'Winter',
+  'Forma Avatar': 'Incarnate Forme',
+  'Forma Tótem': 'Therian Forme',
+  'Kyurem Negro': 'Black Kyurem',
+  'Kyurem Blanco': 'White Kyurem',
+  PiroROM: 'Burn Drive',
+  HidroROM: 'Douse Drive',
+  FulgoROM: 'Shock Drive',
+  CrioROM: 'Chill Drive',
+  'Flor Roja': 'Red Flower',
+  'Flor Amarilla': 'Yellow Flower',
+  'Flor Naranja': 'Orange Flower',
+  'Flor Azul': 'Blue Flower',
+  'Flor Blanca': 'White Flower',
+  'Forma Salvaje': 'Natural Form',
+  'Corte Corazón': 'Heart Trim',
+  'Corte Estrella': 'Star Trim',
+  'Corte Rombo': 'Diamond Trim',
+  'Corte Señorita': 'Debutante Trim',
+  'Corte Dama': 'Matron Trim',
+  'Corte Caballero': 'Dandy Trim',
+  'Corte Aristócrata': 'La Reine Trim',
+  'Corte Kabuki': 'Kabuki Trim',
+  'Corte Faraón': 'Pharaoh Trim',
+  'Pequeño': 'Small',
+  Grande: 'Large',
+  Extragrande: 'Super',
+  'Hoopa Contenido': 'Hoopa Confined',
+  'Hoopa Desatado': 'Hoopa Unbound',
+  'Estilo Apasionado': 'Baile Style',
+  'Estilo Animado': 'Pom-Pom Style',
+  'Estilo Plácido': "Pa'u Style",
+  'Estilo Refinado': 'Sensu Style',
+  'Crepuscular (Dusk)': 'Dusk Form',
+  'Forma Diurna': 'Midday Form',
+  'Forma Nocturna': 'Midnight Form',
+  'Forma Crepuscular': 'Dusk Form',
+  'Núcleo Rojo': 'Red Core',
+  'Núcleo Naranja': 'Orange Core',
+  'Núcleo Amarillo': 'Yellow Core',
+  'Núcleo Verde': 'Green Core',
+  'Núcleo Azul': 'Blue Core',
+  'Núcleo Añil': 'Indigo Core',
+  'Núcleo Violeta': 'Violet Core',
+  'Melena Crepuscular': 'Dusk Mane',
+  'Alas del Alba': 'Dawn Wings',
+  'Forma Aguda': 'Amped Form',
+  'Forma Grave': 'Low Key Form',
+  'Forma Falsificada': 'Phony Form',
+  'Forma Genuina': 'Antique Form',
+  'Guerrero Avezado': 'Hero of Many Battles',
+  'Espada Suprema': 'Crowned Sword',
+  'Escudo Supremo': 'Crowned Shield',
+  'Estilo Brusco': 'Single Strike Style',
+  'Estilo Fluido': 'Rapid Strike Style',
+  'Familia de Cuatro': 'Family of Four',
+  'Familia de Tres': 'Family of Three',
+  'Plumaje Verde': 'Green Plumage',
+  'Plumaje Azul': 'Blue Plumage',
+  'Plumaje Amarillo': 'Yellow Plumage',
+  'Plumaje Blanco': 'White Plumage',
+  'Forma Curvada': 'Curly Form',
+  'Forma Lánguida': 'Droopy Form',
+  'Forma Recta': 'Stretchy Form',
+  'Forma Binodular': 'Two-Segment Form',
+  'Forma Trinodular': 'Three-Segment Form',
+  'Forma Andante': 'Roaming Form',
+  'Forma Cofre': 'Chest Form',
+};
+
+const ALCREMIE_CREAM_EN: Readonly<Record<string, string>> = {
+  'Crema Vainilla': 'Vanilla Cream',
+  'Crema Rosa': 'Ruby Cream',
+  'Crema Té': 'Matcha Cream',
+  'Crema Menta': 'Mint Cream',
+  'Crema Limón': 'Lemon Cream',
+  'Crema Salada': 'Salted Cream',
+  'Mezcla Rosa': 'Ruby Swirl',
+  'Mezcla Caramelo': 'Caramel Swirl',
+  'Mezcla Tres Sabores': 'Rainbow Swirl',
+};
+
+const ALCREMIE_SWEET_EN: Readonly<Record<string, string>> = {
+  Fresa: 'Strawberry',
+  Baya: 'Berry',
+  'Corazón': 'Love',
+  Estrella: 'Star',
+  'Trébol': 'Clover',
+  Flor: 'Flower',
+  Lazo: 'Ribbon',
+};
+
+export function getLocalizedFormLabel(label: string, lang: 'es' | 'en' = 'es'): string {
+  if (lang !== 'en') return label;
+  const exact = FORM_LABEL_EN_MAP[label];
+  if (exact) return exact;
+  if (label.startsWith('Motivo #')) {
+    return label.replace(/^Motivo #/, 'Pattern #');
+  }
+  if (label.startsWith('Forma de ')) {
+    const region = label.slice('Forma de '.length);
+    return `${region === 'Teselia' ? 'Unova' : region} Form`;
+  }
+  const alcremieMatch = label.match(/^(.+?)\s+\((.+?)\)$/);
+  if (alcremieMatch) {
+    const cream = ALCREMIE_CREAM_EN[alcremieMatch[1]];
+    const sweet = ALCREMIE_SWEET_EN[alcremieMatch[2]];
+    if (cream && sweet) return `${cream} (${sweet})`;
+  }
+  return label.replace(/\bTeselia\b/g, 'Unova');
+}

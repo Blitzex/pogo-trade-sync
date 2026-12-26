@@ -4,6 +4,8 @@ import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
+import { translateEventText } from '../../i18n/dynamicTranslator';
+import { useI18n } from '../../i18n/useI18n';
 import {
   PVP_IV_FLOORS,
   PVP_LEAGUES,
@@ -12,7 +14,57 @@ import {
   type PvpLevelCap,
 } from './pvpRankEngine';
 
+const PVP_LEAGUE_SHORT_EN: Record<PvpLeagueId, string> = {
+  little: 'Little',
+  great: 'Great',
+  ultra: 'Ultra',
+  master: 'Master',
+};
+
+const PVP_IV_FLOOR_EN: Record<number, string> = {
+  0: '0 (Wild)',
+  1: '1 (Good Friend)',
+  2: '2 (Great Friend)',
+  3: '3 (Ultra Friend)',
+  4: '4 (Weather)',
+  5: '5 (Best / Forever Friend)',
+  6: '6 (Shadow Raid)',
+  10: '10 (Raid / Egg / Research)',
+  12: '12 (Lucky)',
+};
+
+function translateFormLabel(label: string, isEn: boolean): string {
+  if (!isEn || !label) return label;
+  return translateEventText(label, 'en')
+    .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
+    .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
+    .replace(/^(.+?)\s+de Paldea\s*\(Acuática\)$/i, 'Paldean $1 (Aqua)')
+    .replace(/^Mewtwo Acorazado$/i, 'Armored Mewtwo')
+    .replace(/^Deoxys Ataque$/i, 'Deoxys Attack')
+    .replace(/^Deoxys Defensa$/i, 'Deoxys Defense')
+    .replace(/^Deoxys Velocidad$/i, 'Deoxys Speed')
+    .replace(/\bOrigen$/i, 'Origin')
+    .replace(/^Shaymin Cielo$/i, 'Shaymin Sky')
+    .replace(/\bTótem$/i, 'Therian')
+    .replace(/^Kyurem Negro$/i, 'Black Kyurem')
+    .replace(/^Kyurem Blanco$/i, 'White Kyurem')
+    .replace(/\bExtragrande$/i, 'Super')
+    .replace(/\bPequeño$/i, 'Small')
+    .replace(/\bGrande$/i, 'Large')
+    .replace(/^(Pumpkaboo|Gourgeist)\s+Normal$/i, '$1 Average')
+    .replace(/^Hoopa Desatado$/i, 'Hoopa Unbound')
+    .replace(/^Lycanroc Diurno$/i, 'Lycanroc Midday')
+    .replace(/^Lycanroc Nocturno$/i, 'Lycanroc Midnight')
+    .replace(/^Lycanroc Crepuscular$/i, 'Lycanroc Dusk')
+    .replace(/^Necrozma Melena Crepuscular$/i, 'Dusk Mane Necrozma')
+    .replace(/^Necrozma Alas del Alba$/i, 'Dawn Wings Necrozma')
+    .replace(/^Zacian Espada Suprema$/i, 'Crowned Sword Zacian')
+    .replace(/^Zamazenta Escudo Supremo$/i, 'Crowned Shield Zamazenta')
+    .replace(/^Basculegion Hembra$/i, 'Basculegion Female');
+}
+
 export const PvpEvaluatorPanel: React.FC = () => {
+  const { isEn, t } = useI18n();
   const [dexId, setDexId] = useState<number>(184); // Azumarill as clear initial example
   const [formId, setFormId] = useState<string>('');
   const [search, setSearch] = useState('');
@@ -78,9 +130,14 @@ export const PvpEvaluatorPanel: React.FC = () => {
             <Swords className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-sm font-black text-zinc-900">Evaluador de Rangos PvP</div>
+            <div className="text-sm font-black text-zinc-900">
+              {t('Evaluador de Rangos PvP', 'PvP Rank Evaluator')}
+            </div>
             <div className="text-[11px] text-zinc-500">
-              Producto de stats exacto, familia evolutiva y coste de subida
+              {t(
+                'Producto de stats exacto, familia evolutiva y coste de subida',
+                'Exact stat product, evolution family & power-up cost'
+              )}
             </div>
           </div>
         </div>
@@ -92,7 +149,10 @@ export const PvpEvaluatorPanel: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar Pokémon (ej: Eevee, Azumarill, Stunfisk...)"
+            placeholder={t(
+              'Buscar Pokémon (ej: Eevee, Azumarill, Stunfisk...)',
+              'Search Pokémon (e.g. Eevee, Azumarill, Stunfisk...)'
+            )}
             className="w-full pl-10 pr-4 py-2 rounded-full bg-zinc-100 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
           />
         </div>
@@ -130,7 +190,7 @@ export const PvpEvaluatorPanel: React.FC = () => {
                       : 'bg-zinc-200/70 text-zinc-700 border-transparent'
                   }`}
                 >
-                  Normal
+                  {t('Normal', 'Standard')}
                 </button>
                 {formVariants.map((fv) => (
                   <button
@@ -143,7 +203,7 @@ export const PvpEvaluatorPanel: React.FC = () => {
                         : 'bg-zinc-200/70 text-zinc-700 border-transparent'
                     }`}
                   >
-                    {fv.label}
+                    {translateFormLabel(fv.label, isEn)}
                   </button>
                 ))}
               </div>
@@ -162,7 +222,7 @@ export const PvpEvaluatorPanel: React.FC = () => {
                 league === l.id ? 'segmented-active shadow-xs' : 'text-zinc-500'
               }`}
             >
-              {l.shortLabel}
+              {isEn ? PVP_LEAGUE_SHORT_EN[l.id] : l.shortLabel}
             </button>
           ))}
         </div>
@@ -171,12 +231,12 @@ export const PvpEvaluatorPanel: React.FC = () => {
         <div className="space-y-2 pt-1">
           {(
             [
-              ['ATQ', atkIv, setAtkIv],
-              ['DEF', defIv, setDefIv],
-              ['PS', staIv, setStaIv],
-            ] as [string, number, (v: number) => void][]
-          ).map(([label, val, setter]) => (
-            <div key={label} className="flex items-center gap-2.5">
+              ['atk', t('ATQ', 'ATK'), atkIv, setAtkIv],
+              ['def', t('DEF', 'DEF'), defIv, setDefIv],
+              ['sta', t('PS', 'HP'), staIv, setStaIv],
+            ] as [string, string, number, (v: number) => void][]
+          ).map(([key, label, val, setter]) => (
+            <div key={key} className="flex items-center gap-2.5">
               <span className="w-10 text-xs font-extrabold text-zinc-600">{label}</span>
               <input
                 type="range"
@@ -187,7 +247,7 @@ export const PvpEvaluatorPanel: React.FC = () => {
                 className="flex-1 accent-[var(--team-accent)]"
               />
               <select
-                aria-label={`IV ${label}`}
+                aria-label={isEn ? `${label} IV` : `IV ${label}`}
                 value={Math.max(ivFloor, val)}
                 onChange={(e) => setter(Number(e.target.value))}
                 className="w-14 px-2 py-1 rounded-xl bg-zinc-100 text-xs font-mono font-bold text-center text-zinc-900"
@@ -205,20 +265,20 @@ export const PvpEvaluatorPanel: React.FC = () => {
         {/* Level Cap, IV Floor, Current Level */}
         <div className="grid grid-cols-3 gap-2 pt-1">
           <label className="text-[10px] font-bold text-zinc-500 space-y-1">
-            <span>Tope Nivel</span>
+            <span>{t('Tope Nivel', 'Level Cap')}</span>
             <select
               value={levelCap}
               onChange={(e) => setLevelCap(Number(e.target.value) as PvpLevelCap)}
               className="w-full px-2.5 py-1.5 rounded-xl bg-zinc-100 text-xs font-bold text-zinc-900"
             >
-              <option value={40}>Nv. 40</option>
-              <option value={50}>Nv. 50</option>
-              <option value={51}>Nv. 51 (Mejor comp.)</option>
+              <option value={40}>{t('Nv. 40', 'Lv. 40')}</option>
+              <option value={50}>{t('Nv. 50', 'Lv. 50')}</option>
+              <option value={51}>{t('Nv. 51 (Mejor comp.)', 'Lv. 51 (Best Buddy)')}</option>
             </select>
           </label>
 
           <label className="text-[10px] font-bold text-zinc-500 space-y-1">
-            <span>Mínimo IV</span>
+            <span>{t('Mínimo IV', 'IV Floor')}</span>
             <select
               value={ivFloor}
               onChange={(e) => {
@@ -232,14 +292,14 @@ export const PvpEvaluatorPanel: React.FC = () => {
             >
               {PVP_IV_FLOORS.map((opt) => (
                 <option key={opt.floor} value={opt.floor}>
-                  {opt.label}
+                  {isEn ? (PVP_IV_FLOOR_EN[opt.floor] ?? opt.label) : opt.label}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="text-[10px] font-bold text-zinc-500 space-y-1">
-            <span>Nivel actual</span>
+            <span>{t('Nivel actual', 'Current Level')}</span>
             <input
               type="number"
               min={1}
@@ -265,7 +325,7 @@ export const PvpEvaluatorPanel: React.FC = () => {
                 <div className="min-w-0">
                   <div className="text-sm font-black text-zinc-900 truncate">{res.name}</div>
                   <div className="text-[11px] font-mono text-zinc-500">
-                    PC {res.spread.cp} · Nv. {res.spread.level} ·{' '}
+                    {t('PC', 'CP')} {res.spread.cp} · {t('Nv.', 'Lv.')} {res.spread.level} ·{' '}
                     {res.spread.atkIv}/{res.spread.defIv}/{res.spread.staIv}
                   </div>
                 </div>
@@ -282,28 +342,32 @@ export const PvpEvaluatorPanel: React.FC = () => {
                   #{res.spread.rank}
                 </span>
                 <div className="text-[11px] font-mono font-bold text-zinc-500 mt-0.5">
-                  {res.spread.statProductPct}% prod.
+                  {res.spread.statProductPct}% {t('prod.', 'stat prod.')}
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
               <div className="p-2 rounded-2xl bg-zinc-100/75">
-                <div className="text-[10px] text-zinc-500 font-bold">ATQ / DEF / PS</div>
+                <div className="text-[10px] text-zinc-500 font-bold">
+                  {t('ATQ / DEF / PS', 'ATK / DEF / HP')}
+                </div>
                 <div className="font-mono font-extrabold text-zinc-900">
                   {res.spread.effAtk} / {res.spread.effDef} / {res.spread.effHp}
                 </div>
               </div>
               <div className="p-2 rounded-2xl bg-zinc-100/75">
                 <div className="text-[10px] text-zinc-500 font-bold flex items-center justify-center gap-1">
-                  <Coins className="w-3 h-3" /> Polvos
+                  <Coins className="w-3 h-3" /> {t('Polvos', 'Stardust')}
                 </div>
                 <div className="font-mono font-extrabold text-zinc-900">
-                  {res.powerUpCost.stardust.toLocaleString('es-ES')}
+                  {res.powerUpCost.stardust.toLocaleString(isEn ? 'en-US' : 'es-ES')}
                 </div>
               </div>
               <div className="p-2 rounded-2xl bg-zinc-100/75">
-                <div className="text-[10px] text-zinc-500 font-bold">Caramelos</div>
+                <div className="text-[10px] text-zinc-500 font-bold">
+                  {t('Caramelos', 'Candy')}
+                </div>
                 <div className="font-mono font-extrabold text-zinc-900">
                   {res.powerUpCost.candy}
                   {res.powerUpCost.xlCandy > 0 ? ` + ${res.powerUpCost.xlCandy} XL` : ''}
@@ -319,7 +383,10 @@ export const PvpEvaluatorPanel: React.FC = () => {
         <div className="soft-card rounded-3xl p-4 space-y-2">
           <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 team-text" />
-            Top 5 combinaciones ideales ({primary.name})
+            {t(
+              `Top 5 combinaciones ideales (${primary.name})`,
+              `Top 5 ideal spreads (${primary.name})`
+            )}
           </div>
           <div className="space-y-1">
             {primary.top5.map((row) => (
@@ -332,7 +399,8 @@ export const PvpEvaluatorPanel: React.FC = () => {
                   {row.atkIv}/{row.defIv}/{row.staIv}
                 </span>
                 <span className="text-zinc-500">
-                  PC {row.cp} · Nv.{row.level}
+                  {t('PC', 'CP')} {row.cp} · {t('Nv.', 'Lv.')}
+                  {row.level}
                 </span>
                 <span className="font-bold text-emerald-600">{row.statProductPct}%</span>
               </div>

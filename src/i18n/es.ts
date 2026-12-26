@@ -191,16 +191,41 @@ import { CORE_UI_COPY, EN_STRINGS, type CoreUiCopy } from './en';
 export type TranslationDictionary = typeof ES_STRINGS | typeof EN_STRINGS;
 
 let currentAppLanguage: AppLanguage = 'es';
+const appLanguageListeners = new Set<() => void>();
 
 export function setAppLanguage(lang: AppLanguage): void {
-  currentAppLanguage = lang === 'en' ? 'en' : 'es';
+  const next: AppLanguage = lang === 'en' ? 'en' : 'es';
   if (typeof document !== 'undefined') {
-    document.documentElement.lang = currentAppLanguage;
+    document.documentElement.lang = next;
   }
+  if (currentAppLanguage === next) return;
+  currentAppLanguage = next;
+  for (const listener of appLanguageListeners) {
+    try {
+      listener();
+    } catch {
+      // ignore subscriber errors
+    }
+  }
+}
+
+export function subscribeAppLanguage(listener: () => void): () => void {
+  appLanguageListeners.add(listener);
+  return () => {
+    appLanguageListeners.delete(listener);
+  };
 }
 
 export function getAppLanguage(): AppLanguage {
   return currentAppLanguage;
+}
+
+export function isEnglish(lang?: AppLanguage): boolean {
+  return (lang ?? currentAppLanguage) === 'en';
+}
+
+export function tr(es: string, en: string, lang?: AppLanguage): string {
+  return (lang ?? currentAppLanguage) === 'en' ? en : es;
 }
 
 export function getStrings(lang?: AppLanguage): TranslationDictionary {

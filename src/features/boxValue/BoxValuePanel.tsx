@@ -14,8 +14,26 @@ import {
   parseBoxTextHelper,
   type BoxValuePreset,
 } from './boxValueEngine';
+import { useI18n } from '../../i18n/useI18n';
+
+const BOX_ITEM_EN: Record<string, { label: string; shortLabel: string }> = {
+  premium_pass: { label: 'Premium Battle Pass', shortLabel: 'Premium Pass' },
+  remote_pass: { label: 'Remote Raid Pass', shortLabel: 'Remote Pass' },
+  super_incubator: { label: 'Super Incubator', shortLabel: 'Super Inc.' },
+  incubator: { label: 'Incubator', shortLabel: 'Incubator' },
+  max_particles: { label: 'Max Particle Pack (800)', shortLabel: 'Max Particles' },
+  elite_tm: { label: 'Elite TM (Fast / Charged)', shortLabel: 'Elite TM' },
+  storage_upgrade: { label: 'Item Bag / Pokémon Storage (+50)', shortLabel: 'Storage +50' },
+  star_piece: { label: 'Star Piece', shortLabel: 'Star Piece' },
+  lucky_egg: { label: 'Lucky Egg', shortLabel: 'Lucky Egg' },
+  poffin: { label: 'Poffin', shortLabel: 'Poffin' },
+  rocket_radar: { label: 'Rocket Radar', shortLabel: 'Rocket Radar' },
+  incense: { label: 'Incense / Lure Module', shortLabel: 'Incense/Lure' },
+  filler_items: { label: 'Farmable filler (Balls / Potions / Revives)', shortLabel: 'Filler' },
+};
 
 export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ onToast }) => {
+  const { isEn, t } = useI18n();
   const [priceInput, setPriceInput] = useState('');
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [preset, setPreset] = useState<BoxValuePreset>('all');
@@ -53,13 +71,29 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
     if (parsed.priceCoins) setPriceInput(String(parsed.priceCoins));
     if (Object.keys(parsed.counts).length > 0) {
       setCounts(parsed.counts);
-      onToast?.('Objetos detectados del texto pegado');
+      onToast?.(
+        t('Objetos detectados del texto pegado', 'Items detected from pasted text')
+      );
     } else {
-      onToast?.('No se detectaron objetos en el texto');
+      onToast?.(
+        t('No se detectaron objetos en el texto', 'No items detected in pasted text')
+      );
     }
     setShowPasteBox(false);
     setPasteText('');
   };
+
+  const verdictDisplayLabel = !isEn
+    ? result.verdictLabel
+    : result.boxPriceCoins === 0 || result.totalItems === 0
+    ? 'Add items & price'
+    : result.verdict === 'chollo'
+    ? '🔥 Great deal'
+    : result.verdict === 'buena'
+    ? '✅ Good deal'
+    : result.verdict === 'timo'
+    ? '❌ Bad deal (Rip-off)'
+    : '⚖️ Fair / average';
 
   const verdictStyle =
     result.verdict === 'chollo'
@@ -80,9 +114,14 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
               <Package className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-sm font-black text-zinc-900">Calculadora de Cajas</div>
+              <div className="text-sm font-black text-zinc-900">
+                {t('Calculadora de Cajas', 'Shop Box Calculator')}
+              </div>
               <div className="text-[11px] text-zinc-500">
-                Valor oficial vs precio real de mercado
+                {t(
+                  'Valor oficial vs precio real de mercado',
+                  'Official value vs real market price'
+                )}
               </div>
             </div>
           </div>
@@ -91,7 +130,8 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
             <button
               type="button"
               onClick={() => setShowPasteBox((v) => !v)}
-              title="Pegar texto/OCR de caja"
+              title={t('Pegar texto/OCR de caja', 'Paste box text/OCR')}
+              aria-label={t('Pegar texto/OCR de caja', 'Paste box text/OCR')}
               className="p-2 rounded-full bg-zinc-100 text-zinc-700"
             >
               <ClipboardPaste className="w-4 h-4" />
@@ -99,7 +139,8 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
             <button
               type="button"
               onClick={() => setShowRefModal(true)}
-              title="Editar precios de referencia"
+              title={t('Editar precios de referencia', 'Edit reference prices')}
+              aria-label={t('Editar precios de referencia', 'Edit reference prices')}
               className="p-2 rounded-full bg-zinc-100 text-zinc-700"
             >
               <SlidersHorizontal className="w-4 h-4" />
@@ -110,7 +151,8 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
                 setPriceInput('');
                 setCounts({});
               }}
-              title="Limpiar caja"
+              title={t('Limpiar caja', 'Clear box')}
+              aria-label={t('Limpiar caja', 'Clear box')}
               className="p-2 rounded-full bg-zinc-100 text-zinc-700"
             >
               <RotateCcw className="w-4 h-4" />
@@ -122,25 +164,31 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
         <div className={`p-3.5 rounded-2xl border space-y-1.5 ${verdictStyle}`}>
           <div className="flex items-center justify-between gap-2">
             <span data-testid="box-verdict" className="text-base font-black">
-              {result.verdictLabel}
+              {verdictDisplayLabel}
             </span>
             <span className="text-sm font-mono font-black">
               {result.realSavingsPct >= 0 ? '+' : ''}
-              {result.realSavingsPct}% real
+              {result.realSavingsPct}% {t('real', 'net')}
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-[11px] font-mono pt-1">
             <div>
-              <div className="opacity-70 text-[10px]">PRECIO CAJA</div>
-              <div className="font-bold">{result.boxPriceCoins} PC</div>
+              <div className="opacity-70 text-[10px]">{t('PRECIO CAJA', 'BOX PRICE')}</div>
+              <div className="font-bold">
+                {result.boxPriceCoins} {t('PC', 'Coins')}
+              </div>
             </div>
             <div>
-              <div className="opacity-70 text-[10px]">VALOR REAL</div>
-              <div className="font-bold">{result.realMarketValueCoins} PC</div>
+              <div className="opacity-70 text-[10px]">{t('VALOR REAL', 'REAL VALUE')}</div>
+              <div className="font-bold">
+                {result.realMarketValueCoins} {t('PC', 'Coins')}
+              </div>
             </div>
             <div>
-              <div className="opacity-70 text-[10px]">TIENDA OFICIAL</div>
-              <div className="font-bold">{result.officialValueCoins} PC</div>
+              <div className="opacity-70 text-[10px]">{t('TIENDA OFICIAL', 'OFFICIAL SHOP')}</div>
+              <div className="font-bold">
+                {result.officialValueCoins} {t('PC', 'Coins')}
+              </div>
             </div>
           </div>
           {result.costPerKeyItem.length > 0 && (
@@ -150,7 +198,8 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
                   key={k.id}
                   className="px-2 py-0.5 rounded-full bg-black/20 text-[10px] font-mono font-bold"
                 >
-                  {k.label}: {k.effectiveCoins} PC/u
+                  {isEn ? (BOX_ITEM_EN[k.id]?.shortLabel ?? k.label) : k.label}:{' '}
+                  {k.effectiveCoins} {t('PC/u', 'Coins/ea')}
                 </span>
               ))}
             </div>
@@ -160,33 +209,38 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
         {/* Price input + Preset filter */}
         <div className="grid grid-cols-2 gap-2">
           <label className="text-[11px] font-bold text-zinc-500 space-y-1">
-            <span>Precio de la caja (PokéMonedas)</span>
+            <span>{t('Precio de la caja (PokéMonedas)', 'Box price (PokéCoins)')}</span>
             <input
               type="number"
               min={0}
               value={priceInput}
               onChange={(e) => setPriceInput(e.target.value)}
-              placeholder="Ej: 5425"
+              placeholder={t('Ej: 5425', 'e.g. 5425')}
               className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-sm font-mono font-black text-zinc-900"
             />
           </label>
           <label className="text-[11px] font-bold text-zinc-500 space-y-1">
-            <span>Modo de valoración</span>
+            <span>{t('Modo de valoración', 'Valuation mode')}</span>
             <select
               value={preset}
               onChange={(e) => setPreset(e.target.value as BoxValuePreset)}
               className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-xs font-bold text-zinc-900"
             >
-              <option value="all">Todo lo útil</option>
-              <option value="passes_only">Solo Pases</option>
-              <option value="incubators_only">Solo Incubadoras</option>
-              <option value="custom">Personalizado</option>
+              <option value="all">{t('Todo lo útil', 'All useful items')}</option>
+              <option value="passes_only">{t('Solo Pases', 'Passes only')}</option>
+              <option value="incubators_only">{t('Solo Incubadoras', 'Incubators only')}</option>
+              <option value="custom">{t('Personalizado', 'Custom')}</option>
             </select>
           </label>
         </div>
 
         <label className="flex items-center justify-between px-3 py-2 rounded-2xl bg-zinc-100/75 text-xs font-semibold text-zinc-800 cursor-pointer">
-          <span>Ignorar relleno farmeable (0 monedas a Balls/Pociones)</span>
+          <span>
+            {t(
+              'Ignorar relleno farmeable (0 monedas a Balls/Pociones)',
+              'Ignore farmable filler (0 coins for Balls/Potions)'
+            )}
+          </span>
           <input
             type="checkbox"
             checked={ignoreFiller}
@@ -201,7 +255,10 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
               rows={3}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
-              placeholder="Pega texto o captura OCR, ej: 5425 monedas, 99 pases premium, 2 superincubadoras..."
+              placeholder={t(
+                'Pega texto o captura OCR, ej: 5425 monedas, 99 pases premium, 2 superincubadoras...',
+                'Paste text or OCR capture, e.g. 5425 coins, 99 premium passes, 2 super incubators...'
+              )}
               className="w-full p-2.5 rounded-xl bg-white border border-zinc-200 text-xs text-zinc-900"
             />
             <button
@@ -209,7 +266,7 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
               onClick={handleApplyPaste}
               className="w-full py-2 rounded-full team-btn text-xs font-bold"
             >
-              Extraer objetos y precio
+              {t('Extraer objetos y precio', 'Extract items & price')}
             </button>
           </div>
         )}
@@ -218,12 +275,16 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
       {/* Item Quantity Counters */}
       <div className="soft-card rounded-3xl p-4 space-y-2">
         <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
-          Objetos incluidos en la caja
+          {t('Objetos incluidos en la caja', 'Items included in box')}
         </div>
         <div className="space-y-1.5">
           {DEFAULT_BOX_ITEMS.map((item) => {
             const qty = counts[item.id] ?? 0;
             const unitVal = customPrices[item.id] ?? item.marketCoins;
+            const itemLabel = isEn ? (BOX_ITEM_EN[item.id]?.label ?? item.label) : item.label;
+            const itemShortLabel = isEn
+              ? (BOX_ITEM_EN[item.id]?.shortLabel ?? item.shortLabel)
+              : item.shortLabel;
             return (
               <div
                 key={item.id}
@@ -244,10 +305,11 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
                   )}
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-zinc-900 truncate">
-                      {item.label}
+                      {itemLabel}
                     </div>
                     <div className="text-[10px] font-mono text-zinc-500">
-                      Real: {unitVal} PC · Oficial: {item.officialCoins} PC
+                      {t('Real', 'Market')}: {unitVal} {t('PC', 'Coins')} ·{' '}
+                      {t('Oficial', 'Official')}: {item.officialCoins} {t('PC', 'Coins')}
                     </div>
                   </div>
                 </div>
@@ -255,7 +317,7 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
-                    aria-label={`Restar ${item.shortLabel}`}
+                    aria-label={t(`Restar ${item.shortLabel}`, `Decrease ${itemShortLabel}`)}
                     onClick={() => stepItem(item.id, -1)}
                     className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center"
                   >
@@ -265,7 +327,7 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
                     type="number"
                     min={0}
                     max={999}
-                    aria-label={`Cantidad ${item.shortLabel}`}
+                    aria-label={t(`Cantidad ${item.shortLabel}`, `Quantity ${itemShortLabel}`)}
                     value={qty}
                     onChange={(e) =>
                       setCounts((prev) => ({
@@ -277,7 +339,7 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
                   />
                   <button
                     type="button"
-                    aria-label={`Sumar ${item.shortLabel}`}
+                    aria-label={t(`Sumar ${item.shortLabel}`, `Increase ${itemShortLabel}`)}
                     onClick={() => stepItem(item.id, 1)}
                     className="w-7 h-7 rounded-full team-btn flex items-center justify-center"
                   >
@@ -304,15 +366,15 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-zinc-900">
-                  Precios de referencia (PC/unidad)
+                  {t('Precios de referencia (PC/unidad)', 'Reference prices (Coins/unit)')}
                 </h3>
                 <p className="text-[11px] text-zinc-500">
-                  Última revisión base: {BOX_CATALOG_REVISION}
+                  {t('Última revisión base:', 'Last base revision:')} {BOX_CATALOG_REVISION}
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Cerrar tabla de referencia"
+                aria-label={t('Cerrar tabla de referencia', 'Close reference table')}
                 onClick={() => setShowRefModal(false)}
                 className="p-2 rounded-full bg-zinc-100 text-zinc-600"
               >
@@ -326,7 +388,9 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
                   key={item.id}
                   className="flex items-center justify-between gap-2 text-xs px-3 py-1.5 rounded-xl bg-zinc-100/75"
                 >
-                  <span className="font-semibold text-zinc-800 truncate">{item.shortLabel}</span>
+                  <span className="font-semibold text-zinc-800 truncate">
+                    {isEn ? (BOX_ITEM_EN[item.id]?.shortLabel ?? item.shortLabel) : item.shortLabel}
+                  </span>
                   <input
                     type="number"
                     min={0}
@@ -348,11 +412,13 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
               type="button"
               onClick={() => {
                 setCustomPrices({});
-                onToast?.('Precios de referencia restaurados');
+                onToast?.(
+                  t('Precios de referencia restaurados', 'Reference prices restored')
+                );
               }}
               className="w-full py-2 rounded-full bg-zinc-100 text-xs font-bold text-zinc-700"
             >
-              Restaurar precios históricos
+              {t('Restaurar precios históricos', 'Restore historical prices')}
             </button>
           </div>
         </div>

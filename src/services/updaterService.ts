@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { APP_INFO } from '../config/appInfo';
+import { tr } from '../i18n/es';
 
 export interface AppVersionInfo {
   versionCode: number;
@@ -174,7 +175,13 @@ export function normalizeUpdateSource(rawInput: string):
   | { kind: 'invalid'; error: string } {
   const trimmed = rawInput.trim();
   if (!trimmed) {
-    return { kind: 'invalid', error: 'Introduce un repositorio (usuario/repo) o una URL.' };
+    return {
+      kind: 'invalid',
+      error: tr(
+        'Introduce un repositorio (usuario/repo) o una URL.',
+        'Enter a repository (user/repo) or URL.'
+      ),
+    };
   }
 
   // Shorthand GitHub "owner/repo"
@@ -199,7 +206,10 @@ export function normalizeUpdateSource(rawInput: string):
   if (!/^https?:\/\//i.test(trimmed)) {
     return {
       kind: 'invalid',
-      error: 'Escribe usuario/repositorio de GitHub o una URL que empiece por https://',
+      error: tr(
+        'Escribe usuario/repositorio de GitHub o una URL que empiece por https://',
+        'Enter a GitHub user/repo or a URL starting with https://'
+      ),
     };
   }
 
@@ -217,7 +227,13 @@ export function parseUpdateManifest(
   data: unknown
 ): { ok: true; info: RemoteUpdateInfo } | { ok: false; error: string } {
   if (!data || typeof data !== 'object') {
-    return { ok: false, error: 'El servidor no devolvió un JSON de versión válido.' };
+    return {
+      ok: false,
+      error: tr(
+        'El servidor no devolvió un JSON de versión válido.',
+        'Server did not return a valid version JSON.'
+      ),
+    };
   }
 
   const obj = data as Record<string, unknown>;
@@ -265,7 +281,10 @@ export function parseUpdateManifest(
     if (!apkAsset) {
       return {
         ok: false,
-        error: `La release ${obj.tag_name} no contiene ningún archivo .apk adjunto.`,
+        error: tr(
+          `La release ${obj.tag_name} no contiene ningún archivo .apk adjunto.`,
+          `Release ${obj.tag_name} has no attached .apk file.`
+        ),
       };
     }
 
@@ -288,7 +307,10 @@ export function parseUpdateManifest(
 
   return {
     ok: false,
-    error: 'Formato de manifiesto no reconocido (se esperaba version.json o GitHub Releases).',
+    error: tr(
+      'Formato de manifiesto no reconocido (se esperaba version.json o GitHub Releases).',
+      'Unrecognized manifest format (expected version.json or GitHub Releases).'
+    ),
   };
 }
 
@@ -314,9 +336,9 @@ export async function checkForAppUpdate(sourceInput: string): Promise<UpdateChec
       current,
       latest: {
         versionCode: current.versionCode + 1,
-        versionName: 'APK directa',
+        versionName: tr('APK directa', 'Direct APK'),
         apkUrl: normalized.url,
-        changelog: 'Descarga directa desde enlace APK.',
+        changelog: tr('Descarga directa desde enlace APK.', 'Direct download from APK link.'),
         isDirectApk: true,
       },
     };
@@ -333,8 +355,14 @@ export async function checkForAppUpdate(sourceInput: string): Promise<UpdateChec
         current,
         error:
           res.status === 404
-            ? 'No se encontró ninguna release o archivo version.json en esa ruta (404).'
-            : `Error HTTP ${res.status} al comprobar actualizaciones.`,
+            ? tr(
+                'No se encontró ninguna release o archivo version.json en esa ruta (404).',
+                'No release or version.json found at that path (404).'
+              )
+            : tr(
+                `Error HTTP ${res.status} al comprobar actualizaciones.`,
+                `HTTP error ${res.status} while checking for updates.`
+              ),
       };
     }
 
@@ -350,9 +378,10 @@ export async function checkForAppUpdate(sourceInput: string): Promise<UpdateChec
     return {
       hasUpdate: false,
       current,
-      error: `No se pudo comprobar la actualización: ${
-        err instanceof Error ? err.message : 'Error de red'
-      }`,
+      error: tr(
+        `No se pudo comprobar la actualización: ${err instanceof Error ? err.message : 'Error de red'}`,
+        `Could not check for updates: ${err instanceof Error ? err.message : 'Network error'}`
+      ),
     };
   }
 }
@@ -366,7 +395,10 @@ export async function downloadAndInstallApk(
     return {
       ok: true,
       status: 'ios_pwa_refresh',
-      message: 'En iPhone la app se actualiza automáticamente desde Safari al recargar.',
+      message: tr(
+        'En iPhone la app se actualiza automáticamente desde Safari al recargar.',
+        'On iPhone, the app updates automatically from Safari when reloaded.'
+      ),
     };
   }
   if (!Capacitor.isNativePlatform()) {
@@ -377,7 +409,7 @@ export async function downloadAndInstallApk(
     return {
       ok: true,
       status: 'browser_download',
-      message: 'Descarga iniciada en el navegador.',
+      message: tr('Descarga iniciada en el navegador.', 'Download started in browser.'),
     };
   }
 
@@ -397,19 +429,28 @@ export async function downloadAndInstallApk(
         status: 'permission_required',
         message:
           result.message ??
-          'Activa el permiso "Permitir desde esta fuente" en Android y vuelve a pulsar Actualizar.',
+          tr(
+            'Activa el permiso "Permitir desde esta fuente" en Android y vuelve a pulsar Actualizar.',
+            'Enable "Allow from this source" in Android settings and tap Update again.'
+          ),
       };
     }
 
     return {
       ok: true,
       status: result.status,
-      message: 'Instalador de Android abierto. Pulsa "Actualizar" para aplicar la nueva versión.',
+      message: tr(
+        'Instalador de Android abierto. Pulsa "Actualizar" para aplicar la nueva versión.',
+        'Android installer opened. Tap "Update" to apply the new version.'
+      ),
     };
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : 'Error al descargar o instalar la APK.',
+      message:
+        err instanceof Error
+          ? err.message
+          : tr('Error al descargar o instalar la APK.', 'Error downloading or installing APK.'),
     };
   } finally {
     if (listener) {

@@ -1,4 +1,6 @@
 import { POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
+import { getAppLanguage, tr } from '../../i18n/es';
+import { translateDateRangeText, translateEventText } from '../../i18n/dynamicTranslator';
 import type { EventTargetMark } from '../../types/appTypes';
 import type { EventTemplate } from './eventsCatalog';
 
@@ -8,11 +10,12 @@ export async function generateEventCardPngDataUrl(params: {
   marks: Record<string, EventTargetMark>;
   accentHex: string;
 }): Promise<string> {
+  const lang = getAppLanguage();
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1350;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D no disponible');
+  if (!ctx) throw new Error(tr('Canvas 2D no disponible', '2D Canvas unavailable', lang));
 
   // Background
   ctx.fillStyle = '#15171e';
@@ -22,15 +25,22 @@ export async function generateEventCardPngDataUrl(params: {
   ctx.fillStyle = params.accentHex || '#5865f2';
   ctx.fillRect(0, 0, canvas.width, 18);
 
+  const eventTitle = translateEventText(params.event.name, lang);
+  const eventDateRange = translateDateRangeText(params.event.dateRange, lang);
+
   // Title
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 50px system-ui, -apple-system, sans-serif';
-  ctx.fillText(params.event.name.slice(0, 32), 56, 104);
+  ctx.fillText(eventTitle.slice(0, 32), 56, 104);
 
   ctx.fillStyle = '#9aa1b2';
   ctx.font = '600 26px system-ui, -apple-system, sans-serif';
   ctx.fillText(
-    `Plan de @${params.username} · ${params.event.dateRange} · TradeSync PG`,
+    tr(
+      `Plan de @${params.username} · ${eventDateRange} · TradeSync PG`,
+      `@${params.username}'s plan · ${eventDateRange} · TradeSync PG`,
+      lang
+    ),
     56,
     148
   );
@@ -39,7 +49,10 @@ export async function generateEventCardPngDataUrl(params: {
   for (const s of params.event.sections) {
     for (const custom of s.customEntries ?? []) {
       if (!uniqueEntries.has(custom.markKey)) {
-        uniqueEntries.set(custom.markKey, { dexId: custom.dexId, label: custom.displayName });
+        uniqueEntries.set(custom.markKey, {
+          dexId: custom.dexId,
+          label: translateEventText(custom.displayName, lang),
+        });
       }
     }
     for (const id of s.dexIds) {
@@ -78,7 +91,7 @@ export async function generateEventCardPngDataUrl(params: {
     if (items.length === 0) {
       ctx.fillStyle = '#6c7385';
       ctx.font = '500 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Ninguno marcado', 56, y + 32);
+      ctx.fillText(tr('Ninguno marcado', 'None marked', lang), 56, y + 32);
       return y + 72;
     }
 
@@ -110,12 +123,26 @@ export async function generateEventCardPngDataUrl(params: {
     return y + rowsUsed * 68 + 40;
   };
 
-  const nextY = drawSection('🔥 PRIORIDAD / ME FALTA', priorities, 224, '#f59e0b');
-  drawSection('⭐ ME INTERESA', interested, Math.min(nextY, 820), '#38bdf8');
+  const nextY = drawSection(
+    tr('🔥 PRIORIDAD / ME FALTA', '🔥 PRIORITY / NEEDED', lang),
+    priorities,
+    224,
+    '#f59e0b'
+  );
+  drawSection(
+    tr('⭐ ME INTERESA', '⭐ INTERESTED', lang),
+    interested,
+    Math.min(nextY, 820),
+    '#38bdf8'
+  );
 
   ctx.fillStyle = '#6c7385';
   ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Generado localmente con TradeSync PG v3.0', 56, 1304);
+  ctx.fillText(
+    tr('Generado localmente con TradeSync PG', 'Generated locally with TradeSync PG', lang),
+    56,
+    1304
+  );
 
   return canvas.toDataURL('image/png');
 }
