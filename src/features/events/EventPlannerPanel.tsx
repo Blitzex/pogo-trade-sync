@@ -20,7 +20,12 @@ import {
   ClipboardList,
   Gift,
 } from 'lucide-react';
-import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
+import {
+  POKEDEX_BY_ID,
+  formatDexNumber,
+  getLocalizedSpeciesNameById,
+  getPokemonSpriteUrl,
+} from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
 import { UNOWN_ALPHABET, getFormAssetUrl } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
@@ -159,14 +164,17 @@ const EN_EVENT_CATALOG_COPY: Record<string, string> = {
 };
 
 function localizeEventCopy(raw: string, lang: AppLanguage): string {
-  if (lang !== 'en' || !raw) return raw;
+  if (lang === 'es' || !raw) return raw;
   const exact = EN_EVENT_CATALOG_COPY[raw];
-  if (exact) return exact;
+  if (lang === 'en' && exact) return exact;
   const direct = translateEventText(raw, lang);
   if (direct.includes(' · ')) {
     return direct
       .split(' · ')
-      .map((part) => EN_EVENT_CATALOG_COPY[part] ?? translateEventText(part, lang))
+      .map((part) => {
+        if (lang === 'en' && EN_EVENT_CATALOG_COPY[part]) return EN_EVENT_CATALOG_COPY[part];
+        return translateEventText(part, lang);
+      })
       .join(' · ');
   }
   return direct;
@@ -266,7 +274,41 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   }, [customEvents, remoteEvents, nowMs]);
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-  const [hasTicket, setHasTicket] = useState<boolean>(false);
+  const [ticketsByEvent, setTicketsByEvent] = useState<Record<string, boolean>>(() => {
+    try {
+      if (typeof localStorage === 'undefined') return {};
+      const raw = localStorage.getItem('tradesync_event_tickets_v1');
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const clean: Record<string, boolean> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'boolean') clean[k] = v;
+      }
+      return clean;
+    } catch {
+      return {};
+    }
+  });
+  const setHasTicket = (next: boolean | ((prev: boolean) => boolean)) => {
+    if (!selectedEventId) return;
+    setTicketsByEvent((prevMap) => {
+      const curr = Boolean(prevMap[selectedEventId]);
+      const resolved = typeof next === 'function' ? next(curr) : next;
+      const updated = { ...prevMap, [selectedEventId]: resolved };
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const entries = Object.entries(updated).slice(-60);
+          localStorage.setItem(
+            'tradesync_event_tickets_v1',
+            JSON.stringify(Object.fromEntries(entries))
+          );
+        }
+      } catch {
+        // ignore storage quota errors
+      }
+      return updated;
+    });
+  };
   const [bonusesExpanded, setBonusesExpanded] = useState<boolean>(false);
   const [autoCrossEnabled, setAutoCrossEnabled] = useState<boolean>(true);
   const [interestFiltersByEvent, setInterestFiltersByEvent] = useState<
@@ -333,7 +375,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     : null;
   const savedMarks = activeEvent ? eventPlans[activeEvent.id] ?? {} : {};
 
-  // Only show the green "Gratis" badge when the event actually has a paid/ticketed counterpart
+  // Only show the green "Gratis" badge & Ticket toggle when the event actually has a paid/ticketed counterpart
   const eventHasPaidPart = useMemo(() => {
     if (!activeEvent) return false;
     if ((activeEvent.bonuses?.ticket?.length ?? 0) > 0) return true;
@@ -347,6 +389,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
         )
     );
   }, [activeEvent]);
+  const hasTicket = Boolean(selectedEventId && eventHasPaidPart && ticketsByEvent[selectedEventId]);
 
   // Automatically check DataCatalogService on mount & subscribe so Tour de Alola / upcoming events stay current
   useEffect(() => {
@@ -456,7 +499,8 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
         setLiveRemovalPrompt({
           markKey,
           dexId,
-          displayName: displayName || POKEDEX_BY_ID.get(dexId)?.name || `#${dexId}`,
+          displayName:
+            displayName || getLocalizedSpeciesNameById(dexId, lang) || `#${dexId}`,
           category: cat,
         });
       }
@@ -1111,7 +1155,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                           >
                             <CreatureAvatar
                               dexId={dexId}
-                              name={POKEDEX_BY_ID.get(dexId)?.name ?? `#${dexId}`}
+                              name={getLocalizedSpeciesNameById(dexId, lang)}
                               size="sm"
                             />
                           </div>
@@ -1202,22 +1246,24 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   </span>
                 </button>
 
-                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-zinc-200/70">
-                  <span className="text-[10.5px] text-zinc-500">
-                    {hasTicket
-                      ? t('Modo con entrada activo', 'Ticket mode active')
-                      : t('Modo gratuito activo', 'Free mode active')}
-                  </span>
-                  <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-zinc-300 text-[11px] font-extrabold text-zinc-900 cursor-pointer shrink-0">
-                    <input
-                      type="checkbox"
-                      checked={hasTicket}
-                      onChange={(e) => setHasTicket(e.target.checked)}
-                      className="accent-rose-600 w-3.5 h-3.5"
-                    />
-                    {strings.events.haveTicketToggle}
-                  </label>
-                </div>
+                {eventHasPaidPart && (
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-zinc-200/70">
+                    <span className="text-[10.5px] text-zinc-500">
+                      {hasTicket
+                        ? t('Modo con entrada activo', 'Ticket mode active')
+                        : t('Modo gratuito activo', 'Free mode active')}
+                    </span>
+                    <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-zinc-300 text-[11px] font-extrabold text-zinc-900 cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={hasTicket}
+                        onChange={(e) => setHasTicket(e.target.checked)}
+                        className="accent-rose-600 w-3.5 h-3.5"
+                      />
+                      {strings.events.haveTicketToggle}
+                    </label>
+                  </div>
+                )}
 
                 {bonusesExpanded && (
                   <>
@@ -1225,7 +1271,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                       <span>{strings.events.shinyRateGeneral}:</span>
                       <span className="font-mono text-[10.5px]">
                         {localizeEventCopy(
-                          hasTicket
+                          hasTicket && eventHasPaidPart
                             ? activeEvent.bonuses.ticketShinyRate
                             : activeEvent.bonuses.freeShinyRate,
                           lang
@@ -1233,10 +1279,16 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                    <div
+                      className={`grid grid-cols-1 ${
+                        activeEvent.bonuses.ticket.length > 0 ? 'sm:grid-cols-2' : ''
+                      } gap-2 text-[11px]`}
+                    >
                       <div className="p-2.5 rounded-xl bg-white border border-emerald-500/30 space-y-1">
                         <div className="text-[10px] font-black uppercase tracking-wider text-emerald-500">
-                          {strings.events.freeBonuses}
+                          {activeEvent.bonuses.ticket.length > 0
+                            ? strings.events.freeBonuses
+                            : t('Bonos del evento', 'Event bonuses')}
                         </div>
                         <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
                           {activeEvent.bonuses.free.map((b, i) => (
@@ -1244,23 +1296,25 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                           ))}
                         </ul>
                       </div>
-                      <div
-                        className={`p-2.5 rounded-xl border space-y-1 transition ${
-                          hasTicket
-                            ? 'bg-violet-500/15 border-violet-500/45'
-                            : 'bg-white border-zinc-200 opacity-80'
-                        }`}
-                      >
-                        <div className="text-[10px] font-black uppercase tracking-wider text-violet-400">
-                          {strings.events.ticketBonuses}{' '}
-                          {hasTicket ? t('· Activo', '· Active') : t('· Inactivo', '· Inactive')}
+                      {activeEvent.bonuses.ticket.length > 0 && (
+                        <div
+                          className={`p-2.5 rounded-xl border space-y-1 transition ${
+                            hasTicket
+                              ? 'bg-violet-500/15 border-violet-500/45'
+                              : 'bg-white border-zinc-200 opacity-80'
+                          }`}
+                        >
+                          <div className="text-[10px] font-black uppercase tracking-wider text-violet-400">
+                            {strings.events.ticketBonuses}{' '}
+                            {hasTicket ? t('· Activo', '· Active') : t('· Inactivo', '· Inactive')}
+                          </div>
+                          <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
+                            {activeEvent.bonuses.ticket.map((b, i) => (
+                              <li key={i}>{localizeEventCopy(b, lang)}</li>
+                            ))}
+                          </ul>
                         </div>
-                        <ul className="space-y-1 text-zinc-700 list-disc pl-3.5 leading-snug">
-                          {activeEvent.bonuses.ticket.map((b, i) => (
-                            <li key={i}>{localizeEventCopy(b, lang)}</li>
-                          ))}
-                        </ul>
-                      </div>
+                      )}
                     </div>
                   </>
                 )}
@@ -1768,7 +1822,23 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                               keyId: `${section.id}-custom-${custom.markKey}`,
                               markKey: custom.markKey,
                               dexId: custom.dexId,
-                              displayName: localizeEventCopy(custom.displayName, lang),
+                              displayName:
+                                lang === 'ja'
+                                  ? (() => {
+                                      const jaSp = getLocalizedSpeciesNameById(custom.dexId, 'ja');
+                                      const baseSp = POKEDEX_BY_ID.get(custom.dexId)?.name ?? '';
+                                      const raw = custom.displayName.trim();
+                                      if (!baseSp || raw.toLowerCase() === baseSp.toLowerCase()) {
+                                        return jaSp;
+                                      }
+                                      const stripped = raw
+                                        .replace(new RegExp(`^${baseSp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`, 'i'), '')
+                                        .trim();
+                                      return stripped
+                                        ? `${jaSp} ${localizeEventCopy(stripped, lang)}`
+                                        : jaSp;
+                                    })()
+                                  : localizeEventCopy(custom.displayName, lang),
                               subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${localizeEventCopy(custom.subtitle, lang)}` : ''}`,
                               access,
                               boostedShiny: custom.boostedShiny,
@@ -1797,7 +1867,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                               keyId: `${section.id}-${dexId}`,
                               markKey: String(dexId),
                               dexId,
-                              displayName: sp?.name ?? `#${dexId}`,
+                              displayName: getLocalizedSpeciesNameById(dexId, lang, sp?.name),
                               subtitle: `#${formatDexNumber(dexId)}${meta?.note ? ` · ${localizeEventCopy(meta.note, lang)}` : ''}`,
                               access,
                               boostedShiny: meta?.boostedShiny,

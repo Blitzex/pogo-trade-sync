@@ -398,15 +398,32 @@ function localizeNoteTag(tag: string, isEn: boolean): string {
   return NOTE_TAG_EN_MAP[norm] ?? tag;
 }
 
-function localizeGenTitle(gen: GenerationDef, isEn: boolean): string {
-  if (!isEn) return gen.title;
+function localizeGenTitle(gen: GenerationDef, lang: AppLanguage | boolean): string {
+  const effective: AppLanguage = typeof lang === 'boolean' ? (lang ? 'en' : 'es') : lang;
+  if (effective === 'ja') {
+    const jaMap: Record<string, string> = {
+      kanto: '第1世代 · カントー',
+      johto: '第2世代 · ジョウト',
+      hoenn: '第3世代 · ホウエン',
+      sinnoh: '第4世代 · シンオウ',
+      teselia: '第5世代 · イッシュ',
+      kalos: '第6世代 · カロス',
+      alola: '第7世代 · アローラ',
+      galar: '第8世代 · ガラル / ヒスイ',
+      paldea: '第9世代 · パルデア',
+      desconocida: 'GO図鑑 · メルタン',
+    };
+    return jaMap[gen.id] ?? gen.title;
+  }
+  if (effective !== 'en') return gen.title;
   if (gen.id === 'teselia') return 'Gen 5 · Unova';
   if (gen.id === 'desconocida') return 'GO Dex · Meltan';
   return gen.title;
 }
 
 function translateRegionalDisplay(raw: string, lang: AppLanguage): string {
-  if (lang !== 'en' || !raw) return raw;
+  if (lang === 'es' || !raw) return raw;
+  if (lang === 'ja') return translateRegionalLocationText(raw, 'ja');
   const pre = raw
     .replace(/\bEste \(Azul\)/gi, 'East Sea (Blue)')
     .replace(/\bOeste \(Rosa\)/gi, 'West Sea (Pink)')
@@ -627,9 +644,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   };
 
   const filteredList = useMemo(() => {
+    if (homeTab !== 'nacional') return [];
     const q = normalizeToken(search);
     const list = POKEDEX.filter((p) => {
-      if (homeTab === 'nacional' && region !== 'Todas' && p.region !== region) return false;
+      if (region !== 'Todas' && p.region !== region) return false;
       const entry = wantedMap.get(p.id);
       const baseMissing = Boolean(regionalStatusByDex.get(p.id)?.missingBaseForm);
       if (statusFilter === 'wanted' && !entry) return false;
@@ -651,13 +669,17 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         if (aMissing !== bMissing) return aMissing - bMissing;
       }
       if (sortMode === 'name') {
-        return a.name.localeCompare(b.name, lang);
+        return getLocalizedSpeciesName(a, lang).localeCompare(
+          getLocalizedSpeciesName(b, lang),
+          lang
+        );
       }
       return a.id - b.id;
     });
   }, [homeTab, search, region, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, lang, wantedMap, regionalStatusByDex]);
 
   const generationSections = useMemo(() => {
+    if (homeTab !== 'generaciones') return [];
     const q = normalizeToken(search);
     return GENERATIONS.map((g) => {
       const regionSet = new Set<RegionName>(g.regions);
@@ -721,7 +743,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           if (aMissing !== bMissing) return aMissing - bMissing;
         }
         if (sortMode === 'name') {
-          return a.species.name.localeCompare(b.species.name, lang);
+          return getLocalizedSpeciesName(a.species, lang).localeCompare(
+            getLocalizedSpeciesName(b.species, lang),
+            lang
+          );
         }
         return a.species.id - b.species.id;
       });
@@ -737,7 +762,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
         items: combined,
       };
     });
-  }, [config.dexEntries, search, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, lang, wantedMap, regionalStatusByDex]);
+  }, [homeTab, config.dexEntries, search, statusFilter, localGeoOnly, privateGeoLocation, localSpawnsByDex, sortMode, lang, wantedMap, regionalStatusByDex]);
 
   const allGensExpanded = useMemo(
     () => GENERATIONS.every((g) => Boolean(expandedGens[g.id])),

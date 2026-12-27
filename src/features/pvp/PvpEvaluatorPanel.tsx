@@ -1,6 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Swords, Sparkles, Coins, Award, Layers, Power, ImageUp, Trophy, Star, Copy, Check } from 'lucide-react';
-import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
+import {
+  POKEDEX,
+  POKEDEX_BY_ID,
+  formatDexNumber,
+  getLocalizedSpeciesName,
+} from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
 import type { PvpMetaLeagueKey, PvpMetaTier } from '../../data/pvpMetaRankings';
 import { normalizeToken } from '../../data/vivillon';
@@ -87,7 +92,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
   team = 'mystic',
   onToast,
 }) => {
-  const { isEn, t } = useI18n();
+  const { lang, isEn, t } = useI18n();
   const [dexId, setDexId] = useState<number>(184); // Azumarill as clear initial example
   const [formId, setFormId] = useState<string>('');
   const [search, setSearch] = useState('');
@@ -234,6 +239,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
     return POKEDEX.filter(
       (p) =>
         normalizeToken(p.name).includes(q) ||
+        getLocalizedSpeciesName(p, 'ja').includes(search.trim()) ||
         String(p.id) === q ||
         formatDexNumber(p.id).includes(q)
     ).slice(0, 6);
@@ -450,7 +456,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
                 onClick={() => selectSpecies(p.id)}
                 className="px-3 py-1 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-800"
               >
-                #{formatDexNumber(p.id)} {p.name}
+                #{formatDexNumber(p.id)} {getLocalizedSpeciesName(p, lang)}
               </button>
             ))}
           </div>
@@ -458,10 +464,15 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
 
         {/* Active species pill + optional form selector */}
         <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-100/75">
-          <CreatureAvatar dexId={dexId} name={selectedSpecies?.name ?? ''} size="md" />
+          <CreatureAvatar
+            dexId={dexId}
+            name={selectedSpecies ? getLocalizedSpeciesName(selectedSpecies, lang) : ''}
+            size="md"
+          />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-black text-zinc-900 truncate">
-              #{formatDexNumber(dexId)} {selectedSpecies?.name}
+              #{formatDexNumber(dexId)}{' '}
+              {selectedSpecies ? getLocalizedSpeciesName(selectedSpecies, lang) : ''}
             </div>
             {formVariants.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-1">

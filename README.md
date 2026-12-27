@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.13 (Auditoría integral, Vitrinas con disfraces, Japonés completo, Rendimiento y Seguridad)
+- **Vitrinas de Shundos (100% ★) y Nundos (0%) con disfraces:** elige cualquier disfraz disponible desde la ficha de cada Pokémon con su sprite real shiny/normal y exhibe varios disfraces distintos del mismo Pokémon lado a lado, sincronizado con tus amigos.
+- **Eventos y Misiones más precisos:** botón **«Tengo entrada»** independiente por evento y oculto en eventos gratuitos, cruce inteligente que descarta Pokémon buscados solo por Shiny cuando su shiny no está activo ni debuta en ese evento, y corrección tipográfica (`misiones` sin tilde).
+- **Traducción japonesa pulida en toda la app:** nombres japoneses de Pokémon (`フシギダネ`, `ピカチュウ`…) y búsqueda japonesa/occidental en Disfraces, Formas, Shundos, Eventos, Intercambios, PvP, Exhibiciones e Incursiones, filtros nativos en japonés (`色違い&`, `!おきにいり`, `0こうげき&0ぼうぎょ&0HP`), traductor unificado de disfraces/formas y cierre de modales con botón Atrás también en EN/JA.
+- **Velocidad, estabilidad y seguridad (Web + Servidor + Android):** arranque mucho más ligero con carga perezosa de paneles e i18n, eliminación de peticiones de red innecesarias y de ~1.000 líneas de código obsoleto de salas legacy, arreglo del Menú Rápido en tema claro («Honor») y del catálogo en vivo (`availability` + `pvpMetaRankings`), corrección de HTTP 500 en diagnóstico de desarrollador, cierre de suplantación de cabeceras y consultas N+1 en Cloudflare, separación de subregiones/países en `PostcardVivillonResolver.java`, selector manual de color de círculo en **Captura β**, retirada del toggle inútil de XXL y solución al bloqueo de burbuja al cancelar encadenado XXL.
+
 ### v3.5.12 (Traducción completa al Japonés, Idioma automático del dispositivo, Invitación con amigo automático y Precisión Vivillon/OCR)
 - **Traducción completa al japonés (`日本語`):** interfaz al 100 %, los **1.025 nombres oficiales de Pokémon en japonés**, regiones (`イッシュ`, `パルデア`…), los **20 motivos de Vivillon** (`みやび`, `せつげん`, `マリン`…), comandos oficiales de búsqueda de Pokémon GO (`!色違い`, `!伝説のポケモン`, `!まぼろし`, `!アローラ`…), tutoriales interactivos y textos dinámicos de eventos/misiones.
 - **Selector de idioma (Español / English / 日本語) + detección automática:** al abrir la app por primera vez detecta automáticamente el idioma del dispositivo y permite cambiarlo al instante tanto en la pantalla de acceso como en Ajustes.

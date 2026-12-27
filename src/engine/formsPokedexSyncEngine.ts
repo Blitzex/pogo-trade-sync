@@ -1,4 +1,5 @@
 import {
+  FORM_GROUPS_BY_DEX,
   POKEMON_FORM_GROUPS,
   type PokemonFormGroup,
   type PokemonFormVariant,
@@ -7,18 +8,19 @@ import { normalizeToken } from '../data/vivillon';
 import type { DexFilterEntry, FilterConfig } from './pogoFilterEngine';
 import type { CategoryState } from '../types/appTypes';
 
-const FORM_GROUP_BY_DEX = new Map<number, PokemonFormGroup>(
-  POKEMON_FORM_GROUPS.map((g) => [g.dexId, g])
-);
+function getLiveFormGroupByDex(dexId: number): PokemonFormGroup | undefined {
+  return FORM_GROUPS_BY_DEX.get(dexId);
+}
 
-const FORM_LOOKUP_BY_VARIANT_ID = new Map<
-  string,
-  { group: PokemonFormGroup; variant: PokemonFormVariant }
->();
-for (const g of POKEMON_FORM_GROUPS) {
-  for (const v of g.variants) {
-    FORM_LOOKUP_BY_VARIANT_ID.set(v.id, { group: g, variant: v });
+function lookupLiveVariantById(
+  formId: string
+): { group: PokemonFormGroup; variant: PokemonFormVariant } | undefined {
+  for (const g of POKEMON_FORM_GROUPS) {
+    for (const v of g.variants) {
+      if (v.id === formId) return { group: g, variant: v };
+    }
   }
+  return undefined;
 }
 
 /**
@@ -132,7 +134,7 @@ export function applyFormToggleToCategoryState(
     [formVariantId]: nextObtained,
   };
 
-  const lookup = FORM_LOOKUP_BY_VARIANT_ID.get(formVariantId);
+  const lookup = lookupLiveVariantById(formVariantId);
   if (!lookup) {
     return {
       ...state,
@@ -226,5 +228,5 @@ export function migrateCategoryFormsFromPokedexV310(state: CategoryState): Categ
 }
 
 export function getFormGroupForDex(dexId: number): PokemonFormGroup | undefined {
-  return FORM_GROUP_BY_DEX.get(dexId);
+  return getLiveFormGroupByDex(dexId);
 }

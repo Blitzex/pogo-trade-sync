@@ -18,6 +18,7 @@ import {
 import {
   POKEDEX,
   POKEDEX_BY_ID,
+  getLocalizedSpeciesName,
   getPokemonSpriteUrl,
   type PokemonSpecies,
   type RegionName,
@@ -29,6 +30,7 @@ import {
   isNoteForRegion,
   type DexRegionalClassification,
 } from '../../data/pokemonForms';
+import { DEFAULT_COSTUMES, getCostumeIconUrl, type CostumeItem } from '../../data/costumes';
 import { normalizeToken } from '../../data/vivillon';
 import { getSpeciesLocationHint } from '../../data/regionalLocations';
 import {
@@ -37,7 +39,42 @@ import {
 } from '../../components/PokedexGrid';
 import { copyTextToClipboard } from '../../services/storageService';
 import { useI18n } from '../../i18n/useI18n';
-import { translateRegionalLocationText } from '../../i18n/dynamicTranslator';
+import {
+  translateCostumeName,
+  translateRegionalLocationText,
+} from '../../i18n/dynamicTranslator';
+
+const COSTUME_NOTE_PREFIX = 'costume:';
+const COSTUME_BY_ID = new Map<string, CostumeItem>(DEFAULT_COSTUMES.map((c) => [c.id, c]));
+const COSTUMES_BY_DEX = (() => {
+  const m = new Map<number, CostumeItem[]>();
+  for (const c of DEFAULT_COSTUMES) {
+    const arr = m.get(c.dexId) ?? [];
+    arr.push(c);
+    m.set(c.dexId, arr);
+  }
+  return m;
+})();
+
+function getCostumeFromNote(note: string): CostumeItem | undefined {
+  if (!note.startsWith(COSTUME_NOTE_PREFIX)) return undefined;
+  return COSTUME_BY_ID.get(note.slice(COSTUME_NOTE_PREFIX.length));
+}
+
+function resolveShowcaseSpriteUrl(dexId: number, notes: string[], isShundo: boolean): string {
+  for (const n of notes) {
+    const costume = getCostumeFromNote(n);
+    if (costume) {
+      const url = getCostumeIconUrl(costume, isShundo);
+      if (url) return url;
+    }
+  }
+  const nonCostumeNotes = notes.filter((n) => !n.startsWith(COSTUME_NOTE_PREFIX));
+  if (nonCostumeNotes.length > 0) {
+    return getSpeciesSpriteForNotes(dexId, nonCostumeNotes, isShundo);
+  }
+  return getPokemonSpriteUrl(dexId, isShundo);
+}
 
 type CollectionKind = 'shundo' | 'nundo';
 type CollectionTab = 'generaciones' | 'nacional' | 'formas';
@@ -120,8 +157,10 @@ export function buildRegionalCollectionGenerations(params: {
   const matchesSearch = (p: PokemonSpecies, extraRegion?: RegionName) => {
     if (!q) return true;
     const forms = ownedForms[p.id] ?? [];
+    const jaName = getLocalizedSpeciesName(p, 'ja');
     return (
       normalizeToken(p.name).includes(q) ||
+      jaName.includes(search.trim()) ||
       String(p.id) === q ||
       formatHomeNumber(p.id).includes(q) ||
       normalizeToken(p.region).includes(q) ||
@@ -215,8 +254,10 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
       const forms = ownedForms[p.id] ?? [];
       const locHint = getSpeciesLocationHint(p.id);
       const localizedLocHint = locHint ? translateRegionalLocationText(locHint, lang) : undefined;
+      const jaName = getLocalizedSpeciesName(p, 'ja');
       return (
         normalizeToken(p.name).includes(q) ||
+        jaName.includes(search.trim()) ||
         String(p.id) === q ||
         formatHomeNumber(p.id).includes(q) ||
         forms.some((f) => normalizeToken(f).includes(q)) ||
@@ -241,7 +282,12 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
     const sortedAll = useMemo(() => {
       const q = normalizeToken(search);
       return POKEDEX.filter((p) => matchesStatus(p.id) && matchesSearch(p, q)).sort((a, b) => {
-        if (sortMode === 'name') return a.name.localeCompare(b.name, lang);
+        if (sortMode === 'name') {
+          return getLocalizedSpeciesName(a, lang).localeCompare(
+            getLocalizedSpeciesName(b, lang),
+            lang
+          );
+        }
         // Owned float first only when viewing "Todos" with no search so user immediately sees their collection
         if (statusFilter === 'all' && !q && activeTab === 'nacional') {
           const ah = ownedSet.has(a.id) ? 0 : 1;
@@ -370,52 +416,75 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
     };
 
     const handleCopyNundoFilter = async () => {
-      const filterStr = isEn ? '0attack&0defense&0hp' : '0ataque&0defensa&0salud';
+      const filterStr =
+        lang === 'ja'
+          ? '0こうげき&0ぼうぎょ&0HP'
+          : isEn
+            ? '0attack&0defense&0hp'
+            : '0ataque&0defensa&0salud';
       await copyTextToClipboard(filterStr);
       setCopiedFilter(true);
       setTimeout(() => setCopiedFilter(false), 1800);
       onToast?.(
-        t(
-          'Filtro 0% copiado: 0ataque&0defensa&0salud',
-          '0% filter copied: 0attack&0defense&0hp'
-        )
+        lang === 'ja'
+          ? `個体値0%フィルターをコピーしました: ${filterStr}`
+          : t(
+              'Filtro 0% copiado: 0ataque&0defensa&0salud',
+              '0% filter copied: 0attack&0defense&0hp'
+            )
       );
+    };
+
+    const formatNoteBadge = (note: string): string => {
+      const costume = getCostumeFromNote(note);
+      if (costume) return `🎭 ${translateCostumeName(costume.costumeName, lang)}`;
+      return `//${note}`;
     };
 
     const renderCard = (
       p: PokemonSpecies,
-      options?: { regionalContext?: RegionName; inNativeGen?: boolean }
+      options?: { regionalContext?: RegionName; inNativeGen?: boolean; costumeOverride?: CostumeItem }
     ) => {
       const regionalContext = options?.regionalContext;
+      const costumeOverride = options?.costumeOverride;
       const notes = ownedForms[p.id] ?? [];
       const cls = ownedSet.has(p.id)
         ? classifyDexEntryRegionalStatus(p.id, p.region, notes)
         : null;
-      const has = regionalContext
+      const has = regionalContext || costumeOverride
         ? true
         : options?.inNativeGen
           ? ownedSet.has(p.id) && Boolean(cls?.missingBaseForm)
           : ownedSet.has(p.id);
 
-      const displayNotes = regionalContext
-        ? notes.filter((n) => isNoteForRegion(n, regionalContext))
-        : options?.inNativeGen
-          ? notes.filter((n) => !cls?.missingAlternateRegions.some((r) => isNoteForRegion(n, r)))
-          : notes;
+      const displayNotes = costumeOverride
+        ? [`${COSTUME_NOTE_PREFIX}${costumeOverride.id}`]
+        : regionalContext
+          ? notes.filter((n) => isNoteForRegion(n, regionalContext))
+          : options?.inNativeGen
+            ? notes.filter((n) => !cls?.missingAlternateRegions.some((r) => isNoteForRegion(n, r)))
+            : notes;
 
       const cardRegion = regionalContext ?? p.region;
       const genTheme = REGION_VISUAL_THEMES[cardRegion] ?? REGION_VISUAL_THEMES.Kanto;
-      const spriteNotes = regionalContext
-        ? [regionalContext.toLowerCase()]
-        : options?.inNativeGen
-          ? displayNotes
-          : notes;
+      const spriteNotes = costumeOverride
+        ? [`${COSTUME_NOTE_PREFIX}${costumeOverride.id}`]
+        : regionalContext
+          ? [regionalContext.toLowerCase()]
+          : options?.inNativeGen
+            ? displayNotes
+            : notes;
       const spriteUrl =
         spriteNotes.length > 0
-          ? getSpeciesSpriteForNotes(p.id, spriteNotes, isShundo)
+          ? resolveShowcaseSpriteUrl(p.id, spriteNotes, isShundo)
           : getPokemonSpriteUrl(p.id, isShundo);
       const fallbackUrl = getPokemonSpriteUrl(p.id, isShundo);
-      const cardKey = regionalContext ? `${p.id}-${regionalContext}` : String(p.id);
+      const cardKey = costumeOverride
+        ? `${p.id}-costume-${costumeOverride.id}`
+        : regionalContext
+          ? `${p.id}-${regionalContext}`
+          : String(p.id);
+      const hasAvailableCostumes = (COSTUMES_BY_DEX.get(p.id)?.length ?? 0) > 0;
       const rawGeoHint = getSpeciesLocationHint(p.id);
       const geoHint = rawGeoHint ? translateRegionalLocationText(rawGeoHint, lang) : undefined;
 
@@ -490,7 +559,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           >
             <img
               src={spriteUrl}
-              alt={p.name}
+              alt={getLocalizedSpeciesName(p, lang)}
               loading="lazy"
               decoding="async"
               className="w-[72px] h-[72px] object-contain"
@@ -500,7 +569,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
               }}
             />
             <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-0.5 px-0.5">
-              {p.name}
+              {getLocalizedSpeciesName(p, lang)}
             </div>
           </button>
 
@@ -518,7 +587,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                   style={{ background: genTheme.pillBg, color: genTheme.pillText }}
                   className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate border border-current/25 hover:brightness-110 active:scale-95 transition text-center"
                 >
-                  {displayNotes.slice(0, 2).map((n) => `//${n}`).join(' ')}
+                  {displayNotes.slice(0, 2).map((n) => formatNoteBadge(n)).join(' ')}
                   {displayNotes.length > 2 ? ` +${displayNotes.length - 2}` : ''}
                 </button>
               ) : (
@@ -532,7 +601,11 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                     className="w-full px-2 py-0.5 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-900 text-[9px] font-bold flex items-center justify-center gap-0.5 active:scale-95 transition"
                   >
                     <Plus className="w-2.5 h-2.5 shrink-0" />
-                    <span>{t('Forma', 'Form')}</span>
+                    <span>
+                      {hasAvailableCostumes
+                        ? t('Forma / Disfraz', 'Form / Costume')
+                        : t('Forma', 'Form')}
+                    </span>
                   </button>
                 )
               )}
@@ -545,6 +618,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
     const editingSpecies = editingDex ? POKEDEX_BY_ID.get(editingDex) : null;
     const editingTags = editingDex ? ownedForms[editingDex] ?? [] : [];
     const editingSuggestions = editingDex ? FORM_SUGGESTIONS_BY_DEX.get(editingDex) ?? [] : [];
+    const editingCostumes = editingDex ? COSTUMES_BY_DEX.get(editingDex) ?? [] : [];
 
     return (
       <div className="space-y-3">
@@ -824,7 +898,19 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
               </div>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                {sortedAll.map((p) => renderCard(p))}
+                {sortedAll.flatMap((p) => {
+                  if (statusFilter === 'owned') {
+                    const costumesForSpecies = (ownedForms[p.id] ?? [])
+                      .map((n) => getCostumeFromNote(n))
+                      .filter((c): c is CostumeItem => Boolean(c));
+                    if (costumesForSpecies.length > 1) {
+                      return costumesForSpecies.map((c) =>
+                        renderCard(p, { costumeOverride: c })
+                      );
+                    }
+                  }
+                  return [renderCard(p)];
+                })}
               </div>
             )}
           </>
@@ -863,15 +949,16 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                   <img
                     src={
                       editingTags.length > 0
-                        ? getSpeciesSpriteForNotes(editingSpecies.id, editingTags, isShundo)
+                        ? resolveShowcaseSpriteUrl(editingSpecies.id, editingTags, isShundo)
                         : getPokemonSpriteUrl(editingSpecies.id, isShundo)
                     }
-                    alt={editingSpecies.name}
+                    alt={getLocalizedSpeciesName(editingSpecies, lang)}
                     className="w-12 h-12 object-contain shrink-0"
                   />
                   <div className="min-w-0">
                     <div className="text-sm font-black text-zinc-900 truncate">
-                      {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
+                      {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)}{' '}
+                      {getLocalizedSpeciesName(editingSpecies, lang)}
                     </div>
                     <div className="text-[11px] text-zinc-500">
                       {t(
@@ -943,13 +1030,68 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                 </div>
               )}
 
+              {editingCostumes.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold text-zinc-600">
+                    {t(
+                      `Disfraces para exhibir en vitrina (${editingCostumes.length})`,
+                      `Costumes to showcase (${editingCostumes.length})`
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-0.5">
+                    {editingCostumes.map((costume) => {
+                      const noteKey = `${COSTUME_NOTE_PREFIX}${costume.id}`;
+                      const active = editingTags.some(
+                        (tag) => normalizeToken(tag) === normalizeToken(noteKey)
+                      );
+                      const cSprite =
+                        getCostumeIconUrl(costume, isShundo) ??
+                        getPokemonSpriteUrl(editingSpecies.id, isShundo);
+                      const fallback = getPokemonSpriteUrl(editingSpecies.id, isShundo);
+                      const cLabel = translateCostumeName(costume.costumeName, lang);
+                      return (
+                        <button
+                          key={costume.id}
+                          type="button"
+                          disabled={readOnly}
+                          onClick={() => toggleFormTag(editingSpecies.id, noteKey)}
+                          className={`p-1.5 rounded-xl border flex flex-col items-center text-center transition ${
+                            active
+                              ? 'team-pill-active'
+                              : 'bg-zinc-100 border-zinc-200 text-zinc-700'
+                          }`}
+                        >
+                          <img
+                            src={cSprite}
+                            alt={cLabel}
+                            loading="lazy"
+                            onError={(e) => {
+                              const el = e.currentTarget;
+                              if (el.src !== fallback) el.src = fallback;
+                            }}
+                            className="w-11 h-11 object-contain"
+                          />
+                          <span className="text-[9.5px] font-bold leading-tight line-clamp-2 mt-0.5">
+                            {cLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {editingTags.filter(
-                (t) => !editingSuggestions.some((s) => normalizeToken(s) === normalizeToken(t))
+                (t) =>
+                  !t.startsWith(COSTUME_NOTE_PREFIX) &&
+                  !editingSuggestions.some((s) => normalizeToken(s) === normalizeToken(t))
               ).length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {editingTags
                     .filter(
-                      (t) => !editingSuggestions.some((s) => normalizeToken(s) === normalizeToken(t))
+                      (t) =>
+                        !t.startsWith(COSTUME_NOTE_PREFIX) &&
+                        !editingSuggestions.some((s) => normalizeToken(s) === normalizeToken(t))
                     )
                     .map((t) => (
                       <button

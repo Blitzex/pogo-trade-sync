@@ -87,7 +87,14 @@ public final class OverlayTop5Store {
         if (context == null || jsonMap == null || jsonMap.trim().isEmpty()) return;
         try {
             JSONObject obj = new JSONObject(jsonMap);
-            SharedPreferences.Editor ed = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
+            SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            SharedPreferences.Editor ed = sp.edit();
+            // Prune stale dex_* keys removed in JS so native Top 5 stays 100% synced
+            for (String existingKey : sp.getAll().keySet()) {
+                if (existingKey.startsWith(KEY_PREFIX)) {
+                    ed.remove(existingKey);
+                }
+            }
             java.util.Iterator<String> keys = obj.keys();
             while (keys.hasNext()) {
                 String k = keys.next();

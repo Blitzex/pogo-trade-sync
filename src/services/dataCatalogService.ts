@@ -334,6 +334,10 @@ export async function refreshDataCatalog(
         typeof manifest.pvpMetaRankings.entries === 'object'
           ? manifest.pvpMetaRankings
           : undefined,
+      availability:
+        manifest.availability && typeof manifest.availability === 'object'
+          ? manifest.availability
+          : undefined,
     };
 
     applyManifestToRuntimeCatalogs(sanitizedManifest);

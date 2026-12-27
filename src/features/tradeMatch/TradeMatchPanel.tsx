@@ -13,7 +13,14 @@ import {
   Copy,
   Bug,
 } from 'lucide-react';
-import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../../data/pokedex';
+import {
+  POKEDEX,
+  POKEDEX_BY_ID,
+  formatDexNumber,
+  getLocalizedSpeciesName,
+  getLocalizedSpeciesNameById,
+  getPokemonSpriteUrl,
+} from '../../data/pokedex';
 import { DEFAULT_COSTUMES, getCostumeIconUrl } from '../../data/costumes';
 import { getSpeciesSpriteForNotes } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
@@ -33,8 +40,8 @@ import { useI18n } from '../../i18n/useI18n';
 import { copyTextToClipboard } from '../../services/storageService';
 import {
   FRIENDSHIP_LABELS,
-  FRIENDSHIP_LABELS_EN,
   computeRoomTradeMatches,
+  getFriendshipLabel,
   type TradeMatchItem,
 } from './TradeMatchEngine';
 import { downloadTradeCardPng } from './TradeCardExporter';
@@ -143,7 +150,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
   onOpenPokedex,
   onToast,
 }) => {
-  const { isEn, t, strings } = useI18n();
+  const { lang, isEn, t, strings } = useI18n();
   const [tab, setTab] = useState<'matches' | 'wanted' | 'offers' | 'lucky'>('matches');
   const [matchCategoryFilter, setMatchCategoryFilter] = useState<'all' | 'hundo' | 'shiny'>('all');
   const [selectedTradeFriendId, setSelectedTradeFriendId] = useState<string>(() =>
@@ -260,7 +267,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
     return source.filter((e) => {
       const sp = POKEDEX_BY_ID.get(e.dexId);
       if (String(e.dexId) === q || formatDexNumber(e.dexId).includes(q)) return true;
-      if (sp && normalizeToken(sp.name).includes(q)) return true;
+      if (sp && (normalizeToken(sp.name).includes(q) || getLocalizedSpeciesName(sp, 'ja').includes(wantedSearch.trim()))) return true;
       if (e.notes.some((n) => normalizeToken(n).includes(q))) return true;
       return false;
     });
@@ -275,6 +282,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
     return POKEDEX.filter(
       (p) =>
         normalizeToken(p.name).includes(q) ||
+        getLocalizedSpeciesName(p, 'ja').includes(offerSearch.trim()) ||
         String(p.id) === q ||
         formatDexNumber(p.id).includes(q)
     ).slice(0, 6);
@@ -392,7 +400,14 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       );
       return;
     }
-    const prefix = matchCategoryFilter === 'shiny' ? (isEn ? 'shiny&' : 'variocolor&') : '';
+    const prefix =
+      matchCategoryFilter === 'shiny'
+        ? lang === 'ja'
+          ? '色違い&'
+          : isEn
+            ? 'shiny&'
+            : 'variocolor&'
+        : '';
     const myPersonalTags = Array.from(
       new Set(
         (matchCategoryFilter === 'hundo'
@@ -407,7 +422,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
       )
     );
     const extraExclusions = myPersonalTags.map((tag) => `&!${tag}`).join('');
-    const favExclude = isEn ? '!favorite' : '!favorito';
+    const favExclude = lang === 'ja' ? '!おきにいり' : isEn ? '!favorite' : '!favorito';
     const query = `${prefix}${ids.join(',')}&!4*&${favExclude}${extraExclusions}`;
     await copyTextToClipboard(query);
     onToast(strings.trades.copiedGoSearch(friendName));
@@ -434,7 +449,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           {spriteUrl ? (
             <img
               src={spriteUrl}
-              alt={m.pokemonName}
+              alt={getLocalizedSpeciesNameById(m.dexId, lang, m.pokemonName)}
               loading="lazy"
               className="w-8 h-8 object-contain shrink-0"
               onError={(e) => {
@@ -443,7 +458,12 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               }}
             />
           ) : (
-            <CreatureAvatar dexId={m.dexId} name={m.pokemonName} shiny={m.shiny} className="w-8 h-8" />
+            <CreatureAvatar
+              dexId={m.dexId}
+              name={getLocalizedSpeciesNameById(m.dexId, lang, m.pokemonName)}
+              shiny={m.shiny}
+              className="w-8 h-8"
+            />
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -456,7 +476,9 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               >
                 {m.shiny ? '★ Shiny' : '100%'}
               </span>
-              <span className="font-bold text-zinc-900 truncate">{m.pokemonName}</span>
+              <span className="font-bold text-zinc-900 truncate">
+                {getLocalizedSpeciesNameById(m.dexId, lang, m.pokemonName)}
+              </span>
             </div>
             {m.wantedNotes && m.wantedNotes.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-0.5">
@@ -737,7 +759,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               >
                 {(Object.keys(FRIENDSHIP_LABELS) as FriendshipLevel[]).map((lvl) => (
                   <option key={lvl} value={lvl}>
-                    {isEn ? FRIENDSHIP_LABELS_EN[lvl] : FRIENDSHIP_LABELS[lvl]}
+                    {getFriendshipLabel(lvl, lang)}
                   </option>
                 ))}
               </select>
@@ -795,9 +817,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               const getCount = filterMatchItems(friend.theyCanGiveMe).length;
               const directCount = giveCount + getCount;
               const known = knownFriendshipByMemberId[friend.friendId];
-              const friendLevelLabel = isEn
-                ? FRIENDSHIP_LABELS_EN[friend.effectiveFriendship]
-                : FRIENDSHIP_LABELS[friend.effectiveFriendship];
+              const friendLevelLabel = getFriendshipLabel(friend.effectiveFriendship, lang);
               return (
                 <div key={friend.friendId} className="soft-card rounded-3xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -1035,7 +1055,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                     </div>
                     <img
                       src={spriteUrl}
-                      alt={sp?.name ?? `#${entry.dexId}`}
+                      alt={getLocalizedSpeciesNameById(entry.dexId, lang, sp?.name)}
                       loading="lazy"
                       className="w-14 h-14 object-contain"
                       onError={(e) => {
@@ -1044,7 +1064,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                       }}
                     />
                     <div className="text-[11px] font-bold text-zinc-900 truncate w-full">
-                      {sp?.name ?? `#${entry.dexId}`}
+                      {getLocalizedSpeciesNameById(entry.dexId, lang, sp?.name)}
                     </div>
                     {entry.notes.length > 0 && (
                       <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">

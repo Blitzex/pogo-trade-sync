@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, ShieldAlert, CloudSun, Flame } from 'lucide-react';
-import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
+import {
+  POKEDEX,
+  POKEDEX_BY_ID,
+  formatDexNumber,
+  getLocalizedSpeciesName,
+  getLocalizedSpeciesNameById,
+} from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
@@ -83,6 +89,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
     return POKEDEX.filter(
       (p) =>
         normalizeToken(p.name).includes(q) ||
+        getLocalizedSpeciesName(p, 'ja').includes(search.trim()) ||
         String(p.id) === q ||
         formatDexNumber(p.id).includes(q)
     ).slice(0, 6);
@@ -138,7 +145,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
                 onClick={() => selectBoss(p.id)}
                 className="px-3 py-1 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-800"
               >
-                #{formatDexNumber(p.id)} {p.name}
+                #{formatDexNumber(p.id)} {getLocalizedSpeciesName(p, lang)}
               </button>
             ))}
           </div>
@@ -170,9 +177,9 @@ export const RaidCheatsheetPanel: React.FC = () => {
                     }`}
                   >
                     {boss.tier ? `${translateBossTier(boss.tier, isEn)} ` : ''}
-                    {boss.label
+                    {boss.label && lang !== 'ja'
                       ? translateBossOrFormLabel(boss.label, isEn)
-                      : sp?.name || `#${boss.dexId}`}
+                      : getLocalizedSpeciesNameById(boss.dexId, lang, sp?.name)}
                   </button>
                 );
               })}

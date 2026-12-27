@@ -17,6 +17,16 @@ export default defineConfig({
           if (id.includes('node_modules/lucide-react')) {
             return 'vendor-icons';
           }
+          if (
+            id.includes('/src/i18n/jaCatalog.ts') ||
+            id.includes('/src/i18n/ja.ts') ||
+            id.includes('/src/data/pokedexJaNames.ts')
+          ) {
+            return 'i18n-ja';
+          }
+          if (id.includes('/src/i18n/')) {
+            return 'i18n-core';
+          }
           if (id.includes('/src/data/costumes.ts')) {
             return 'data-costumes';
           }

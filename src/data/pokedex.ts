@@ -195,3 +195,14 @@ export function getLocalizedSpeciesName(
   if (lang === 'en' && species.id === 772) return 'Type: Null';
   return species.name;
 }
+
+export function getLocalizedSpeciesNameById(
+  dexId: number,
+  lang: AppLanguage = 'es',
+  fallback?: string
+): string {
+  const sp = POKEDEX_BY_ID.get(dexId);
+  if (sp) return getLocalizedSpeciesName(sp, lang);
+  if (lang === 'ja') return getPokemonJapaneseName(dexId) ?? fallback ?? `#${dexId}`;
+  return fallback ?? `#${dexId}`;
+}

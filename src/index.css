@@ -195,7 +195,14 @@ html[data-theme="light"] {
 
 /* Light-mode (Pokéball) readable text adaptation for dark-authored modals/cards */
 html[data-theme="light"] .text-white {
-  color: #ffffff;
+  color: #f7f8fb;
+}
+
+/* Quick Menu action buttons sit over a dark backdrop in BOTH dark & light themes */
+.quick-menu-btn {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #f4f6fa !important;
 }
 html[data-theme="light"] .text-slate-100,
 html[data-theme="light"] .text-slate-200 {
@@ -297,12 +304,23 @@ html[data-theme="dark"] .text-yellow-700 {
 :root .bg-emerald-100,
 :root .bg-emerald-50,
 :root .bg-teal-100,
+:root .bg-cyan-100,
 html[data-theme="dark"] .bg-emerald-100\/80,
 html[data-theme="dark"] .bg-emerald-100,
 html[data-theme="dark"] .bg-emerald-50,
-html[data-theme="dark"] .bg-teal-100 {
+html[data-theme="dark"] .bg-teal-100,
+html[data-theme="dark"] .bg-cyan-100 {
   background-color: rgba(35, 165, 90, 0.18) !important;
   border-color: rgba(52, 211, 153, 0.36) !important;
+}
+:root .bg-cyan-100,
+html[data-theme="dark"] .bg-cyan-100 {
+  background-color: rgba(6, 182, 212, 0.18) !important;
+  border-color: rgba(34, 211, 238, 0.36) !important;
+}
+:root .text-cyan-700,
+html[data-theme="dark"] .text-cyan-700 {
+  color: #67e8f9 !important;
 }
 :root .text-emerald-700,
 :root .text-emerald-800,

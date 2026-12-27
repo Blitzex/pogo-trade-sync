@@ -136,7 +136,7 @@ export const ES_STRINGS = {
     missionLabel: 'Misión',
     missionAlsoRewards: 'También puede dar',
     missionItemOnly: 'Recompensa de objeto',
-    missionsCount: (n: number) => `${n} misión${n === 1 ? '' : 'es'}`,
+    missionsCount: (n: number) => `${n} ${n === 1 ? 'misión' : 'misiones'}`,
   },
   competition: {
     quickRoomTitle: 'Crear o unirse en 1 toque',

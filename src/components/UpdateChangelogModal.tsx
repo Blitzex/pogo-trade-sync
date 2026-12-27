@@ -90,6 +90,22 @@ function isNearDuplicate(a: string, b: string): boolean {
 }
 
 function localizeChangelogLabel(esLabel: string, lang?: AppLanguage): string {
+  if (lang === 'ja') {
+    switch (esLabel) {
+      case 'Nuevo':
+        return '新機能';
+      case 'Arreglo':
+        return '修正';
+      case 'Diseño':
+        return 'デザイン';
+      case 'Rendimiento':
+        return '高速化';
+      case 'Mejora':
+        return '改善';
+      default:
+        return esLabel;
+    }
+  }
   if (lang !== 'en') return esLabel;
   switch (esLabel) {
     case 'Nuevo':

@@ -183,11 +183,20 @@ async function resolveFriendCaller(
       };
     }
   }
-  // Fallback for users who updated before completing password setup
+  // Fallback ONLY for legacy users who haven't set up a password account yet.
+  // If the username already exists in `user_accounts`, reject unauthenticated header spoofing!
   const hdrUser = (request.headers.get('X-Trainer-Username') || '').trim();
   const hdrProfile = (request.headers.get('X-Trainer-Profile-Id') || '').trim();
   const norm = normalizeUsername(hdrUser);
   if (norm.length >= 2) {
+    const protectedAcc = await env.DB.prepare(
+      'SELECT 1 AS exists_flag FROM user_accounts WHERE normalized_username = ?'
+    )
+      .bind(norm)
+      .first<{ exists_flag: number }>();
+    if (protectedAcc) {
+      return null;
+    }
     return {
       normalizedUsername: norm,
       displayUsername: hdrUser.slice(0, 32),
@@ -250,21 +259,37 @@ async function ensureFriendProfile(
   }
 
   await env.DB.prepare(
-    `INSERT INTO user_friend_profiles
+    `INSERT OR IGNORE INTO user_friend_profiles
        (normalized_username, display_username, profile_id, friend_code, pogo_friend_code, legacy_room_code, last_online_at)
      VALUES (?, ?, ?, ?, '', ?, ?)`
   )
     .bind(normalizedUsername, displayUsername, profileId, code, cleanLegacy, Date.now())
     .run();
 
-  return {
-    normalized_username: normalizedUsername,
-    display_username: displayUsername,
-    profile_id: profileId,
-    friend_code: code,
-    pogo_friend_code: '',
-    legacy_room_code: cleanLegacy,
-  };
+  const ensured = await env.DB.prepare(
+    `SELECT normalized_username, display_username, profile_id, friend_code, pogo_friend_code, legacy_room_code
+     FROM user_friend_profiles WHERE normalized_username = ?`
+  )
+    .bind(normalizedUsername)
+    .first<{
+      normalized_username: string;
+      display_username: string;
+      profile_id: string;
+      friend_code: string;
+      pogo_friend_code: string;
+      legacy_room_code: string;
+    }>();
+
+  return (
+    ensured ?? {
+      normalized_username: normalizedUsername,
+      display_username: displayUsername,
+      profile_id: profileId,
+      friend_code: code,
+      pogo_friend_code: '',
+      legacy_room_code: cleanLegacy,
+    }
+  );
 }
 
 interface LiveCostumeAddition {
@@ -531,6 +556,7 @@ interface LiveEventCustomEntry {
   missionTask?: string;
   maxCp100?: number;
   access?: 'free' | 'ticket' | 'exclusive';
+  canBeShiny?: boolean;
   boostedShiny?: boolean;
   shinyRateLabel?: string;
   defaultInterested?: boolean;
@@ -553,7 +579,13 @@ interface LiveEventSection {
   missionItemRewards?: LiveEventMissionItemReward[];
   pokemonMeta?: Record<
     number,
-    { access?: 'free' | 'ticket' | 'exclusive'; boostedShiny?: boolean; shinyRateLabel?: string; note?: string }
+    {
+      access?: 'free' | 'ticket' | 'exclusive';
+      canBeShiny?: boolean;
+      boostedShiny?: boolean;
+      shinyRateLabel?: string;
+      note?: string;
+    }
   >;
 }
 
@@ -1055,6 +1087,7 @@ async function parseLeekDuckEventPage(
           missionTask: opts.missionTaskEs,
           ...(opts.maxCp100 && opts.maxCp100 > 0 ? { maxCp100: opts.maxCp100 } : {}),
           access: sectionAccess,
+          canBeShiny: opts.canBeShiny,
           boostedShiny: opts.canBeShiny && isShinyBoostedSection,
           shinyRateLabel: opts.canBeShiny ? rateLabel : undefined,
           defaultInterested: isCostume,
@@ -1230,6 +1263,7 @@ async function parseLeekDuckEventPage(
                     ? 'Forma regional del evento'
                     : 'Estreno del evento',
                 access: sectionAccess,
+                canBeShiny,
                 boostedShiny: canBeShiny && isShinyBoostedSection,
                 shinyRateLabel: canBeShiny ? rateLabel : undefined,
                 defaultInterested: shouldDefaultInterested,
@@ -1245,8 +1279,14 @@ async function parseLeekDuckEventPage(
             if (canBeShiny && isShinyBoostedSection) {
               pokemonMeta[dexId] = {
                 access: sectionAccess,
+                canBeShiny: true,
                 boostedShiny: true,
                 shinyRateLabel: rateLabel,
+              };
+            } else {
+              pokemonMeta[dexId] = {
+                access: sectionAccess,
+                canBeShiny,
               };
             }
           }
@@ -1644,6 +1684,7 @@ async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
             missionTask: taskEs,
             ...(maxCp ? { maxCp100: maxCp } : {}),
             access: 'free',
+            ...(typeof rew.canBeShiny === 'boolean' ? { canBeShiny: rew.canBeShiny } : {}),
             boostedShiny: false,
             iconUrl: imgUrl || undefined,
           });
@@ -2195,6 +2236,8 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
   };
 }
 
+let friendRequestsTableReady = false;
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') {
@@ -2602,6 +2645,11 @@ export default {
             ? arr.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 1025).slice(0, 120)
             : [];
 
+        const caller = await resolveFriendCaller(request, env);
+        if (caller && caller.normalizedUsername !== 'blitzex' && caller.profileId !== body.profileId.slice(0, 80)) {
+          return jsonResponse({ error: 'forbidden' }, 403);
+        }
+
         await env.DB.prepare(
           `INSERT INTO vivillon_directory
              (profile_id, username, vivillon_pattern_id, friend_code, wanted_hundo_json, wanted_shiny_json, offer_json, direct_room_code, last_active_at)
@@ -2635,7 +2683,11 @@ export default {
 
       const vivDelMatch = path.match(/^\/api\/v1\/vivillon-directory\/([^/]+)$/);
       if (vivDelMatch && request.method === 'DELETE') {
+        const caller = await resolveFriendCaller(request, env);
         const profileId = decodeURIComponent(vivDelMatch[1]).slice(0, 80);
+        if (!caller || (caller.normalizedUsername !== 'blitzex' && caller.profileId !== profileId)) {
+          return jsonResponse({ error: 'forbidden' }, 403);
+        }
         await env.DB.prepare('DELETE FROM vivillon_directory WHERE profile_id = ?').bind(profileId).run();
         return jsonResponse({ ok: true });
       }
@@ -2849,6 +2901,10 @@ export default {
       }
 
       if (path === '/api/v1/bugs' && request.method === 'GET') {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (!auth || auth.normalizedUsername !== 'blitzex') {
+          return jsonResponse({ error: 'forbidden' }, 403);
+        }
         const { results } = await env.DB.prepare(
           'SELECT payload_json, resolved FROM bug_reports ORDER BY created_at DESC LIMIT 100'
         ).all<{ payload_json: string; resolved: number }>();
@@ -2867,12 +2923,14 @@ export default {
 
       const bugResolveMatch = path.match(/^\/api\/v1\/bugs\/([^/]+)\/resolve$/);
       if (bugResolveMatch && request.method === 'POST') {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (!auth || auth.normalizedUsername !== 'blitzex') {
+          return jsonResponse({ error: 'forbidden' }, 403);
+        }
         const id = decodeURIComponent(bugResolveMatch[1]).slice(0, 80);
         await env.DB.prepare('UPDATE bug_reports SET resolved = 1 WHERE id = ?').bind(id).run();
         return jsonResponse({ ok: true });
       }
-
-let friendRequestsTableReady = false;
 
 async function ensureFriendRequestsTable(env: Env): Promise<void> {
   if (friendRequestsTableReady) return;
@@ -3141,36 +3199,32 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         ]);
 
         const links = linksRes.results ?? [];
-        const friends: Array<{
-          normalizedUsername: string;
-          username: string;
-          profileId: string;
-          friendCode: string;
-          pogoFriendCode: string;
-          lastOnlineAt: number;
-          snapshotUpdatedAt: number;
-          snapshot: unknown | null;
-          addedAt: number;
-        }> = [];
+        const friendRowsRes =
+          links.length > 0
+            ? await env.DB.prepare(
+                `SELECT ufp.normalized_username, ufp.display_username, ufp.profile_id, ufp.friend_code,
+                        ufp.pogo_friend_code, ufp.snapshot_json, ufp.snapshot_updated_at, ufp.last_online_at,
+                        f.created_at AS added_at
+                 FROM friendships f
+                 JOIN user_friend_profiles ufp
+                   ON ufp.normalized_username = CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END
+                 WHERE f.user_a = ? OR f.user_b = ?`
+              )
+                .bind(caller.normalizedUsername, caller.normalizedUsername, caller.normalizedUsername)
+                .all<{
+                  normalized_username: string;
+                  display_username: string;
+                  profile_id: string;
+                  friend_code: string;
+                  pogo_friend_code: string;
+                  snapshot_json: string | null;
+                  snapshot_updated_at: number;
+                  last_online_at: number;
+                  added_at: number;
+                }>()
+            : { results: [] };
 
-        for (const link of links) {
-          const row = await env.DB.prepare(
-            `SELECT normalized_username, display_username, profile_id, friend_code, pogo_friend_code,
-                    snapshot_json, snapshot_updated_at, last_online_at
-             FROM user_friend_profiles WHERE normalized_username = ?`
-          )
-            .bind(link.friend_norm)
-            .first<{
-              normalized_username: string;
-              display_username: string;
-              profile_id: string;
-              friend_code: string;
-              pogo_friend_code: string;
-              snapshot_json: string | null;
-              snapshot_updated_at: number;
-              last_online_at: number;
-            }>();
-          if (!row) continue;
+        const friends = (friendRowsRes.results ?? []).map((row) => {
           let parsedSnap: unknown = null;
           if (row.snapshot_json) {
             try {
@@ -3179,7 +3233,7 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
               parsedSnap = null;
             }
           }
-          friends.push({
+          return {
             normalizedUsername: row.normalized_username,
             username: row.display_username,
             profileId: row.profile_id,
@@ -3188,9 +3242,9 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
             lastOnlineAt: row.last_online_at,
             snapshotUpdatedAt: row.snapshot_updated_at,
             snapshot: parsedSnap,
-            addedAt: link.created_at,
-          });
-        }
+            addedAt: row.added_at,
+          };
+        });
 
         const incomingRequests = (incomingRes.results ?? []).map((r) => {
           const preview = extractSanitizedProfilePreview(r.snapshot_json);
@@ -3642,9 +3696,23 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         const targetNorm = normalizeUsername(decodeURIComponent(friendDelMatch[1]));
         if (targetNorm.length < 2) return jsonResponse({ error: 'invalid_target' }, 400);
         const [a, b] = canonicalFriendPair(caller.normalizedUsername, targetNorm);
-        await env.DB.prepare('DELETE FROM friendships WHERE user_a = ? AND user_b = ?')
-          .bind(a, b)
-          .run();
+        await Promise.all([
+          env.DB.prepare('DELETE FROM friendships WHERE user_a = ? AND user_b = ?')
+            .bind(a, b)
+            .run(),
+          env.DB.prepare(
+            'DELETE FROM friend_requests WHERE (requester = ? AND recipient = ?) OR (requester = ? AND recipient = ?)'
+          )
+            .bind(a, b, b, a)
+            .run()
+            .catch(() => null),
+          env.DB.prepare(
+            'DELETE FROM shared_friendship_progress WHERE user_a = ? AND user_b = ?'
+          )
+            .bind(a, b)
+            .run()
+            .catch(() => null),
+        ]);
         return jsonResponse({ ok: true });
       }
 
@@ -3738,7 +3806,9 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
           last_online_at: number;
         }): DiscoverItem | null => {
           if (myFriends.has(p.normalized_username)) return null;
-          if (p.normalized_username.includes('studio')) return null;
+          if (p.normalized_username === 'studio_preview' || p.normalized_username === 'studiopreview') {
+            return null;
+          }
           let team: string | undefined;
           let trainerLevel: number | undefined;
           let vivillonPatternId: string | undefined;
@@ -4638,17 +4708,27 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
 
         // Opt-in temporary developer diagnostic snapshot (strictly @Blitzex only, deletable in 1 tap)
         if (path === '/api/v1/dev/diagnostics/friendships' && request.method === 'POST') {
-          const body = await readJsonBody<{
+          let body: {
             appVersion?: string;
             exportedAt?: number;
             entries?: unknown[];
             overrides?: Record<string, string>;
-          }>(request);
+          } | null = null;
+          try {
+            body = (await request.json()) as {
+              appVersion?: string;
+              exportedAt?: number;
+              entries?: unknown[];
+              overrides?: Record<string, string>;
+            };
+          } catch {
+            body = null;
+          }
           if (!body || !Array.isArray(body.entries)) {
             return jsonResponse({ error: 'invalid_diagnostic_payload' }, 400);
           }
           const payload = {
-            owner: caller.displayUsername,
+            owner: auth.normalizedUsername,
             appVersion: String(body.appVersion || '').slice(0, 32),
             exportedAt: Number(body.exportedAt) || Date.now(),
             entryCount: body.entries.length,

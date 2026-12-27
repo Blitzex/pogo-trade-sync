@@ -1,10 +1,7 @@
 import type {
   BackendMode,
   BugReportItem,
-  MemberSnapshot,
-  SyncRoomConfig,
 } from '../../types/appTypes';
-import type { ConnectionState, RemoteUpdateEvent } from '../../sync/syncEngine';
 import type { EventTemplate } from '../../features/events/eventsCatalog';
 import type { DailyBonusScheduleOverride } from '../../features/bonuses/dailyBonusEngine';
 import type { CostumeItem } from '../../data/costumes';
@@ -29,26 +26,6 @@ export interface ProfileCheckResult {
   available: boolean;
   reason?: string;
   existingOwnerPublicKey?: string;
-}
-
-export interface RoomSyncProvider {
-  readonly mode: BackendMode;
-  connect(
-    config: SyncRoomConfig,
-    memberId: string,
-    callbacks: {
-      onStatusChange: (status: ConnectionState, message?: string) => void;
-      onMembersSnapshot: (members: Record<string, MemberSnapshot>) => void;
-      onRemoteUpdate: (event: RemoteUpdateEvent) => void;
-      onOwnCloudSnapshot?: (snapshot: MemberSnapshot) => void;
-    },
-    initialKnownMembers?: Record<string, MemberSnapshot>
-  ): {
-    start: () => void;
-    stop: () => void;
-    pushSnapshot: (snapshot: MemberSnapshot) => Promise<boolean>;
-    forceRefresh: () => void;
-  };
 }
 
 export interface ProfileRegistryProvider {
@@ -163,7 +140,6 @@ export interface TelemetryProvider {
 
 export interface BackendProviderBundle {
   readonly mode: BackendMode;
-  roomSync: RoomSyncProvider;
   profileRegistry: ProfileRegistryProvider;
   bugReports: BugReportProvider;
   dataCatalog: DataCatalogProvider;

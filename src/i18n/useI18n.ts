@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { AppLanguage } from '../types/appTypes';
 import {
   getAppLanguage,
@@ -19,6 +19,11 @@ export function useAppLanguage(): AppLanguage {
   return useSyncExternalStore(subscribeAppLanguage, getAppLanguage, () => 'es');
 }
 
+export function getDateLocale(lang: AppLanguage): string {
+  if (lang === 'ja') return 'ja-JP';
+  return lang === 'en' ? 'en-US' : 'es-ES';
+}
+
 export interface I18nHookValue {
   lang: AppLanguage;
   isEn: boolean;
@@ -30,16 +35,19 @@ export interface I18nHookValue {
 
 export function useI18n(): I18nHookValue {
   const lang = useAppLanguage();
-  const isEn = lang === 'en';
-  const isJa = lang === 'ja';
-  return {
-    lang,
-    isEn,
-    isJa,
-    t: (es: string, en: string, ja?: string) => (isJa ? (ja ?? translateEnToJa(en)) : isEn ? en : es),
-    strings: getStrings(lang),
-    ui: getUiCopy(lang),
-  };
+  return useMemo(() => {
+    const isEn = lang === 'en';
+    const isJa = lang === 'ja';
+    return {
+      lang,
+      isEn,
+      isJa,
+      t: (es: string, en: string, ja?: string) =>
+        isJa ? (ja ?? translateEnToJa(en)) : isEn ? en : es,
+      strings: getStrings(lang),
+      ui: getUiCopy(lang),
+    };
+  }, [lang]);
 }
 
 export { tr };

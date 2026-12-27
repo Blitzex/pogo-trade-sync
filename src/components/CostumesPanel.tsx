@@ -6,7 +6,12 @@ import {
   type CostumeItem,
   type CostumeStatus,
 } from '../data/costumes';
-import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
+import {
+  POKEDEX_BY_ID,
+  formatDexNumber,
+  getLocalizedSpeciesNameById,
+  getPokemonSpriteUrl,
+} from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type { FilterCategory } from '../engine/pogoFilterEngine';
 import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
@@ -16,7 +21,10 @@ import {
 } from '../data/availabilityCatalog';
 import type { AppLanguage } from '../types/appTypes';
 import { useI18n } from '../i18n/useI18n';
-import { translateEventText } from '../i18n/dynamicTranslator';
+import {
+  translateCostumeName as translateCostumeNameShared,
+  translateEventText,
+} from '../i18n/dynamicTranslator';
 
 interface CostumesPanelProps {
   category: FilterCategory;
@@ -57,9 +65,10 @@ function toEnglishOrdinal(n: string): string {
 }
 
 function translateCostumeName(raw: string, lang: AppLanguage): string {
-  if (lang !== 'en' || !raw) return raw;
+  if (lang === 'es' || !raw) return raw;
+  if (lang === 'ja') return translateCostumeNameShared(raw, 'ja');
   const out = raw
-    .replace(/\b(\d+)\.(?:º|er)\b/gi, (_m, n) => toEnglishOrdinal(n))
+    .replace(/(\d+)\.(?:º|er)(?=\s|$)/gi, (_m, n) => toEnglishOrdinal(n))
     .replace(/^Disfraz de revisor de tren$/i, 'Train Conductor Costume')
     .replace(/^Disfraz de Banette \(Mega\/Halloween\)$/i, 'Banette Costume (Mega/Halloween)')
     .replace(/^Disfraz Fiesta \/ Sushi$/i, 'Party / Sushi Costume')
@@ -256,11 +265,14 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
       if (filterMode === 'obtained' && st !== 'obtained') continue;
 
       if (q) {
+        const jaSpeciesName = getLocalizedSpeciesNameById(item.dexId, 'ja', item.pokemonName);
         const matches =
           normalizeToken(item.pokemonName).includes(q) ||
+          jaSpeciesName.includes(search.trim()) ||
           normalizeToken(translateEventText(item.pokemonName, 'en')).includes(q) ||
           normalizeToken(item.costumeName).includes(q) ||
           normalizeToken(translateCostumeName(item.costumeName, 'en')).includes(q) ||
+          translateCostumeName(item.costumeName, 'ja').includes(search.trim()) ||
           normalizeToken(item.eventHint).includes(q) ||
           normalizeToken(translateEventText(item.eventHint, 'en')).includes(q) ||
           String(item.dexId) === q ||
@@ -348,7 +360,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   const toggleObtained = (item: CostumeItem, current: 'wanted' | 'obtained' | 'unregistered') => {
     if (readOnly) return;
     const next: 'wanted' | 'obtained' = current === 'obtained' ? 'wanted' : 'obtained';
-    const displaySpecies = translateEventText(item.pokemonName, lang);
+    const displaySpecies = getLocalizedSpeciesNameById(item.dexId, lang, item.pokemonName);
     const displayCostume = translateCostumeName(item.costumeName, lang);
     onUpdateStatus(
       item.id,
@@ -360,7 +372,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   const toggleUnregistered = (item: CostumeItem, current: 'wanted' | 'obtained' | 'unregistered') => {
     if (readOnly) return;
     const next: 'wanted' | 'unregistered' = current === 'unregistered' ? 'wanted' : 'unregistered';
-    const displaySpecies = translateEventText(item.pokemonName, lang);
+    const displaySpecies = getLocalizedSpeciesNameById(item.dexId, lang, item.pokemonName);
     const displayCostume = translateCostumeName(item.costumeName, lang);
     onUpdateStatus(
       item.id,
@@ -409,7 +421,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
           )}
         </div>
 
-        <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="bg-white px-2.5 py-2 flex items-center flex-wrap gap-1.5">
           {(
             [
               ['missing', t(`Faltan (${counts.missing})`, `Missing (${counts.missing})`)],
@@ -485,7 +497,11 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
           {speciesGroups.map((group) => {
             const allDone = group.missingCount === 0;
-            const displaySpeciesName = translateEventText(group.pokemonName, lang);
+            const displaySpeciesName = getLocalizedSpeciesNameById(
+              group.dexId,
+              lang,
+              group.pokemonName
+            );
             const previewUrl =
               group.items.length === 1
                 ? getCostumeIconUrl(group.items[0], category === 'shiny') ??
@@ -582,13 +598,13 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
               <div className="flex items-center gap-2.5">
                 <img
                   src={getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')}
-                  alt={translateEventText(activeGroup.pokemonName, lang)}
+                  alt={getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
                   className="w-10 h-10 object-contain"
                 />
                 <div>
                   <h3 className="text-sm font-extrabold text-zinc-900">
                     {t('N.°', 'No.')} {formatHomeNumber(activeGroup.dexId)}{' '}
-                    {translateEventText(activeGroup.pokemonName, lang)}
+                    {getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
                   </h3>
                   <p className="text-[11px] text-zinc-500">
                     {activeGroup.items.length}{' '}
@@ -614,7 +630,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                 const spriteUrl = getCostumeIconUrl(item, category === 'shiny');
                 const fallbackUrl = getPokemonSpriteUrl(item.dexId, category === 'shiny');
                 const displayCostume = translateCostumeName(item.costumeName, lang);
-                const displaySpecies = translateEventText(item.pokemonName, lang);
+                const displaySpecies = getLocalizedSpeciesNameById(item.dexId, lang, item.pokemonName);
 
                 return (
                   <div

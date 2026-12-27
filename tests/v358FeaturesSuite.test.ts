@@ -33,8 +33,11 @@ import {
 import {
   autoMatchEventWithLists,
   groupEventsForPlanner,
+  isEventEntryShinyPossible,
   isEventEntryWantedInCategory,
 } from '../src/features/events/eventPlannerEngine';
+import { translateCostumeName, translateFormVariantLabel } from '../src/i18n/dynamicTranslator';
+import { ES_STRINGS } from '../src/i18n/es';
 import {
   applyLiveAvailabilityPatch,
   getCostumeUnavailableReason,
@@ -659,5 +662,14 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
         expect(step.body).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
       }
     }
+
+    // v3.5.13 audit regressions: missionsCount without tilde, unified JP costume/form translators, shiny-lock event filter
+    expect(ES_STRINGS.events.missionsCount(1)).toBe('1 misión');
+    expect(ES_STRINGS.events.missionsCount(3)).toBe('3 misiones');
+    expect(translateCostumeName('Gorro de fiesta', 'ja')).toBe('パーティーハット');
+    expect(translateFormVariantLabel('Forma Origen', 'ja')).toBe('オリジンフォルム');
+    expect(isEventEntryShinyPossible(25, { canBeShiny: false })).toBe(false);
+    expect(isEventEntryShinyPossible(807, { canBeShiny: true })).toBe(true);
+    expect(isEventEntryShinyPossible(807, {})).toBe(false); // Zeraora shiny still locked unless debuting in event
   });
 });

@@ -1,5 +1,6 @@
 import type { CategoryState, EventInterestLevel, EventTargetMark } from '../../types/appTypes';
 import { FORM_GROUPS_BY_DEX } from '../../data/pokemonForms';
+import { getSpeciesUnavailableReason } from '../../data/availabilityCatalog';
 import { normalizeToken } from '../../data/vivillon';
 import type { EventCustomEntry, EventSectionTemplate, EventTemplate } from './eventsCatalog';
 
@@ -343,6 +344,35 @@ export function isEventEntryWantedInCategory(
   return eventForms.some((ef) => wantedFormTokens.has(ef));
 }
 
+/**
+ * Determines whether an event encounter can actually be Shiny during this event.
+ * - If the event explicitly flags `canBeShiny: false`, returns `false`.
+ * - If the event explicitly flags `canBeShiny: true`, `boostedShiny`, a shiny rate label, or a
+ *   "Debut Shiny" / "Shiny Debut" / "★" note (upcoming shiny debut), returns `true`.
+ * - Otherwise checks the live global shiny availability catalog so unreleased shinies are NOT
+ *   auto-marked as "Interesa (Shiny)" in events where their shiny isn't active yet.
+ */
+export function isEventEntryShinyPossible(
+  dexId: number,
+  meta?: {
+    canBeShiny?: boolean;
+    boostedShiny?: boolean;
+    shinyRateLabel?: string;
+    note?: string;
+    subtitle?: string;
+    displayName?: string;
+    defaultTags?: readonly string[];
+  }
+): boolean {
+  if (meta?.canBeShiny === false) return false;
+  if (meta?.canBeShiny === true || meta?.boostedShiny === true) return true;
+  if (meta?.shinyRateLabel && meta.shinyRateLabel.trim().length > 0) return true;
+  if (meta?.defaultTags?.includes('Shiny')) return true;
+  const text = `${meta?.displayName ?? ''} ${meta?.subtitle ?? ''} ${meta?.note ?? ''}`;
+  if (/debut\s*shiny|shiny\s*debut|★/i.test(text)) return true;
+  return getSpeciesUnavailableReason(dexId, 'shiny') === null;
+}
+
 export function autoMatchEventWithLists(
   event: EventTemplate,
   myHundo: CategoryState,
@@ -391,8 +421,11 @@ export function autoMatchEventWithLists(
         }
         const formHint = `${custom.displayName ?? ''} ${custom.markKey ?? ''} ${custom.subtitle ?? ''}`;
         const wantsHundo = isEventEntryWantedInCategory(myHundo, custom.dexId, formHint);
-        const wantsShiny = isEventEntryWantedInCategory(myShiny, custom.dexId, formHint);
+        const shinyPossible = isEventEntryShinyPossible(custom.dexId, custom);
+        const wantsShiny =
+          shinyPossible && isEventEntryWantedInCategory(myShiny, custom.dexId, formHint);
         const tagSet = new Set<EventMarkTag>(custom.defaultTags ?? []);
+        if (!shinyPossible) tagSet.delete('Shiny');
         if (wantsHundo) tagSet.add('100%');
         if (wantsShiny) tagSet.add('Shiny');
 
@@ -417,8 +450,10 @@ export function autoMatchEventWithLists(
       if (next[key]) {
         continue;
       }
+      const meta = sec.pokemonMeta?.[dexId];
       const wantsHundo = isEventEntryWantedInCategory(myHundo, dexId, '');
-      const wantsShiny = isEventEntryWantedInCategory(myShiny, dexId, '');
+      const shinyPossible = isEventEntryShinyPossible(dexId, meta);
+      const wantsShiny = shinyPossible && isEventEntryWantedInCategory(myShiny, dexId, '');
       const tags: EventMarkTag[] = [];
       if (wantsHundo) tags.push('100%');
       if (wantsShiny) tags.push('Shiny');

@@ -87,9 +87,13 @@ public class FloatingOverlayPlugin extends Plugin {
 
     @PluginMethod
     public void stopOverlay(PluginCall call) {
-        Intent svc = new Intent(getContext(), FloatingOverlayService.class);
-        svc.setAction(FloatingOverlayService.ACTION_STOP);
-        getContext().startService(svc);
+        if (FloatingOverlayService.isRunning) {
+            try {
+                Intent svc = new Intent(getContext(), FloatingOverlayService.class);
+                svc.setAction(FloatingOverlayService.ACTION_STOP);
+                getContext().startService(svc);
+            } catch (Exception ignored) {}
+        }
 
         JSObject res = new JSObject();
         res.put("running", false);

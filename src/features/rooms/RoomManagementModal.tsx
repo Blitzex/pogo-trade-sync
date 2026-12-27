@@ -36,7 +36,7 @@ import type {
   TrainerProfile,
   TrainerTeam,
 } from '../../types/appTypes';
-import type { ConnectionState } from '../../sync/syncEngine';
+import type { ConnectionState } from '../../types/appTypes';
 import type {
   IncomingFriendRequest,
   OutgoingFriendRequest,

@@ -1,13 +1,13 @@
 {
-  "versionName": "3.5.12",
-  "versionCode": 47,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.12/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Traducción completa al japonés (日本語) con detección automática de idioma del dispositivo, enlace compartido con amistad automática al registrarse, OCR de Postales Vivillon y Amistades 100 % sincronizado entre Android y web, misiones de temporada puras en Rotación activa y filtro persistente por evento.",
+  "versionName": "3.5.13",
+  "versionCode": 48,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.13/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Auditoría integral de rendimiento, seguridad y estabilidad: vitrinas de Shundos y Nundos con disfraces, botón «Tengo entrada» por evento, descarte de shinies no activos en eventos, nombres y filtros japoneses completos en toda la app, carga mucho más rápida, diagnóstico de desarrollador operativo, subregiones prioritarias en Vivillon Android y botones de color de círculo en Captura β.",
   "highlights": [
-    "Idioma japonés completo (日本語): interfaz, 1.025 Pokémon, 20 motivos de Vivillon, tutoriales y cadenas nativas de búsqueda de Pokémon GO, con selector ES / EN / 日本語 y detección automática por dispositivo",
-    "Enlace de invitación con amistad automática (?ref=): al registrarse desde el enlace que compartas os agregáis como amigos al instante",
-    "OCR de Postales Vivillon y Amistades: escaneo directo sin textos duplicados, ubicaciones en varias líneas, reglas sincronizadas (Aomori, Canarias, Cataluña, Sudáfrica, Patagonia...), fusión de nicks similares (O↔0, l↔1) y etiqueta exacta «Falta 100% / ★»",
-    "Eventos y herramientas: solo misiones puras de temporada en Rotación activa, memoria del filtro elegido por evento, aviso por modo en el escáner flotante y diagnóstico opcional en Modo Desarrollador"
+    "Vitrinas de Shundos (100% ★) y Nundos (0%) con disfraces: elige cualquier disfraz con su sprite real y exhibe varios disfraces del mismo Pokémon lado a lado",
+    "Eventos y Misiones: botón «Tengo entrada» independiente por evento (oculto en gratuitos), descarte de Pokémon solo buscados por Shiny si su shiny no está activo ni debuta y corrección «misiones»",
+    "Japonés completo en todos los paneles: nombres oficiales de Pokémon, búsqueda bilingüe, disfraces/formas, filtros nativos (色違い&, !おきにいり, 0こうげき&0ぼうぎょ&0HP) y botón Atrás en EN/JA",
+    "Rendimiento, seguridad y Android nativo: carga perezosa sin peticiones redundantes, limpieza de salas legacy, Menú Rápido en tema claro arreglado, diagnóstico dev operativo, seguridad servidor reforzada, subregiones Vivillon prioritarias en Android y botones de color de círculo en Captura β"
   ],
-  "publishedAt": "2026-12-27T16:34:00Z"
+  "publishedAt": "2026-12-27T17:30:00Z"
 }

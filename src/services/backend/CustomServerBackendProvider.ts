@@ -1,6 +1,5 @@
-import { RoomSyncClient } from '../../sync/syncEngine';
 import { normalizeProfileName } from '../storageService';
-import type { BugReportItem, MemberSnapshot, SyncRoomConfig } from '../../types/appTypes';
+import type { BugReportItem } from '../../types/appTypes';
 import {
   RESERVED_DEVELOPER_HANDLE,
   type BackendProviderBundle,
@@ -22,29 +21,6 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
 
   return {
     mode: 'custom_server',
-    roomSync: {
-      mode: 'custom_server',
-      connect(config: SyncRoomConfig, memberId, callbacks, initialKnownMembers = {}) {
-        const adaptedConfig: SyncRoomConfig =
-          config.mode === 'offline' || !cleanBase
-            ? config
-            : { ...config, mode: 'custom', endpointUrl: cleanBase };
-
-        const client = new RoomSyncClient(
-          adaptedConfig,
-          memberId,
-          callbacks,
-          initialKnownMembers
-        );
-
-        return {
-          start: () => client.start(),
-          stop: () => client.stop(),
-          pushSnapshot: (snap: MemberSnapshot) => client.pushSnapshot(snap),
-          forceRefresh: () => void client.fetchOnce(),
-        };
-      },
-    },
     profileRegistry: {
       mode: 'custom_server',
       async checkUsernameAvailability(
@@ -197,6 +173,17 @@ export function createCustomServerBackendProvider(baseUrl: string): BackendProvi
                 regionalLocations:
                   json.regionalLocations && typeof json.regionalLocations === 'object'
                     ? json.regionalLocations
+                    : undefined,
+                pvpMetaRankings:
+                  json.pvpMetaRankings &&
+                  typeof json.pvpMetaRankings === 'object' &&
+                  json.pvpMetaRankings.entries &&
+                  typeof json.pvpMetaRankings.entries === 'object'
+                    ? json.pvpMetaRankings
+                    : undefined,
+                availability:
+                  json.availability && typeof json.availability === 'object'
+                    ? json.availability
                     : undefined,
               };
             }

@@ -138,8 +138,13 @@ public final class PostcardVivillonResolver {
         }
     }
 
-    private static final Rule[] RULES = new Rule[] {
-        // High-precision subregions first (100% aligned with postcardVivillonEngine.ts + real-world verified medals)
+    /**
+     * Subregions, cities, states & prefectures checked FIRST (100% aligned with postcardVivillonEngine.ts).
+     * Separating SUBREGION_RULES from COUNTRY_RULES prevents long country names ("estados unidos",
+     * "deutschland", "australia", "south africa") from overriding shorter state/city tokens ("hawaii",
+     * "california", "stuttgart", "darwin", "johannesburg").
+     */
+    private static final Rule[] SUBREGION_RULES = new Rule[] {
         new Rule("Marino", "marine", "Oasis", false, "canarias", "canary islands", "tenerife", "las palmas", "gran canaria", "lanzarote", "fuerteventura", "la palma", "la gomera", "el hierro"),
         new Rule("Marino", "marine", "Floral", false, "cataluna", "catalunya", "catalonia", "barcelona", "girona", "gerona", "tarragona", "lleida", "lerida"),
         new Rule("Floral", "meadow", "Marino", false, "andorra"),
@@ -148,44 +153,65 @@ public final class PostcardVivillonResolver {
         new Rule("Floral", "meadow", "Continental", false, "baden-wurttemberg", "baden wuerttemberg", "stuttgart", "freiburg", "karlsruhe", "heidelberg", "saarland", "rheinland-pfalz"),
         new Rule("Continental", "continental", "", true, "berlin", "hamburg", "hamburgo", "bremen", "niedersachsen", "hannover", "hildesheim", "nordrhein-westfalen", "koln", "cologne", "dusseldorf", "dortmund", "essen", "frankfurt", "hessen", "sachsen", "dresden", "leipzig", "schleswig-holstein", "brandenburg", "thuringen", "mecklenburg"),
         new Rule("Continental", "continental", "Floral", false, "hauts-de-france", "lille", "grand est", "strasbourg", "estrasburgo", "alsace", "metz"),
-        new Rule("Tundra", "tundra", "", true, "hokkaido", "sapporo", "hakodate", "asahikawa", "aomori", "kuroishi", "hirosaki", "hachinohe", "iceland", "islandia", "reykjavik", "reikiavik", "greenland", "groenlandia", "oslo", "bergen", "stavanger", "trondheim", "vestland"),
-        new Rule("Monzón", "monsoon", "", true, "okinawa", "naha", "ishigaki", "india", "taiwan", "taipei", "hong kong", "new territories", "thailand", "tailandia", "bangkok", "vietnam", "philippines", "filipinas", "manila", "bangladesh", "myanmar", "cambodia", "laos", "nepal", "sri lanka"),
+        new Rule("Tundra", "tundra", "", true, "hokkaido", "sapporo", "hakodate", "asahikawa", "aomori", "kuroishi", "hirosaki", "hachinohe", "reykjavik", "reikiavik", "oslo", "bergen", "stavanger", "trondheim", "vestland"),
+        new Rule("Monzón", "monsoon", "", true, "okinawa", "naha", "ishigaki", "taipei", "hong kong", "new territories", "bangkok", "manila"),
         new Rule("Oriental", "elegant", "", true, "tokyo", "tokio", "osaka", "kyoto", "kioto", "yokohama", "nagoya", "fukuoka", "hiroshima", "sendai", "kobe", "chiba", "saitama", "kanagawa", "aichi", "toyota", "kasugai", "hyogo", "shizuoka", "nara", "niigata", "nagasaki", "kumamoto", "koshi", "okayama", "kurashiki", "ibaraki", "mito", "tochigi", "oyama", "tokushima", "iwate", "shizukuishi"),
-        new Rule("Océano", "ocean", "", true, "hawaii", "hawai", "honolulu", "maui", "oahu", "kauai", "guam", "saipan", "fiji", "fiyi", "tahiti", "reunion", "mauritius", "maldives"),
+        new Rule("Océano", "ocean", "", true, "hawaii", "hawai", "honolulu", "maui", "oahu", "kauai", "guam", "saipan", "tahiti"),
         new Rule("Polar", "icy-snow", "Taiga", false, "alaska", "anchorage", "fairbanks", "juneau", "yukon", "nunavut", "northwest territories", "saskatoon", "winnipeg", "manitoba", "saskatchewan"),
         new Rule("Taiga", "polar", "Polar", false, "alberta", "edmonton", "calgary", "medicine hat", "ontario", "toronto", "ottawa", "brockville", "whitby", "quebec", "montreal", "dorval", "british columbia", "vancouver", "coquitlam", "campbell river", "nova scotia", "halifax", "new brunswick", "vasternorrlands", "dalarnas"),
-        new Rule("Polar", "icy-snow", "", true, "finland", "finlandia", "helsinki", "tampere", "oulu", "rovaniemi", "tromso", "lapland", "laponia"),
+        new Rule("Polar", "icy-snow", "", true, "helsinki", "tampere", "oulu", "rovaniemi", "tromso", "lapland", "laponia"),
         new Rule("Moderno", "modern", "", true, "lake city", "jacksonville", "tallahassee", "gainesville", "brooksville", "north dakota", "south dakota", "pennsylvania", "lititz"),
         new Rule("Isleño", "archipelago", "Moderno", false, "miami", "fort lauderdale", "key west", "naples", "orlando", "tampa", "florida", "puerto rico", "san juan"),
         new Rule("Estepa", "high-plains", "", true, "california", "los angeles", "san francisco", "san diego", "pleasanton", "oregon", "portland", "washington", "seattle", "nevada", "las vegas", "arizona", "phoenix", "utah", "colorado", "denver", "idaho", "montana", "wyoming", "new mexico", "nuevo mexico"),
         new Rule("Estepa", "high-plains", "Solar", false, "tijuana", "mexicali", "baja california", "ciudad juarez", "chihuahua", "sonora", "hermosillo", "san luis potosi"),
         new Rule("Moderno", "modern", "", true, "texas", "dallas", "houston", "austin", "san antonio", "illinois", "chicago", "ohio", "georgia", "atlanta", "virginia", "maryland", "baltimore", "north carolina", "south carolina", "tennessee", "kentucky", "alabama", "louisiana", "missouri", "indiana", "kansas", "oklahoma", "iowa", "arkansas", "mississippi", "nebraska"),
         new Rule("Taiga", "polar", "Moderno", false, "new york", "nueva york", "massachusetts", "boston", "peabody", "maine", "camden", "vermont", "new hampshire", "connecticut", "rhode island", "michigan", "livonia", "minnesota", "wisconsin", "philadelphia", "pittsburgh", "new jersey"),
-        new Rule("Jungla", "jungle", "", true, "amazonas", "manaus", "para", "belem", "roraima", "amapa", "acre", "colombia", "bogota", "medellin", "venezuela", "ecuador", "panama", "costa rica", "singapore", "singapur", "malaysia", "malasia", "indonesia", "jakarta", "bali", "kenya", "kenia", "nigeria", "ghana", "uganda", "tanzania"),
-        new Rule("Pantano", "savanna", "", true, "sao paulo", "rio de janeiro", "minas gerais", "belo horizonte", "brasilia", "bahia", "salvador", "ceara", "curitiba", "parana", "porto alegre", "rio grande do sul", "fortaleza", "recife", "pernambuco", "santa catarina", "goias", "peru", "lima", "bolivia", "paraguay"),
-        new Rule("Solar", "sun", "", true, "darwin", "northern territory", "cairns", "townsville", "mexico", "mejico", "monterrey", "cancun", "cdmx", "ciudad de mexico", "guatemala", "el salvador", "san salvador", "honduras", "nicaragua", "belize", "madagascar", "zimbabwe", "mozambique", "zambia", "botswana"),
-        new Rule("Isleño", "archipelago", "Oasis", false, "cape town", "ciudad del cabo", "western cape", "eastern cape", "south africa", "sudafrica"),
-        new Rule("Oasis", "river", "", true, "sydney", "sidney", "melbourne", "brisbane", "perth", "adelaide", "canberra", "hobart", "new south wales", "victoria", "western australia", "south australia", "tasmania", "queensland", "australia", "johannesburg", "egypt", "egipto", "cairo", "el cairo", "morocco", "marruecos", "casablanca", "algeria", "argelia", "tunisia", "tunez", "libya", "namibia", "erongo"),
-        new Rule("Taiga", "polar", "", true, "patagonia", "ushuaia", "punta arenas", "tierra del fuego", "estonia", "latvia", "letonia", "lithuania", "lituania", "belarus", "bielorrusia", "saint petersburg", "san petersburgo"),
-        new Rule("Continental", "continental", "Monzón", false, "new delhi", "delhi", "mumbai", "rajasthan", "gujarat", "pakistan"),
-        new Rule("Desierto", "sandstorm", "", true, "dubai", "abu dhabi", "united arab emirates", "emiratos arabes", "saudi arabia", "arabia saudi", "qatar", "oman", "kuwait", "israel", "jordan", "jordania"),
-        new Rule("Vergel", "garden", "", true, "united kingdom", "reino unido", "england", "inglaterra", "scotland", "escocia", "wales", "gales", "ireland", "irlanda", "new zealand", "nueva zelanda", "london", "londres", "manchester", "dublin", "auckland", "wellington"),
-        new Rule("Floral", "meadow", "", true, "switzerland", "suiza", "schweiz", "austria", "osterreich", "luxembourg", "luxemburgo", "monaco", "paris", "ile-de-france", "lyon", "auvergne", "occitanie", "toulouse", "bordeaux", "nouvelle-aquitaine", "marseille", "provence", "nice", "niza", "bretagne", "normandie", "loire", "bourgogne", "bourgogne-franche"),
+        new Rule("Jungla", "jungle", "", true, "amazonas", "manaus", "para", "belem", "roraima", "amapa", "acre", "bogota", "medellin", "jakarta", "bali"),
+        new Rule("Pantano", "savanna", "", true, "sao paulo", "rio de janeiro", "minas gerais", "belo horizonte", "brasilia", "bahia", "salvador", "ceara", "curitiba", "parana", "porto alegre", "rio grande do sul", "fortaleza", "recife", "pernambuco", "santa catarina", "goias", "lima"),
+        new Rule("Solar", "sun", "", true, "darwin", "northern territory", "cairns", "townsville", "monterrey", "cancun", "cdmx", "ciudad de mexico", "san salvador"),
+        new Rule("Isleño", "archipelago", "Oasis", false, "cape town", "ciudad del cabo", "western cape", "eastern cape"),
+        new Rule("Oasis", "river", "", true, "johannesburg", "sydney", "sidney", "melbourne", "brisbane", "perth", "adelaide", "canberra", "hobart", "new south wales", "victoria", "western australia", "south australia", "tasmania", "queensland", "cairo", "el cairo", "casablanca", "erongo"),
+        new Rule("Taiga", "polar", "", true, "patagonia", "ushuaia", "punta arenas", "tierra del fuego", "saint petersburg", "san petersburgo"),
+        new Rule("Continental", "continental", "Monzón", false, "new delhi", "delhi", "mumbai", "rajasthan", "gujarat"),
+        new Rule("Desierto", "sandstorm", "", true, "dubai", "abu dhabi"),
+        new Rule("Vergel", "garden", "", true, "london", "londres", "manchester", "dublin", "auckland", "wellington", "england", "inglaterra", "scotland", "escocia", "wales", "gales"),
+        new Rule("Floral", "meadow", "", true, "paris", "ile-de-france", "lyon", "auvergne", "occitanie", "toulouse", "bordeaux", "nouvelle-aquitaine", "marseille", "provence", "nice", "niza", "bretagne", "normandie", "loire", "bourgogne", "bourgogne-franche"),
         new Rule("Floral", "meadow", "Marino", false, "lombardia", "milano", "milan", "piemonte", "torino", "turin", "veneto", "venezia", "venecia", "trentino", "alto adige", "liguria", "genova", "valle d aosta"),
-        new Rule("Marino", "marine", "", true, "roma", "rome", "lazio", "napoli", "napoles", "campania", "sicilia", "palermo", "catania", "sardegna", "cerdena", "puglia", "calabria", "toscana", "firenze", "florencia", "bologna", "emilia-romagna", "portugal", "greece", "grecia", "croatia", "croacia", "hungary", "hungria", "romania", "rumania", "bulgaria", "chile", "serbia", "slovenia", "eslovenia", "albania", "montenegro", "bosnia"),
-        new Rule("Continental", "continental", "", true, "netherlands", "paises bajos", "holanda", "belgium", "belgica", "poland", "polonia", "denmark", "dinamarca", "czech", "chequia", "republica checa", "slovakia", "eslovaquia", "ukraine", "ucrania", "kyiv", "south korea", "corea del sur", "korea", "seoul", "seul", "busan", "amsterdam", "brussels", "bruselas", "warsaw", "varsovia", "prague", "praga", "copenhagen", "copenhague", "argentina", "buenos aires", "uruguay", "montevideo"),
+        new Rule("Marino", "marine", "", true, "roma", "rome", "lazio", "napoli", "napoles", "campania", "sicilia", "palermo", "catania", "sardegna", "cerdena", "puglia", "calabria", "toscana", "firenze", "florencia", "bologna", "emilia-romagna"),
+        new Rule("Continental", "continental", "", true, "amsterdam", "brussels", "bruselas", "warsaw", "varsovia", "prague", "praga", "copenhagen", "copenhague", "kyiv", "seoul", "seul", "busan", "buenos aires", "montevideo"),
+        new Rule("Taiga", "polar", "Polar", false, "stockholm", "estocolmo", "gothenburg"),
+        new Rule("Continental", "continental", "Polar / Taiga", false, "moscow", "moscu"),
+    };
+
+    /** Broad country-level rules used ONLY when no subregion/city/state matched */
+    private static final Rule[] COUNTRY_RULES = new Rule[] {
+        new Rule("Tundra", "tundra", "", true, "iceland", "islandia", "greenland", "groenlandia"),
+        new Rule("Polar", "icy-snow", "", true, "finland", "finlandia"),
+        new Rule("Monzón", "monsoon", "", true, "india", "taiwan", "thailand", "tailandia", "vietnam", "philippines", "filipinas", "bangladesh", "myanmar", "cambodia", "laos", "nepal", "sri lanka"),
+        new Rule("Océano", "ocean", "", true, "fiji", "fiyi", "reunion", "mauritius", "maldives"),
+        new Rule("Jungla", "jungle", "", true, "colombia", "venezuela", "ecuador", "panama", "costa rica", "singapore", "singapur", "malaysia", "malasia", "indonesia", "kenya", "kenia", "nigeria", "ghana", "uganda", "tanzania"),
+        new Rule("Pantano", "savanna", "", true, "peru", "bolivia", "paraguay"),
+        new Rule("Solar", "sun", "", true, "mexico", "mejico", "guatemala", "el salvador", "honduras", "nicaragua", "belize", "madagascar", "zimbabwe", "mozambique", "zambia", "botswana"),
+        new Rule("Isleño", "archipelago", "Oasis", false, "south africa", "sudafrica"),
+        new Rule("Oasis", "river", "", true, "australia", "egypt", "egipto", "morocco", "marruecos", "algeria", "argelia", "tunisia", "tunez", "libya", "namibia"),
+        new Rule("Taiga", "polar", "", true, "estonia", "latvia", "letonia", "lithuania", "lituania", "belarus", "bielorrusia"),
+        new Rule("Continental", "continental", "Monzón", false, "pakistan"),
+        new Rule("Desierto", "sandstorm", "", true, "united arab emirates", "emiratos arabes", "saudi arabia", "arabia saudi", "qatar", "oman", "kuwait", "israel", "jordan", "jordania"),
+        new Rule("Vergel", "garden", "", true, "united kingdom", "reino unido", "ireland", "irlanda", "new zealand", "nueva zelanda"),
+        new Rule("Floral", "meadow", "", true, "switzerland", "suiza", "schweiz", "austria", "osterreich", "luxembourg", "luxemburgo", "monaco"),
+        new Rule("Marino", "marine", "", true, "portugal", "greece", "grecia", "croatia", "croacia", "hungary", "hungria", "romania", "rumania", "bulgaria", "chile", "serbia", "slovenia", "eslovenia", "albania", "montenegro", "bosnia"),
+        new Rule("Continental", "continental", "", true, "netherlands", "paises bajos", "holanda", "belgium", "belgica", "poland", "polonia", "denmark", "dinamarca", "czech", "chequia", "republica checa", "slovakia", "eslovaquia", "ukraine", "ucrania", "south korea", "corea del sur", "korea", "argentina", "uruguay"),
         new Rule("Isleño", "archipelago", "", true, "cuba", "dominican republic", "republica dominicana", "jamaica", "bahamas", "barbados", "aruba", "caribbean", "caribe"),
-        // Broad country fallbacks (explicit possibilities!)
         new Rule("Marino", "marine", "Floral / Oasis", false, "espana", "spain"),
         new Rule("Continental", "continental", "Floral", false, "alemania", "germany", "deutschland"),
         new Rule("Floral", "meadow", "Continental / Marino", false, "francia", "france"),
         new Rule("Marino", "marine", "Floral", false, "italia", "italy"),
         new Rule("Oriental", "elegant", "Tundra / Monzón", false, "japon", "japan", "nippon"),
         new Rule("Moderno", "modern", "Estepa / Taiga / Isleño", false, "estados unidos", "united states", "usa", "ee uu"),
-        new Rule("Taiga", "polar", "Polar", false, "canada", "suecia", "sweden", "stockholm", "estocolmo", "gothenburg"),
+        new Rule("Taiga", "polar", "Polar", false, "canada", "suecia", "sweden"),
         new Rule("Tundra", "tundra", "Polar", false, "noruega", "norway"),
         new Rule("Pantano", "savanna", "Jungla", false, "brasil", "brazil"),
-        new Rule("Continental", "continental", "Polar / Taiga", false, "rusia", "russia", "moscow", "moscu"),
+        new Rule("Continental", "continental", "Polar / Taiga", false, "rusia", "russia"),
         new Rule("Estepa", "high-plains", "Marino", false, "turquia", "turkey"),
     };
 
@@ -242,11 +268,10 @@ public final class PostcardVivillonResolver {
             || line.matches("^\\d{1,3}%?$");
     }
 
-    private static Rule matchBestRule(String text) {
-        String nLoc = " " + norm(text) + " ";
+    private static Rule matchBestInArray(String nLoc, Rule[] list) {
         Rule best = null;
         int bestLen = 0;
-        for (Rule r : RULES) {
+        for (Rule r : list) {
             for (String tok : r.tokens) {
                 String nt = norm(tok);
                 if (nt.length() < 3) continue;
@@ -259,6 +284,13 @@ public final class PostcardVivillonResolver {
             }
         }
         return best;
+    }
+
+    private static Rule matchBestRule(String text) {
+        String nLoc = " " + norm(text) + " ";
+        Rule sub = matchBestInArray(nLoc, SUBREGION_RULES);
+        if (sub != null) return sub;
+        return matchBestInArray(nLoc, COUNTRY_RULES);
     }
 
     private static String lookupLearnedOverridePatternId(Context ctx, String locationText) {

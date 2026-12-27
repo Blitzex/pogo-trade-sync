@@ -8,7 +8,11 @@ import {
   type PokemonFormGroup,
 } from '../data/pokemonForms';
 import { getFormLocationHint, getSpeciesLocationHint } from '../data/regionalLocations';
-import { formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
+import {
+  formatDexNumber,
+  getLocalizedSpeciesNameById,
+  getPokemonSpriteUrl,
+} from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
 import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
@@ -18,7 +22,10 @@ import {
 } from '../data/availabilityCatalog';
 import type { AppLanguage } from '../types/appTypes';
 import { useI18n } from '../i18n/useI18n';
-import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
+import {
+  translateFormVariantLabel as translateFormVariantLabelShared,
+  translateRegionalLocationText,
+} from '../i18n/dynamicTranslator';
 
 interface FormsPanelProps {
   category: FilterCategory;
@@ -156,7 +163,16 @@ function translateFormVariantLabel(
   lang: AppLanguage,
   variantId?: string
 ): string {
-  if (lang !== 'en' || !label) return label;
+  if (lang === 'es' || !label) return label;
+  if (lang === 'ja') {
+    if (
+      label === 'Normal' &&
+      (variantId === 'f-710-normal' || variantId === 'f-711-normal')
+    ) {
+      return 'ふつうのサイズ';
+    }
+    return translateFormVariantLabelShared(label, 'ja');
+  }
   if (
     label === 'Normal' &&
     (variantId === 'f-710-normal' || variantId === 'f-711-normal')
@@ -173,7 +189,7 @@ function translateFormVariantLabel(
     return label
       .replace(/^Crema Vainilla\b/, 'Vanilla Cream')
       .replace(/^Crema Rosa\b/, 'Ruby Cream')
-      .replace(/^Crema Té\b/, 'Matcha Cream')
+      .replace(/^Crema Té(?=\s|$|\()/, 'Matcha Cream')
       .replace(/^Crema Menta\b/, 'Mint Cream')
       .replace(/^Crema Limón\b/, 'Lemon Cream')
       .replace(/^Crema Salada\b/, 'Salted Cream')
@@ -192,7 +208,8 @@ function translateFormVariantLabel(
 }
 
 function translateRegionalDisplay(raw: string, lang: AppLanguage): string {
-  if (lang !== 'en' || !raw) return raw;
+  if (lang === 'es' || !raw) return raw;
+  if (lang === 'ja') return translateRegionalLocationText(raw, 'ja');
   const pre = raw
     .replace(/\bEste \(Azul\)/gi, 'East Sea (Blue)')
     .replace(/\bOeste \(Rosa\)/gi, 'West Sea (Pink)')
@@ -306,8 +323,10 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
           if (statusFilter === 'obtained' && !has) return false;
           if (!q) return true;
           const formLocRaw = getFormLocationHint(v.id);
+          const jaSpecies = getLocalizedSpeciesNameById(g.dexId, 'ja', g.pokemonName);
           return (
             normalizeToken(g.pokemonName).includes(q) ||
+            jaSpecies.includes(search.trim()) ||
             normalizeToken(v.label).includes(q) ||
             normalizeToken(translateFormVariantLabel(v.label, 'en', v.id)).includes(q) ||
             (v.regionTag &&
@@ -529,11 +548,16 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                   .map((r) => localizeRegionTagLabel(r, isEn))
               )
             );
+            const displaySpeciesName = getLocalizedSpeciesNameById(
+              group.dexId,
+              lang,
+              group.pokemonName
+            );
             return (
               <button
                 key={group.dexId}
                 type="button"
-                aria-label={t(`Desplegar ${group.pokemonName}`, `Open ${group.pokemonName}`)}
+                aria-label={t(`Desplegar ${displaySpeciesName}`, `Open ${displaySpeciesName}`)}
                 onClick={() => setSelectedDex(group.dexId)}
                 className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
                   allDone
@@ -565,7 +589,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                       <>
                         <img
                           src={cardSprite}
-                          alt={group.pokemonName}
+                          alt={displaySpeciesName}
                           loading="lazy"
                           className={`w-20 h-20 object-contain${
                             groupUnavailableReason ? ' grayscale opacity-55' : ''
@@ -576,7 +600,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                           }}
                         />
                         <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
-                          {group.pokemonName}
+                          {displaySpeciesName}
                         </div>
                         {groupUnavailableReason && (
                           <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
@@ -614,12 +638,13 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
               <div className="flex items-center gap-2.5">
                 <img
                   src={getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')}
-                  alt={activeGroup.pokemonName}
+                  alt={getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
                   className="w-10 h-10 object-contain"
                 />
                 <div>
                   <h3 className="text-sm font-extrabold text-zinc-900">
-                    {t('N.°', 'No.')} {formatHomeNumber(activeGroup.dexId)} {activeGroup.pokemonName}
+                    {t('N.°', 'No.')} {formatHomeNumber(activeGroup.dexId)}{' '}
+                    {getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
                   </h3>
                   <p className="text-[11px] text-zinc-500">
                     {t(

@@ -964,9 +964,13 @@ public class FloatingOverlayService extends Service {
             }
 
             lastRawNickname = ocrRes.rawNicknameLine;
-            if ("catch".equals(activeTab) && ocrRes.weatherBoostDetected) {
-                catchFixedLevel = 25;
-                currentWeatherBoost = true;
+            if ("catch".equals(activeTab)) {
+                if (ocrRes.weatherBoostDetected) {
+                    catchFixedLevel = 25;
+                    currentWeatherBoost = true;
+                } else {
+                    currentWeatherBoost = false;
+                }
             }
 
             // Update Catch-Screen state on every scan
@@ -1326,7 +1330,18 @@ public class FloatingOverlayService extends Service {
         xxlChainTickInFlight = false;
         xxlChainPendingIv = null;
         xxlChainIvConfirmAttempts = 0;
+        captureInProgress = false;
+        captureRequested = false;
         mainHandler.removeCallbacks(xxlChainPollRunnable);
+        if (captureHandler != null) {
+            captureHandler.post(() -> {
+                try {
+                    if (persistentVirtualDisplay != null) {
+                        persistentVirtualDisplay.setSurface(null);
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
         if (!keepBanner) {
             removeChainStatusBanner();
         }
@@ -1866,7 +1881,11 @@ public class FloatingOverlayService extends Service {
 
         scrollView.setLayoutParams(new LinearLayout.LayoutParams(panelW, maxPanelHeight));
         panelView = scrollView;
-        windowManager.addView(panelView, panelParams);
+        try {
+            windowManager.addView(panelView, panelParams);
+        } catch (Exception ignored) {
+            panelView = null;
+        }
     }
 
     /**
@@ -1990,7 +2009,7 @@ public class FloatingOverlayService extends Service {
         if (currentSpecies.isEmpty() || !hasIvData) return null;
         ShowcaseCalculator.SpeciesSize sp = ShowcaseCalculator.findForUserInput(currentSpecies);
         if (sp == null) return null;
-        CatchIvEstimator.CombatStats stats = CatchIvEstimator.getByDex(sp.dexId);
+        CatchIvEstimator.CombatStats stats = CatchIvEstimator.getByDexAndForm(sp.dexId, sp.formId);
         if (stats == null) return null;
         return PvpQuickRank.evaluateSmartOverlay(
             sp.dexId, sp.formId, stats, currentAtk, currentDef, currentSta
@@ -2756,23 +2775,6 @@ public class FloatingOverlayService extends Service {
         };
 
         if (showAdvancedInputs) {
-            LinearLayout modeRow = new LinearLayout(this);
-            modeRow.setOrientation(LinearLayout.HORIZONTAL);
-            modeRow.setPadding(0, dp(6), 0, dp(4));
-            Button speciesModeBtn = new Button(this);
-            Button buddyModeBtn = new Button(this);
-            modeRow.addView(speciesModeBtn);
-            modeRow.addView(buddyModeBtn);
-            root.addView(modeRow);
-
-            Runnable styleModeBtns = () -> {
-                styleMiniToggle(speciesModeBtn, "Por Tipo", !currentBuddyMode);
-                styleMiniToggle(buddyModeBtn, "Mejor Compañero", currentBuddyMode);
-            };
-            speciesModeBtn.setOnClickListener(v -> { currentBuddyMode = false; styleModeBtns.run(); updateXxlScore.run(); });
-            buddyModeBtn.setOnClickListener(v -> { currentBuddyMode = true; styleModeBtns.run(); updateXxlScore.run(); });
-            styleModeBtns.run();
-
             EditText speciesEt = styledInput(currentSpecies, "Pokémon...", InputType.TYPE_CLASS_TEXT);
             root.addView(speciesEt);
 
@@ -2900,11 +2902,32 @@ public class FloatingOverlayService extends Service {
         levelSelectorRow.addView(wildBtn);
         root.addView(levelSelectorRow);
 
+        // Manual Catch Ring color selector row (visible in Wild Catch mode so user can tap circle color directly)
+        LinearLayout ringColorRow = new LinearLayout(this);
+        ringColorRow.setOrientation(LinearLayout.HORIZONTAL);
+        ringColorRow.setPadding(0, dp(2), 0, dp(4));
+        Button ringGreenBtn = new Button(this);
+        Button ringYellowBtn = new Button(this);
+        Button ringOrangeBtn = new Button(this);
+        Button ringRedBtn = new Button(this);
+        ringColorRow.addView(ringGreenBtn);
+        ringColorRow.addView(ringYellowBtn);
+        ringColorRow.addView(ringOrangeBtn);
+        ringColorRow.addView(ringRedBtn);
+        root.addView(ringColorRow);
+
         Runnable refreshCatchEstimate = () -> {
             styleCatchChip(lv15Btn, "Nv. 15", catchRaidMode && catchFixedLevel == 15, Color.parseColor("#A855F7"));
             styleCatchChip(lv20Btn, "Nv. 20", catchRaidMode && catchFixedLevel == 20, Color.parseColor("#22C55E"));
             styleCatchChip(lv25Btn, "Nv. 25 ☀", catchRaidMode && catchFixedLevel == 25, Color.parseColor("#38BDF8"));
             styleCatchChip(wildBtn, "Salvaje", !catchRaidMode, Color.parseColor("#F0B232"));
+
+            ringColorRow.setVisibility(catchRaidMode ? View.GONE : View.VISIBLE);
+            String activeRingLabel = currentRing != null && currentRing.detected ? currentRing.colorLabel : "";
+            styleCatchChip(ringGreenBtn, "🟢 Verde", "Verde".equalsIgnoreCase(activeRingLabel), Color.parseColor("#22C55E"));
+            styleCatchChip(ringYellowBtn, "🟡 Amar.", "Amarillo".equalsIgnoreCase(activeRingLabel), Color.parseColor("#EAB308"));
+            styleCatchChip(ringOrangeBtn, "🟠 Nar.", "Naranja".equalsIgnoreCase(activeRingLabel), Color.parseColor("#F97316"));
+            styleCatchChip(ringRedBtn, "🔴 Rojo", "Rojo".equalsIgnoreCase(activeRingLabel), Color.parseColor("#EF4444"));
 
             badgeTv.setText(
                 catchRaidMode
@@ -2979,6 +3002,10 @@ public class FloatingOverlayService extends Service {
         lv20Btn.setOnClickListener(v -> { catchRaidMode = true; catchFixedLevel = 20; refreshCatchEstimate.run(); });
         lv25Btn.setOnClickListener(v -> { catchRaidMode = true; catchFixedLevel = 25; refreshCatchEstimate.run(); });
         wildBtn.setOnClickListener(v -> { catchRaidMode = false; refreshCatchEstimate.run(); });
+        ringGreenBtn.setOnClickListener(v -> { catchRaidMode = false; currentRing = CatchRingScanner.RingResult.fromManualColor("green"); refreshCatchEstimate.run(); });
+        ringYellowBtn.setOnClickListener(v -> { catchRaidMode = false; currentRing = CatchRingScanner.RingResult.fromManualColor("yellow"); refreshCatchEstimate.run(); });
+        ringOrangeBtn.setOnClickListener(v -> { catchRaidMode = false; currentRing = CatchRingScanner.RingResult.fromManualColor("orange"); refreshCatchEstimate.run(); });
+        ringRedBtn.setOnClickListener(v -> { catchRaidMode = false; currentRing = CatchRingScanner.RingResult.fromManualColor("red"); refreshCatchEstimate.run(); });
 
         if (showAdvancedInputs) {
             LinearLayout spCpRow = new LinearLayout(this);
@@ -3244,8 +3271,10 @@ public class FloatingOverlayService extends Service {
         PvpQuickRank.SmartOverlayResult eval = evaluateCurrentPvpOverlay();
         if (eval == null || eval.bestNickname == null || eval.bestNickname.isEmpty()) return;
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("PoGO PvP Nickname", eval.bestNickname));
-        Toast.makeText(this, "Copiado: " + eval.bestNickname, Toast.LENGTH_SHORT).show();
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("PoGO PvP Nickname", eval.bestNickname));
+            Toast.makeText(this, "Copiado: " + eval.bestNickname, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void closePanel() {
@@ -3287,6 +3316,7 @@ public class FloatingOverlayService extends Service {
     public void onDestroy() {
         super.onDestroy();
         saveBubblePosition();
+        mainHandler.removeCallbacksAndMessages(null);
         stopXxlAutoChain(false);
         closePanel();
         if (windowManager != null && bubbleView != null) {

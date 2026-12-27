@@ -5,6 +5,7 @@ import type { IvRenameRules } from '../engine/ivRenameEngine';
 export type TrainerTeam = 'valor' | 'mystic' | 'instinct';
 export type ThemeMode = 'dark' | 'light'; // 'dark' = Lujo Ball, 'light' = Pokéball
 export type AppLanguage = 'es' | 'en' | 'ja';
+export type ConnectionState = 'offline' | 'connecting' | 'live' | 'online' | 'error';
 export type HomeStatCardId = 'hundo' | 'shiny' | 'shundos' | 'nundos';
 export type BackendMode = 'relay' | 'custom_server';
 export type FriendshipLevel = 'good' | 'great' | 'ultra' | 'best' | 'forever';

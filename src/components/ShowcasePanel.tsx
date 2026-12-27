@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Plus, Trash2, Layers, Power, Copy, Trophy, AlertTriangle, ImageUp } from 'lucide-react';
-import { POKEDEX, POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
+import {
+  POKEDEX,
+  POKEDEX_BY_ID,
+  formatDexNumber,
+  getLocalizedSpeciesName,
+  getPokemonSpriteUrl,
+} from '../data/pokedex';
 import { type PokemonTypeId } from '../data/showcaseSizes';
 import { getFormVariantsForDex } from '../data/pokemonCombatStats';
 import { normalizeToken } from '../data/vivillon';
@@ -250,6 +256,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
     return POKEDEX.filter(
       (p) =>
         normalizeToken(p.name).includes(q) ||
+        getLocalizedSpeciesName(p, 'ja').includes(speciesSearch.trim()) ||
         String(p.id) === q ||
         formatDexNumber(p.id).includes(q)
     ).slice(0, 6);
@@ -561,7 +568,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                 onClick={() => selectSpecies(sp.dexId)}
                 className="shrink-0 px-3 py-1 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700"
               >
-                {sp.name}
+                {getLocalizedSpeciesName(POKEDEX_BY_ID.get(sp.dexId) ?? { id: sp.dexId, name: sp.name }, lang)}
               </button>
             ))}
           </div>
@@ -589,7 +596,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                   onClick={() => selectSpecies(p.id)}
                   className="px-3 py-1 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-800"
                 >
-                  #{formatDexNumber(p.id)} {p.name}
+                  #{formatDexNumber(p.id)} {getLocalizedSpeciesName(p, lang)}
                 </button>
               ))}
             </div>
@@ -640,14 +647,14 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
             <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/70">
               <img
                 src={getPokemonSpriteUrl(dexId, false)}
-                alt={selectedSpecies.name}
+                alt={getLocalizedSpeciesName(selectedSpecies, lang)}
                 loading="lazy"
                 decoding="async"
                 className="w-11 h-11 object-contain shrink-0"
               />
               <div className="min-w-0 flex-1">
                 <div className="font-extrabold text-sm text-zinc-900">
-                  #{formatDexNumber(dexId)} {selectedSpecies.name}
+                  #{formatDexNumber(dexId)} {getLocalizedSpeciesName(selectedSpecies, lang)}
                 </div>
                 <div className="text-[11px] text-zinc-500">
                   {t('Media', 'Avg')}: {baseSize.heightM} m · {baseSize.weightKg} kg ·{' '}

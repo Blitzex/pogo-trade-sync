@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import App from '../src/App';
 import { loadPersistedState, parseAndValidateBackup } from '../src/services/storageService';
 import { parsePogoFilter, serializePogoFilter } from '../src/engine/pogoFilterEngine';
-import { decodeRoomInviteCode } from '../src/sync/syncEngine';
 import {
   DEFAULT_COMPETITION_RULES,
   computePlayerTotals,
@@ -44,9 +43,6 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
   it('rejects corrupt backup JSON and invalid room invite codes gracefully', () => {
     expect(parseAndValidateBackup('not json').ok).toBe(false);
     expect(parseAndValidateBackup('{}').ok).toBe(false);
-    expect(decodeRoomInviteCode('').ok).toBe(false);
-    expect(decodeRoomInviteCode('AB').ok).toBe(false);
-    expect(decodeRoomInviteCode('POGO-SYNC:not-valid-base64!!!').ok).toBe(false);
   });
 
   it('guarantees zero unreleased ONE_YEAR_ANNIVERSARY placeholders on Mewtwo/Lugia and no Arceus Flying bug', () => {

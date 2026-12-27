@@ -292,7 +292,6 @@ describe('v3.1.4 — Mandatory Cloudflare server migration (zero data loss, no r
   it('never reverts to legacy relays even if relay mode is requested', () => {
     const provider = getBackendProvider('relay', '');
     expect(provider.mode).toBe('custom_server');
-    expect(provider.roomSync.mode).toBe('custom_server');
     expect(provider.vivillonDirectory.mode).toBe('custom_server');
     expect(provider.telemetry.mode).toBe('custom_server');
   });

@@ -7,6 +7,7 @@ export type EventPokemonAccess = 'free' | 'ticket' | 'exclusive';
 
 export interface EventPokemonMeta {
   access?: EventPokemonAccess;
+  canBeShiny?: boolean;
   boostedShiny?: boolean;
   shinyRateLabel?: string;
   note?: string;
@@ -23,6 +24,7 @@ export interface EventCustomEntry {
   /** Optional 100% IV CP for Lv. 15 research encounter */
   maxCp100?: number;
   access?: EventPokemonAccess;
+  canBeShiny?: boolean;
   boostedShiny?: boolean;
   shinyRateLabel?: string;
   /** When true (e.g. new costumes or rare forms), defaults to Interesa even if base dex species is obtained */

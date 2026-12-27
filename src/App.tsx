@@ -49,7 +49,6 @@ import {
 } from 'lucide-react';
 import { APP_INFO } from './config/appInfo';
 import { IosInstallBanner } from './components/IosInstallBanner';
-import { ShareAppModal } from './components/ShareAppModal';
 import { TrainerAvatar } from './components/TrainerAvatar';
 import {
   detectDeviceLanguage,
@@ -109,7 +108,7 @@ import {
   type FriendChangeSummary,
 } from './engine/friendNotificationEngine';
 import { initNotifications, sendUpdateNotification } from './services/notificationService';
-import type { ConnectionState } from './sync/syncEngine';
+import type { ConnectionState } from './types/appTypes';
 import {
   serializePogoFilter,
   type FilterCategory,
@@ -130,7 +129,13 @@ import type {
   TrainerProfile,
 } from './types/appTypes';
 import { DEFAULT_COSTUMES, type CostumeItem, type CostumeStatus } from './data/costumes';
-import { LoginScreen, type InitialListChoice } from './components/LoginScreen';
+import type { InitialListChoice } from './components/LoginScreen';
+const LoginScreen = lazy(() =>
+  import('./components/LoginScreen').then((m) => ({ default: m.LoginScreen }))
+);
+const ShareAppModal = lazy(() =>
+  import('./components/ShareAppModal').then((m) => ({ default: m.ShareAppModal }))
+);
 import {
   isSessionLinkedToProfile,
   loadAccountSession,
@@ -152,10 +157,21 @@ import {
   type OutgoingFriendRequest,
   type ServerFriendRecord,
 } from './services/friendsSyncService';
-import { PokedexGrid } from './components/PokedexGrid';
-import { VivillonPanel } from './components/VivillonPanel';
-import { TagsAndFiltersPanel } from './components/TagsAndFiltersPanel';
-import { UnownPanel } from './components/UnownPanel';
+const PokedexGrid = lazy(() =>
+  import('./components/PokedexGrid').then((m) => ({ default: m.PokedexGrid }))
+);
+const VivillonPanel = lazy(() =>
+  import('./components/VivillonPanel').then((m) => ({ default: m.VivillonPanel }))
+);
+const TagsAndFiltersPanel = lazy(() =>
+  import('./components/TagsAndFiltersPanel').then((m) => ({ default: m.TagsAndFiltersPanel }))
+);
+const UnownPanel = lazy(() =>
+  import('./components/UnownPanel').then((m) => ({ default: m.UnownPanel }))
+);
+const CustomMenuPanel = lazy(() =>
+  import('./components/CustomMenuPanel').then((m) => ({ default: m.CustomMenuPanel }))
+);
 import { CodeBarAndModal } from './components/CodeBarAndModal';
 
 // Lazy-loaded heavy secondary panels & modals to slash cold-start JS parse time & RAM on Android WebView
@@ -287,7 +303,6 @@ import {
   resolveStudioIcon,
   resolveStudioMenuCards,
 } from './config/uiStudioConfig';
-import { CustomMenuPanel } from './components/CustomMenuPanel';
 import { normalizeRoomCode } from './sync/roomCrypto';
 import { getFriendPresenceInfo } from './sync/presenceHelper';
 
@@ -671,11 +686,11 @@ export default function App() {
         setDismissedUpdateVersion(availableUpdate.versionName);
         return true;
       }
-      // Close any inner dialog/sheet (e.g. Disfraces/Formas modal or Pegar código modal)
+      // Close any inner dialog/sheet (e.g. Disfraces/Formas modal or Pegar código modal) across ES/EN/JA
       const openDialog = document.querySelector('[role="dialog"]');
       if (openDialog) {
         const closeBtn = openDialog.querySelector(
-          'button[aria-label*="Cerrar"], button[aria-label*="cerrar"]'
+          'button[data-dialog-close="true"], button[aria-label*="Cerrar"], button[aria-label*="cerrar"], button[aria-label*="Close"], button[aria-label*="close"], button[aria-label*="閉じる"]'
         ) as HTMLButtonElement | null;
         if (closeBtn) {
           closeBtn.click();
@@ -1362,47 +1377,45 @@ export default function App() {
         if (pendingScans.length > 0 || pendingPostcards.length > 0) {
           const stagnantAlerts: Array<{ name: string; days: number }> = [];
           let attachedCount = 0;
-          setState((prev) => {
-            let nextList = [...(prev.friendshipEntries ?? [])];
-            const knownNames = [
-              ...nextList.map((e) => e.trainerName),
-              ...pendingScans.map((s) => s.trainerName).filter(Boolean),
-            ];
-            for (const item of pendingPostcards) {
-              const raw = item.rawText || item.locationText || '';
-              const match = resolveVivillonFromPostcardText(raw, knownNames);
-              const sender = (item.senderName || match?.senderName || '').trim();
-              if (match && match.confidence === 'exact' && sender) {
-                nextList = attachPostcardVivillonToFriend(
-                  nextList,
-                  sender,
-                  match.primary.id,
-                  Date.now(),
-                  item.locationText || match.locationText
-                );
-                attachedCount++;
-              }
+          let nextList = [...(stateRef.current.friendshipEntries ?? [])];
+          const knownNames = [
+            ...nextList.map((e) => e.trainerName),
+            ...pendingScans.map((s) => s.trainerName).filter(Boolean),
+          ];
+          for (const item of pendingPostcards) {
+            const raw = item.rawText || item.locationText || '';
+            const match = resolveVivillonFromPostcardText(raw, knownNames);
+            const sender = (item.senderName || match?.senderName || '').trim();
+            if (match && match.confidence === 'exact' && sender) {
+              nextList = attachPostcardVivillonToFriend(
+                nextList,
+                sender,
+                match.primary.id,
+                Date.now(),
+                item.locationText || match.locationText
+              );
+              attachedCount++;
             }
-            for (const item of pendingScans) {
-              if (!item.trainerName) continue;
-              const tier = FRIENDSHIP_TIER_ORDER.includes(item.targetTier as FriendshipTargetTier)
-                ? (item.targetTier as FriendshipTargetTier)
-                : 'good';
-              const res = upsertFriendshipEntryWithStatus(nextList, {
-                trainerName: item.trainerName,
-                targetTier: tier,
-                pointsRemaining: item.pointsRemaining,
-                isLuckyFriend: item.isLuckyFriend,
-                updatedAt: item.updatedAt || Date.now(),
-                source: 'ocr_overlay',
-              });
-              nextList = res.entries;
-              if (res.stagnantDays >= 7) {
-                stagnantAlerts.push({ name: item.trainerName, days: res.stagnantDays });
-              }
+          }
+          for (const item of pendingScans) {
+            if (!item.trainerName) continue;
+            const tier = FRIENDSHIP_TIER_ORDER.includes(item.targetTier as FriendshipTargetTier)
+              ? (item.targetTier as FriendshipTargetTier)
+              : 'good';
+            const res = upsertFriendshipEntryWithStatus(nextList, {
+              trainerName: item.trainerName,
+              targetTier: tier,
+              pointsRemaining: item.pointsRemaining,
+              isLuckyFriend: item.isLuckyFriend,
+              updatedAt: item.updatedAt || Date.now(),
+              source: 'ocr_overlay',
+            });
+            nextList = res.entries;
+            if (res.stagnantDays >= 7) {
+              stagnantAlerts.push({ name: item.trainerName, days: res.stagnantDays });
             }
-            return { ...prev, friendshipEntries: nextList };
-          });
+          }
+          setState((prev) => ({ ...prev, friendshipEntries: nextList }));
           if (stagnantAlerts.length === 1) {
             showToast(
               tr(
@@ -1586,10 +1599,11 @@ export default function App() {
 
   const pushUpdate = useCallback(
     (updater: (prev: PersistedAppState) => PersistedAppState, logSummary: string, logCat: ActivityLogEntry['category']) => {
+      const prevSnap = stateRef.current;
+      setUndoStack((stack) =>
+        [{ hundo: prevSnap.myHundo, shiny: prevSnap.myShiny }, ...stack].slice(0, 15)
+      );
       setState((prev) => {
-        setUndoStack((stack) =>
-          [{ hundo: prev.myHundo, shiny: prev.myShiny }, ...stack].slice(0, 15)
-        );
         const updated = updater(prev);
         const nextVersion = prev.version + 1;
         const entry: ActivityLogEntry = {
@@ -1600,65 +1614,63 @@ export default function App() {
           summary: logSummary,
           isRemote: false,
         };
-        const finalState: PersistedAppState = {
+        return {
           ...updated,
           version: nextVersion,
           activityLog: [entry, ...updated.activityLog].slice(0, 60),
         };
-
-        // Debounce outbound friend snapshot upload (2.5s) so rapid multi-taps send 1 clean snapshot
-        if (finalState.activeProfile) {
-          if (friendPushDebounceRef.current) {
-            clearTimeout(friendPushDebounceRef.current);
-          }
-          friendPushDebounceRef.current = setTimeout(() => {
-            const latest = stateRef.current;
-            const latestSnap = buildMySnapshot(latest);
-            if (latestSnap && latest.activeProfile) {
-              void pushMyFriendSnapshot({
-                session: accountSession,
-                username: latest.activeProfile.username,
-                profileId: latest.activeProfile.id,
-                snapshot: latestSnap,
-                appVersionName: appVersion.versionName,
-                serverUrl: latest.settings.customBackendUrl,
-              }).then((res) => {
-                setState((curr) => ({ ...curr, pendingSync: !res.ok }));
-              });
-            }
-          }, 2500);
-        }
-        return finalState;
       });
+
+      // Debounce outbound friend snapshot upload (2.5s) outside React state updater so StrictMode stays pure
+      if (prevSnap.activeProfile) {
+        if (friendPushDebounceRef.current) {
+          clearTimeout(friendPushDebounceRef.current);
+        }
+        friendPushDebounceRef.current = setTimeout(() => {
+          const latest = stateRef.current;
+          const latestSnap = buildMySnapshot(latest);
+          if (latestSnap && latest.activeProfile) {
+            void pushMyFriendSnapshot({
+              session: accountSession,
+              username: latest.activeProfile.username,
+              profileId: latest.activeProfile.id,
+              snapshot: latestSnap,
+              appVersionName: appVersion.versionName,
+              serverUrl: latest.settings.customBackendUrl,
+            }).then((res) => {
+              setState((curr) => ({ ...curr, pendingSync: !res.ok }));
+            });
+          }
+        }, 2500);
+      }
     },
-    [accountSession, buildMySnapshot]
+    [accountSession, appVersion.versionName, buildMySnapshot]
   );
 
   const handleUndo = () => {
     if (undoStack.length === 0) return;
     const [last, ...rest] = undoStack;
     setUndoStack(rest);
-    setState((prev) => {
-      const next: PersistedAppState = {
-        ...prev,
-        myHundo: { ...last.hundo, updatedAt: Date.now() },
-        myShiny: { ...last.shiny, updatedAt: Date.now() },
-        version: prev.version + 1,
-      };
-      const snap = buildMySnapshot(next);
-      if (snap && next.activeProfile) {
-        void pushMyFriendSnapshot({
-          session: accountSession,
-          username: next.activeProfile.username,
-          profileId: next.activeProfile.id,
-          snapshot: snap,
-          appVersionName: appVersion.versionName,
-          serverUrl: next.settings.customBackendUrl,
-        });
-      }
-      return next;
-    });
-    showToast(tr('Último cambio deshecho', 'Last change undone', stateRef.current.settings.language));
+    const curr = stateRef.current;
+    const next: PersistedAppState = {
+      ...curr,
+      myHundo: { ...last.hundo, updatedAt: Date.now() },
+      myShiny: { ...last.shiny, updatedAt: Date.now() },
+      version: curr.version + 1,
+    };
+    setState(next);
+    const snap = buildMySnapshot(next);
+    if (snap && next.activeProfile) {
+      void pushMyFriendSnapshot({
+        session: accountSession,
+        username: next.activeProfile.username,
+        profileId: next.activeProfile.id,
+        snapshot: snap,
+        appVersionName: appVersion.versionName,
+        serverUrl: next.settings.customBackendUrl,
+      });
+    }
+    showToast(tr('Último cambio deshecho', 'Last change undone', curr.settings.language));
   };
 
   const handleLogin = (
@@ -1891,31 +1903,12 @@ export default function App() {
     [effectiveCodeFilter, appLang]
   );
 
-  // Sync quick data (search code, bag cleaner code, Top 5 XXL map, telemetry opt-out) to native Android overlay
+  // Pull community/personal learned postcard overrides ONCE on startup (never on every Pokémon tap!)
   useEffect(() => {
-    if (!hydrated || !state.activeProfile) return;
-    const cleanerCode = buildBagCleanerQuery(
-      {
-        ...DEFAULT_BAG_CLEANER_OPTIONS,
-        customProtectedTags: unifiedPersonalTags,
-      },
-      appLang
-    );
-    const top5ByDex: Record<string, number[]> = {};
-    for (const c of state.showcaseCandidates ?? []) {
-      const k = String(c.dexId);
-      if (!top5ByDex[k]) top5ByDex[k] = [];
-      top5ByDex[k].push(c.maxPoints);
-    }
-    void syncOverlayQuickData({
-      searchCode: generatedCode,
-      cleanerCode,
-      top5Json: JSON.stringify(top5ByDex),
-      telemetryOptOut: Boolean(state.settings.telemetryOptOut),
-      postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
-    });
-    // Also pull community/personal learned postcard overrides on startup and always push to floating overlay
+    if (!hydrated || !state.activeProfile?.id) return;
+    let active = true;
     void fetchRemotePostcardOverrides(state.settings.customBackendUrl).then((remote) => {
+      if (!active) return;
       if (remote) {
         mergeRemotePostcardOverrides(remote);
       }
@@ -1923,6 +1916,37 @@ export default function App() {
         postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
       });
     });
+    return () => {
+      active = false;
+    };
+  }, [hydrated, state.activeProfile?.id, state.settings.customBackendUrl]);
+
+  // Debounced sync of quick data (search code, bag cleaner code, Top 5 XXL map, telemetry opt-out) to native overlay
+  useEffect(() => {
+    if (!hydrated || !state.activeProfile) return;
+    const timer = setTimeout(() => {
+      const cleanerCode = buildBagCleanerQuery(
+        {
+          ...DEFAULT_BAG_CLEANER_OPTIONS,
+          customProtectedTags: unifiedPersonalTags,
+        },
+        appLang
+      );
+      const top5ByDex: Record<string, number[]> = {};
+      for (const c of state.showcaseCandidates ?? []) {
+        const k = String(c.dexId);
+        if (!top5ByDex[k]) top5ByDex[k] = [];
+        top5ByDex[k].push(c.maxPoints);
+      }
+      void syncOverlayQuickData({
+        searchCode: generatedCode,
+        cleanerCode,
+        top5Json: JSON.stringify(top5ByDex),
+        telemetryOptOut: Boolean(state.settings.telemetryOptOut),
+        postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
+      });
+    }, 350);
+    return () => clearTimeout(timer);
   }, [
     hydrated,
     state.activeProfile,
@@ -1930,11 +1954,13 @@ export default function App() {
     unifiedPersonalTags,
     state.settings.telemetryOptOut,
     state.showcaseCandidates,
+    appLang,
   ]);
 
+  // Only serialize the full pretty-printed backup JSON when the Settings modal is actually open!
   const backupJsonString = useMemo(
-    () => JSON.stringify(buildBackupPayload(state), null, 2),
-    [state]
+    () => (modalOpen ? JSON.stringify(buildBackupPayload(state), null, 2) : ''),
+    [modalOpen, state]
   );
 
   const hundoUnknownItems = useMemo(
@@ -1967,11 +1993,19 @@ export default function App() {
 
   if (!state.activeProfile) {
     return (
-      <LoginScreen
-        savedProfiles={state.savedProfiles}
-        onLogin={handleLogin}
-        onRestoreBackup={handleRestoreBackup}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#0b1020] flex items-center justify-center text-slate-400 text-sm">
+            {t(`Cargando ${APP_INFO.appName}...`, `Loading ${APP_INFO.appName}...`)}
+          </div>
+        }
+      >
+        <LoginScreen
+          savedProfiles={state.savedProfiles}
+          onLogin={handleLogin}
+          onRestoreBackup={handleRestoreBackup}
+        />
+      </Suspense>
     );
   }
 
@@ -3765,64 +3799,72 @@ export default function App() {
 
         {/* User-created Custom Menus from TradeSync PG Studio */}
         {activeCustomPage && (
-          <CustomMenuPanel
-            page={activeCustomPage}
-            sectionTitles={SECTION_TITLES}
-            onNavigate={(target) => setSubTab(target as SubTab)}
-            onToast={showToast}
-          />
+          <Suspense fallback={null}>
+            <CustomMenuPanel
+              page={activeCustomPage}
+              sectionTitles={SECTION_TITLES}
+              onNavigate={(target) => setSubTab(target as SubTab)}
+              onToast={showToast}
+            />
+          </Suspense>
         )}
 
         {subTab === 'pokedex' && (
-          <PokedexGrid
-            config={activeCategoryState.filter}
-            category={category}
-            readOnly={isReadOnly}
-            onChange={updateActiveFilter}
-            onRequestImportCode={() => setImportModalTrigger((n) => n + 1)}
-            privateGeoLocation={state.settings.privateGeoLocation}
-            onOpenProfile={() => setProfileModalOpen(true)}
-            focusLocalRegionalsNonce={focusLocalRegionalsNonce}
-          />
+          <Suspense fallback={<div className="py-12 text-center text-xs text-zinc-500">{t('Cargando Pokédex...', 'Loading Pokédex...')}</div>}>
+            <PokedexGrid
+              config={activeCategoryState.filter}
+              category={category}
+              readOnly={isReadOnly}
+              onChange={updateActiveFilter}
+              onRequestImportCode={() => setImportModalTrigger((n) => n + 1)}
+              privateGeoLocation={state.settings.privateGeoLocation}
+              onOpenProfile={() => setProfileModalOpen(true)}
+              focusLocalRegionalsNonce={focusLocalRegionalsNonce}
+            />
+          </Suspense>
         )}
 
         {subTab === 'vivillon' && (
-          <VivillonPanel
-            category={category}
-            config={activeCategoryState.filter}
-            readOnly={isReadOnly}
-            onChange={updateActiveFilter}
-          />
+          <Suspense fallback={null}>
+            <VivillonPanel
+              category={category}
+              config={activeCategoryState.filter}
+              readOnly={isReadOnly}
+              onChange={updateActiveFilter}
+            />
+          </Suspense>
         )}
 
         {subTab === 'unown' && (
-          <UnownPanel
-            category={category}
-            obtained={activeCategoryState.unownObtained ?? {}}
-            readOnly={isReadOnly}
-            onToggleLetter={(letterId, label, nextObtained) => {
-              if (isReadOnly) return;
-              pushUpdate(
-                (prev) => {
-                  const key = category === 'hundo' ? 'myHundo' : 'myShiny';
-                  return {
-                    ...prev,
-                    [key]: {
-                      ...prev[key],
-                      unownObtained: {
-                        ...(prev[key].unownObtained ?? {}),
-                        [letterId]: nextObtained,
+          <Suspense fallback={null}>
+            <UnownPanel
+              category={category}
+              obtained={activeCategoryState.unownObtained ?? {}}
+              readOnly={isReadOnly}
+              onToggleLetter={(letterId, label, nextObtained) => {
+                if (isReadOnly) return;
+                pushUpdate(
+                  (prev) => {
+                    const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+                    return {
+                      ...prev,
+                      [key]: {
+                        ...prev[key],
+                        unownObtained: {
+                          ...(prev[key].unownObtained ?? {}),
+                          [letterId]: nextObtained,
+                        },
+                        updatedAt: Date.now(),
+                        lastChangeNote: `Unown ${label} ${nextObtained ? 'obtenido' : 'marcado como pendiente'}`,
                       },
-                      updatedAt: Date.now(),
-                      lastChangeNote: `Unown ${label} ${nextObtained ? 'obtenido' : 'marcado como pendiente'}`,
-                    },
-                  };
-                },
-                `Unown ${label} (${category === 'hundo' ? '100%' : 'Shiny'}): ${nextObtained ? 'Ya lo tengo' : 'Me falta'}`,
-                category
-              );
-            }}
-          />
+                    };
+                  },
+                  `Unown ${label} (${category === 'hundo' ? '100%' : 'Shiny'}): ${nextObtained ? 'Ya lo tengo' : 'Me falta'}`,
+                  category
+                );
+              }}
+            />
+          </Suspense>
         )}
 
         <Suspense
@@ -4388,7 +4430,7 @@ export default function App() {
                       act.onClick();
                       setRadialMenuOpen(false);
                     }}
-                    className="relative py-2 px-1 rounded-2xl bg-white/10 border border-white/15 text-white flex flex-col items-center gap-1 active:scale-95 transition"
+                    className="relative py-2 px-1 rounded-2xl quick-menu-btn border flex flex-col items-center gap-1 active:scale-95 transition"
                   >
                     <ActIcon className="w-4 h-4" />
                     <span className="text-[10px] font-bold">{act.label}</span>
@@ -4862,13 +4904,17 @@ export default function App() {
       )}
 
       {/* Share TradeSync PG Modal (Android APK / iPhone Safari PWA / Both + optional Friend Code) */}
-      <ShareAppModal
-        open={shareAppModalOpen}
-        myFriendCode={myFriendCode}
-        myUsername={state.activeProfile?.username}
-        onToast={showToast}
-        onClose={() => setShareAppModalOpen(false)}
-      />
+      {shareAppModalOpen && (
+        <Suspense fallback={null}>
+          <ShareAppModal
+            open={shareAppModalOpen}
+            myFriendCode={myFriendCode}
+            myUsername={state.activeProfile?.username}
+            onToast={showToast}
+            onClose={() => setShareAppModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Existing-user Password Setup Modal (links legacy local profile to private encrypted cloud account) */}
       {passwordSetupOpen && state.activeProfile && (

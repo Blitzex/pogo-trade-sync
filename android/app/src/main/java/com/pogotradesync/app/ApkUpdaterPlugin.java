@@ -213,6 +213,7 @@ public class ApkUpdaterPlugin extends Plugin {
                 // Follow up to 6 HTTPS redirects strictly within trusted GitHub hosts
                 String currentUrl = cleanUrl;
                 int redirects = 0;
+                int statusCode = -1;
                 while (redirects < 6) {
                     if (!isTrustedUpdateHost(currentUrl)) {
                         call.reject("Redirección bloqueada hacia un dominio no autorizado.");
@@ -232,6 +233,7 @@ public class ApkUpdaterPlugin extends Plugin {
                         || code == 308) {
                         String location = conn.getHeaderField("Location");
                         conn.disconnect();
+                        conn = null;
                         if (location == null || location.isEmpty()) {
                             call.reject("Redirección inválida al descargar la APK.");
                             return;
@@ -239,13 +241,17 @@ public class ApkUpdaterPlugin extends Plugin {
                         currentUrl = new URL(url, location).toString();
                         redirects++;
                     } else {
+                        statusCode = code;
                         break;
                     }
                 }
 
-                int statusCode = conn.getResponseCode();
-                if (statusCode < 200 || statusCode >= 300) {
-                    call.reject("Error HTTP " + statusCode + " al descargar la APK.");
+                if (conn == null || statusCode < 200 || statusCode >= 300) {
+                    call.reject(
+                        conn == null
+                            ? "Demasiadas redirecciones al descargar la APK."
+                            : ("Error HTTP " + statusCode + " al descargar la APK.")
+                    );
                     return;
                 }
 
