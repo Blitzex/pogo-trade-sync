@@ -28,7 +28,7 @@ import {
 import { APP_INFO } from '../../config/appInfo';
 import { TrainerAvatar } from '../../components/TrainerAvatar';
 import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../../engine/ivRenameEngine';
-import { useI18n } from '../../i18n/useI18n';
+import { getDateLocale, tr, useI18n } from '../../i18n/useI18n';
 import { VivillonFinderPanel } from '../vivillonFinder/VivillonFinderPanel';
 import {
   consumePendingFriendshipScansNative,
@@ -70,6 +70,7 @@ import {
   getTierXp,
   groupFriendshipsByTier,
   isRemoteTradeAvailable,
+  mergeOcrDuplicateFriendships,
   normalizeFriendHandle,
   parseFriendshipOcrText,
   resolveEffectiveFriendshipVivillon,
@@ -131,19 +132,19 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-function formatXp(n: number, isEn: boolean): string {
-  return n.toLocaleString(isEn ? 'en-US' : 'es-ES');
+function formatXp(n: number, lang: 'es' | 'en' | 'ja'): string {
+  return n.toLocaleString(getDateLocale(lang));
 }
 
-function formatRelativeOnline(ts: number, isEn: boolean): string {
-  if (!ts) return isEn ? 'Recently' : 'Reciente';
+function formatRelativeOnline(ts: number, lang: 'es' | 'en' | 'ja'): string {
+  if (!ts) return lang === 'ja' ? '最近' : lang === 'en' ? 'Recently' : 'Reciente';
   const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60_000));
-  if (diffMin < 15) return isEn ? 'Active now' : 'Activo ahora';
-  if (diffMin < 60) return isEn ? `${diffMin}m ago` : `Hace ${diffMin} min`;
+  if (diffMin < 15) return lang === 'ja' ? 'オンライン' : lang === 'en' ? 'Active now' : 'Activo ahora';
+  if (diffMin < 60) return lang === 'ja' ? `${diffMin}分前` : lang === 'en' ? `${diffMin}m ago` : `Hace ${diffMin} min`;
   const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return isEn ? `${diffH}h ago` : `Hace ${diffH} h`;
+  if (diffH < 24) return lang === 'ja' ? `${diffH}時間前` : lang === 'en' ? `${diffH}h ago` : `Hace ${diffH} h`;
   const diffD = Math.floor(diffH / 24);
-  return isEn ? `${diffD}d ago` : `Hace ${diffD} d`;
+  return lang === 'ja' ? `${diffD}日前` : lang === 'en' ? `${diffD}d ago` : `Hace ${diffD} d`;
 }
 
 export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProps> = ({
@@ -272,6 +273,11 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
       friendshipEntries
         .filter((e) => Boolean(e.friendshipLevelPending))
         .sort((a, b) => b.updatedAt - a.updatedAt),
+    [friendshipEntries]
+  );
+
+  const ocrMergePreview = useMemo(
+    () => mergeOcrDuplicateFriendships(friendshipEntries),
     [friendshipEntries]
   );
 
@@ -895,7 +901,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
   const renderFriendshipCard = (entry: FriendshipTrackerEntry) => {
     const tierInfo = FRIENDSHIP_TIERS[entry.targetTier] ?? FRIENDSHIP_TIERS.good;
     const xp = getTierXp(entry.targetTier);
-    const freshness = formatLastUpdatedFreshness(entry.updatedAt, Date.now(), isEn);
+    const freshness = formatLastUpdatedFreshness(entry.updatedAt, Date.now(), lang);
     const isReady = entry.pointsRemaining <= 1;
     const linkedFriend = findLinkedServerFriend(entry);
     const effViv = resolveEffectiveFriendshipVivillon(
@@ -1086,10 +1092,10 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
               </span>
               <span>·</span>
               <span className="font-mono text-zinc-900">
-                {formatXp(xp.base, isEn)} XP
+                {formatXp(xp.base, lang)} XP
               </span>
               <span className="font-mono text-emerald-500">
-                ({formatXp(xp.luckyEgg, isEn)} 🥚)
+                ({formatXp(xp.luckyEgg, lang)} 🥚)
               </span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -1234,8 +1240,8 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
               syncLinkedEntryToServer(advanced);
               onToast(
                 t(
-                  `¡${entry.trainerName} subió de nivel! +${formatXp(xp.base, false)} XP (${formatXp(xp.luckyEgg, false)} con Huevo)`,
-                  `${entry.trainerName} leveled up! +${formatXp(xp.base, true)} XP`
+                  `¡${entry.trainerName} subió de nivel! +${formatXp(xp.base, 'es')} XP (${formatXp(xp.luckyEgg, 'es')} con Huevo)`,
+                  `${entry.trainerName} leveled up! +${formatXp(xp.base, lang)} XP`
                 )
               );
             }}
@@ -1292,7 +1298,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                 )}
               </div>
               <div className="text-[10.5px] text-zinc-500 flex items-center gap-1.5 flex-wrap">
-                <span>{formatRelativeOnline(item.lastOnlineAt, isEn)}</span>
+                <span>{formatRelativeOnline(item.lastOnlineAt, lang)}</span>
                 {vivPat && (
                   <>
                     <span>·</span>
@@ -1488,7 +1494,11 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                   >
                     {FRIENDSHIP_TIER_ORDER.map((id) => (
                       <option key={id} value={id}>
-                        {isEn ? FRIENDSHIP_TIERS[id].labelEn : FRIENDSHIP_TIERS[id].labelEs}
+                        {lang === 'ja'
+                          ? FRIENDSHIP_TIERS[id].labelJa
+                          : isEn
+                          ? FRIENDSHIP_TIERS[id].labelEn
+                          : FRIENDSHIP_TIERS[id].labelEs}
                       </option>
                     ))}
                   </select>
@@ -1564,7 +1574,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                   {t('XP Base', 'Base XP')}
                 </div>
                 <div className="text-sm font-black font-mono text-zinc-900 mt-1">
-                  {formatXp(summary.readyBaseXp, isEn)}
+                  {formatXp(summary.readyBaseXp, lang)}
                 </div>
                 <div className="text-[9.5px] text-zinc-500">
                   {t('sin huevo', 'no egg')}
@@ -1575,7 +1585,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                   🥚 {t('Huevo ×2', 'Lucky Egg ×2')}
                 </div>
                 <div className="text-sm font-black font-mono text-amber-400 mt-1">
-                  {formatXp(summary.readyLuckyEggXp, isEn)}
+                  {formatXp(summary.readyLuckyEggXp, lang)}
                 </div>
                 <div className="text-[9.5px] text-zinc-500">XP</div>
               </div>
@@ -1585,8 +1595,8 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
               <div className="rounded-2xl p-2.5 bg-emerald-500/12 border border-emerald-500/35 text-[11px] font-bold text-emerald-400">
                 🥚{' '}
                 {t(
-                  `Tienes ${summary.readyCount} amistad${summary.readyCount === 1 ? '' : 'es'} a 1 punto: ganarías ${formatXp(summary.readyBaseXp, false)} XP (${formatXp(summary.readyLuckyEggXp, false)} XP con Huevo Suerte).`,
-                  `You have ${summary.readyCount} friend${summary.readyCount === 1 ? '' : 's'} at 1 point: ${formatXp(summary.readyBaseXp, true)} XP (${formatXp(summary.readyLuckyEggXp, true)} XP with Lucky Egg).`
+                  `Tienes ${summary.readyCount} amistad${summary.readyCount === 1 ? '' : 'es'} a 1 punto: ganarías ${formatXp(summary.readyBaseXp, 'es')} XP (${formatXp(summary.readyLuckyEggXp, 'es')} XP con Huevo Suerte).`,
+                  `You have ${summary.readyCount} friend${summary.readyCount === 1 ? '' : 's'} at 1 point: ${formatXp(summary.readyBaseXp, lang)} XP (${formatXp(summary.readyLuckyEggXp, lang)} XP with Lucky Egg).`
                 )}
               </div>
             )}
@@ -1600,7 +1610,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                   )}
                 </span>
                 <span className="font-mono font-bold text-zinc-700">
-                  +{formatXp(summary.soonBaseXp, isEn)} / {formatXp(summary.soonLuckyEggXp, isEn)} 🥚
+                  +{formatXp(summary.soonBaseXp, lang)} / {formatXp(summary.soonLuckyEggXp, lang)} 🥚
                 </span>
               </div>
             )}
@@ -1643,13 +1653,50 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                         {formatInactivityDuration(
                           st.stagnantConfirmedSince ?? st.updatedAt,
                           Date.now(),
-                          isEn
+                          lang
                         )}
                       </span>
                     </div>
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {ocrMergePreview.mergedCount > 0 && (
+            <div className="soft-card rounded-2xl p-3 border border-indigo-500/35 bg-indigo-500/8 flex items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-black text-indigo-400">
+                  {t(
+                    `${ocrMergePreview.mergedCount} duplicado${ocrMergePreview.mergedCount === 1 ? '' : 's'} por símbolos OCR detectado${ocrMergePreview.mergedCount === 1 ? '' : 's'}`,
+                    `${ocrMergePreview.mergedCount} OCR symbol duplicate${ocrMergePreview.mergedCount === 1 ? '' : 's'} detected`
+                  )}
+                </div>
+                <div className="text-[10px] text-zinc-500 truncate mt-0.5">
+                  {ocrMergePreview.mergedPairs
+                    .slice(0, 3)
+                    .map((p) => `${p.absorbed} → ${p.kept}`)
+                    .join(' · ')}
+                  {ocrMergePreview.mergedPairs.length > 3
+                    ? ` +${ocrMergePreview.mergedPairs.length - 3}`
+                    : ''}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeFriendshipEntries(ocrMergePreview.entries);
+                  onToast(
+                    t(
+                      `Fusionados ${ocrMergePreview.mergedCount} duplicados OCR (conservando corazones y Vivillon)`,
+                      `Merged ${ocrMergePreview.mergedCount} OCR duplicates (keeping hearts & Vivillon)`
+                    )
+                  );
+                }}
+                className="shrink-0 px-3 py-1.5 rounded-full team-btn text-[11px] font-extrabold active:scale-95 transition"
+              >
+                {t('Fusionar', 'Merge')}
+              </button>
             </div>
           )}
 
@@ -1753,7 +1800,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                               {group.readyCount > 0 && (
                                 <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/18 text-emerald-400 text-[9.5px] font-extrabold">
                                   {group.readyCount} {t('listo', 'ready')}
-                                  {group.readyCount === 1 ? '' : isEn ? '' : 's'}
+                                  {group.readyCount === 1 || lang !== 'es' ? '' : 's'}
                                 </span>
                               )}
                               {group.luckyCount > 0 && (
@@ -1768,7 +1815,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                               )}
                             </div>
                             <div className="text-[10px] text-zinc-500 mt-0.5 font-mono">
-                              {formatXp(info.baseXp, isEn)} XP · {formatXp(info.luckyEggXp, isEn)} 🥚
+                              {formatXp(info.baseXp, lang)} XP · {formatXp(info.luckyEggXp, lang)} 🥚
                             </div>
                           </div>
                           {isOpen ? (
@@ -2103,7 +2150,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                 )}
 
                 <div className="text-[10.5px] text-zinc-500 leading-snug">
-                  {isEn ? postcardMatch.reasonEn : postcardMatch.reasonEs}
+                  {tr(postcardMatch.reasonEs, postcardMatch.reasonEn, lang)}
                 </div>
 
                 {/* Confirm / Correct to teach the app! */}

@@ -1,13 +1,13 @@
 {
-  "versionName": "3.5.13",
-  "versionCode": 48,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.13/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Auditoría integral de rendimiento, seguridad y estabilidad: vitrinas de Shundos y Nundos con disfraces, botón «Tengo entrada» por evento, descarte de shinies no activos en eventos, nombres y filtros japoneses completos en toda la app, carga mucho más rápida, diagnóstico de desarrollador operativo, subregiones prioritarias en Vivillon Android y botones de color de círculo en Captura β.",
+  "versionName": "3.6.0",
+  "versionCode": 49,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.6.0/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Descarga OTA rápida con buffer de 64 KB y progreso 1 % a 1 %, fusión segura en 1 toque de duplicados OCR en Amistad XP, limpieza global de reglas Vivillon (60 entradas verificadas) y revisión completa del japonés al 100 % sin fugas en español en toda la app.",
   "highlights": [
-    "Vitrinas de Shundos (100% ★) y Nundos (0%) con disfraces: elige cualquier disfraz con su sprite real y exhibe varios disfraces del mismo Pokémon lado a lado",
-    "Eventos y Misiones: botón «Tengo entrada» independiente por evento (oculto en gratuitos), descarte de Pokémon solo buscados por Shiny si su shiny no está activo ni debuta y corrección «misiones»",
-    "Japonés completo en todos los paneles: nombres oficiales de Pokémon, búsqueda bilingüe, disfraces/formas, filtros nativos (色違い&, !おきにいり, 0こうげき&0ぼうぎょ&0HP) y botón Atrás en EN/JA",
-    "Rendimiento, seguridad y Android nativo: carga perezosa sin peticiones redundantes, limpieza de salas legacy, Menú Rápido en tema claro arreglado, diagnóstico dev operativo, seguridad servidor reforzada, subregiones Vivillon prioritarias en Android y botones de color de círculo en Captura β"
+    "Actualización OTA mucho más rápida: descarga Android con buffer de 64 KB sin compresión redundante y barra fluida del 1 % al 100 %",
+    "Fusión segura de duplicados OCR en Amistad XP: agrupa en 1 toque lecturas por símbolos parecidos (O/0, I/l/1) conservando corazones y Vivillon, sin tocar cuentas distintas",
+    "Base global de Vivillon depurada (60 reglas limpias y 2 dudas marcadas para revisar)",
+    "Japonés revisado al 100 % (0 fugas en español): 24 paneles, 345 formas, 177 disfraces, 72 ubicaciones regionales, eventos en vivo, misiones, política de privacidad y notificaciones"
   ],
-  "publishedAt": "2026-12-27T17:30:00Z"
+  "publishedAt": "2026-12-27T18:13:00Z"
 }

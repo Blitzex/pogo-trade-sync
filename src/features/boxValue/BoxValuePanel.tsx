@@ -8,7 +8,12 @@ import {
   ClipboardPaste,
   X,
 } from 'lucide-react';
-import { BOX_CATALOG_REVISION, DEFAULT_BOX_ITEMS } from './boxCatalog';
+import {
+  BOX_CATALOG_REVISION,
+  DEFAULT_BOX_ITEMS,
+  getBoxItemLabel,
+  getBoxItemShortLabel,
+} from './boxCatalog';
 import {
   evaluateShopBox,
   parseBoxTextHelper,
@@ -16,24 +21,8 @@ import {
 } from './boxValueEngine';
 import { useI18n } from '../../i18n/useI18n';
 
-const BOX_ITEM_EN: Record<string, { label: string; shortLabel: string }> = {
-  premium_pass: { label: 'Premium Battle Pass', shortLabel: 'Premium Pass' },
-  remote_pass: { label: 'Remote Raid Pass', shortLabel: 'Remote Pass' },
-  super_incubator: { label: 'Super Incubator', shortLabel: 'Super Inc.' },
-  incubator: { label: 'Incubator', shortLabel: 'Incubator' },
-  max_particles: { label: 'Max Particle Pack (800)', shortLabel: 'Max Particles' },
-  elite_tm: { label: 'Elite TM (Fast / Charged)', shortLabel: 'Elite TM' },
-  storage_upgrade: { label: 'Item Bag / Pokémon Storage (+50)', shortLabel: 'Storage +50' },
-  star_piece: { label: 'Star Piece', shortLabel: 'Star Piece' },
-  lucky_egg: { label: 'Lucky Egg', shortLabel: 'Lucky Egg' },
-  poffin: { label: 'Poffin', shortLabel: 'Poffin' },
-  rocket_radar: { label: 'Rocket Radar', shortLabel: 'Rocket Radar' },
-  incense: { label: 'Incense / Lure Module', shortLabel: 'Incense/Lure' },
-  filler_items: { label: 'Farmable filler (Balls / Potions / Revives)', shortLabel: 'Filler' },
-};
-
 export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ onToast }) => {
-  const { isEn, t } = useI18n();
+  const { lang, t } = useI18n();
   const [priceInput, setPriceInput] = useState('');
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [preset, setPreset] = useState<BoxValuePreset>('all');
@@ -83,17 +72,16 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
     setPasteText('');
   };
 
-  const verdictDisplayLabel = !isEn
-    ? result.verdictLabel
-    : result.boxPriceCoins === 0 || result.totalItems === 0
-    ? 'Add items & price'
-    : result.verdict === 'chollo'
-    ? '🔥 Great deal'
-    : result.verdict === 'buena'
-    ? '✅ Good deal'
-    : result.verdict === 'timo'
-    ? '❌ Bad deal (Rip-off)'
-    : '⚖️ Fair / average';
+  const verdictDisplayLabel =
+    result.boxPriceCoins === 0 || result.totalItems === 0
+      ? t('Añade objetos y precio', 'Add items & price', 'アイテムと価格を入力')
+      : result.verdict === 'chollo'
+      ? t('🔥 Chollo', '🔥 Great deal', '🔥 超お得')
+      : result.verdict === 'buena'
+      ? t('✅ Buena oferta', '✅ Good deal', '✅ お得')
+      : result.verdict === 'timo'
+      ? t('❌ Mala oferta (Timo)', '❌ Bad deal (Rip-off)', '❌ 割高')
+      : t('⚖️ Normal / justa', '⚖️ Fair / average', '⚖️ 普通');
 
   const verdictStyle =
     result.verdict === 'chollo'
@@ -193,15 +181,18 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
           </div>
           {result.costPerKeyItem.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {result.costPerKeyItem.map((k) => (
-                <span
-                  key={k.id}
-                  className="px-2 py-0.5 rounded-full bg-black/20 text-[10px] font-mono font-bold"
-                >
-                  {isEn ? (BOX_ITEM_EN[k.id]?.shortLabel ?? k.label) : k.label}:{' '}
-                  {k.effectiveCoins} {t('PC/u', 'Coins/ea')}
-                </span>
-              ))}
+              {result.costPerKeyItem.map((k) => {
+                const catalogItem = DEFAULT_BOX_ITEMS.find((i) => i.id === k.id);
+                return (
+                  <span
+                    key={k.id}
+                    className="px-2 py-0.5 rounded-full bg-black/20 text-[10px] font-mono font-bold"
+                  >
+                    {catalogItem ? getBoxItemShortLabel(catalogItem, lang) : k.label}:{' '}
+                    {k.effectiveCoins} {t('PC/u', 'Coins/ea')}
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>
@@ -281,10 +272,8 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
           {DEFAULT_BOX_ITEMS.map((item) => {
             const qty = counts[item.id] ?? 0;
             const unitVal = customPrices[item.id] ?? item.marketCoins;
-            const itemLabel = isEn ? (BOX_ITEM_EN[item.id]?.label ?? item.label) : item.label;
-            const itemShortLabel = isEn
-              ? (BOX_ITEM_EN[item.id]?.shortLabel ?? item.shortLabel)
-              : item.shortLabel;
+            const itemLabel = getBoxItemLabel(item, lang);
+            const itemShortLabel = getBoxItemShortLabel(item, lang);
             return (
               <div
                 key={item.id}
@@ -389,7 +378,7 @@ export const BoxValuePanel: React.FC<{ onToast?: (msg: string) => void }> = ({ o
                   className="flex items-center justify-between gap-2 text-xs px-3 py-1.5 rounded-xl bg-zinc-100/75"
                 >
                   <span className="font-semibold text-zinc-800 truncate">
-                    {isEn ? (BOX_ITEM_EN[item.id]?.shortLabel ?? item.shortLabel) : item.shortLabel}
+                    {getBoxItemShortLabel(item, lang)}
                   </span>
                   <input
                     type="number"

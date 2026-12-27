@@ -225,6 +225,7 @@ public class ApkUpdaterPlugin extends Plugin {
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(30000);
                     conn.setRequestProperty("User-Agent", "PoGO-Trade-Sync-Android");
+                    conn.setRequestProperty("Accept-Encoding", "identity");
                     int code = conn.getResponseCode();
                     if (code == HttpURLConnection.HTTP_MOVED_TEMP
                         || code == HttpURLConnection.HTTP_MOVED_PERM
@@ -259,16 +260,16 @@ public class ApkUpdaterPlugin extends Plugin {
                 long downloaded = 0;
                 int lastReportedPercent = -1;
 
-                try (InputStream in = conn.getInputStream();
-                     FileOutputStream out = new FileOutputStream(apkFile)) {
-                    byte[] buffer = new byte[16384];
+                try (InputStream in = new java.io.BufferedInputStream(conn.getInputStream(), 65536);
+                     java.io.OutputStream out = new java.io.BufferedOutputStream(new FileOutputStream(apkFile), 65536)) {
+                    byte[] buffer = new byte[65536];
                     int bytesRead;
                     while ((bytesRead = in.read(buffer)) != -1) {
                         out.write(buffer, 0, bytesRead);
                         downloaded += bytesRead;
                         if (totalBytes > 0) {
                             int pct = (int) ((downloaded * 100L) / totalBytes);
-                            if (pct != lastReportedPercent && (pct % 5 == 0 || pct == 100)) {
+                            if (pct != lastReportedPercent) {
                                 lastReportedPercent = pct;
                                 JSObject prog = new JSObject();
                                 prog.put("percent", pct);

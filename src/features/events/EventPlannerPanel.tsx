@@ -31,7 +31,7 @@ import { UNOWN_ALPHABET, getFormAssetUrl } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import { analyzeRaidBoss } from '../raids/raidEngine';
-import { useI18n } from '../../i18n/useI18n';
+import { getDateLocale, useI18n } from '../../i18n/useI18n';
 import { translateDateRangeText, translateEventText } from '../../i18n/dynamicTranslator';
 import { copyTextToClipboard } from '../../services/storageService';
 import {
@@ -162,6 +162,47 @@ const EN_EVENT_CATALOG_COPY: Record<string, string> = {
   'Mayor probabilidad variocolor, Formidables adicionales y recompensas exclusivas (pendiente de anuncio oficial)':
     'Boosted Shiny odds, extra Mighty Pokémon, and exclusive rewards (pending official announcement)',
 };
+
+function localizeCustomEntryDisplayName(
+  dexId: number,
+  rawName: string,
+  lang: AppLanguage
+): string {
+  if (lang !== 'ja') return localizeEventCopy(rawName, lang);
+  const raw = rawName.trim();
+  const translatedWhole = localizeEventCopy(raw, 'ja');
+  const jaSp = getLocalizedSpeciesNameById(dexId, 'ja');
+  const baseSp = POKEDEX_BY_ID.get(dexId)?.name ?? '';
+  if (!baseSp) return translatedWhole;
+  if (raw.toLowerCase() === baseSp.toLowerCase()) return jaSp;
+  const esc = baseSp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Handle "Mega <Species>"
+  if (new RegExp(`^Mega\\s+${esc}$`, 'i').test(raw)) {
+    return `メガ${jaSp}`;
+  }
+  // Handle "<Species> de Alola/Galar/Hisui/Paldea (...)"
+  const regMatch = raw.match(new RegExp(`^${esc}\\s+de\\s+(Alola|Galar|Hisui|Paldea)(.*)$`, 'i'));
+  if (regMatch) {
+    const regJa: Record<string, string> = {
+      alola: 'アローラ',
+      galar: 'ガラル',
+      hisui: 'ヒスイ',
+      paldea: 'パルデア',
+    };
+    const prefix = regJa[regMatch[1].toLowerCase()] ?? '';
+    const rest = regMatch[2].trim();
+    return rest ? `${prefix}${jaSp}${localizeEventCopy(rest, 'ja')}` : `${prefix}${jaSp}`;
+  }
+  // If translateEventText already produced a complete Japanese name (e.g. "パーティーシルクハットピカチュウ")
+  if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(translatedWhole) && !new RegExp(`\\b${esc}\\b`, 'i').test(translatedWhole)) {
+    return translatedWhole;
+  }
+  // Replace the Western species name with Japanese species name while keeping translated suffix
+  const replaced = translatedWhole.replace(new RegExp(`\\b${esc}\\b`, 'i'), jaSp);
+  if (replaced !== translatedWhole) return replaced;
+  const stripped = raw.replace(new RegExp(`^${esc}\\s*`, 'i'), '').trim();
+  return stripped ? `${jaSp} ${localizeEventCopy(stripped, 'ja')}` : jaSp;
+}
 
 function localizeEventCopy(raw: string, lang: AppLanguage): string {
   if (lang === 'es' || !raw) return raw;
@@ -409,7 +450,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     setRefreshingCatalog(true);
     try {
       const res = await refreshDataCatalog();
-      const nowTime = new Date().toLocaleTimeString(isEn ? 'en-US' : 'es-ES', {
+      const nowTime = new Date().toLocaleTimeString(getDateLocale(lang), {
         hour: '2-digit',
         minute: '2-digit',
       });
@@ -417,9 +458,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
       if (res.ok && res.status.source === 'cached_remote') {
         setRemoteEvents(loadCachedRemoteEventsSync());
       }
-      const syncedMessage = isEn
-        ? res.message.replace(/^Base de datos actualizada\b/i, 'Database updated')
-        : res.message;
+      const syncedMessage =
+        lang === 'ja'
+          ? res.message.replace(/^Base de datos actualizada\b/i, 'データベースを更新しました')
+          : isEn
+            ? res.message.replace(/^Base de datos actualizada\b/i, 'Database updated')
+            : res.message;
       onToast(
         res.ok && res.status.source === 'cached_remote'
           ? syncedMessage
@@ -806,7 +850,12 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
         {liveRemovalPrompt && liveRemovalPrompt.markKey === markKey && onMarkObtainedInList && (
           <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
             <span className="text-zinc-800 font-semibold">
-              {isEn ? (
+              {lang === 'ja' ? (
+                <>
+                  <strong>{liveRemovalPrompt.displayName}</strong>（
+                  {liveRemovalPrompt.category === 'hundo' ? '100%' : '色違い'}）を捕まえましたか？
+                </>
+              ) : isEn ? (
                 <>
                   Already caught <strong>{liveRemovalPrompt.displayName}</strong>{' '}
                   ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
@@ -1780,7 +1829,11 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                                       keyId: `${section.id}-m${gIdx}-e${eIdx}-${custom.markKey}`,
                                       markKey: custom.markKey,
                                       dexId: custom.dexId,
-                                      displayName: localizeEventCopy(custom.displayName, lang),
+                                      displayName: localizeCustomEntryDisplayName(
+                                        custom.dexId,
+                                        custom.displayName,
+                                        lang
+                                      ),
                                       subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${localizeEventCopy(custom.subtitle, lang)}` : ''}`,
                                       access,
                                       boostedShiny: custom.boostedShiny,
@@ -1822,23 +1875,11 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                               keyId: `${section.id}-custom-${custom.markKey}`,
                               markKey: custom.markKey,
                               dexId: custom.dexId,
-                              displayName:
-                                lang === 'ja'
-                                  ? (() => {
-                                      const jaSp = getLocalizedSpeciesNameById(custom.dexId, 'ja');
-                                      const baseSp = POKEDEX_BY_ID.get(custom.dexId)?.name ?? '';
-                                      const raw = custom.displayName.trim();
-                                      if (!baseSp || raw.toLowerCase() === baseSp.toLowerCase()) {
-                                        return jaSp;
-                                      }
-                                      const stripped = raw
-                                        .replace(new RegExp(`^${baseSp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`, 'i'), '')
-                                        .trim();
-                                      return stripped
-                                        ? `${jaSp} ${localizeEventCopy(stripped, lang)}`
-                                        : jaSp;
-                                    })()
-                                  : localizeEventCopy(custom.displayName, lang),
+                              displayName: localizeCustomEntryDisplayName(
+                                custom.dexId,
+                                custom.displayName,
+                                lang
+                              ),
                               subtitle: `#${formatDexNumber(custom.dexId)}${custom.subtitle ? ` · ${localizeEventCopy(custom.subtitle, lang)}` : ''}`,
                               access,
                               boostedShiny: custom.boostedShiny,

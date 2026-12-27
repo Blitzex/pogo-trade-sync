@@ -42,9 +42,25 @@ function formatHomeNumber(id: number): string {
   return String(id).padStart(4, '0');
 }
 
-function localizeRegionTagLabel(tag: string, isEn: boolean): string {
+function localizeRegionTagLabel(tag: string, lang: AppLanguage): string {
   const norm = normalizeToken(tag);
-  if (isEn && norm === 'teselia') return 'Unova';
+  if (lang === 'ja') {
+    const jaMap: Record<string, string> = {
+      kanto: 'カントー',
+      johto: 'ジョウト',
+      hoenn: 'ホウエン',
+      sinnoh: 'シンオウ',
+      teselia: 'イッシュ',
+      unova: 'イッシュ',
+      kalos: 'カロス',
+      alola: 'アローラ',
+      galar: 'ガラル',
+      hisui: 'ヒスイ',
+      paldea: 'パルデア',
+    };
+    return jaMap[norm] ?? tag;
+  }
+  if (lang === 'en' && norm === 'teselia') return 'Unova';
   return tag.charAt(0).toUpperCase() + tag.slice(1);
 }
 
@@ -272,7 +288,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
   onToggleFormObtained,
   onChangeFilter,
 }) => {
-  const { lang, isEn, t } = useI18n();
+  const { lang, t } = useI18n();
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | FormGroupKind>('all');
   const [statusFilter, setStatusFilter] = useState<'missing' | 'all' | 'obtained'>(() => {
@@ -331,7 +347,8 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
             normalizeToken(translateFormVariantLabel(v.label, 'en', v.id)).includes(q) ||
             (v.regionTag &&
               (normalizeToken(v.regionTag).includes(q) ||
-                normalizeToken(localizeRegionTagLabel(v.regionTag, true)).includes(q))) ||
+                normalizeToken(localizeRegionTagLabel(v.regionTag, 'en')).includes(q) ||
+                localizeRegionTagLabel(v.regionTag, 'ja').includes(search.trim()))) ||
             (formLocRaw &&
               (normalizeToken(formLocRaw).includes(q) ||
                 normalizeToken(translateRegionalDisplay(formLocRaw, 'en')).includes(q))) ||
@@ -545,7 +562,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 regionalVariants
                   .map((v) => v.regionTag)
                   .filter((r): r is string => Boolean(r))
-                  .map((r) => localizeRegionTagLabel(r, isEn))
+                  .map((r) => localizeRegionTagLabel(r, lang))
               )
             );
             const displaySpeciesName = getLocalizedSpeciesNameById(

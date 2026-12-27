@@ -227,9 +227,12 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
         snapshot: sf.snapshot,
         isSynced: false,
         isOnline: false,
-        presenceLabel: isEn
-          ? 'Waiting for their first list sync'
-          : 'Pendiente de subir su primera lista',
+        presenceLabel:
+          lang === 'ja'
+            ? '初回のリスト同期待ち'
+            : isEn
+              ? 'Waiting for their first list sync'
+              : 'Pendiente de subir su primera lista',
       });
     }
 
@@ -255,7 +258,7 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
       const bPin = pinnedSet.has(b.normalizedUsername.toLowerCase()) ? 0 : 1;
       if (aPin !== bPin) return aPin - bPin;
       if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
-      return a.username.localeCompare(b.username, isEn ? 'en' : 'es');
+      return a.username.localeCompare(b.username, lang === 'ja' ? 'ja' : isEn ? 'en' : 'es');
     });
     return { friendsList: sorted, allFriendsByNorm: byNorm, totalFriendsCount: items.length };
   }, [
@@ -915,7 +918,12 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                 <div className="p-4 rounded-2xl bg-zinc-100 border border-zinc-200/70 text-center space-y-2">
                   <Users className="w-5 h-5 mx-auto text-zinc-400" />
                   <p className="text-xs text-zinc-500">
-                    {isEn ? (
+                    {lang === 'ja' ? (
+                      <>
+                        まだフレンドが登録されていません。<strong>マイプロフィール</strong>から自分のコードを共有するか、
+                        <strong>+ 追加</strong>から申請を送ってください。
+                      </>
+                    ) : isEn ? (
                       <>
                         You haven&apos;t added any friends yet. Share your code from{' '}
                         <strong>My Profile</strong> or send a request in <strong>+ Add</strong>.
@@ -1082,7 +1090,12 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                 {t('Enviar solicitud de amistad', 'Send friend request')}
               </div>
               <p className="text-[11px] text-zinc-500 leading-relaxed">
-                {isEn ? (
+                {lang === 'ja' ? (
+                  <>
+                    相手の<strong>アプリのフレンドコード</strong>（8桁 例：<code>4829-7163</code>）、
+                    <strong>@ユーザー名</strong>、または<strong>Pokémon GOフレンドコード</strong>を入力してください。
+                  </>
+                ) : isEn ? (
                   <>
                     Enter their <strong>app Friend Code</strong> (8 digits, e.g.{' '}
                     <code>4829-7163</code>), their <strong>@username</strong>, or their{' '}
@@ -1121,7 +1134,11 @@ export const RoomManagementModal: React.FC<RoomManagementModalProps> = ({
                   : t('Enviar solicitud de amistad', 'Send friend request')}
               </button>
               <p className="text-[10.5px] text-zinc-500 text-center">
-                {isEn ? (
+                {lang === 'ja' ? (
+                  <>
+                    プライバシー保護のため、リストやPokémon GOコードは申請が承認された後にのみ共有されます。自分のフレンドコードは<strong>マイプロフィール</strong>で確認できます。
+                  </>
+                ) : isEn ? (
                   <>
                     For privacy, your lists and Pokémon GO codes are only shared once the request is accepted. Your own friend code is in <strong>My Profile</strong>.
                   </>

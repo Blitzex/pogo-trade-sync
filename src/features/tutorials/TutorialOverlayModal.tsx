@@ -49,10 +49,10 @@ function renderTutorialIcon(icon: TutorialIconId): React.ReactNode {
 
 function renderGenericDemo(
   demoKind: TutorialDemoKind | undefined,
-  i18n: Pick<I18nHookValue, 'isEn' | 't' | 'strings'>
+  i18n: Pick<I18nHookValue, 'lang' | 'isEn' | 't' | 'strings'>
 ): React.ReactNode {
   if (!demoKind) return null;
-  const { isEn, t, strings } = i18n;
+  const { lang, isEn, t, strings } = i18n;
 
   if (demoKind === 'pokedex-raichu-alola') {
     return (
@@ -67,15 +67,21 @@ function renderGenericDemo(
               alt={t('Raichu de Alola', 'Alolan Raichu')}
               className="w-14 h-14 object-contain"
             />
-            <span className="text-[10px] font-bold text-zinc-900">Raichu</span>
+            <span className="text-[10px] font-bold text-zinc-900">
+              {lang === 'ja' ? 'ライチュウ' : 'Raichu'}
+            </span>
             <span className="mt-1 px-2 py-0.5 rounded-full team-pill-active text-[8.5px] font-mono font-bold flex items-center gap-0.5">
               <Plus className="w-2.5 h-2.5" />
-              //alola
+              {lang === 'ja' ? '//アローラ' : '//alola'}
             </span>
           </div>
         </div>
         <div className="text-[11px] text-zinc-600 leading-snug">
-          {isEn ? (
+          {lang === 'ja' ? (
+            <>
+              表示例：スプライトをタップして所持済みにするか、<strong className="text-zinc-900">+ すがた / //アローラ</strong>のタグからリージョンフォームや性別を設定できます。
+            </>
+          ) : isEn ? (
             <>
               Visual example: tap the sprite to mark it caught or tap the{' '}
               <strong className="text-zinc-900">+ Form / //alola</strong> pill to adjust regional

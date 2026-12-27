@@ -35,8 +35,11 @@ import {
   isRemoteTradeAvailable,
   resolveKnownFriendshipForFriend,
 } from '../friendship/friendshipXpEngine';
-import { translateEventText } from '../../i18n/dynamicTranslator';
-import { useI18n } from '../../i18n/useI18n';
+import {
+  translateCostumeName as translateCostumeNameUnified,
+  translateEventText,
+} from '../../i18n/dynamicTranslator';
+import { getDateLocale, useI18n } from '../../i18n/useI18n';
 import { copyTextToClipboard } from '../../services/storageService';
 import {
   FRIENDSHIP_LABELS,
@@ -57,8 +60,9 @@ import type {
 } from '../../types/appTypes';
 import { getTeamTheme } from '../../theme/teamTheme';
 
-function translateCostumeName(raw: string, isEn: boolean): string {
-  if (!isEn || !raw) return raw;
+function translateCostumeName(raw: string, lang: 'es' | 'en' | 'ja'): string {
+  if (lang === 'es' || !raw) return raw;
+  if (lang === 'ja') return translateCostumeNameUnified(raw, 'ja');
   return translateEventText(raw, 'en')
     .replace(/\bGorro de fiesta\b/gi, 'Party Hat')
     .replace(/\bGorro de Navidad\b/gi, 'Santa Hat')
@@ -492,8 +496,8 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
           </div>
         </div>
         <span className="text-[10px] font-mono font-bold text-amber-400 shrink-0">
-          {m.stardustRegistered.toLocaleString(isEn ? 'en-US' : 'es-ES')} /{' '}
-          {m.stardustUnregistered.toLocaleString(isEn ? 'en-US' : 'es-ES')} {t('polvo', 'dust')}
+          {m.stardustRegistered.toLocaleString(getDateLocale(lang))} /{' '}
+          {m.stardustUnregistered.toLocaleString(getDateLocale(lang))} {t('polvo', 'dust')}
         </span>
       </div>
     );
@@ -914,7 +918,11 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               )}
             </div>
             <p className="text-[11px] text-zinc-500 leading-snug">
-              {isEn ? (
+              {lang === 'ja' ? (
+                <>
+                  <strong>100%</strong>と<strong>色違い</strong>の検索コードで未所持のポケモンが自動反映されます。ここで編集する必要はなく、ポケモン図鑑で更新すると即座に同期されます。
+                </>
+              ) : isEn ? (
                 <>
                   Auto-updated with what is missing in your <strong>Hundos (100%)</strong> and{' '}
                   <strong>Shinies</strong> search codes. No need to manage it here; edit your
@@ -951,7 +959,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                   : 'text-zinc-500'
               }`}
             >
-              ★ Shinies ({myWantedShinyEntries.length})
+              ★ {t('Shinies', 'Shinies', '色違い')} ({myWantedShinyEntries.length})
             </button>
           </div>
 
@@ -995,7 +1003,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
               <div className="flex flex-wrap gap-1.5">
                 {unregisteredCostumes.slice(0, 18).map((c) => {
                   const icon = getCostumeIconUrl(c, wantedCategoryTab === 'shiny');
-                  const displayCostumeName = translateCostumeName(c.costumeName, isEn);
+                  const displayCostumeName = translateCostumeName(c.costumeName, lang);
                   return (
                     <span
                       key={c.id}
@@ -1009,7 +1017,7 @@ export const TradeMatchPanel: React.FC<TradeMatchPanelProps> = ({
                         />
                       )}
                       <span>
-                        {c.pokemonName} · {displayCostumeName}
+                        {getLocalizedSpeciesNameById(c.dexId, lang, c.pokemonName)} · {displayCostumeName}
                       </span>
                     </span>
                   );

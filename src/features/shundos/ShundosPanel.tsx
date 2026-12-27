@@ -246,8 +246,44 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
 
     const ownedSet = useMemo(() => new Set(ownedIds), [ownedIds]);
 
-    const formatRegionLabel = (region: string) =>
-      isEn && region === 'Teselia' ? 'Unova' : region;
+    const formatRegionLabel = (region: string) => {
+      if (lang === 'ja') {
+        const jaMap: Record<string, string> = {
+          Kanto: 'カントー',
+          Johto: 'ジョウト',
+          Hoenn: 'ホウエン',
+          Sinnoh: 'シンオウ',
+          Teselia: 'イッシュ',
+          Kalos: 'カロス',
+          Alola: 'アローラ',
+          Galar: 'ガラル',
+          Hisui: 'ヒスイ',
+          Paldea: 'パルデア',
+          Desconocida: 'GO図鑑',
+        };
+        return jaMap[region] ?? region;
+      }
+      return isEn && region === 'Teselia' ? 'Unova' : region;
+    };
+
+    const formatGenTitle = (gen: { id: string; title: string }) => {
+      if (lang === 'ja') {
+        const jaMap: Record<string, string> = {
+          kanto: '第1世代 · カントー',
+          johto: '第2世代 · ジョウト',
+          hoenn: '第3世代 · ホウエン',
+          sinnoh: '第4世代 · シンオウ',
+          teselia: '第5世代 · イッシュ',
+          kalos: '第6世代 · カロス',
+          alola: '第7世代 · アローラ',
+          galar: '第8世代 · ガラル / ヒスイ',
+          paldea: '第9世代 · パルデア',
+          desconocida: 'GO図鑑 · メルタン',
+        };
+        return jaMap[gen.id] ?? gen.title;
+      }
+      return isEn ? gen.title.replace('Teselia', 'Unova') : gen.title;
+    };
 
     const matchesSearch = (p: PokemonSpecies, q: string) => {
       if (!q) return true;
@@ -815,7 +851,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                           style={{ background: genTheme.barGradient }}
                         />
                         <span className="text-xs font-extrabold text-zinc-900 truncate">
-                          {isEn ? gen.title.replace('Teselia', 'Unova') : gen.title}
+                          {formatGenTitle(gen)}
                         </span>
                         <span className="text-[10px] font-mono text-zinc-500 shrink-0">
                           {gen.rangeLabel}

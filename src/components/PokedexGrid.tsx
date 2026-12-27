@@ -392,9 +392,95 @@ const NOTE_TAG_EN_MAP: Readonly<Record<string, string>> = {
   cofre: 'chest',
 };
 
-function localizeNoteTag(tag: string, isEn: boolean): string {
-  if (!isEn) return tag;
+const NOTE_TAG_JA_MAP: Readonly<Record<string, string>> = {
+  kanto: 'カントー',
+  johto: 'ジョウト',
+  hoenn: 'ホウエン',
+  sinnoh: 'シンオウ',
+  teselia: 'イッシュ',
+  unova: 'イッシュ',
+  kalos: 'カロス',
+  alola: 'アローラ',
+  galar: 'ガラル',
+  hisui: 'ヒスイ',
+  paldea: 'パルデア',
+  macho: 'オス',
+  hembra: 'メス',
+  combate: 'コンバット',
+  ardiente: 'ブレイズ',
+  acuatica: 'ウォーター',
+  sol: 'たいよう',
+  lluvia: 'あまみず',
+  hielo: 'ゆきぐも',
+  ataque: 'アタック',
+  defensa: 'ディフェンス',
+  velocidad: 'スピード',
+  planta: 'くさき',
+  arena: 'すなち',
+  basura: 'ゴミ',
+  encapuchado: 'ネガ',
+  soleado: 'ポジ',
+  oeste: 'にし',
+  este: 'ひがし',
+  calor: 'ヒート',
+  lavado: 'ウォッシュ',
+  frio: 'フロスト',
+  ventilador: 'スピン',
+  corte: 'カット',
+  roja: '赤',
+  rojo: '赤',
+  azul: '青',
+  blanca: '白',
+  blanco: '白',
+  amarilla: '黄',
+  amarillo: '黄',
+  naranja: 'オレンジ',
+  verde: '緑',
+  anil: 'あい色',
+  violeta: '紫',
+  primavera: '春',
+  verano: '夏',
+  otono: '秋',
+  invierno: '冬',
+  avatar: 'けしん',
+  totem: 'れいじゅう',
+  salvaje: 'やせい',
+  corazon: 'ハート',
+  estrella: 'スター',
+  rombo: 'ダイヤ',
+  senorita: 'レディ',
+  dama: 'マダム',
+  caballero: 'ジェントル',
+  aristocrata: 'クイーン',
+  faraon: 'キングダム',
+  kabuki: 'カブキ',
+  pequeno: 'ちいさい',
+  grande: 'おおきい',
+  extragrande: 'とくだい',
+  apasionado: 'めらめら',
+  animado: 'ぱちぱち',
+  placido: 'ふらふら',
+  refinado: 'まいまい',
+  diurno: 'まひる',
+  nocturno: 'まよなか',
+  crepuscular: 'たそがれ',
+  origen: 'オリジン',
+  modificada: 'アナザー',
+  tierra: 'ランド',
+  cielo: 'スカイ',
+  curvada: 'そった',
+  languida: 'たれた',
+  recta: 'のびた',
+  andante: 'とほ',
+  cofre: 'はこ',
+  normal: '通常',
+  base: '通常',
+};
+
+function localizeNoteTag(tag: string, lang: AppLanguage): string {
+  if (lang === 'es') return tag;
   const norm = normalizeToken(tag);
+  if (lang === 'ja') return NOTE_TAG_JA_MAP[norm] ?? tag;
   return NOTE_TAG_EN_MAP[norm] ?? tag;
 }
 
@@ -512,7 +598,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   onOpenProfile,
   focusLocalRegionalsNonce,
 }) => {
-  const { lang, isEn, t } = useI18n();
+  const { lang, t } = useI18n();
   const [homeTab, setHomeTab] = useState<HomeDexTab>('nacional');
   const [expandedOthersKeys, setExpandedOthersKeys] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
@@ -1094,7 +1180,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           )}
           <img
             src={spriteUrl}
-            alt={regionalContext ? `${p.name} (${localizeRegionName(regionalContext, isEn)})` : p.name}
+            alt={
+              regionalContext
+                ? `${getLocalizedSpeciesName(p, lang)} (${localizeRegionName(regionalContext, lang)})`
+                : getLocalizedSpeciesName(p, lang)
+            }
             loading="lazy"
             decoding="async"
             className={`w-[74px] h-[74px] object-contain${unavailableReason ? ' grayscale opacity-55' : ''}`}
@@ -1134,7 +1224,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
               <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[9px] font-mono font-semibold truncate max-w-full">
                 {t('solo', 'only')} //
                 {cls?.missingAlternateRegions[0]
-                  ? localizeRegionName(cls.missingAlternateRegions[0], isEn).toLowerCase()
+                  ? localizeRegionName(cls.missingAlternateRegions[0], lang).toLowerCase()
                   : ''}
               </div>
             )}
@@ -1156,7 +1246,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                 className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate border border-current/20 hover:brightness-110 active:scale-95 transition text-center"
                 title={t('Editar formas y notas', 'Edit forms and notes')}
               >
-                {visibleNotes.slice(0, 2).map((n) => `//${localizeNoteTag(n, isEn)}`).join(' ')}
+                {visibleNotes.slice(0, 2).map((n) => `//${localizeNoteTag(n, lang)}`).join(' ')}
                 {visibleNotes.length > 2 ? ` +${visibleNotes.length - 2}` : ''}
               </button>
             ) : (
@@ -1481,7 +1571,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                             style={{ background: genTheme.barGradient }}
                           />
                           <span className="text-[13px] font-extrabold text-zinc-900 leading-tight">
-                            {localizeGenTitle(sec, isEn)}
+                            {localizeGenTitle(sec, lang)}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0 font-mono text-xs font-bold">
@@ -1658,7 +1748,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           key={n}
                           className="px-2 py-0.5 rounded-full team-pill-active text-[10px] font-mono font-semibold"
                         >
-                          //{localizeNoteTag(n, isEn)}
+                          //{localizeNoteTag(n, lang)}
                         </span>
                       ))}
                       {hiddenCount > 0 && (
@@ -1707,7 +1797,8 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                         className="w-7 h-7 object-contain shrink-0"
                       />
                       <span className="text-xs font-bold text-zinc-900 truncate">
-                        {t('N.°', 'No.')} {formatHomeNumber(e.dexId)} {sp?.name}
+                        {t('N.°', 'No.')} {formatHomeNumber(e.dexId)}{' '}
+                        {sp ? getLocalizedSpeciesName(sp, lang) : ''}
                       </span>
                     </div>
                     <span className="text-[10px] font-bold text-zinc-400 shrink-0">
@@ -1725,7 +1816,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                         }}
                         className="px-2 py-0.5 rounded-full team-pill-active text-[10px] font-mono font-semibold"
                       >
-                        //{localizeNoteTag(n, isEn)}
+                        //{localizeNoteTag(n, lang)}
                       </button>
                     ))}
                     {hiddenCount > 0 && (
@@ -1954,11 +2045,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                             >
                               <img
                                 src={formSprite}
-                                alt={`${editingSpecies.name} ${localizeNoteTag(sug, isEn)}`}
+                                alt={`${getLocalizedSpeciesName(editingSpecies, lang)} ${localizeNoteTag(sug, lang)}`}
                                 loading="lazy"
                                 className="w-6 h-6 object-contain shrink-0"
                               />
-                              //{localizeNoteTag(sug, isEn)}
+                              //{localizeNoteTag(sug, lang)}
                             </button>
                           );
                         })}
@@ -1982,7 +2073,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                           onClick={() => toggleNoteForDex(editingSpecies.id, note)}
                           className="px-3 py-1 rounded-full text-xs font-mono font-semibold border team-pill-active"
                         >
-                          //{localizeNoteTag(note, isEn)} ✕
+                          //{localizeNoteTag(note, lang)} ✕
                         </button>
                       ))}
                     </div>

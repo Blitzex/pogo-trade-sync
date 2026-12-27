@@ -10,7 +10,7 @@ const DISMISS_KEY = 'tradesync_ios_install_banner_dismissed_v1';
  * to their iPhone Home Screen. Never renders on Android or inside standalone installs.
  */
 export const IosInstallBanner: React.FC = () => {
-  const { isEn, t } = useI18n();
+  const { lang, isEn, t } = useI18n();
   const [dismissed, setDismissed] = useState<boolean>(() => {
     try {
       return typeof window !== 'undefined' && window.localStorage.getItem(DISMISS_KEY) === '1';
@@ -42,7 +42,15 @@ export const IosInstallBanner: React.FC = () => {
           {t('Instálala primero en tu iPhone', 'Install it on your iPhone first')}
         </div>
         <p className="text-[11px] text-slate-300 leading-snug">
-          {isEn ? (
+          {lang === 'ja' ? (
+            <>
+              Safariの{' '}
+              <span className="inline-flex items-center gap-0.5 font-extrabold text-amber-300">
+                <Share className="w-3 h-3 inline" /> 共有
+              </span>{' '}
+              → <strong>「ホーム画面に追加」</strong>をタップしてアイコンから開くと、アカウント・リスト・フレンドが安全に保存されオフラインでも利用できます。
+            </>
+          ) : isEn ? (
             <>
               Tap{' '}
               <span className="inline-flex items-center gap-0.5 font-extrabold text-amber-300">

@@ -35,20 +35,39 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
   const [newTag, setNewTag] = useState('');
   const [showSim, setShowSim] = useState(false);
   const [testDex, setTestDex] = useState('664');
-  const [testNickname, setTestNickname] = useState(() => (isEn ? 'Meadow' : 'Floral'));
+  const [testNickname, setTestNickname] = useState(() =>
+    lang === 'ja' ? 'はなぞの' : isEn ? 'Meadow' : 'Floral'
+  );
   const [testTags, setTestTags] = useState('');
 
   const simulatorPresets = useMemo<{ label: string; mon: SimulatedPokemon }[]>(
     () => [
       {
-        label: isEn ? 'Scatterbug "Meadow"' : 'Scatterbug "Floral"',
-        mon: { dex: 664, nickname: isEn ? 'Meadow' : 'Floral' },
+        label:
+          lang === 'ja'
+            ? 'コフキムシ「はなぞの」'
+            : isEn
+              ? 'Scatterbug "Meadow"'
+              : 'Scatterbug "Floral"',
+        mon: {
+          dex: 664,
+          nickname: lang === 'ja' ? 'はなぞの' : isEn ? 'Meadow' : 'Floral',
+        },
       },
-      { label: 'Farfetch’d (083)', mon: { dex: 83 } },
-      { label: isEn ? 'Shiny Raichu' : 'Raichu Shiny', mon: { dex: 26, shiny: true } },
-      { label: 'Poliwag 100%', mon: { dex: 60, iv100: true } },
+      {
+        label: lang === 'ja' ? 'カモネギ (083)' : 'Farfetch’d (083)',
+        mon: { dex: 83 },
+      },
+      {
+        label: lang === 'ja' ? '色違いライチュウ' : isEn ? 'Shiny Raichu' : 'Raichu Shiny',
+        mon: { dex: 26, shiny: true },
+      },
+      {
+        label: lang === 'ja' ? 'ニョロモ 100%' : 'Poliwag 100%',
+        mon: { dex: 60, iv100: true },
+      },
     ],
-    [isEn]
+    [lang, isEn]
   );
 
   const warnings = useMemo(() => analyzeFilter(config), [config]);
@@ -58,8 +77,22 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
   );
 
   const localizeWarning = (w: FilterAnalysisWarning): string => {
-    if (!isEn) return w.message;
+    if (lang === 'es') return w.message;
     const excludedCount = Object.keys(config.excludedVivillon).length;
+    if (lang === 'ja') {
+      switch (w.code) {
+        case 'ORPHAN_VIVILLON_EXCLUSIONS':
+          return `ビビヨン模様が${excludedCount}件除外されていますが、コフキムシ系 (664–666) はリストにありません。`;
+        case 'ALL_VIVILLON_OBTAINED':
+          return '全20種のビビヨン模様が除外済みです！664・665・666をリストから外せます。';
+        case 'CONFLICT_SHINY':
+          return '競合：「色違い」と「!色違い」が同時に有効なため、0件になります。';
+        case 'CONFLICT_COSTUME':
+          return '競合：「とくべつ」と「!とくべつ」が同時に有効なため、0件になります。';
+        default:
+          return w.message;
+      }
+    }
     switch (w.code) {
       case 'ORPHAN_VIVILLON_EXCLUSIONS':
         return `You have ${excludedCount} Vivillon pattern${excludedCount === 1 ? '' : 's'} excluded, but Scatterbug/Spewpa/Vivillon (664–666) are no longer on your list.`;
@@ -155,7 +188,11 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
           <div className="flex items-start gap-2 text-xs text-amber-800 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
             <span>
-              {isEn ? (
+              {lang === 'ja' ? (
+                <>
+                  現在のコードに<strong>未認識の項目が{unknownItemsCount}件</strong>あります。
+                </>
+              ) : isEn ? (
                 <>
                   There {unknownItemsCount === 1 ? 'is' : 'are'}{' '}
                   <strong>

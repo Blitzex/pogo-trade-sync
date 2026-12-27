@@ -90,6 +90,50 @@ const AVATAR_CATEGORY_EN: Record<TrainerAvatarCategory, string> = {
   npc: 'Professors & NPCs',
 };
 
+const AVATAR_CATEGORY_JA: Record<TrainerAvatarCategory, string> = {
+  pogo: 'Pokémon GO',
+  protagonist: '主人公',
+  champion: 'チャンピオン・ライバル',
+  npc: '博士・トレーナー',
+};
+
+const AVATAR_LABEL_JA: Record<string, string> = {
+  'trainer:red': 'レッド',
+  'trainer:blue': 'グリーン',
+  'trainer:leaf': 'リーフ',
+  'trainer:ethan': 'ヒビキ',
+  'trainer:lyra': 'コトネ',
+  'trainer:silver': 'シルバー',
+  'trainer:brendan': 'ユウキ',
+  'trainer:may': 'ハルカ',
+  'trainer:lucas': 'コウキ',
+  'trainer:dawn': 'ヒカリ',
+  'trainer:hilbert': 'トウヤ',
+  'trainer:hilda': 'トウコ',
+  'trainer:rosa': 'メイ',
+  'trainer:nate': 'キョウヘイ',
+  'trainer:calem': 'カルム',
+  'trainer:victor': 'マサル',
+  'trainer:akari': 'ショウ',
+  'trainer:rei': 'テル',
+  'trainer:cynthia': 'シロナ',
+  'trainer:steven': 'ダイゴ',
+  'trainer:leon': 'ダンデ',
+  'trainer:volo': 'ウォロ',
+  'trainer:lillie': 'リーリエ',
+  'trainer:marnie': 'マリィ',
+  'trainer:nemona': 'ネモ',
+  'trainer:arven': 'ペパー',
+  'trainer:penny': 'ボタン',
+  'trainer:sada': 'オーリム博士',
+  'trainer:rocketgrunt': 'ロケット団したっぱ ♂',
+  'trainer:rocketgruntf': 'ロケット団したっぱ ♀',
+  'trainer:acetrainer': 'エリートトレーナー ♂',
+  'trainer:acetrainerf': 'エリートトレーナー ♀',
+  'trainer:hexmaniac': 'オカルトマニア',
+  'trainer:ballguy': 'ボールガイ',
+};
+
 const AVATAR_LABEL_EN: Record<string, string> = {
   'trainer:red': 'Red',
   'trainer:blue': 'Blue',
@@ -127,10 +171,11 @@ const AVATAR_LABEL_EN: Record<string, string> = {
   'trainer:ballguy': 'Ball Guy',
 };
 
-function getLocalizedAvatarLabel(id: string, isEn: boolean): string | undefined {
+function getLocalizedAvatarLabel(id: string, lang: 'es' | 'en' | 'ja'): string | undefined {
   const found = TRAINER_AVATARS.find((item) => item.id === id);
   if (!found) return undefined;
-  return isEn ? (AVATAR_LABEL_EN[id] ?? found.label) : found.label;
+  if (lang === 'ja') return AVATAR_LABEL_JA[id] ?? AVATAR_LABEL_EN[id] ?? found.label;
+  return lang === 'en' ? (AVATAR_LABEL_EN[id] ?? found.label) : found.label;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -469,7 +514,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </div>
                   <div className="text-[10.5px] text-zinc-500 truncate">
                     {avatarId
-                      ? getLocalizedAvatarLabel(avatarId, isEn) || t('Entrenador Pokémon', 'Pokémon Trainer')
+                      ? getLocalizedAvatarLabel(avatarId, lang) || t('Entrenador Pokémon', 'Pokémon Trainer')
                       : getUnownInitialKey(profile.username)
                         ? t('Por defecto: Unown de tu inicial', 'Default: Unown of your initial')
                         : t('Por defecto: Icono genérico de entrenador', 'Default: Generic trainer icon')}
@@ -532,7 +577,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                           : 'bg-white border-zinc-200 text-zinc-600'
                       }`}
                     >
-                      {isEn ? AVATAR_CATEGORY_EN[cat.id] : cat.label}
+                      {lang === 'ja'
+                        ? AVATAR_CATEGORY_JA[cat.id]
+                        : isEn
+                          ? AVATAR_CATEGORY_EN[cat.id]
+                          : cat.label}
                     </button>
                   ))}
                 </div>
@@ -540,7 +589,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className="grid grid-cols-4 gap-1.5 max-h-52 overflow-y-auto pr-0.5">
                   {TRAINER_AVATARS.filter((item) => item.category === avatarCategory).map((item) => {
                     const selected = avatarId === item.id;
-                    const displayLabel = isEn ? (AVATAR_LABEL_EN[item.id] ?? item.label) : item.label;
+                    const displayLabel =
+                      lang === 'ja'
+                        ? (AVATAR_LABEL_JA[item.id] ?? AVATAR_LABEL_EN[item.id] ?? item.label)
+                        : isEn
+                          ? (AVATAR_LABEL_EN[item.id] ?? item.label)
+                          : item.label;
                     return (
                       <button
                         key={item.id}
@@ -919,7 +973,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <div className="p-3 rounded-2xl bg-zinc-100 border border-zinc-200/70 flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 team-text shrink-0" />
             <div className="text-[11px] text-zinc-600 leading-snug">
-              {isEn ? (
+              {lang === 'ja' ? (
+                <>
+                  プロフィールはユーザー名とパスワードで保護されています。パスワードの変更やクラウドバックアップは<strong>設定 → アカウント</strong>から行えます。
+                </>
+              ) : isEn ? (
                 <>
                   Your profile is protected with your username and password. You can change your password or save a cloud backup in <strong>Settings → Account</strong>.
                 </>

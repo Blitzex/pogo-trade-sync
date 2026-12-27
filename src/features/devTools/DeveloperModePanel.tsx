@@ -38,7 +38,7 @@ import {
   type DeveloperFeedbackItem,
   type PublicDeveloperCard,
 } from '../../services/developerCardService';
-import { tr, useI18n } from '../../i18n/useI18n';
+import { getDateLocale, tr, useI18n } from '../../i18n/useI18n';
 import { DeveloperCardView } from './DeveloperCardView';
 import type { AppSettings, BugReportItem, FriendshipTrackerEntry } from '../../types/appTypes';
 import { isDeveloperAccount } from './devAccountGuard';
@@ -207,8 +207,8 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   onNavigateSection,
   onToast,
 }) => {
-  const { lang, isEn, t } = useI18n();
-  const dateLocale = isEn ? 'en-US' : 'es-ES';
+  const { lang, t } = useI18n();
+  const dateLocale = getDateLocale(lang);
   const [dashboard, setDashboard] = useState<DevDashboardPayload | null>(null);
   const [loadingDash, setLoadingDash] = useState(false);
   const [dashError, setDashError] = useState<string | null>(null);
@@ -878,7 +878,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
             <div className="space-y-2">
               {visibleFeedback.map((item) => {
                 const meta = FEEDBACK_META[item.category] ?? FEEDBACK_META.suggestion;
-                const metaLabel = isEn ? meta.enLabel : meta.label;
+                const metaLabel = t(meta.label, meta.enLabel);
                 const CatIcon = meta.Icon;
                 return (
                   <div

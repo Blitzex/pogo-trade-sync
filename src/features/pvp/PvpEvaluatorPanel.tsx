@@ -12,8 +12,8 @@ import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../../engine/ivRenameEngine';
 import { analyzeAppraisalScreenshotFile } from '../../engine/screenshotScannerEngine';
-import { translateEventText } from '../../i18n/dynamicTranslator';
-import { useI18n } from '../../i18n/useI18n';
+import { translateEventText, translateFormVariantLabel } from '../../i18n/dynamicTranslator';
+import { getDateLocale, useI18n } from '../../i18n/useI18n';
 import {
   getOverlayStatus,
   syncOverlayConfig,
@@ -39,6 +39,13 @@ const PVP_LEAGUE_SHORT_EN: Record<PvpLeagueId, string> = {
   master: 'Master',
 };
 
+const PVP_LEAGUE_SHORT_JA: Record<PvpLeagueId, string> = {
+  little: 'リトル',
+  great: 'スーパー',
+  ultra: 'ハイパー',
+  master: 'マスター',
+};
+
 const PVP_IV_FLOOR_EN: Record<number, string> = {
   0: '0 (Wild)',
   1: '1 (Good Friend)',
@@ -51,8 +58,21 @@ const PVP_IV_FLOOR_EN: Record<number, string> = {
   12: '12 (Lucky)',
 };
 
-function translateFormLabel(label: string, isEn: boolean): string {
-  if (!isEn || !label) return label;
+const PVP_IV_FLOOR_JA: Record<number, string> = {
+  0: '0（野生）',
+  1: '1（友達）',
+  2: '2（仲良し）',
+  3: '3（親友）',
+  4: '4（天候ブースト）',
+  5: '5（大親友・永劫の親友）',
+  6: '6（シャドウレイド）',
+  10: '10（レイド・タマゴ・リサーチ）',
+  12: '12（キラ交換）',
+};
+
+function translateFormLabel(label: string, lang: 'es' | 'en' | 'ja'): string {
+  if (lang === 'es' || !label) return label;
+  if (lang === 'ja') return translateFormVariantLabel(label, 'ja');
   return translateEventText(label, 'en')
     .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
     .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
@@ -199,7 +219,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
           ? formatPvpPokemonNickname(
               bestSummary.league,
               bestSummary.bestMember.spread.rank,
-              isEn
+              lang
             )
           : '';
         if (autoNick) {
@@ -312,9 +332,9 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
   };
 
   const mainLeagueShortCap = (lg: PvpMetaLeagueKey) => {
-    if (lg === 'great') return isEn ? 'Great 1500' : 'Súper 1500';
-    if (lg === 'ultra') return 'Ultra 2500';
-    return isEn ? 'Master ∞' : 'Máster ∞';
+    if (lg === 'great') return lang === 'ja' ? 'スーパー 1500' : isEn ? 'Great 1500' : 'Súper 1500';
+    if (lg === 'ultra') return lang === 'ja' ? 'ハイパー 2500' : 'Ultra 2500';
+    return lang === 'ja' ? 'マスター ∞' : isEn ? 'Master ∞' : 'Máster ∞';
   };
 
   return (
@@ -498,7 +518,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
                         : 'bg-zinc-200/70 text-zinc-700 border-transparent'
                     }`}
                   >
-                    {translateFormLabel(fv.label, isEn)}
+                    {translateFormLabel(fv.label, lang)}
                   </button>
                 ))}
               </div>
@@ -517,7 +537,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
                 league === l.id ? 'segmented-active shadow-xs' : 'text-zinc-500'
               }`}
             >
-              {isEn ? PVP_LEAGUE_SHORT_EN[l.id] : l.shortLabel}
+              {lang === 'ja' ? PVP_LEAGUE_SHORT_JA[l.id] : isEn ? PVP_LEAGUE_SHORT_EN[l.id] : l.shortLabel}
             </button>
           ))}
         </div>
@@ -542,7 +562,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
                 className="flex-1 accent-[var(--team-accent)]"
               />
               <select
-                aria-label={isEn ? `${label} IV` : `IV ${label}`}
+                aria-label={lang === 'ja' ? `${label} 個体値` : isEn ? `${label} IV` : `IV ${label}`}
                 value={Math.max(ivFloor, val)}
                 onChange={(e) => setter(Number(e.target.value))}
                 className="w-14 px-2 py-1 rounded-xl bg-zinc-100 text-xs font-mono font-bold text-center text-zinc-900"
@@ -587,7 +607,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
             >
               {PVP_IV_FLOORS.map((opt) => (
                 <option key={opt.floor} value={opt.floor}>
-                  {isEn ? (PVP_IV_FLOOR_EN[opt.floor] ?? opt.label) : opt.label}
+                  {lang === 'ja' ? (PVP_IV_FLOOR_JA[opt.floor] ?? opt.label) : isEn ? (PVP_IV_FLOOR_EN[opt.floor] ?? opt.label) : opt.label}
                 </option>
               ))}
             </select>
@@ -638,7 +658,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
               const recNick = formatPvpPokemonNickname(
                 recSummary.league,
                 recSummary.bestMember.spread.rank,
-                isEn
+                lang
               );
               const isRecCopied = copiedNick === recNick;
               return (
@@ -839,7 +859,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
                   <Coins className="w-3 h-3" /> {t('Polvos', 'Stardust')}
                 </div>
                 <div className="font-mono font-extrabold text-zinc-900">
-                  {res.powerUpCost.stardust.toLocaleString(isEn ? 'en-US' : 'es-ES')}
+                  {res.powerUpCost.stardust.toLocaleString(getDateLocale(lang))}
                 </div>
               </div>
               <div className="p-2 rounded-2xl bg-zinc-100/75">
@@ -854,7 +874,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
             </div>
 
             {(() => {
-              const cardNick = formatPvpPokemonNickname(res.league, res.spread.rank, isEn);
+              const cardNick = formatPvpPokemonNickname(res.league, res.spread.rank, lang);
               const isCardCopied = copiedNick === cardNick;
               return (
                 <button

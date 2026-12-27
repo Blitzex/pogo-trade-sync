@@ -310,7 +310,11 @@ export const BagCleanerPanel: React.FC<BagCleanerPanelProps> = ({
         {protectedTags.length > 0 ? (
           <>
             <p className="text-[10.5px] text-zinc-500 leading-snug">
-              {isEn ? (
+              {lang === 'ja' ? (
+                <>
+                  <strong>フィルター</strong>から自動で読み込まれます。今回の整理だけ無効にしたいタグはタップしてください。
+                </>
+              ) : isEn ? (
                 <>
                   Loaded automatically from <strong>Filters</strong>. Tap any tag to disable it for
                   this cleanup only.
@@ -349,7 +353,11 @@ export const BagCleanerPanel: React.FC<BagCleanerPanelProps> = ({
           </>
         ) : (
           <div className="text-[11px] text-zinc-500 leading-snug">
-            {isEn ? (
+            {lang === 'ja' ? (
+              <>
+                <strong>フィルター</strong>にまだカスタムタグがありません。そこで追加するか、上の<strong>!#</strong>を有効にしてタグ付きポケモンを保護してください。
+              </>
+            ) : isEn ? (
               <>
                 You don’t have any personal tags in <strong>Filters</strong> yet. Add them there or
                 enable <strong>!#</strong> above to protect any tagged Pokémon.

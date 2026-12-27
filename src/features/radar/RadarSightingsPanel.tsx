@@ -15,7 +15,13 @@ import {
   Bell,
   Shield,
 } from 'lucide-react';
-import { POKEDEX, POKEDEX_BY_ID, formatDexNumber } from '../../data/pokedex';
+import {
+  POKEDEX,
+  POKEDEX_BY_ID,
+  formatDexNumber,
+  getLocalizedSpeciesName,
+  getLocalizedSpeciesNameById,
+} from '../../data/pokedex';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import { DEFAULT_EVENTS_CATALOG } from '../events/eventsCatalog';
@@ -81,7 +87,7 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
   onDeleteSighting,
   onToast,
 }) => {
-  const { isEn, lang, t } = useI18n();
+  const { lang, t } = useI18n();
   const baseCfg: RadarSettings = { ...DEFAULT_RADAR_SETTINGS, ...(radarSettings ?? {}) };
   const resolvedLat =
     privateGeoLocation && Number.isFinite(privateGeoLocation.lat)
@@ -590,14 +596,14 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
                 <div className="min-w-0">
                   <div className="text-xs font-black text-zinc-900 truncate">
                     {pasteSpecies
-                      ? `#${formatDexNumber(pasteSpecies.id)} ${pasteSpecies.name}`
+                      ? `#${formatDexNumber(pasteSpecies.id)} ${getLocalizedSpeciesName(pasteSpecies, lang)}`
                       : t('Coordenadas detectadas', 'Coordinates detected')}
                   </div>
                   {parsedPaste.lat != null && parsedPaste.lng != null && (
                     <div className="text-[10.5px] font-mono text-zinc-500">
                       {parsedPaste.lat.toFixed(5)}, {parsedPaste.lng.toFixed(5)}
                       {pasteDistanceKm != null
-                        ? ` · ${formatDistanceLabel(pasteDistanceKm, isEn)}`
+                        ? ` · ${formatDistanceLabel(pasteDistanceKm, lang)}`
                         : ''}
                     </div>
                   )}
@@ -636,7 +642,7 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
                   </option>
                   {POKEDEX.map((p) => (
                     <option key={p.id} value={p.id}>
-                      #{formatDexNumber(p.id)} {p.name}
+                      #{formatDexNumber(p.id)} {getLocalizedSpeciesName(p, lang)}
                     </option>
                   ))}
                 </select>
@@ -741,11 +747,15 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <CreatureAvatar dexId={s.dexId} name={s.pokemonName} size="sm" />
+                      <CreatureAvatar
+                        dexId={s.dexId}
+                        name={getLocalizedSpeciesNameById(s.dexId, lang, s.pokemonName)}
+                        size="sm"
+                      />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-sm font-black text-zinc-900 truncate">
-                            {s.pokemonName}
+                            {getLocalizedSpeciesNameById(s.dexId, lang, s.pokemonName)}
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border ${
@@ -766,12 +776,12 @@ export const RadarSightingsPanel: React.FC<RadarSightingsPanelProps> = ({
                           <span>@{s.reporterUsername}</span>
                           <span>·</span>
                           <span className="font-mono font-bold text-zinc-700">
-                            {formatDistanceLabel(item.distanceKm, isEn)}
+                            {formatDistanceLabel(item.distanceKm, lang)}
                           </span>
                           <span>·</span>
                           <span className="inline-flex items-center gap-0.5">
                             <Clock className="w-3 h-3" />
-                            {formatRemainingSightingTime(s.expiresAt, s.kind, nowMs, isEn)}
+                            {formatRemainingSightingTime(s.expiresAt, s.kind, nowMs, lang)}
                           </span>
                         </div>
                       </div>

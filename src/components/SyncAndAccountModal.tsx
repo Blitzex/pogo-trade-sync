@@ -39,7 +39,7 @@ import { TEAM_THEMES, getTeamLabel } from '../theme/teamTheme';
 import { parseChangelogItems } from './UpdateChangelogModal';
 import { APP_INFO } from '../config/appInfo';
 import { setAppLanguage } from '../i18n/es';
-import { useI18n } from '../i18n/useI18n';
+import { getDateLocale, useI18n } from '../i18n/useI18n';
 import { TutorialsSettingsSection } from '../features/tutorials/TutorialsSettingsSection';
 import {
   getEmbeddedCatalogStatus,
@@ -120,7 +120,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   onLogout,
   onToast,
 }) => {
-  const { lang, isEn, t, strings, ui } = useI18n();
+  const { lang, t, strings, ui } = useI18n();
   const [tab, setTab] = useState<'account' | 'history'>(initialTab);
   const [telemetryCount, setTelemetryCount] = useState(0);
   const [sendingTelemetry, setSendingTelemetry] = useState(false);
@@ -534,7 +534,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                       {bgUpdaterStatus.lastCheckAtMs > 0
                         ? `${strings.bgUpdater.lastCheckPrefix}: ${new Date(
                             bgUpdaterStatus.lastCheckAtMs
-                          ).toLocaleTimeString(isEn ? 'en-US' : 'es-ES', {
+                          ).toLocaleTimeString(getDateLocale(lang), {
                             hour: '2-digit',
                             minute: '2-digit',
                           })} · ${
@@ -636,7 +636,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                         </p>
                         <p className="text-[10.5px] text-slate-400">
                           {accountSession?.lastVaultSyncAt
-                            ? `${t('Copia cifrada en la nube', 'Encrypted cloud backup')} · ${new Date(accountSession.lastVaultSyncAt).toLocaleTimeString(isEn ? 'en-US' : 'es-ES', { hour: '2-digit', minute: '2-digit' })}`
+                            ? `${t('Copia cifrada en la nube', 'Encrypted cloud backup')} · ${new Date(accountSession.lastVaultSyncAt).toLocaleTimeString(getDateLocale(lang), { hour: '2-digit', minute: '2-digit' })}`
                             : t('Vinculada con contraseña y cifrado privado', 'Linked with password and private encryption')}
                         </p>
                       </div>
@@ -998,7 +998,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                         {entry.username} {entry.isRemote ? t('(Remoto)', '(Remote)') : t('(Tú)', '(You)')}
                       </span>
                       <span>
-                        {new Date(entry.timestamp).toLocaleTimeString(isEn ? 'en-US' : 'es-ES', {
+                        {new Date(entry.timestamp).toLocaleTimeString(getDateLocale(lang), {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}

@@ -19,6 +19,7 @@ import {
   formatLastUpdatedFreshness,
   groupFriendshipsByTier,
   isRemoteTradeAvailable,
+  mergeOcrDuplicateFriendships,
   parseFriendshipOcrText,
   parseVivillonDisputeMessage,
   resolveEffectiveFriendshipVivillon,
@@ -671,5 +672,36 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
     expect(isEventEntryShinyPossible(25, { canBeShiny: false })).toBe(false);
     expect(isEventEntryShinyPossible(807, { canBeShiny: true })).toBe(true);
     expect(isEventEntryShinyPossible(807, {})).toBe(false); // Zeraora shiny still locked unless debuting in event
+
+    // Safe OCR duplicate reconciliation: merges lookalikes & truncated prefixes, NEVER merges distinct accounts!
+    const now = 1_750_000_000_000;
+    const sampleEntries: FriendshipTrackerEntry[] = [
+      // Pending postcard lookalikes that should merge into heart-scanned friends
+      { id: 'alphatrainer00', trainerName: 'AlphaTrainer00', targetTier: 'forever_repeat', pointsRemaining: 40, isLuckyFriend: false, updatedAt: now, source: 'ocr_overlay' },
+      { id: 'alphatrainero0', trainerName: 'AlphaTrainerO0', targetTier: 'good', pointsRemaining: 1, isLuckyFriend: false, updatedAt: now + 1000, source: 'ocr_overlay', friendshipLevelPending: true, vivillonPatternId: 'savanna', vivillonLocations: ['Rio de Janeiro, Brasil'] },
+      { id: 'jnsample', trainerName: 'jnSample', targetTier: 'best', pointsRemaining: 4, isLuckyFriend: false, updatedAt: now, source: 'ocr_overlay' },
+      { id: 'insample', trainerName: 'inSample', targetTier: 'good', pointsRemaining: 1, isLuckyFriend: false, updatedAt: now + 1000, source: 'ocr_overlay', friendshipLevelPending: true, vivillonPatternId: 'continental' },
+      { id: 'longprefix21286', trainerName: 'LongPrefix21286', targetTier: 'forever_repeat', pointsRemaining: 44, isLuckyFriend: false, updatedAt: now, source: 'ocr_overlay' },
+      { id: 'longprefx', trainerName: 'LongPrefx', targetTier: 'good', pointsRemaining: 1, isLuckyFriend: false, updatedAt: now + 1000, source: 'ocr_overlay', friendshipLevelPending: true, vivillonPatternId: 'marine' },
+      // True heart-scanned OCR duplicate (same tier, same pts, W vs VW)
+      { id: 'heroofwar', trainerName: 'HeroOfWar', targetTier: 'best', pointsRemaining: 46, isLuckyFriend: false, updatedAt: now, source: 'ocr_overlay', vivillonPatternId: 'polar' },
+      { id: 'heroofvwar', trainerName: 'HeroOfVWar', targetTier: 'best', pointsRemaining: 46, isLuckyFriend: false, updatedAt: now + 500, source: 'ocr_overlay' },
+      // Distinct real accounts (different points 46 vs 60, and trailing digits 17 vs 18) -> MUST NOT MERGE!
+      { id: 'playerhc', trainerName: 'PlayerHc', targetTier: 'best', pointsRemaining: 46, isLuckyFriend: false, updatedAt: now, source: 'ocr_overlay' },
+      { id: 'playerhcc', trainerName: 'PlayerHcc', targetTier: 'best', pointsRemaining: 60, isLuckyFriend: false, updatedAt: now, source: 'ocr_overlay' },
+      { id: 'player17', trainerName: 'Player17', targetTier: 'forever', pointsRemaining: 40, isLuckyFriend: false, updatedAt: now, source: 'ocr_overlay' },
+      { id: 'player18', trainerName: 'Player18', targetTier: 'forever', pointsRemaining: 40, isLuckyFriend: false, updatedAt: now, source: 'ocr_overlay' },
+    ];
+    const merged = mergeOcrDuplicateFriendships(sampleEntries);
+    expect(merged.mergedCount).toBe(4);
+    expect(merged.entries.some((e) => e.trainerName === 'AlphaTrainer00' && e.vivillonPatternId === 'savanna')).toBe(true);
+    expect(merged.entries.some((e) => e.trainerName === 'jnSample' && e.vivillonPatternId === 'continental')).toBe(true);
+    expect(merged.entries.some((e) => e.trainerName === 'LongPrefix21286' && e.vivillonPatternId === 'marine')).toBe(true);
+    expect(merged.entries.filter((e) => e.trainerName.startsWith('HeroOf'))).toHaveLength(1);
+    // Distinct accounts stay completely intact!
+    expect(merged.entries.some((e) => e.trainerName === 'PlayerHc')).toBe(true);
+    expect(merged.entries.some((e) => e.trainerName === 'PlayerHcc')).toBe(true);
+    expect(merged.entries.some((e) => e.trainerName === 'Player17')).toBe(true);
+    expect(merged.entries.some((e) => e.trainerName === 'Player18')).toBe(true);
   });
 });

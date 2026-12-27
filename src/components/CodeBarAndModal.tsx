@@ -30,7 +30,7 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
   onImportCode,
   onToast,
 }) => {
-  const { isEn, t } = useI18n();
+  const { lang, isEn, t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [invertedView, setInvertedView] = useState(false);
   const [showCodeModal, setShowCodeModal] = useState(false);
@@ -275,7 +275,12 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
             {draftPreview && (
               <div className="space-y-1.5">
                 <div className="px-3 py-2 rounded-2xl bg-zinc-100 text-[11px] text-zinc-700">
-                  {isEn ? (
+                  {lang === 'ja' ? (
+                    <>
+                      <strong>{draftPreview.dexCount}匹のポケモン</strong>を検出 · ビビヨン{' '}
+                      {draftPreview.vivillonCount} · タグ {draftPreview.tagsCount}
+                    </>
+                  ) : isEn ? (
                     <>
                       Detected <strong>{draftPreview.dexCount} Pokémon</strong> ·{' '}
                       {draftPreview.vivillonCount} Vivillon · {draftPreview.tagsCount} tags
@@ -291,7 +296,12 @@ export const CodeBarAndModal: React.FC<CodeBarAndModalProps> = ({
                   <div className="px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-[11px] text-amber-700 flex items-center gap-2">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span>
-                      {isEn ? (
+                      {lang === 'ja' ? (
+                        <>
+                          <strong>未認識の項目が{draftPreview.unknownCount}件あります。</strong>{' '}
+                          保存時にそれぞれの処理方法を選択できます。
+                        </>
+                      ) : isEn ? (
                         <>
                           <strong>
                             {draftPreview.unknownCount} unrecognized item

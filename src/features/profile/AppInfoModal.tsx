@@ -43,7 +43,7 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
   onOpenBugReport,
   onClose,
 }) => {
-  const { isEn, t, strings } = useI18n();
+  const { lang, isEn, t, strings } = useI18n();
   const [remoteDevCard, setRemoteDevCard] = useState<PublicDeveloperCard | null>(null);
   const [remoteVisible, setRemoteVisible] = useState(false);
 
@@ -71,7 +71,12 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
     : fallbackVisible
       ? {
           username: APP_INFO.developer.name,
-          role: isEn ? 'Creator & lead developer' : APP_INFO.developer.role,
+          role:
+            lang === 'ja'
+              ? '制作者・メイン開発者'
+              : isEn
+                ? 'Creator & lead developer'
+                : APP_INFO.developer.role,
           description: '',
           appFriendCode: '',
           team: 'harmony',
@@ -80,15 +85,24 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
         }
       : null;
 
-  const privacyBullets = isEn
-    ? [
-        '100% local screen capture & OCR processing: when you enable the floating scanner, screenshots are analyzed strictly in your phone memory (offline ML Kit) and discarded immediately after reading the values. Images are never uploaded or stored on any server.',
-        'Private account & encrypted vault: your profile and cloud backup are linked to your username and password and end-to-end encrypted with AES-256-GCM on your device before being saved to the private TradeSync PG server.',
-        strings.legal.telemetryPrivacy,
-        'Location-free Vivillon Friend Finder: if you opt in to appear in the finder, only your username, Vivillon pattern, friend code, and trade summary are shown. Location and country are never requested or shared.',
-        'Zero trackers or ads: the app contains no commercial analytics SDKs and never sells data. You can export or delete all your local data anytime from Settings.',
-      ]
-    : APP_INFO.privacyPolicy;
+  const privacyBullets =
+    lang === 'ja'
+      ? [
+          '100%ローカル画面スキャン＆OCR処理：フローティングスキャナー有効時、スクリーンショットは端末メモリ内（オフラインML Kit）でのみ解析され、数値読み取り直後に破棄されます。画像がサーバーへ送信・保存されることはありません。',
+          'プライベートアカウント＆暗号化保管庫：プロフィールとクラウドバックアップはユーザー名・パスワードに紐づき、TradeSync PG専用サーバーへ保存される前に端末内でAES-256-GCMによるエンドツーエンド暗号化が行われます。',
+          strings.legal.telemetryPrivacy,
+          '位置情報不要のビビヨンフレンド検索：検索への掲載を許可した場合でも、表示されるのはユーザー名・ビビヨン模様・フレンドコード・交換概要のみです。位置情報や国名は一切要求・共有されません。',
+          'トラッカー・広告ゼロ：商用解析SDKは一切含まず、データの販売も行いません。設定画面からいつでも全ローカルデータをエクスポートまたは削除できます。',
+        ]
+      : isEn
+        ? [
+            '100% local screen capture & OCR processing: when you enable the floating scanner, screenshots are analyzed strictly in your phone memory (offline ML Kit) and discarded immediately after reading the values. Images are never uploaded or stored on any server.',
+            'Private account & encrypted vault: your profile and cloud backup are linked to your username and password and end-to-end encrypted with AES-256-GCM on your device before being saved to the private TradeSync PG server.',
+            strings.legal.telemetryPrivacy,
+            'Location-free Vivillon Friend Finder: if you opt in to appear in the finder, only your username, Vivillon pattern, friend code, and trade summary are shown. Location and country are never requested or shared.',
+            'Zero trackers or ads: the app contains no commercial analytics SDKs and never sells data. You can export or delete all your local data anytime from Settings.',
+          ]
+        : APP_INFO.privacyPolicy;
 
   const isSelf =
     Boolean(currentUsername) &&

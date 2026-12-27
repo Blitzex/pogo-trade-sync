@@ -19,14 +19,16 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import {
-  COMPETITION_GROUP_LABELS,
   COMPETITION_PRESETS,
   DEFAULT_COMPETITION_RULES,
   applyPresetToRules,
   computeDayScore,
   computePlayerTotals,
+  getCompetitionGroupLabel,
+  getCompetitionPresetCopy,
+  getCompetitionRuleLabel,
 } from '../data/competitionTemplates';
-import { useI18n } from '../i18n/useI18n';
+import { getDateLocale, useI18n } from '../i18n/useI18n';
 import { copyTextToClipboard } from '../services/storageService';
 import type {
   CompetitionDayKey,
@@ -58,62 +60,6 @@ const GROUP_ORDER: CompetitionRuleGroup[] = [
   'custom',
 ];
 
-const EN_GROUP_LABELS: Record<CompetitionRuleGroup, string> = {
-  wild: 'Wild & Penalties',
-  special: 'Specials & Regionals',
-  raid: 'Raids & Legendaries',
-  background: 'Special Backgrounds',
-  mighty: 'Mighty Pokémon (Wild Area)',
-  custom: 'Custom Rules',
-};
-
-const EN_PRESET_COPY: Record<CompetitionPresetId, { name: string; subtitle: string }> = {
-  standard: {
-    name: 'Standard 8h',
-    subtitle: 'Balanced template for any major event',
-  },
-  gofest: {
-    name: 'GO Fest',
-    subtitle: 'Shiny Unown, Regionals, Costumes, Raids & Backgrounds',
-  },
-  gotour: {
-    name: 'GO Tour',
-    subtitle: 'Regionals, Costumes, Legendaries & Backgrounds w/ Special Move',
-  },
-  wildarea: {
-    name: 'Wild Area',
-    subtitle: 'Enables Mighty Pokémon, Costumes, Legendaries & Backgrounds',
-  },
-  custom: {
-    name: 'Custom',
-    subtitle: 'Custom scoring rules',
-  },
-};
-
-const EN_RULE_LABELS: Record<string, string> = {
-  shiny: 'Shiny',
-  hundo: '100% (Hundo)',
-  shundo: 'Shiny 100% (Shundo)',
-  cd_shiny: 'Community Day Shiny',
-  nundo: '0% (Nundo)',
-  costume_shiny: 'Costume Shiny',
-  unown_shiny: 'Shiny Unown',
-  regional_shiny: 'Regional Shiny',
-  regional_100: 'Regional 100%',
-  regional_shundo: 'Regional Shiny 100%',
-  legendary_shiny: 'Legendary Shiny',
-  legendary_100: 'Legendary 100%',
-  legendary_shiny_bg: 'Legendary Shiny w/ Background',
-  legendary_shundo: 'Legendary Shiny 100%',
-  bg_shiny: 'Shiny w/ Background',
-  bg_100: '100% w/ Background',
-  bg_shundo: 'Shiny 100% w/ Background',
-  bg_shundo_move: 'Shiny 100% w/ Background + Special Move',
-  mighty_shiny: 'Mighty Shiny',
-  mighty_100: 'Mighty 100%',
-  mighty_shundo: 'Mighty Shiny 100%',
-};
-
 export function computeCompetitionRulesHash(rules: CompetitionRule[]): string {
   return rules
     .filter((r) => r.enabled)
@@ -137,7 +83,7 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
   onChange,
   onToast,
 }) => {
-  const { isEn, t, strings } = useI18n();
+  const { lang, t, strings } = useI18n();
   const [subTab, setSubTab] = useState<CompSubTab>('capture');
   const [editingTargetId, setEditingTargetId] = useState<string>('me');
   const [newGuestName, setNewGuestName] = useState('');
@@ -149,11 +95,11 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
   const [nowMinuteTick, setNowMinuteTick] = useState(() => Math.floor(Date.now() / 60_000));
 
   const getRuleLabel = (ruleId: string, fallbackLabel: string): string =>
-    isEn ? (EN_RULE_LABELS[ruleId] ?? fallbackLabel) : fallbackLabel;
+    getCompetitionRuleLabel({ id: ruleId, label: fallbackLabel }, lang);
 
   const displayedEventName =
-    isEn && competition.eventName === 'Evento 8h · Competición'
-      ? '8h Event · Competition'
+    competition.eventName === 'Evento 8h · Competición'
+      ? t('Evento 8h · Competición', '8h Event · Competition', '8時間イベント大会')
       : competition.eventName;
 
   useEffect(() => {
@@ -174,20 +120,29 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     const endMin = parseHhMmToMinutes(scheduleEnd, 1080);
     if (curMin < startMin) {
       const diff = startMin - curMin;
-      return isEn
-        ? `Starts in ${Math.floor(diff / 60)}h ${diff % 60}m`
-        : `Empieza en ${Math.floor(diff / 60)}h ${diff % 60}m`;
+      return lang === 'ja'
+        ? `開始まで ${Math.floor(diff / 60)}時間${diff % 60}分`
+        : t(
+            `Empieza en ${Math.floor(diff / 60)}h ${diff % 60}m`,
+            `Starts in ${Math.floor(diff / 60)}h ${diff % 60}m`
+          );
     }
     if (curMin >= endMin) {
-      return isEn
-        ? `Ended (${scheduleStart}–${scheduleEnd})`
-        : `Finalizado (${scheduleStart}–${scheduleEnd})`;
+      return lang === 'ja'
+        ? `終了 (${scheduleStart}–${scheduleEnd})`
+        : t(
+            `Finalizado (${scheduleStart}–${scheduleEnd})`,
+            `Ended (${scheduleStart}–${scheduleEnd})`
+          );
     }
     const left = endMin - curMin;
-    return isEn
-      ? `${Math.floor(left / 60)}h ${left % 60}m left`
-      : `Quedan ${Math.floor(left / 60)}h ${left % 60}m`;
-  }, [scheduleStart, scheduleEnd, nowMinuteTick, isEn]);
+    return lang === 'ja'
+      ? `残り ${Math.floor(left / 60)}時間${left % 60}分`
+      : t(
+          `Quedan ${Math.floor(left / 60)}h ${left % 60}m`,
+          `${Math.floor(left / 60)}h ${left % 60}m left`
+        );
+  }, [scheduleStart, scheduleEnd, nowMinuteTick, lang, t]);
 
   const activeDay = competition.activeDay;
   const rules = competition.rules;
@@ -290,14 +245,14 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
     }
     return GROUP_ORDER.filter((g) => (map.get(g)?.length ?? 0) > 0).map((g) => ({
       group: g,
-      title: isEn ? EN_GROUP_LABELS[g] : COMPETITION_GROUP_LABELS[g],
+      title: getCompetitionGroupLabel(g, lang),
       items: map.get(g) ?? [],
     }));
-  }, [enabledRules, isEn]);
+  }, [enabledRules, lang]);
 
   const updateCount = (rule: CompetitionRule, delta: 1 | -1) => {
     const now = Date.now();
-    const timeStr = new Date(now).toLocaleTimeString(isEn ? 'en-US' : 'es-ES', {
+    const timeStr = new Date(now).toLocaleTimeString(getDateLocale(lang), {
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -369,11 +324,13 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
       updatedAt: Date.now(),
     });
     const p = COMPETITION_PRESETS.find((x) => x.id === presetId);
-    const presetNameEn = p ? (EN_PRESET_COPY[p.id]?.name ?? p.name) : presetId;
+    const presetNameEn = p ? getCompetitionPresetCopy(p, 'en').name : presetId;
+    const presetNameJa = p ? getCompetitionPresetCopy(p, 'ja').name : presetId;
     onToast(
       t(
         `Plantilla aplicada: ${p?.name ?? presetId}`,
-        `Template applied: ${presetNameEn}`
+        `Template applied: ${presetNameEn}`,
+        `テンプレートを適用しました：${presetNameJa}`
       )
     );
   };
@@ -1112,7 +1069,9 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              {COMPETITION_PRESETS.map((preset) => (
+              {COMPETITION_PRESETS.map((preset) => {
+                const presetCopy = getCompetitionPresetCopy(preset, lang);
+                return (
                 <button
                   key={preset.id}
                   type="button"
@@ -1124,15 +1083,14 @@ export const CompetitionPanel: React.FC<CompetitionPanelProps> = ({
                   }`}
                 >
                   <div className="text-xs font-extrabold text-zinc-900">
-                    {isEn ? (EN_PRESET_COPY[preset.id]?.name ?? preset.name) : preset.name}
+                    {presetCopy.name}
                   </div>
                   <div className="text-[10px] text-zinc-500 leading-snug mt-0.5">
-                    {isEn
-                      ? (EN_PRESET_COPY[preset.id]?.subtitle ?? preset.subtitle)
-                      : preset.subtitle}
+                    {presetCopy.subtitle}
                   </div>
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
 

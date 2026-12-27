@@ -79,9 +79,13 @@ export function calculateDistanceKm(
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
 }
 
-export function formatDistanceLabel(km: number | null, isEn = false): string {
+export function formatDistanceLabel(
+  km: number | null,
+  langOrIsEn: 'es' | 'en' | 'ja' | boolean = false
+): string {
+  const lang = typeof langOrIsEn === 'boolean' ? (langOrIsEn ? 'en' : 'es') : langOrIsEn;
   if (km == null || !Number.isFinite(km)) {
-    return isEn ? 'No location set' : 'Sin ubicación';
+    return lang === 'ja' ? '位置未設定' : lang === 'en' ? 'No location set' : 'Sin ubicación';
   }
   if (km < 1) {
     return `${Math.max(1, Math.round(km * 1000))} m`;
@@ -106,20 +110,29 @@ export function formatRemainingSightingTime(
   expiresAt: number,
   kind: SightingKind,
   nowMs = Date.now(),
-  isEn = false
+  langOrIsEn: 'es' | 'en' | 'ja' | boolean = false
 ): string {
+  const lang = typeof langOrIsEn === 'boolean' ? (langOrIsEn ? 'en' : 'es') : langOrIsEn;
   const rem = Math.max(0, expiresAt - nowMs);
-  if (rem <= 0) return isEn ? 'Expired' : 'Caducado';
+  if (rem <= 0) return lang === 'ja' ? '期限切れ' : lang === 'en' ? 'Expired' : 'Caducado';
   if (kind === 'mission') {
     const hours = Math.floor(rem / 3_600_000);
     const mins = Math.floor((rem % 3_600_000) / 60_000);
     if (hours >= 1) {
-      return isEn ? `Until 00:00 (${hours}h ${mins}m)` : `Hasta 00:00 (${hours}h ${mins}m)`;
+      return lang === 'ja'
+        ? `00:00まで（${hours}時間${mins}分）`
+        : lang === 'en'
+          ? `Until 00:00 (${hours}h ${mins}m)`
+          : `Hasta 00:00 (${hours}h ${mins}m)`;
     }
-    return isEn ? `${Math.max(1, mins)}m left` : `${Math.max(1, mins)} min`;
+    return lang === 'ja'
+      ? `残り${Math.max(1, mins)}分`
+      : lang === 'en'
+        ? `${Math.max(1, mins)}m left`
+        : `${Math.max(1, mins)} min`;
   }
   const mins = Math.max(1, Math.ceil(rem / 60_000));
-  return isEn ? `~${mins} min left` : `~${mins} min`;
+  return lang === 'ja' ? `残り約${mins}分` : lang === 'en' ? `~${mins} min left` : `~${mins} min`;
 }
 
 // Sorted longest-name-first once for accurate multi-word species matching

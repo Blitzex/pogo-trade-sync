@@ -1825,7 +1825,8 @@ export default function App() {
   const appLang = state.settings.language ?? 'es';
   const ui = getUiCopy(appLang);
   const strings = getStrings(appLang);
-  const t = (es: string, en: string) => tr(es, en, appLang);
+  const t = (es: string, en: string, ja?: string) =>
+    appLang === 'ja' ? (ja ?? tr(es, en, appLang)) : tr(es, en, appLang);
 
   useEffect(() => {
     setAppLanguage(appLang);
@@ -2415,7 +2416,7 @@ export default function App() {
   const dexHubCards = resolveStudioMenuCards('dexHub', [
     {
       key: 'pokedex',
-      title: 'Pokédex',
+      title: t('Pokédex', 'Pokédex', 'ポケモン図鑑'),
       subtitle: t(
         `${activeCategoryState.filter.dexEntries.length} en lista`,
         `${activeCategoryState.filter.dexEntries.length} in list`
@@ -2432,7 +2433,7 @@ export default function App() {
     },
     {
       key: 'vivillon',
-      title: 'Vivillon',
+      title: t('Vivillon', 'Vivillon', 'ビビヨン'),
       subtitle: t(
         `${Object.keys(activeCategoryState.filter.excludedVivillon).length}/20 obtenidos`,
         `${Object.keys(activeCategoryState.filter.excludedVivillon).length}/20 obtained`
@@ -2442,7 +2443,7 @@ export default function App() {
     },
     {
       key: 'unown',
-      title: 'Unown',
+      title: t('Unown', 'Unown', 'アンノーン'),
       subtitle: t(
         `${Object.values(activeCategoryState.unownObtained ?? {}).filter(Boolean).length}/28 letras`,
         `${Object.values(activeCategoryState.unownObtained ?? {}).filter(Boolean).length}/28 letters`
@@ -2459,14 +2460,14 @@ export default function App() {
     },
     {
       key: 'shundos',
-      title: 'Shundos (100% ★)',
+      title: t('Shundos (100% ★)', 'Shundos (100% ★)', '色違い100% (★)'),
       subtitle: t(`${shundoCount} en vitrina`, `${shundoCount} in showcase`),
       icon: Sparkles,
       pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'nundos',
-      title: 'Nundos (0%)',
+      title: t('Nundos (0%)', 'Nundos (0%)', '個体値0%'),
       subtitle:
         nundoCount > 0
           ? t(`${nundoCount} en colección`, `${nundoCount} collected`)
@@ -4447,18 +4448,18 @@ export default function App() {
             <div className="grid grid-cols-4 gap-x-2 gap-y-3">
               {[
                 { label: ui.home, icon: Home, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('home') },
-                { label: 'Pokédex', icon: Grid, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('pokedex') },
-                { label: 'Shundos ★', icon: Sparkles, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('shundos') },
-                { label: 'Nundos 0%', icon: Award, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('nundos') },
-                { label: 'Vivillon', icon: Bug, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('vivillon') },
-                { label: 'Unown', icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
+                { label: t('Pokédex', 'Pokédex', '図鑑'), icon: Grid, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('pokedex') },
+                { label: t('Shundos ★', 'Shundos ★', '色100% ★'), icon: Sparkles, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('shundos') },
+                { label: t('Nundos 0%', 'Nundos 0%', '個体値0%'), icon: Award, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('nundos') },
+                { label: t('Vivillon', 'Vivillon', 'ビビヨン'), icon: Bug, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('vivillon') },
+                { label: t('Unown', 'Unown', 'アンノーン'), icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
                 { label: t('Formas', 'Forms'), icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
                 { label: t('Disfraces', 'Costumes'), icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
                 { label: t('Intercambios', 'Trades'), icon: ArrowLeftRight, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('tradeMatch') },
                 { label: t('Eventos', 'Events'), icon: Calendar, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('events') },
                 { label: t('Inventario', 'Bag Clean'), icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
                 { label: t('Competición', 'Compete'), icon: Flame, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('competition') },
-                { label: 'IV', icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
+                { label: t('IV', 'IV', '個体値'), icon: Gauge, bg: 'bg-blue-100 text-blue-700', onClick: () => setSubTab('iv') },
                 { label: 'XXL', icon: Trophy, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('xxl') },
                 {
                   label: state.settings.themeMode === 'light' ? strings.theme.darkLabel : strings.theme.lightLabel,

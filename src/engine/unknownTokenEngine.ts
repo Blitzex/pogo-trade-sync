@@ -492,7 +492,8 @@ function findFilterOrVivillonSuggestion(rawToken: string): UnknownTokenSuggestio
     for (const f of BUILT_IN_FILTERS) {
       const fNorm = normalizeToken(f.token);
       if (Math.abs(fNorm.length - norm.length) <= 1 && levenshtein(norm, fNorm) === 1) {
-        const fLabel = lang === 'en' ? (f.enLabel ?? f.label) : f.label;
+        const fLabel =
+          lang === 'ja' ? (f.jaLabel ?? f.enLabel ?? f.label) : lang === 'en' ? (f.enLabel ?? f.label) : f.label;
         return {
           kind: 'built_in_filter',
           label: tr(

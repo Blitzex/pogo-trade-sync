@@ -24,54 +24,63 @@ import { isIOSPlatform } from '../services/updaterService';
 import { analyzeAppraisalScreenshotFile } from '../engine/screenshotScannerEngine';
 import { POKEDEX } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
+import { tr } from '../i18n/useI18n';
 import { useI18n } from '../i18n/useI18n';
-import type { TrainerTeam } from '../types/appTypes';
+import type { AppLanguage, TrainerTeam } from '../types/appTypes';
 
-function translateOverlayToast(msg: string, isEn: boolean): string {
-  if (!isEn || !msg) return msg;
+function translateOverlayToast(msg: string, lang: AppLanguage): string {
+  if (lang === 'es' || !msg) return msg;
   const mapMode = (mode: string) =>
-    mode
-      .replace(/XXL \(Exhibiciones\)/g, 'XXL (Showcases)')
-      .replace(/Captura β/g, 'Catch β');
+    lang === 'ja'
+      ? mode
+          .replace(/XXL \(Exhibiciones\)/g, 'XXL（おひろめ）')
+          .replace(/Captura β/g, '捕獲 β')
+      : mode
+          .replace(/XXL \(Exhibiciones\)/g, 'XXL (Showcases)')
+          .replace(/Captura β/g, 'Catch β');
   if (msg === 'El botón flotante sobre Pokémon GO funciona en el móvil Android (APK).') {
-    return 'The floating overlay over Pokémon GO works on Android devices (APK).';
+    return tr(msg, 'The floating overlay over Pokémon GO works on Android devices (APK).', lang);
   }
   if (
     msg ===
     'Activa "Mostrar sobre otras aplicaciones" para TradeSync PG y vuelve a pulsar Activar.'
   ) {
-    return 'Enable "Display over other apps" for TradeSync PG and tap Enable again.';
+    return tr(msg, 'Enable "Display over other apps" for TradeSync PG and tap Enable again.', lang);
   }
   if (msg === 'No se pudo iniciar el botón flotante.') {
-    return 'Could not start the floating overlay.';
+    return tr(msg, 'Could not start the floating overlay.', lang);
   }
   if (msg === 'Botón flotante desactivado.') {
-    return 'Floating overlay disabled.';
+    return tr(msg, 'Floating overlay disabled.', lang);
   }
   if (msg === 'Error al detener el botón flotante.') {
-    return 'Error stopping the floating overlay.';
+    return tr(msg, 'Error stopping the floating overlay.', lang);
   }
   if (msg === 'El escaneo en pantalla (IV + altura/peso XXL) funciona en la app Android.') {
-    return 'On-screen scanning (IV + XXL height/weight) works in the Android app.';
+    return tr(msg, 'On-screen scanning (IV + XXL height/weight) works in the Android app.', lang);
   }
   if (msg === 'Escaneo automático (IV + XXL + Captura β) activado.') {
-    return 'Automatic scan (IV + XXL + Catch β) enabled.';
+    return tr(msg, 'Automatic scan (IV + XXL + Catch β) enabled.', lang);
   }
   if (msg === 'Permiso de captura cancelado; el modo manual flotante sigue activo.') {
-    return 'Screen capture permission canceled; manual floating mode remains active.';
+    return tr(msg, 'Screen capture permission canceled; manual floating mode remains active.', lang);
   }
   if (msg === 'No se pudo activar el escaneo de pantalla.') {
-    return 'Could not enable screen scanning.';
+    return tr(msg, 'Could not enable screen scanning.', lang);
   }
   const activeFloating = msg.match(
     /^Botón flotante (.+) activo\. Abre Pokémon GO y tócalo sobre cualquier Pokémon\.$/
   );
   if (activeFloating) {
-    return `Floating overlay (${mapMode(activeFloating[1])}) active. Open Pokémon GO and tap it over any Pokémon.`;
+    return lang === 'ja'
+      ? `フローティングボタン（${mapMode(activeFloating[1])}）が有効です。Pokémon GOを開いてポケモンの画面でタップしてください。`
+      : `Floating overlay (${mapMode(activeFloating[1])}) active. Open Pokémon GO and tap it over any Pokémon.`;
   }
   const activeScanner = msg.match(/^Escáner (.+) activo sobre Pokémon GO\.$/);
   if (activeScanner) {
-    return `${mapMode(activeScanner[1])} scanner active over Pokémon GO.`;
+    return lang === 'ja'
+      ? `${mapMode(activeScanner[1])}スキャナーがPokémon GO上で有効です。`
+      : `${mapMode(activeScanner[1])} scanner active over Pokémon GO.`;
   }
   return msg;
 }
@@ -89,7 +98,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
   onUpdateRules,
   onToast,
 }) => {
-  const { isEn, t } = useI18n();
+  const { lang, t } = useI18n();
   const [speciesInput, setSpeciesInput] = useState('');
   const [atk, setAtk] = useState(0);
   const [def, setDef] = useState(0);
@@ -189,7 +198,7 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
       team,
       { initialTab: 'iv' }
     );
-    onToast(translateOverlayToast(message, isEn));
+    onToast(translateOverlayToast(message, lang));
     setOverlayStatus(status);
   };
 

@@ -10,7 +10,7 @@ import {
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
-import { translateEventText, translatePokemonTypeName } from '../../i18n/dynamicTranslator';
+import { translateEventText, translateFormVariantLabel, translatePokemonTypeName } from '../../i18n/dynamicTranslator';
 import { useI18n } from '../../i18n/useI18n';
 import { TYPE_LABELS_ES, analyzeRaidBoss } from './raidEngine';
 import {
@@ -20,8 +20,9 @@ import {
 
 const POPULAR_BOSSES = [150, 384, 383, 382, 483, 484, 487, 645, 646, 800, 888];
 
-function translateBossOrFormLabel(label: string, isEn: boolean): string {
-  if (!isEn || !label) return label;
+function translateBossOrFormLabel(label: string, lang: 'es' | 'en' | 'ja'): string {
+  if (lang === 'es' || !label) return label;
+  if (lang === 'ja') return translateFormVariantLabel(label, 'ja');
   return translateEventText(label, 'en')
     .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
     .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
@@ -52,8 +53,16 @@ function translateBossOrFormLabel(label: string, isEn: boolean): string {
     .replace(/\bOscura\b/gi, 'Shadow');
 }
 
-function translateBossTier(tier: string, isEn: boolean): string {
-  if (!isEn || !tier) return tier;
+function translateBossTier(tier: string, lang: 'es' | 'en' | 'ja'): string {
+  if (lang === 'es' || !tier) return tier;
+  if (lang === 'ja') {
+    return translateEventText(tier, 'ja')
+      .replace(/\bMegaincursi[oó]n\b/gi, 'メガ')
+      .replace(/\bOscura\b/gi, 'シャドウ')
+      .replace(/\bOscuro\b/gi, 'シャドウ')
+      .replace(/\bMega\b/gi, 'メガ')
+      .replace(/\bShadow\b/gi, 'シャドウ');
+  }
   return translateEventText(tier, 'en')
     .replace(/\bMegaincursi[oó]n\b/gi, 'Mega')
     .replace(/\bOscura\b/gi, 'Shadow')
@@ -61,7 +70,7 @@ function translateBossTier(tier: string, isEn: boolean): string {
 }
 
 export const RaidCheatsheetPanel: React.FC = () => {
-  const { lang, isEn, t } = useI18n();
+  const { lang, t } = useI18n();
   const [dexId, setDexId] = useState<number>(384); // Rayquaza
   const [formId, setFormId] = useState<string>('');
   const [search, setSearch] = useState('');
@@ -176,9 +185,9 @@ export const RaidCheatsheetPanel: React.FC = () => {
                         : 'bg-rose-500/10 border-rose-500/30 text-rose-600'
                     }`}
                   >
-                    {boss.tier ? `${translateBossTier(boss.tier, isEn)} ` : ''}
+                    {boss.tier ? `${translateBossTier(boss.tier, lang)} ` : ''}
                     {boss.label && lang !== 'ja'
-                      ? translateBossOrFormLabel(boss.label, isEn)
+                      ? translateBossOrFormLabel(boss.label, lang)
                       : getLocalizedSpeciesNameById(boss.dexId, lang, sp?.name)}
                   </button>
                 );
@@ -202,7 +211,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
                     : 'bg-zinc-100 border-transparent text-zinc-600'
                 }`}
               >
-                {p?.name ?? `#${id}`}
+                {getLocalizedSpeciesNameById(id, lang, p?.name)}
               </button>
             );
           })}
@@ -212,10 +221,15 @@ export const RaidCheatsheetPanel: React.FC = () => {
       {analysis && (
         <div className="soft-card rounded-3xl p-4 space-y-3.5">
           <div className="flex items-center gap-3">
-            <CreatureAvatar dexId={analysis.dexId} name={analysis.name} size="lg" />
+            <CreatureAvatar
+              dexId={analysis.dexId}
+              name={getLocalizedSpeciesNameById(analysis.dexId, lang, analysis.name)}
+              size="lg"
+            />
             <div className="min-w-0 flex-1">
               <div className="text-base font-black text-zinc-900 truncate">
-                #{formatDexNumber(analysis.dexId)} {analysis.name}
+                #{formatDexNumber(analysis.dexId)}{' '}
+                {getLocalizedSpeciesNameById(analysis.dexId, lang, analysis.name)}
               </div>
               <div className="flex flex-wrap gap-1 mt-1">
                 {analysis.types.map((typeId) => (
@@ -254,7 +268,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
                       : 'bg-zinc-100 border-transparent text-zinc-600'
                   }`}
                 >
-                  {translateBossOrFormLabel(fv.label, isEn)}
+                  {translateBossOrFormLabel(fv.label, lang)}
                 </button>
               ))}
             </div>

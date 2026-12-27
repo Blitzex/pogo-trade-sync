@@ -129,6 +129,30 @@ export function translateRegionalLocationText(raw: string, lang?: AppLanguage): 
       .replace(/\bRutas\b/gi, 'ルート')
       .replace(/\bInvestigación\b/gi, 'リサーチ')
       .replace(/\bEventos\b/gi, 'イベント')
+      .replace(/\bGlobal \(solo evento San Valentín\)/gi, '全世界（バレンタインイベント限定）')
+      .replace(/\bGlobal \(rara\)/gi, '全世界（レア）')
+      .replace(/\bGlobal\b/gi, '全世界')
+      .replace(/\bsolo evento San Valentín\b/gi, 'バレンタインイベント限定')
+      .replace(/\bSan Valentín\b/gi, 'バレンタイン')
+      .replace(/\btras rotación\b/gi, 'ローテーション後')
+      .replace(/\bEste meridiano Greenwich\b/gi, 'グリニッジ子午線以東')
+      .replace(/\bOeste meridiano Greenwich\b/gi, 'グリニッジ子午線以西')
+      .replace(/\bEste meridiano\b/gi, '本初子午線以東')
+      .replace(/\bOeste meridiano\b/gi, '本初子午線以西')
+      .replace(/\bevolución de Pansage\b/gi, 'ヤナップから進化')
+      .replace(/\bevolución de Pansear\b/gi, 'バオップから進化')
+      .replace(/\bevolución de Panpour\b/gi, 'ヒヤップから進化')
+      .replace(/\bevolución de\b/gi, '進化元：')
+      .replace(/\bIslas de África, Asia, Pacífico, Caribe y Canarias\b/gi, 'アフリカ・アジア・太平洋・カリブ海・カナリア諸島の島々')
+      .replace(/\bislas del Pacífico Sur\b/gi, '南太平洋の島々')
+      .replace(/\bZonas tropicales\b/gi, '熱帯地域')
+      .replace(/\bSE Asia\b/gi, '東南アジア')
+      .replace(/\bNueva York y alrededores\b/gi, 'ニューヨーク周辺')
+      .replace(/\by zonas fronterizas\b/gi, 'および周辺国境地帯')
+      .replace(/\bSureste de EE\.\s*UU\./gi, 'アメリカ南東部')
+      .replace(/\bSur de EE\.\s*UU\./gi, 'アメリカ南部')
+      .replace(/\bsur de Texas\/Florida\b/gi, 'テキサス・フロリダ南部')
+      .replace(/\bsur de España \(Andalucía\)/gi, 'スペイン南部（アンダルシア）')
       .replace(/\bHemisferio Occidental\b/gi, '西半球')
       .replace(/\bHemisferio Oriental\b/gi, '東半球')
       .replace(/\bHemisferio Norte\b/gi, '北半球')
@@ -138,6 +162,8 @@ export function translateRegionalLocationText(raw: string, lang?: AppLanguage): 
       .replace(/\bAsia Oriental\b/gi, '東アジア')
       .replace(/\bSur de Asia\b/gi, '南アジア')
       .replace(/\bAsia-Pacífico\b/gi, 'アジア太平洋')
+      .replace(/\bAsia\b/gi, 'アジア')
+      .replace(/\bOceanía\b/gi, 'オセアニア')
       .replace(/\bOriente Medio\b/gi, '中東')
       .replace(/\bEuropa\b/gi, 'ヨーロッパ')
       .replace(/Sudáfrica/gi, '南アフリカ')
@@ -148,6 +174,7 @@ export function translateRegionalLocationText(raw: string, lang?: AppLanguage): 
       .replace(/\bAmérica\b/gi, 'アメリカ大陸')
       .replace(/\bNueva Zelanda\b/gi, 'ニュージーランド')
       .replace(/\bReino Unido\b/gi, 'イギリス')
+      .replace(/\bIrlanda\b/gi, 'アイルランド')
       .replace(/\bEstados Unidos|EE\.\s*UU\./gi, 'アメリカ')
       .replace(/\bEspaña\b/gi, 'スペイン')
       .replace(/\bFrancia\b/gi, 'フランス')
@@ -155,25 +182,66 @@ export function translateRegionalLocationText(raw: string, lang?: AppLanguage): 
       .replace(/\bItalia\b/gi, 'イタリア')
       .replace(/\bGrecia\b/gi, 'ギリシャ')
       .replace(/\bEgipto\b/gi, 'エジプト')
+      .replace(/\bIsrael\b/gi, 'イスラエル')
+      .replace(/\bMalta\b/gi, 'マルタ')
+      .replace(/\bFiyi\b/gi, 'フィジー')
+      .replace(/\bAlaska\b/gi, 'アラスカ')
+      .replace(/\bRusia\b/gi, 'ロシア')
+      .replace(/\bBahamas\b/gi, 'バハマ')
+      .replace(/\bIndia\b/gi, 'インド')
+      .replace(/\bMalasia\b/gi, 'マレーシア')
+      .replace(/\bIndonesia\b/gi, 'インドネシア')
+      .replace(/\bTailandia\b/gi, 'タイ')
+      .replace(/\bEmiratos Árabes\b/gi, 'アラブ首長国連邦')
       .replace(/Japón/gi, '日本')
-      .replace(/\bCorea del Sur\b/gi, '韓国')
+      .replace(/\bCorea del Sur|Corea\b/gi, '韓国')
       .replace(/Taiwán/gi, '台湾')
       .replace(/\bMéxico\b/gi, 'メキシコ')
       .replace(/Canadá/gi, 'カナダ')
       .replace(/\bBrasil\b/gi, 'ブラジル')
       .replace(/\bAustralia\b/gi, 'オーストラリア')
-      .replace(/\bCaribe\b/gi, 'カリブ海')
+      .replace(/\bel Caribe|Caribe\b/gi, 'カリブ海')
       .replace(/\bIslas Canarias|Canarias\b/gi, 'カナリア諸島')
       .replace(/Hawái/gi, 'ハワイ')
       .replace(/\bGroenlandia\b/gi, 'グリーンランド')
+      .replace(/\bPaldea Combate:/gi, 'パルデア（コンバット種）:')
+      .replace(/\bPaldea Ardiente:/gi, 'パルデア（ブレイズ種）:')
+      .replace(/\bPaldea Acuática:/gi, 'パルデア（ウォーター種）:')
+      .replace(/\bKanto:/gi, 'カントー:')
+      .replace(/\bJohto:/gi, 'ジョウト:')
+      .replace(/\bGalar:/gi, 'ガラル:')
       .replace(/\bGlobales:/gi, '全世界:')
       .replace(/\bExclusivos:/gi, '地域限定:')
       .replace(/\bOeste \(Rosa\)/gi, 'にしのうみ（ピンク）')
       .replace(/\bEste \(Azul\)/gi, 'ひがしのうみ（青）')
-      .replace(/\bEstilo Apasionado\b/gi, 'めらめらスタイル')
-      .replace(/\bEstilo Animado\b/gi, 'ぱちぱちスタイル')
-      .replace(/\bEstilo Plácido\b/gi, 'ふらふらスタイル')
-      .replace(/\bEstilo Refinado\b/gi, 'まいまいスタイル')
+      .replace(/\bRaya Roja:/gi, 'あかすじ:')
+      .replace(/\bRaya Azul:/gi, 'あおすじ:')
+      .replace(/\bRaya Blanca:/gi, 'しろすじ:')
+      .replace(/\bEstilo Apasionado|Apasionado(?=:)/gi, 'めらめらスタイル')
+      .replace(/\bEstilo Animado|Animado(?=:)/gi, 'ぱちぱちスタイル')
+      .replace(/\bEstilo Plácido|Plácido(?=:)/gi, 'ふらふらスタイル')
+      .replace(/\bEstilo Refinado|Refinado(?=:)/gi, 'まいまいスタイル')
+      .replace(/\bRombo(?=:)/gi, 'ダイヤカット')
+      .replace(/\bEstrella(?=:)/gi, 'スターカット')
+      .replace(/\bSeñorita(?=:)/gi, 'レディカット')
+      .replace(/\bAristócrata(?=:)/gi, 'クイーンカット')
+      .replace(/\bKabuki(?=:)/gi, 'カブキカット')
+      .replace(/\bFaraón(?=:)/gi, 'キングダムカット')
+      .replace(/\bCorazón(?=:)/gi, 'ハートカット')
+      .replace(/\bSalvaje, Dama y Caballero\b/gi, 'やせい・マダム・ジェントル')
+      .replace(/\bPlumaje Verde(?=:)/gi, 'グリーンフェザー')
+      .replace(/\bPlumaje Azul(?=:)/gi, 'ブルーフェザー')
+      .replace(/\bNúcleo Rojo(?=:)/gi, 'あかいろのコア')
+      .replace(/\bNúcleo Azul(?=:)/gi, 'みずいろのコア')
+      .replace(/\bCurvada(?=:)/gi, 'そったすがた')
+      .replace(/\bLánguida(?=:)/gi, 'たれたすがた')
+      .replace(/\bRecta(?=:)/gi, 'のびたすがた')
+      .replace(/\bRoja(?=:)/gi, 'あかいはな')
+      .replace(/\bAmarilla(?=:)/gi, 'きいろのはな')
+      .replace(/\bAzul(?=:)/gi, 'あおいはな')
+      .replace(/\bBlanca y Naranja \(raras\)/gi, 'しろいはな・オレンジいろのはな（レア）')
+      .replace(/\bAmarillo y Blanco\b/gi, 'イエロー・ホワイト')
+      .replace(/\bNaranja, Amarillo, Verde, Añil y Violeta\b/gi, 'だいだい・き・みどり・あい・むらさき')
       .replace(/\bTeselia\b/gi, 'イッシュ')
       .replace(/\bForma Normal\b/gi, '通常フォルム')
       .replace(/\bForma Alterna\b/gi, '別フォルム')
@@ -315,7 +383,9 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
   if (!raw || effective === 'es') return raw;
   if (effective === 'ja') {
     let outJa = raw
+      // Exact event titles & live rotations
       .replace(/^Tour de Pokémon GO:\s*Alola \(Global\)$/i, 'Pokémon GO Tour：アローラ（グローバル）')
+      .replace(/^Pokémon GO Fest Global$/i, 'Pokémon GO Fest グローバル')
       .replace(/^Área Silvestre \(Formidables \/ Exclusivos\)$/i, 'ワイルドエリア（つよいポケモン / 限定）')
       .replace(/^Rotación activa \(Incursiones, Max y Misiones\)$/i, '開催中のローテーション（レイド・マックス・リサーチ）')
       .replace(/^Rotación activa \(Incursiones y Max\)$/i, '開催中のローテーション（レイド・マックス）')
@@ -333,6 +403,17 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
       .replace(/^Incursiones 5★:\s*/i, '伝説レイド（5★）：')
       .replace(/^Incursiones Oscuras:\s*/i, 'シャドウレイド：')
       .replace(/^Megaincursiones:\s*/i, 'メガレイド：')
+      .replace(/^Incursiones 5★ \(Tapus, Solgaleo y Lunala\)$/i, '5★レイド（カプ系・ソルガレオ・ルナアーラ）')
+      .replace(/^Incursiones 5★ \(Hora de Incursiones\)$/i, '5★レイド（レイドアワー）')
+      .replace(/^Huevos 2 \/ 5 \/ 10 km \(Regionales Alola\)$/i, '2 / 5 / 10 kmタマゴ（アローラ地域限定）')
+      .replace(/^Huevos \(Día de Eclosión\)$/i, 'タマゴ（ふかの日）')
+      .replace(/^Debuts Shiny, 4 Pikachu de Alola e Investigación$/i, '色違い初実装・アローラピカチュウ4種・リサーチ')
+      .replace(/^Hábitat (\d+)\s*·\s*Isla Melemele$/i, '生息地$1 · メレメレ島')
+      .replace(/^Hábitat (\d+)\s*·\s*Isla Akala$/i, '生息地$1 · アーカラ島')
+      .replace(/^Hábitat (\d+)\s*·\s*Isla Ula-Ula$/i, '生息地$1 · ウラウラ島')
+      .replace(/^Hábitat (\d+)\s*·\s*Isla Poni$/i, '生息地$1 · ポニ島')
+      .replace(/^Hábitat (\d+)\s*·\s*Isla (.+)$/i, '生息地$1 · $2島')
+      .replace(/^Incienso · Unown (.+)$/i, 'おこう · アンノーン $1')
       .replace(/\bFormas Tótem\b/gi, 'れいじゅうフォルム')
       .replace(/\bForma Tótem\b/gi, 'れいじゅうフォルム')
       .replace(/\bForma Origen\b/gi, 'オリジンフォルム')
@@ -340,6 +421,8 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
       .replace(/\bForma Avatar\b/gi, 'けしんフォルム')
       .replace(/\bDinamax\b/gi, 'ダイマックス')
       .replace(/\bGigamax\b/gi, 'キョダイマックス')
+
+      // Section titles & subtitles
       .replace(/^Estrenos y Disfraces del evento$/i, '初登場・コスチューム')
       .replace(/^Salvaje \(Día de la Comunidad\)$/i, '野生出現（コミュニティ・デイ）')
       .replace(/^Salvaje \(Hora Destacada\)$/i, '野生出現（スポットライトアワー）')
@@ -353,18 +436,97 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
       .replace(/^Investigación especial$/i, 'スペシャルリサーチ')
       .replace(/^Combates Max$/i, 'マックスバトル')
       .replace(/^Pokémon destacados$/i, '注目ポケモン')
+      .replace(/^Nuevas formas\/disfraces destacados \(marcados como Interesa por defecto\)$/i, '注目の新フォーム・衣装（デフォルトで「気になる」に設定）')
+      .replace(/^Encuentros salvajes durante el evento$/i, 'イベント期間中の野生出現')
+      .replace(/^Jefes de incursión destacados del evento$/i, 'イベント注目のレイドボス')
+      .replace(/^Eclosiones destacadas durante el evento$/i, 'イベント注目のタマゴふか')
+      .replace(/^Eclosiones con probabilidad variocolor potenciada$/i, '色違い確率アップのタマゴふか')
+      .replace(/^Jefes Dinamax \/ Gigamax destacados$/i, '注目のダイマックス / キョダイマックスボス')
+      .replace(/^Aparición masiva durante 1 hora$/i, '1時間限定で大量発生')
+      .replace(/^Qué sale en cada tarea de Poképaradas \(Nv\. 15\)$/i, 'ポケストップタスクごとのリワード（PL15）')
+      .replace(/^Investigación de campo activa esta temporada · PC 100% \(Nv\. 15\)$/i, '今シーズンのフィールドリサーチ · 個体値100% CP（PL15）')
+      .replace(/^Recompensas de tareas de Poképaradas$/i, 'ポケストップのフィールドリサーチリワード')
+      .replace(/^Recompensas por tarea de investigación temporal \(con entrada\)$/i, '有料タイムチャレンジのタスク報酬')
+      .replace(/^Recompensas por tarea de investigación temporal$/i, 'タイムチャレンジのタスク報酬')
+      .replace(/^Recompensas por tarea de investigación especial \(con entrada\)$/i, '有料スペシャルリサーチのタスク報酬')
+      .replace(/^Recompensas por tarea de investigación especial$/i, 'スペシャルリサーチのタスク報酬')
+      .replace(/^Ratio variocolor potenciado 1\/25 durante el evento$/i, 'イベント期間中の色違い確率アップ（1/25）')
+      .replace(/^Ratio variocolor 1\/20 en todas las incursiones legendarias$/i, 'すべての伝説レイドで色違い確率 1/20')
+      .replace(/^Ratio variocolor 1\/64 en Megaincursiones$/i, 'メガレイドの色違い確率 1/64')
+      .replace(/^Ratio variocolor 1\/20 en Incursiones 5★$/i, '5★レイドの色違い確率 1/20')
+      .replace(/^Ratio variocolor 1\/20 durante 18:00–19:00$/i, '18:00〜19:00 色違い確率 1/20')
+      .replace(/^Cada letra sincronizada con tu lista de Unown \(potenciadas con entrada\)$/i, '各文字はアンノーンリストと連動（チケットで確率アップ）')
+      .replace(/^Probabilidad ~5–10 % de los Rockruff \(salvaje, raids 1★ y tareas\)$/i, 'イワンコの約5〜10%で出現（野生・1★レイド・タスク）')
+      .replace(/^Oricorio \(4 estilos\), Comfey, Turtonator, Drampa y Togedemaru$/i, 'オドリドリ（4スタイル）・キュワワー・バクガメス・ジジーロン・トゲデマル')
+      .replace(/^Código Cero\/Silvally shiny, 4 disfraces nuevos de Pikachu \(Raids 1★\) y Poipole shiny \(entrada\)$/i, 'タイプ：ヌル/シルヴァディ色違い、新衣装ピカチュウ4種（1★レイド）、色違いベベノム（チケット）')
+      .replace(/^4 hábitats rotativos cada hora \(Melemele, Akala, Ula-Ula, Poni\)$/i, '1時間ごとに切り替わる4つの生息地（メレメレ・アーカラ・ウラウラ・ポニ）')
+      .replace(/^Debut variocolor de Código Cero \/ Silvally y nuevos disfraces de Pikachu \(Elio y Selene\)$/i, 'タイプ：ヌル / シルヴァディ色違い初登場＆新衣装ピカチュウ（ヨウ・ミヅキ）')
+      .replace(/^1\/2 distancia de eclosión en Huevos de 2, 5 y 10 km \(Oricorio y Comfey\)$/i, '2・5・10kmタマゴのふか距離 1/2（オドリドリ・キュワワー）')
+      .replace(/^Hasta 6 intercambios especiales por día y 1\/2 coste de Polvos Estelares$/i, '特別な交換が1日最大6回＆ほしのすな消費 1/2')
+      .replace(/^Hábitats globales y rotaciones abiertas a todos los entrenadores \(pendiente de anuncio oficial\)$/i, '全トレーナー対象のグローバル生息地・ローテーション（公式発表待ち）')
+      .replace(/^Pokémon Formidables \(Mighty\) y Safari Balls en el evento global \(pendiente de anuncio oficial\)$/i, 'つよいポケモン＆サファリボール登場予定（公式発表待ち）')
+      .replace(/^Esperando información oficial\. Se actualizará automáticamente en cuanto se anuncien los hábitats, incursiones y exclusivos del próximo GO Fest Global\.$/i, '公式発表待ちです。次期GO Festグローバルの生息地・レイド・限定ポケモンが発表され次第、自動更新されます。')
+      .replace(/^Esperando información oficial\. Mantendrá soporte completo para Pokémon Formidables \(Mighty\), exclusivos con entrada y Combates Max en cuanto se publique el anuncio\.$/i, '公式発表待ちです。つよいポケモン・チケット限定・マックスバトルの情報が公開され次第、自動で反映されます。')
+
+      // Entry subtitles & species forms/costumes
       .replace(/^Encuentro de misión$/i, 'リサーチリワード')
       .replace(/^Misión de temporada \(Poképarada\)$/i, 'シーズンリサーチ（ポケストップ）')
       .replace(/^Disfraz en misión(?: de temporada)?$/i, 'コスチューム（リサーチ）')
       .replace(/^Forma regional en misión$/i, 'リージョンフォーム（リサーチ）')
       .replace(/^Forma regional del evento$/i, 'イベント限定リージョンフォーム')
       .replace(/^Disfraz o estreno del evento$/i, 'イベント衣装 / 初登場')
-      .replace(/^(.+?)\s+de Galar$/i, 'ガラル$1')
-      .replace(/^(.+?)\s+de Alola$/i, 'アローラ$1')
-      .replace(/^(.+?)\s+de Hisui$/i, 'ヒスイ$1')
-      .replace(/^(.+?)\s+de Paldea$/i, 'パルデア$1')
+      .replace(/^Incursión del evento \(disfraz\/especial\)$/i, 'イベントレイド（衣装・特別）')
+      .replace(/^Incursión 5★ \(Forma especial\)$/i, '5★レイド（特別なすがた）')
+      .replace(/^Estreno del evento$/i, 'イベント初登場')
+      .replace(/^Disfraz nuevo Tour Alola \(Sol\/Luna\) · Raids 1★$/i, 'アローラツアー新衣装（サン/ムーン）· 1★レイド')
+      .replace(/^Disfraz nuevo Tour Alola \(Ultrasol\) · Raids 1★$/i, 'アローラツアー新衣装（ウルトラサン）· 1★レイド')
+      .replace(/^Disfraz nuevo Tour Alola \(Ultraluna\) · Raids 1★$/i, 'アローラツアー新衣装（ウルトラムーン）· 1★レイド')
+      .replace(/\(Atuendo invernal\)/gi, '（ウィンター衣装）')
+      .replace(/\(Atuendo festivo\)/gi, '（ホリデー衣装）')
+      .replace(/\(Gorro festivo\)/gi, '（ホリデー帽子）')
+      .replace(/\(Gorro de fiesta\)/gi, '（パーティーハット）')
+      .replace(/\(Lazo festivo\)/gi, '（ホリデーリボン）')
+      .replace(/\(Gorra de Elio\)/gi, '（ヨウのキャップ）')
+      .replace(/\(Gorro de Selene\)/gi, '（ミヅキのニット帽）')
+      .replace(/\(Sombrero de Elio\)/gi, '（ヨウの帽子）')
+      .replace(/\(Sombrero de Selene\)/gi, '（ミヅキの帽子）')
+      .replace(/\(Forma Crepuscular\)/gi, '（たそがれのすがた）')
+      .replace(/\(Therian\)/gi, '（れいじゅうフォルム）')
+      .replace(/^Party Top Hat Pikachu$/i, 'パーティーシルクハットピカチュウ')
+      .replace(/^Ribbon Jigglypuff$/i, 'リボンのプリン')
+      .replace(/^New Years Hat Hoothoot$/i, 'お正月帽子ホーホー')
+      .replace(/^(.+?)\s+de Galar\b/i, 'ガラル$1')
+      .replace(/^(.+?)\s+de Alola\b/i, 'アローラ$1')
+      .replace(/^(.+?)\s+de Hisui\b/i, 'ヒスイ$1')
+      .replace(/^(.+?)\s+de Paldea\b/i, 'パルデア$1')
       .replace(/\bTeselia\b/gi, 'イッシュ')
+
+      // Live bonuses (ES & EN phrases from LeekDuck / official server manifest)
+      .replace(/^Pase Deluxe:\s*/i, 'デラックスパス：')
+      .replace(/\b1\/2 distancia de eclosión al incubar Huevos durante el evento\b/gi, 'イベント期間中、タマゴふか距離が 1/2')
+      .replace(/\b1\/2 distancia de eclosión de Huevos\b/gi, 'タマゴふか距離 1/2')
+      .replace(/\b1\/4 distancia de eclosión de Huevos\b/gi, 'タマゴふか距離 1/4')
+      .replace(/\b2× Polvos Estelares al abrir regalos\b/gi, 'ギフト開封時のほしのすな 2倍')
+      .replace(/\b(\d+(?:\.\d+)?)[×x]\s*XP from Raid Battles\b/gi, 'レイドバトルの獲得XP $1倍')
+      .replace(/\bOne additional free Raid Pass per day from spinning Gym Photo Discs\b/gi, 'ジムのフォトディスク回転で無料レイドパス1日+1枚')
+      .replace(/\bIncreased chance to encounter Shiny (.+?) from Field Research and Timed Research\b/gi, 'フィールドリサーチ・タイムチャレンジで$1の色違い確率アップ')
+      .replace(/\bMayor aparición salvaje\b/gi, '野生出現率アップ')
+      .replace(/\b(\d+)[×x]\s*PX por captura\b/gi, 'ポケモン捕獲時の獲得XP $1倍')
+      .replace(/\b(\d+)[×x]\s*Polvos Estelares por captura\b/gi, 'ポケモン捕獲時のほしのすな $1倍')
+      .replace(/\b(\d+)[×x]\s*Caramelos por captura\b/gi, 'ポケモン捕獲時のアメ $1倍')
+      .replace(/\b(\d+)[×x]\s*Caramelos por transferencia\b/gi, 'ポケモンを博士に送った時のアメ $1倍')
+      .replace(/\bIncienso de (\d+) horas\b/gi, 'おこうの効果時間 $1時間')
+      .replace(/\b(\d+)-hour Lures\b/gi, 'ルアーモジュールの効果時間 $1時間')
+      .replace(/\bMódulos Cebo de (\d+) horas?\b/gi, 'ルアーモジュールの効果時間 $1時間')
+      .replace(/\b1 intercambio especial adicional al día\b/gi, '特別な交換が1日+1回')
+
+      // Mission tasks
       .replace(/^Paso (\d+)\s*·\s*/i, 'ステップ$1 · ')
+      .replace(/^Misión por confirmar$/i, 'タスク未定')
+      .replace(
+        /(?:^|(?<=· ))Captura (\d+) Pokémon de tipo ([A-Za-zÁÉÍÓÚáéíóú]+) o ([A-Za-zÁÉÍÓÚáéíóú]+)$/i,
+        (_m, n, t1, t2) => `${translatePokemonTypeName(t1, 'ja')}・${translatePokemonTypeName(t2, 'ja')}タイプのポケモンを${n}匹捕まえる`
+      )
       .replace(
         /(?:^|(?<=· ))Captura (\d+) Pokémon de tipo ([A-Za-zÁÉÍÓÚáéíóú]+)$/i,
         (_m, n, t) => `${translatePokemonTypeName(t, 'ja')}タイプのポケモンを${n}匹捕まえる`
@@ -373,6 +535,7 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
       .replace(/(?:^|(?<=· ))Captura (\d+) especies distintas de Pokémon$/i, '異なる種類のポケモンを$1匹捕まえる')
       .replace(/(?:^|(?<=· ))Captura un Pokémon$/i, 'ポケモンを1匹捕まえる')
       .replace(/(?:^|(?<=· ))Captura (\d+) Pokémon$/i, 'ポケモンを$1匹捕まえる')
+      .replace(/(?:^|(?<=· ))Gira una Poképarada o Gimnasio$/i, 'ポケストップ・ジムを1個回す')
       .replace(/(?:^|(?<=· ))Gira (\d+) Poképaradas o Gimnasios$/i, 'ポケストップ・ジムを$1個回す')
       .replace(/(?:^|(?<=· ))Gira (\d+) Poképaradas?$/i, 'ポケストップを$1個回す')
       .replace(/(?:^|(?<=· ))Envía (\d+) regalos? con pegatina$/i, 'ステッカー付きギフトを$1個贈る')
@@ -382,6 +545,10 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
       .replace(/(?:^|(?<=· ))Gana una incursión de (\d+)★ o superior$/i, '$1つ星以上のレイドで1回勝つ')
       .replace(/(?:^|(?<=· ))Gana una incursión$/i, 'レイドで1回勝つ')
       .replace(/(?:^|(?<=· ))Gana (\d+) incursiones$/i, 'レイドで$1回勝つ')
+      .replace(/(?:^|(?<=· ))Combate en una incursión$/i, 'レイドバトルを1回行う')
+      .replace(/(?:^|(?<=· ))Combate en (\d+) incursiones$/i, 'レイドバトルを$1回行う')
+      .replace(/(?:^|(?<=· ))Gana un Combate Max$/i, 'マックスバトルで1回勝つ')
+      .replace(/(?:^|(?<=· ))Gana (\d+) Combates? Max$/i, 'マックスバトルで$1回勝つ')
       .replace(/(?:^|(?<=· ))Eclosiona un Huevo$/i, 'タマゴを1個かえす')
       .replace(/(?:^|(?<=· ))Eclosiona (\d+) Huevos?$/i, 'タマゴを$1個かえす')
       .replace(/(?:^|(?<=· ))Explora (\d+(?:\.\d+)?) km$/i, '$1km探索する')
@@ -390,6 +557,8 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
       .replace(/(?:^|(?<=· ))Consigue (\d+) caramelos? caminando con tu compañero$/i, '相棒と歩いてアメを$1個もらう')
       .replace(/(?:^|(?<=· ))Saca una instantánea de un Pokémon salvaje$/i, '野生ポケモンのGOスナップショットを撮る')
       .replace(/(?:^|(?<=· ))Derrota a (\d+) Reclutas del Team GO Rocket$/i, 'GOロケット団したっぱに$1回勝つ')
+      .replace(/(?:^|(?<=· ))Purifica (\d+) Pokémon oscuros$/i, 'シャドウポケモンを$1匹リトレーンする')
+      .replace(/(?:^|(?<=· ))Transfiere (\d+) Pokémon$/i, 'ポケモンを$1匹博士に送る')
       .replace(/\bPolvos Estelares\b/gi, 'ほしのすな')
       .replace(/\bCaramelo Raro \+\+/gi, 'ふしぎなアメXL')
       .replace(/\bCaramelo Raro\b/gi, 'ふしぎなアメ')
@@ -406,6 +575,9 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
       .replace(/\bEstándar del evento\b/gi, 'イベント通常確率')
       .replace(/\bIgual que gratis(?:\s*\(sin entrada especial\))?\b/gi, '無料と同じ')
       .replace(/\bPor confirmar\b/gi, '未定')
+      .replace(/\b1\/20 en 5★ · 1\/64 en Megas y Oscuras\b/gi, '5★: 1/20 · メガ/シャドウ: 1/64')
+      .replace(/\b1\/20 en 5★ · 1\/64 en Megas\b/gi, '5★: 1/20 · メガ: 1/64')
+      .replace(/1\/25 \(Día de la Comunidad\)/gi, '1/25（コミュニティ・デイ）')
       .replace(/\bPX\b/g, 'XP');
     return translateDateRangeText(outJa, 'ja');
   }
@@ -614,12 +786,340 @@ export function translateEventText(raw: string, lang?: AppLanguage): string {
   return out;
 }
 
+const COSTUME_EXACT_JA: Readonly<Record<string, string>> = {
+  'Disfraz de Shedinja': 'ヌケニン仮装',
+  'Gorro de fiesta': 'パーティーハット',
+  'Gorro de Pikachu / Primavera': 'ピカチュウバイザー（春）',
+  'Venusaur Clon (Película)': 'コピーフシギバナ（映画）',
+  'Disfraz de Cubone': 'カラカラ仮装',
+  'Gafas de aviador (2026)': 'パイロットゴーグル（2026）',
+  'Charizard Clon (Película)': 'コピーリザードン（映画）',
+  'Disfraz de Yamask': 'デスマス仮装',
+  'Gafas de sol': 'サングラス',
+  'Blastoise Clon (Película)': 'コピーカメックス（映画）',
+  'Disfraz GO Fest 2026': 'GO Fest 2026衣装',
+  'Semana de la Moda': 'ファッションウィーク',
+  'Sombrero de explorador': '探検帽子',
+  'Sombrero tarta (6.º Aniv.)': 'ケーキハット（6周年）',
+  'Disfraz 10.º Aniversario': '10周年衣装',
+  'Aniversario 2026 (Malasia)': '2026周年（マレーシア）',
+  'Aniversario 2026 (Filipinas)': '2026周年（フィリピン）',
+  'Aniversario 2026 (Singapur)': '2026周年（シンガポール）',
+  'Aniversario 2026 (Taiwán)': '2026周年（台湾）',
+  'Aniversario 2026 (Tailandia)': '2026周年（タイ）',
+  'Sombrero floral de primavera': '春の花帽子',
+  'Uniforme Béisbol (2026)': '野球ユニフォーム（2026）',
+  'Pikachu Clon (Película)': 'コピーピカチュウ（映画）',
+  'Gorro festivo (Clásico 1)': 'お祝い帽子（クラシック1）',
+  'Gorro de fiesta (Clásico 2)': 'パーティーハット（クラシック2）',
+  'Volador con globos (4.º Aniv.)': 'そらをとぶピカチュウ（4周年）',
+  'Traje Sari (Diwali)': 'サリー衣装（ディワリ）',
+  'Pikachu Doctora': 'ドクターピカチュウ',
+  'Gorra Fragment': 'フラグメント帽子',
+  'Disfraz de Mimikyu': 'ミミッキュ仮装',
+  'Disfraz Otoño 2023': '秋衣装 2023',
+  'Gorra de flores / Fiesta': '花キャップ / パーティー',
+  'Volador globos (Estilo 1)': 'そらをとぶ風船（スタイル1）',
+  'Volador globos (Estilo 2)': 'そらをとぶ風船（スタイル2）',
+  'Volador globos (Estilo 3)': 'そらをとぶ風船（スタイル3）',
+  'Volador globos (Estilo 4)': 'そらをとぶ風船（スタイル4）',
+  'Volador globo 5 (5.º Aniv.)': 'そらをとぶ風船（5周年）',
+  'Volador globos (Okinawa)': 'そらをとぶ風船（沖縄）',
+  'Disfraz Fósil (2026)': '化石衣装（2026）',
+  'Casco espacial (2026)': '宇宙ヘルメット（2026）',
+  'Gorro Meloetta (GO Fest 2021)': 'メロエッタ帽子（GO Fest 2021）',
+  'Disfraz GO Fest 2022': 'GO Fest 2022衣装',
+  'Bufanda de Shaymin (GO Fest 2022)': 'シェイミスカーフ（GO Fest 2022）',
+  'Corona de Luna': '月の王冠',
+  'Corona de Sol': '太陽の王冠',
+  'Gafas elegantes (Azul)': 'おしゃれメガネ（青）',
+  'Gafas elegantes (Rojo)': 'おしゃれメガネ（赤）',
+  'Gafas elegantes (Amarillo)': 'おしゃれメガネ（黄）',
+  'Monóculo elegante (Azul)': 'おしゃれモノクル（青）',
+  'Monóculo elegante (Rojo)': 'おしゃれモノクル（赤）',
+  'Monóculo elegante (Amarillo)': 'おしゃれモノクル（黄）',
+  'Gorra GO Fest 2026 (Azul)': 'GO Fest 2026帽子（青）',
+  'Gorra GO Fest 2026 (Roja)': 'GO Fest 2026帽子（赤）',
+  'Gorra GO Fest 2026 (Amarilla)': 'GO Fest 2026帽子（黄）',
+  'Pañuelo de Aura (Hoenn)': 'ハルカのバンダナ（ホウエン）',
+  'Gorro de Bruno (Hoenn)': 'ユウキの帽子（ホウエン）',
+  'Gorra de León (Sinnoh)': 'コウキの帽子（シンオウ）',
+  'Gorra de Maya (Sinnoh)': 'ヒカリの帽子（シンオウ）',
+  'Pañuelo de Hisui (Chico)': 'ヒスイのバンダナ（テル）',
+  'Pañuelo de Hisui (Chica)': 'ヒスイのバンダナ（ショウ）',
+  'Gorra de Lucho (Teselia)': 'トウヤの帽子（イッシュ）',
+  'Gorra de Liza (Teselia)': 'トウコの帽子（イッシュ）',
+  'Visera de Rizzo (Teselia)': 'キョウヘイのサンバイザー（イッシュ）',
+  'Visera de Nanci (Teselia)': 'メイのサンバイザー（イッシュ）',
+  'GO Tour 2026 (Estilo A1)': 'GO Tour 2026（スタイルA1）',
+  'GO Tour 2026 (Estilo A2)': 'GO Tour 2026（スタイルA2）',
+  'GO Tour 2026 (Estilo B1)': 'GO Tour 2026（スタイルB1）',
+  'GO Tour 2026 (Estilo B2)': 'GO Tour 2026（スタイルB2）',
+  'GO Tour 2026 (Estilo C1)': 'GO Tour 2026（スタイルC1）',
+  'GO Tour 2026 (Estilo C2)': 'GO Tour 2026（スタイルC2）',
+  'Disfraz de Halloween 2021': 'ハロウィン衣装 2021',
+  'Disfraz de Halloween 2026': 'ハロウィン衣装 2026',
+  'Gorra de Rayquaza': 'レックウザ帽子',
+  'Gorro de Navidad (2016)': 'サンタ帽子（2016）',
+  'Traje navideño (2023)': 'ホリデー衣装（2023）',
+  'Pikachu Capitán': 'キャプテンピカチュウ',
+  'Camisa Batik (Indonesia)': 'バティックシャツ（インドネシア）',
+  'Gorro chistera Año Nuevo 2023': 'お正月シルクハット 2023',
+  'Camisa de cítricos (Jeju)': 'みかんシャツ（済州島）',
+  'Gorra de Umbreon': 'ブラッキー帽子',
+  'Disfraz Especial 2026': '特別衣装 2026',
+  'Gorra de Charizard': 'リザードン帽子',
+  'Camisa Kariyushi (Okinawa)': 'かりゆしウェア（沖縄）',
+  'Traje Kurta': 'クルタ衣装',
+  'Detective Pikachu': '名探偵ピカチュウ',
+  'Corona de flores': '花飾り',
+  'Gorro de Pikachu': 'ピカチュウバイザー',
+  'Estrella del Pop': 'アイドルピカチュウ',
+  'Evento Especial 2026': '特別イベント 2026',
+  'Estrella del Rock': 'ハードロックピカチュウ',
+  'Gorro Safari': 'サファリハット',
+  'Gorra de Lucario': 'ルカリオ帽子',
+  'Flores de cerezo': '桜飾り',
+  'Sombrero de paja y gafas': '麦わら帽子＆サングラス',
+  'Corona de flores (Roja)': '花飾り（赤）',
+  'Corona de flores (Verde)': '花飾り（緑）',
+  'Corona de flores (Azul)': '花飾り（青）',
+  'Corona de flores (Amarilla)': '花飾り（黄）',
+  'Corona de flores (Rosa)': '花飾り（ピンク）',
+  'Gorra JCC Pokémon': 'ポケカ帽子',
+  'Camiseta verde (Safari)': '緑Tシャツ（サファリ）',
+  'Camiseta azul (Safari)': '青Tシャツ（サファリ）',
+  'Camiseta especial 3': '特別Tシャツ 3',
+  'Visera especial (2026)': '特別サンバイザー（2026）',
+  'Pikachu Libre': 'マスクド・ピカチュウ',
+  'Mundial Pokémon 2022': 'WCS 2022衣装',
+  'Mundial Pokémon 2023': 'WCS 2023衣装',
+  'Traje de buceo (Mundial 2024)': 'スキューバ衣装（WCS 2024）',
+  'Chaqueta Universitaria (Mundial 2025)': 'スタジャン衣装（WCS 2025）',
+  'Mundial Pokémon 2026': 'WCS 2026衣装',
+  'Gorro navideño (2018)': 'ニット帽（2018）',
+  'Traje de invierno (2020)': '冬衣装（2020）',
+  'Sombrero de bruja': '魔女帽子',
+  'Gorra de Ash': 'サトシ帽子',
+  'Gorra especial (2018)': '特別キャップ（2018）',
+  'Gorro de Navidad': 'サンタ帽子',
+  'Sombrero de verano': '麦わら帽子（夏）',
+  'Gorro de invierno (2018)': 'ニット帽（2018）',
+  'Corona real': '王冠',
+  'Disfraz de Halloween 2022': 'ハロウィン衣装 2022',
+  'Lazo Año Nuevo 2024': 'お正月リボン 2024',
+  'Disfraz de Halloween 2026 (Var. 1)': 'ハロウィン衣装 2026（別種1）',
+  'Flotador de verano': '浮き輪（夏）',
+  'Disfraz Wild Area 2026': 'ワイルドエリア 2026衣装',
+  'Gorro Meloetta (GO Fest 2021) (Galar)': 'メロエッタ帽子（GO Fest 2021・ガラル）',
+  'Collar de Candela (Valor)': 'キャンデラの飾り（ヴァーラー）',
+  'Gafas 2020': '2020メガネ',
+  'Gafas 2021': '2021メガネ',
+  'Sombrero tarta (8.º Aniv.)': 'ケーキハット（8周年）',
+  'Disfraz de Banette (Mega/Halloween)': 'ジュペッタ仮装（ハロウィン）',
+  'Disfraz Fiesta / Sushi': 'お祭り / 寿司衣装',
+  'Disfraz Halloween 2023': 'ハロウィン衣装 2023',
+  'Semana de la Moda 2023': 'ファッションウィーク 2023',
+  'Atuendo festivo (Invierno 2026)': 'ホリデー衣装（冬 2026）',
+  'Brazalete de Spark (Instinto)': 'スパークの飾り（インスティンクト）',
+  'Lazo festivo (2020)': 'ホリデーリボン（2020）',
+  'Lazo de Blanche (Sabiduría)': 'ブランシェの飾り（ミスティック）',
+  'Primavera 2026 (Estilo A)': '春 2026（スタイルA）',
+  'Primavera 2026 (Estilo B)': '春 2026（スタイルB）',
+  'Gorro navideño (2022)': 'ホリデー帽子（2022）',
+  'Disfraz de Verano 2023': '夏衣装 2023',
+  'Chaqueta de cuero': 'スタッズジャケット',
+  'Sombrero de cowboy': 'カウボーイハット',
+  'Gorro de dormir': 'ナイトキャップ',
+  'Semana de la Moda (Gafas y pajarita)': 'ファッションウィーク（メガネ＆蝶ネクタイ）',
+  'Mewtwo Acorazado (Película)': 'アーマードミュウツー（映画）',
+  'Gorro / Gafas Año Nuevo 2022': 'お正月帽子＆メガネ 2022',
+  'Corona de flores (Primavera)': '花飾り（春）',
+  'Traje festivo (Invierno 2025)': 'ホリデー衣装（冬 2025）',
+  'Bufanda solar': '太陽のスカーフ',
+  'Bufanda lunar': '月のスカーフ',
+  'Gafas 2022': '2022メガネ',
+  'Disfraz de Halloween 2025': 'ハロウィン衣装 2025',
+  'Disfraz de Primavera 2026': '春衣装 2026',
+  'Disfraz de Halloween 2020': 'ハロウィン衣装 2020',
+  'Lugia Oscuro Apex': 'シャドウ・ルギアAPEX',
+  'Ho-Oh Oscuro Apex': 'シャドウ・ホウオウAPEX',
+  'Visera de Verano 2024': '夏のサンバイザー 2024',
+  'Disfraz de Litwick': 'ヒトモシ仮装',
+  'Traje navideño (2021)': 'ホリデー衣装（2021）',
+  'Corona de amatista / Diamante': 'アメジスト / ダイヤ王冠',
+  'Corona de perla / Zafiro': 'パール / サファイア王冠',
+  'Disfraz de Primavera 2024': '春衣装 2024',
+  'Semana de la Moda 2025': 'ファッションウィーク 2025',
+  'Disfraz de Halloween': 'ハロウィン衣装',
+  'Traje festivo (Invierno 2024)': 'ホリデー衣装（冬 2024）',
+  'Disfraz de Halloween 2022 (Normal)': 'ハロウィン衣装 2022（ふつう）',
+  'Disfraz de Halloween 2022 (Grande)': 'ハロウィン衣装 2022（おおきい）',
+  'Disfraz de Halloween 2022 (Pequeño)': 'ハロウィン衣装 2022（ちいさい）',
+  'Disfraz de Halloween 2022 (Extragrande)': 'ハロウィン衣装 2022（とくだい）',
+  'Disfraz Wild Area 2025': 'ワイルドエリア 2025衣装',
+  'Halloween 2026 (Var. A)': 'ハロウィン 2026（別種A）',
+  'Halloween 2026 (Var. P)': 'ハロウィン 2026（別種P）',
+  'Disfraz de revisor de tren': '車掌衣装',
+  'Sombrero Horizontes (2025)': 'リコとロイの帽子（2025）',
+  'Moneda / Tesoro (Var. 1)': 'コイン / 宝（別種1）',
+  'Moneda / Tesoro (2026)': 'コイン / 宝（2026）',
+};
+
+const FORM_EXACT_JA: Readonly<Record<string, string>> = {
+  Kanto: 'カントー',
+  Johto: 'ジョウト',
+  Hoenn: 'ホウエン',
+  Sinnoh: 'シンオウ',
+  Teselia: 'イッシュ',
+  Unova: 'イッシュ',
+  Kalos: 'カロス',
+  Alola: 'アローラ',
+  Galar: 'ガラル',
+  Hisui: 'ヒスイ',
+  Paldea: 'パルデア',
+  'Paldea (Combate)': 'パルデア（コンバット種）',
+  'Paldea (Ardiente)': 'パルデア（ブレイズ種）',
+  'Paldea (Acuática)': 'パルデア（ウォーター種）',
+  Normal: '通常',
+  Sol: 'たいようのすがた',
+  Lluvia: 'あまみずのすがた',
+  Hielo: 'ゆきぐものすがた',
+  Ataque: 'アタックフォルム',
+  Defensa: 'ディフェンスフォルム',
+  Velocidad: 'スピードフォルム',
+  'Tronco Planta': 'くさきのミノ',
+  'Tronco Arena': 'すなちのミノ',
+  'Tronco Basura': 'ゴミのミノ',
+  Encapuchado: 'ネガフォルム',
+  Soleado: 'ポジフォルム',
+  'Mar Oeste (Rosa)': 'にしのうみ（ピンク）',
+  'Mar Este (Azul)': 'ひがしのうみ（青）',
+  Macho: 'オス',
+  Hembra: 'メス',
+  'Macho (Azul)': 'オス（青）',
+  'Hembra (Rosa)': 'メス（ピンク）',
+  'Macho (Rojo)': 'オス（赤）',
+  'Hembra (Blanco)': 'メス（白）',
+  Calor: 'ヒートロトム',
+  Lavado: 'ウォッシュロトム',
+  Frío: 'フロストロトム',
+  Ventilador: 'スピンロトム',
+  Corte: 'カットロトム',
+  'Forma Normal': '通常フォルム',
+  'Forma Origen': 'オリジンフォルム',
+  'Forma Modificada': 'アナザーフォルム',
+  'Forma Tierra': 'ランドフォルム',
+  'Forma Cielo': 'スカイフォルム',
+  'Raya Roja': 'あかすじのすがた',
+  'Raya Azul': 'あおすじのすがた',
+  'Raya Blanca': 'しろすじのすがた',
+  Primavera: 'はるのすがた',
+  Verano: 'なつのすがた',
+  Otoño: 'あきのすがた',
+  Invierno: 'ふゆのすがた',
+  'Forma Avatar': 'けしんフォルム',
+  'Forma Tótem': 'れいじゅうフォルム',
+  'Kyurem Negro': 'ブラックキュレム',
+  'Kyurem Blanco': 'ホワイトキュレム',
+  PiroROM: 'ブレイズカセット',
+  HidroROM: 'アクアカセット',
+  FulgoROM: 'イナズマカセット',
+  CrioROM: 'フリーズカセット',
+  'Flor Roja': 'あかいはな',
+  'Flor Amarilla': 'きいろのはな',
+  'Flor Naranja': 'オレンジいろのはな',
+  'Flor Azul': 'あおいはな',
+  'Flor Blanca': 'しろいはな',
+  'Forma Salvaje': 'やせいのすがた',
+  'Corte Corazón': 'ハートカット',
+  'Corte Estrella': 'スターカット',
+  'Corte Rombo': 'ダイヤカット',
+  'Corte Señorita': 'レディカット',
+  'Corte Dama': 'マダムカット',
+  'Corte Caballero': 'ジェントルカット',
+  'Corte Aristócrata': 'クイーンカット',
+  'Corte Kabuki': 'カブキカット',
+  'Corte Faraón': 'キングダムカット',
+  Pequeño: 'ちいさいサイズ',
+  Grande: 'おおきいサイズ',
+  Extragrande: 'とくだいサイズ',
+  'Hoopa Contenido': 'いましめられしフーパ',
+  'Hoopa Desatado': 'ときはなたれしフーパ',
+  'Estilo Apasionado': 'めらめらスタイル',
+  'Estilo Animado': 'ぱちぱちスタイル',
+  'Estilo Plácido': 'ふらふらスタイル',
+  'Estilo Refinado': 'まいまいスタイル',
+  'Crepuscular (Dusk)': 'たそがれのすがた',
+  'Forma Diurna': 'まひるのすがた',
+  'Forma Nocturna': 'まよなかのすがた',
+  'Forma Crepuscular': 'たそがれのすがた',
+  'Núcleo Rojo': 'あかいろのコア',
+  'Núcleo Naranja': 'だいだいいろのコア',
+  'Núcleo Amarillo': 'きいろのコア',
+  'Núcleo Verde': 'みどりいろのコア',
+  'Núcleo Azul': 'みずいろのコア',
+  'Núcleo Añil': 'あいいろのコア',
+  'Núcleo Violeta': 'むらさきいろのコア',
+  'Melena Crepuscular': 'たそがれのたてがみ',
+  'Alas del Alba': 'あかつきのつばさ',
+  'Color Vetusto': '500ねんまえのいろ',
+  'Forma Aguda': 'ハイなすがた',
+  'Forma Grave': 'ローなすがた',
+  'Forma Falsificada': 'がんさくフォルム',
+  'Forma Genuina': 'しんさくフォルム',
+  'Guerrero Avezado': 'れきせんのゆうしゃ',
+  'Espada Suprema': 'けんのおう',
+  'Escudo Supremo': 'たてのおう',
+  'Estilo Brusco': 'いちげきのかた',
+  'Estilo Fluido': 'れんげきのかた',
+  'Familia de Cuatro': '4ひきかぞく',
+  'Familia de Tres': '3びきかぞく',
+  'Plumaje Verde': 'グリーンフェザー',
+  'Plumaje Azul': 'ブルーフェザー',
+  'Plumaje Amarillo': 'イエローフェザー',
+  'Plumaje Blanco': 'ホワイトフェザー',
+  'Forma Curvada': 'そったすがた',
+  'Forma Lánguida': 'たれたすがた',
+  'Forma Recta': 'のびたすがた',
+  'Forma Binodular': 'ふたふしフォルム',
+  'Forma Trinodular': 'みつふしフォルム',
+  'Forma Andante': 'とほフォルム',
+  'Forma Cofre': 'はこフォルム',
+};
+
+const ALCREMIE_CREAM_JA: Readonly<Record<string, string>> = {
+  'Crema Vainilla': 'ミルキィバニラ',
+  'Crema Rosa': 'ミルキィルビー',
+  'Crema Té': 'ミルキィまっちゃ',
+  'Crema Menta': 'ミルキィミント',
+  'Crema Limón': 'ミルキィレモン',
+  'Crema Salada': 'ミルキィソルト',
+  'Mezcla Rosa': 'ルビーミックス',
+  'Mezcla Caramelo': 'キャラメルミックス',
+  'Mezcla Tres Sabores': 'トリプルミックス',
+};
+
+const ALCREMIE_SWEET_JA: Readonly<Record<string, string>> = {
+  Fresa: 'いちご',
+  Baya: 'ベリー',
+  Corazón: 'ハート',
+  Estrella: 'スター',
+  Trébol: 'よつば',
+  Flor: 'おはな',
+  Lazo: 'リボン',
+};
+
 /**
  * Unified costume name translator (ES / EN / JA) used by CostumesPanel, TradeMatchPanel,
  * and ShundosPanel so Japanese and English never leak raw Spanish costume labels.
  */
 export function translateCostumeName(raw: string, lang: AppLanguage): string {
   if (lang === 'es' || !raw) return raw;
+  if (lang === 'ja') {
+    const exactJa = COSTUME_EXACT_JA[raw.trim()];
+    if (exactJa) return exactJa;
+  }
   const en = raw
     .replace(/(\d+)\.(?:º|er)(?=\s|$)/gi, '$1th')
     .replace(/\b1th\b/g, '1st')
@@ -783,6 +1283,19 @@ export function translateCostumeName(raw: string, lang: AppLanguage): string {
  */
 export function translateFormVariantLabel(raw: string, lang: AppLanguage): string {
   if (lang === 'es' || !raw) return raw;
+  if (lang === 'ja') {
+    const trimmed = raw.trim();
+    if (FORM_EXACT_JA[trimmed]) return FORM_EXACT_JA[trimmed];
+    if (/^Motivo #(\d+)$/i.test(trimmed)) {
+      return trimmed.replace(/^Motivo #(\d+)$/i, '模様 #$1');
+    }
+    const alcremieMatch = trimmed.match(/^(.+?)\s+\((.+?)\)$/);
+    if (alcremieMatch) {
+      const creamJa = ALCREMIE_CREAM_JA[alcremieMatch[1]];
+      const sweetJa = ALCREMIE_SWEET_JA[alcremieMatch[2]];
+      if (creamJa && sweetJa) return `${creamJa}（${sweetJa}）`;
+    }
+  }
   const en = raw
     .replace(/^Forma Normal$/i, 'Standard Form')
     .replace(/^Forma Origen$/i, 'Origin Forme')

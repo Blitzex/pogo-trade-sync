@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.6.0 (Fusión inteligente de duplicados OCR y descarga OTA fluida)
+- **Fusión segura de duplicados OCR en 1 toque (*XP y Huevo Suerte*):** detecta y une automáticamente perfiles partidos por símbolos confundidos por OCR (`O↔0`, `l↔1`, `i↔j`, `W↔VW`, letra repetida o nicks largos cortados en la postal) conservando corazones y motivo de Vivillon, sin mezclar nunca cuentas distintas con diferente progreso o número final.
+- **Descarga OTA más rápida y fluida en Android:** búfer de lectura y escritura de `64 KB` (`BufferedInputStream`/`BufferedOutputStream` + `Accept-Encoding: identity`) y barra de progreso continua de **1 % en 1 %**.
+- **Base global de Vivillon depurada:** limpieza de duplicados OCR y corrección de referencias verificadas en el servidor.
+
 ### v3.5.13 (Auditoría integral, Vitrinas con disfraces, Japonés completo, Rendimiento y Seguridad)
 - **Vitrinas de Shundos (100% ★) y Nundos (0%) con disfraces:** elige cualquier disfraz disponible desde la ficha de cada Pokémon con su sprite real shiny/normal y exhibe varios disfraces distintos del mismo Pokémon lado a lado, sincronizado con tus amigos.
 - **Eventos y Misiones más precisos:** botón **«Tengo entrada»** independiente por evento y oculto en eventos gratuitos, cruce inteligente que descarta Pokémon buscados solo por Shiny cuando su shiny no está activo ni debuta en ese evento, y corrección tipográfica (`misiones` sin tilde).

@@ -1,5 +1,5 @@
-import { POKEDEX_BY_ID } from '../data/pokedex';
-import { VIVILLON_PATTERNS } from '../data/vivillon';
+import { getLocalizedSpeciesNameById } from '../data/pokedex';
+import { VIVILLON_PATTERNS, getVivillonLocalizedName } from '../data/vivillon';
 import { diffFilterConfigs } from './pogoFilterEngine';
 import type { AppLanguage, CategoryState, MemberSnapshot } from '../types/appTypes';
 
@@ -13,19 +13,20 @@ export interface FriendChangeSummary {
   totalChanges: number;
 }
 
-function speciesName(dexId: number): string {
-  return POKEDEX_BY_ID.get(dexId)?.name ?? `#${dexId}`;
+function speciesName(dexId: number, lang: AppLanguage): string {
+  return getLocalizedSpeciesNameById(dexId, lang);
 }
 
 function vivillonName(patternId: string, lang: AppLanguage): string {
   const found = VIVILLON_PATTERNS.find((v) => v.id === patternId);
   if (!found) return patternId;
-  return lang === 'en' ? found.enName || found.name : found.name;
+  return getVivillonLocalizedName(found, lang);
 }
 
 function joinNames(names: string[], lang: AppLanguage): string {
   if (names.length === 0) return '';
   if (names.length === 1) return names[0];
+  if (lang === 'ja') return names.join('・');
   if (names.length === 2) return `${names[0]} ${lang === 'en' ? 'and' : 'y'} ${names[1]}`;
   return `${names.slice(0, -1).join(', ')} ${lang === 'en' ? 'and' : 'y'} ${names[names.length - 1]}`;
 }
@@ -60,6 +61,7 @@ function describeCategoryDiff(
   nextCat: CategoryState,
   catLabelEs: string,
   catLabelEn: string,
+  catLabelJa: string,
   lang: AppLanguage
 ): {
   totalChanges: number;
@@ -80,7 +82,7 @@ function describeCategoryDiff(
     return { totalChanges: 0, isBulk: false, phrase: null, bulkAreaLabel: null, costumeOnly: false };
   }
 
-  const label = lang === 'en' ? catLabelEn : catLabelEs;
+  const label = lang === 'ja' ? catLabelJa : lang === 'en' ? catLabelEn : catLabelEs;
   const isFromScratch = prevCat.filter.dexEntries.length === 0 && d.addedDex.length >= 4;
   const isBulk = totalChanges > 3 || isFromScratch;
 
@@ -90,20 +92,28 @@ function describeCategoryDiff(
   const onlyUnown = dexTotal === 0 && vivTotal === 0 && costumeChanges === 0 && unownTotal > 0;
 
   const bulkAreaLabel = onlyCostumes
-    ? lang === 'en'
-      ? `their ${label} costumes`
-      : `sus disfraces de ${label}`
+    ? lang === 'ja'
+      ? `${label}のコスチューム`
+      : lang === 'en'
+        ? `their ${label} costumes`
+        : `sus disfraces de ${label}`
     : onlyVivillon
-      ? lang === 'en'
-        ? `their ${label} Vivillon list`
-        : `sus Vivillon de ${label}`
-      : onlyUnown
-        ? lang === 'en'
-          ? `their ${label} Unown list`
-          : `sus Unown de ${label}`
+      ? lang === 'ja'
+        ? `${label}のビビヨンリスト`
         : lang === 'en'
-          ? `their ${label} code`
-          : `su código de ${label}`;
+          ? `their ${label} Vivillon list`
+          : `sus Vivillon de ${label}`
+      : onlyUnown
+        ? lang === 'ja'
+          ? `${label}のアンノーンリスト`
+          : lang === 'en'
+            ? `their ${label} Unown list`
+            : `sus Unown de ${label}`
+        : lang === 'ja'
+          ? `${label}の検索コード`
+          : lang === 'en'
+            ? `their ${label} code`
+            : `su código de ${label}`;
 
   if (isBulk) {
     return {
@@ -112,65 +122,81 @@ function describeCategoryDiff(
       costumeOnly: onlyCostumes,
       bulkAreaLabel,
       phrase:
-        lang === 'en'
-          ? `updated ${bulkAreaLabel}`
-          : `ha actualizado ${bulkAreaLabel}`,
+        lang === 'ja'
+          ? `${bulkAreaLabel}を更新しました`
+          : lang === 'en'
+            ? `updated ${bulkAreaLabel}`
+            : `ha actualizado ${bulkAreaLabel}`,
     };
   }
 
   const parts: string[] = [];
 
   if (d.addedDex.length > 0) {
-    const names = joinNames(d.addedDex.map(speciesName), lang);
+    const names = joinNames(d.addedDex.map((id) => speciesName(id, lang)), lang);
     parts.push(
-      lang === 'en'
-        ? `added ${names} to ${label}`
-        : `añadió a ${names} a ${label}`
+      lang === 'ja'
+        ? `${label}に${names}を追加`
+        : lang === 'en'
+          ? `added ${names} to ${label}`
+          : `añadió a ${names} a ${label}`
     );
   }
   if (d.removedDex.length > 0) {
-    const names = joinNames(d.removedDex.map(speciesName), lang);
+    const names = joinNames(d.removedDex.map((id) => speciesName(id, lang)), lang);
     parts.push(
-      lang === 'en'
-        ? `removed ${names} from ${label}`
-        : `quitó a ${names} de ${label}`
+      lang === 'ja'
+        ? `${label}から${names}を削除`
+        : lang === 'en'
+          ? `removed ${names} from ${label}`
+          : `quitó a ${names} de ${label}`
     );
   }
   if (d.addedVivillon.length > 0) {
     const names = joinNames(d.addedVivillon.map((v) => vivillonName(v, lang)), lang);
     parts.push(
-      lang === 'en'
-        ? `marked Vivillon ${names} in ${label}`
-        : `marcó Vivillon ${names} en ${label}`
+      lang === 'ja'
+        ? `${label}でビビヨン「${names}」を所持済みに`
+        : lang === 'en'
+          ? `marked Vivillon ${names} in ${label}`
+          : `marcó Vivillon ${names} en ${label}`
     );
   }
   if (d.removedVivillon.length > 0) {
     const names = joinNames(d.removedVivillon.map((v) => vivillonName(v, lang)), lang);
     parts.push(
-      lang === 'en'
-        ? `unmarked Vivillon ${names} in ${label}`
-        : `desmarcó Vivillon ${names} en ${label}`
+      lang === 'ja'
+        ? `${label}でビビヨン「${names}」を未所持に`
+        : lang === 'en'
+          ? `unmarked Vivillon ${names} in ${label}`
+          : `desmarcó Vivillon ${names} en ${label}`
     );
   }
   if (unown.added.length > 0) {
     parts.push(
-      lang === 'en'
-        ? `marked Unown ${unown.added.join(', ')} in ${label}`
-        : `marcó Unown ${unown.added.join(', ')} en ${label}`
+      lang === 'ja'
+        ? `${label}でアンノーン ${unown.added.join(', ')} を所持済みに`
+        : lang === 'en'
+          ? `marked Unown ${unown.added.join(', ')} in ${label}`
+          : `marcó Unown ${unown.added.join(', ')} en ${label}`
     );
   }
   if (unown.removed.length > 0) {
     parts.push(
-      lang === 'en'
-        ? `unmarked Unown ${unown.removed.join(', ')} in ${label}`
-        : `desmarcó Unown ${unown.removed.join(', ')} en ${label}`
+      lang === 'ja'
+        ? `${label}でアンノーン ${unown.removed.join(', ')} を未所持に`
+        : lang === 'en'
+          ? `unmarked Unown ${unown.removed.join(', ')} in ${label}`
+          : `desmarcó Unown ${unown.removed.join(', ')} en ${label}`
     );
   }
   if (costumeChanges > 0) {
     parts.push(
-      lang === 'en'
-        ? `updated ${costumeChanges} costume${costumeChanges === 1 ? '' : 's'} in ${label}`
-        : `actualizó ${costumeChanges} disfraz${costumeChanges === 1 ? '' : 'es'} en ${label}`
+      lang === 'ja'
+        ? `${label}のコスチュームを${costumeChanges}件更新`
+        : lang === 'en'
+          ? `updated ${costumeChanges} costume${costumeChanges === 1 ? '' : 's'} in ${label}`
+          : `actualizó ${costumeChanges} disfraz${costumeChanges === 1 ? '' : 'es'} en ${label}`
     );
   }
 
@@ -210,6 +236,7 @@ export function buildFriendChangeSummary(
     nextSnap.hundo,
     'Cienes (100%)',
     'Hundos (100%)',
+    '100%',
     lang
   );
   const shiny = describeCategoryDiff(
@@ -217,6 +244,7 @@ export function buildFriendChangeSummary(
     nextSnap.shiny,
     'Shinies',
     'Shinies',
+    '色違い',
     lang
   );
   const shundos = diffDexArrays(prevSnap.shundos, nextSnap.shundos);
@@ -250,27 +278,51 @@ export function buildFriendChangeSummary(
     const bulkAreas: string[] = [];
     if (hundo.totalChanges > 0 && shiny.totalChanges > 0 && !hundo.costumeOnly && !shiny.costumeOnly) {
       bulkAreas.push(
-        lang === 'en' ? 'their Hundos and Shinies lists' : 'sus listas de Cienes y Shinies'
+        lang === 'ja'
+          ? '100%・色違いリスト'
+          : lang === 'en'
+            ? 'their Hundos and Shinies lists'
+            : 'sus listas de Cienes y Shinies'
       );
     } else {
       if (hundo.bulkAreaLabel) bulkAreas.push(hundo.bulkAreaLabel);
       if (shiny.bulkAreaLabel) bulkAreas.push(shiny.bulkAreaLabel);
     }
     if (shundoChanges > 0) {
-      bulkAreas.push(lang === 'en' ? 'their Shundos ★ collection' : 'su colección de Shundos ★');
+      bulkAreas.push(
+        lang === 'ja'
+          ? '色違い100% ★コレクション'
+          : lang === 'en'
+            ? 'their Shundos ★ collection'
+            : 'su colección de Shundos ★'
+      );
     }
     if (nundoChanges > 0) {
-      bulkAreas.push(lang === 'en' ? 'their 0% Nundos collection' : 'su colección de Nundos 0%');
+      bulkAreas.push(
+        lang === 'ja'
+          ? '個体値0%コレクション'
+          : lang === 'en'
+            ? 'their 0% Nundos collection'
+            : 'su colección de Nundos 0%'
+      );
     }
     if (offerChanges > 0) {
-      bulkAreas.push(lang === 'en' ? 'their trade offers' : 'sus ofertas de intercambio');
+      bulkAreas.push(
+        lang === 'ja'
+          ? '交換提供リスト'
+          : lang === 'en'
+            ? 'their trade offers'
+            : 'sus ofertas de intercambio'
+      );
     }
 
     const joinedAreas = joinNames(bulkAreas, lang);
     const body =
-      lang === 'en'
-        ? `${username} updated ${joinedAreas || 'their lists'}`
-        : `${username} ha actualizado ${joinedAreas || 'sus listas'}`;
+      lang === 'ja'
+        ? `${username}さんが${joinedAreas || 'リスト'}を更新しました`
+        : lang === 'en'
+          ? `${username} updated ${joinedAreas || 'their lists'}`
+          : `${username} ha actualizado ${joinedAreas || 'sus listas'}`;
 
     const category: FriendChangeSummary['category'] =
       (hundo.costumeOnly && shiny.totalChanges === 0) ||
@@ -298,43 +350,63 @@ export function buildFriendChangeSummary(
   if (hundo.phrase) segments.push(hundo.phrase);
   if (shiny.phrase) segments.push(shiny.phrase);
   if (shundos.added.length > 0) {
-    const names = joinNames(shundos.added.map(speciesName), lang);
+    const names = joinNames(shundos.added.map((id) => speciesName(id, lang)), lang);
     segments.push(
-      lang === 'en' ? `added ${names} to Shundos ★` : `añadió a ${names} a Shundos ★`
+      lang === 'ja'
+        ? `色違い100% ★に${names}を追加`
+        : lang === 'en'
+          ? `added ${names} to Shundos ★`
+          : `añadió a ${names} a Shundos ★`
     );
   }
   if (shundos.removed.length > 0) {
-    const names = joinNames(shundos.removed.map(speciesName), lang);
+    const names = joinNames(shundos.removed.map((id) => speciesName(id, lang)), lang);
     segments.push(
-      lang === 'en' ? `removed ${names} from Shundos ★` : `quitó a ${names} de Shundos ★`
+      lang === 'ja'
+        ? `色違い100% ★から${names}を削除`
+        : lang === 'en'
+          ? `removed ${names} from Shundos ★`
+          : `quitó a ${names} de Shundos ★`
     );
   }
   if (nundos.added.length > 0) {
-    const names = joinNames(nundos.added.map(speciesName), lang);
+    const names = joinNames(nundos.added.map((id) => speciesName(id, lang)), lang);
     segments.push(
-      lang === 'en' ? `added ${names} to 0% Nundos` : `añadió a ${names} a Nundos 0%`
+      lang === 'ja'
+        ? `個体値0%に${names}を追加`
+        : lang === 'en'
+          ? `added ${names} to 0% Nundos`
+          : `añadió a ${names} a Nundos 0%`
     );
   }
   if (nundos.removed.length > 0) {
-    const names = joinNames(nundos.removed.map(speciesName), lang);
+    const names = joinNames(nundos.removed.map((id) => speciesName(id, lang)), lang);
     segments.push(
-      lang === 'en' ? `removed ${names} from 0% Nundos` : `quitó a ${names} de Nundos 0%`
+      lang === 'ja'
+        ? `個体値0%から${names}を削除`
+        : lang === 'en'
+          ? `removed ${names} from 0% Nundos`
+          : `quitó a ${names} de Nundos 0%`
     );
   }
   if (addedOffers.length > 0) {
-    const names = joinNames(addedOffers.map((o) => speciesName(o.dexId)), lang);
+    const names = joinNames(addedOffers.map((o) => speciesName(o.dexId, lang)), lang);
     segments.push(
-      lang === 'en'
-        ? `offered ${names} for trade`
-        : `ofreció a ${names} para intercambio`
+      lang === 'ja'
+        ? `交換提供に${names}を追加`
+        : lang === 'en'
+          ? `offered ${names} for trade`
+          : `ofreció a ${names} para intercambio`
     );
   }
   if (removedOffers.length > 0) {
-    const names = joinNames(removedOffers.map((o) => speciesName(o.dexId)), lang);
+    const names = joinNames(removedOffers.map((o) => speciesName(o.dexId, lang)), lang);
     segments.push(
-      lang === 'en'
-        ? `removed ${names} from trade offers`
-        : `retiró a ${names} de sus ofertas de intercambio`
+      lang === 'ja'
+        ? `交換提供から${names}を削除`
+        : lang === 'en'
+          ? `removed ${names} from trade offers`
+          : `retiró a ${names} de sus ofertas de intercambio`
     );
   }
 

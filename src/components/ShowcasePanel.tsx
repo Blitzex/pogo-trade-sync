@@ -26,8 +26,12 @@ import {
   getTop5ForSpecies,
   upsertTop5Candidate,
 } from '../engine/showcaseTop5Engine';
-import { translateEventText, translatePokemonTypeName } from '../i18n/dynamicTranslator';
-import { useI18n } from '../i18n/useI18n';
+import {
+  translateEventText,
+  translateFormVariantLabel as translateFormVariantLabelShared,
+  translatePokemonTypeName,
+} from '../i18n/dynamicTranslator';
+import { tr, useI18n } from '../i18n/useI18n';
 import { copyTextToClipboard } from '../services/storageService';
 import { isIOSPlatform } from '../services/updaterService';
 import { analyzeAppraisalScreenshotFile } from '../engine/screenshotScannerEngine';
@@ -37,59 +41,68 @@ import {
   toggleFloatingOverlayUnified,
   type OverlayStatus,
 } from '../services/floatingOverlayService';
-import type { SavedShowcaseCandidate, TrainerTeam } from '../types/appTypes';
+import type { AppLanguage, SavedShowcaseCandidate, TrainerTeam } from '../types/appTypes';
 
-function translateShowcaseOverlayToast(msg: string, isEn: boolean): string {
-  if (!isEn || !msg) return msg;
+function translateShowcaseOverlayToast(msg: string, lang: AppLanguage): string {
+  if (lang === 'es' || !msg) return msg;
   const mapMode = (mode: string) =>
-    mode
-      .replace(/XXL \(Exhibiciones\)/g, 'XXL (Showcases)')
-      .replace(/Captura β/g, 'Catch β');
+    lang === 'ja'
+      ? mode
+          .replace(/XXL \(Exhibiciones\)/g, 'XXL（おひろめ）')
+          .replace(/Captura β/g, '捕獲 β')
+      : mode
+          .replace(/XXL \(Exhibiciones\)/g, 'XXL (Showcases)')
+          .replace(/Captura β/g, 'Catch β');
   if (msg === 'El botón flotante sobre Pokémon GO funciona en el móvil Android (APK).') {
-    return 'The floating overlay over Pokémon GO works on Android devices (APK).';
+    return tr(msg, 'The floating overlay over Pokémon GO works on Android devices (APK).', lang);
   }
   if (
     msg ===
     'Activa "Mostrar sobre otras aplicaciones" para TradeSync PG y vuelve a pulsar Activar.'
   ) {
-    return 'Enable "Display over other apps" for TradeSync PG and tap Enable again.';
+    return tr(msg, 'Enable "Display over other apps" for TradeSync PG and tap Enable again.', lang);
   }
   if (msg === 'No se pudo iniciar el botón flotante.') {
-    return 'Could not start the floating overlay.';
+    return tr(msg, 'Could not start the floating overlay.', lang);
   }
   if (msg === 'Botón flotante desactivado.') {
-    return 'Floating overlay disabled.';
+    return tr(msg, 'Floating overlay disabled.', lang);
   }
   if (msg === 'Error al detener el botón flotante.') {
-    return 'Error stopping the floating overlay.';
+    return tr(msg, 'Error stopping the floating overlay.', lang);
   }
   if (msg === 'El escaneo en pantalla (IV + altura/peso XXL) funciona en la app Android.') {
-    return 'On-screen scanning (IV + XXL height/weight) works in the Android app.';
+    return tr(msg, 'On-screen scanning (IV + XXL height/weight) works in the Android app.', lang);
   }
   if (msg === 'Escaneo automático (IV + XXL + Captura β) activado.') {
-    return 'Automatic scan (IV + XXL + Catch β) enabled.';
+    return tr(msg, 'Automatic scan (IV + XXL + Catch β) enabled.', lang);
   }
   if (msg === 'Permiso de captura cancelado; el modo manual flotante sigue activo.') {
-    return 'Screen capture permission canceled; manual floating mode remains active.';
+    return tr(msg, 'Screen capture permission canceled; manual floating mode remains active.', lang);
   }
   if (msg === 'No se pudo activar el escaneo de pantalla.') {
-    return 'Could not enable screen scanning.';
+    return tr(msg, 'Could not enable screen scanning.', lang);
   }
   const activeFloating = msg.match(
     /^Botón flotante (.+) activo\. Abre Pokémon GO y tócalo sobre cualquier Pokémon\.$/
   );
   if (activeFloating) {
-    return `Floating overlay (${mapMode(activeFloating[1])}) active. Open Pokémon GO and tap it over any Pokémon.`;
+    return lang === 'ja'
+      ? `フローティングボタン（${mapMode(activeFloating[1])}）が有効です。Pokémon GOを開いてポケモンの画面でタップしてください。`
+      : `Floating overlay (${mapMode(activeFloating[1])}) active. Open Pokémon GO and tap it over any Pokémon.`;
   }
   const activeScanner = msg.match(/^Escáner (.+) activo sobre Pokémon GO\.$/);
   if (activeScanner) {
-    return `${mapMode(activeScanner[1])} scanner active over Pokémon GO.`;
+    return lang === 'ja'
+      ? `${mapMode(activeScanner[1])}スキャナーがPokémon GO上で有効です。`
+      : `${mapMode(activeScanner[1])} scanner active over Pokémon GO.`;
   }
   return msg;
 }
 
-function translateFormVariantLabel(label: string, isEn: boolean): string {
-  if (!isEn || !label) return label;
+function translateFormVariantLabel(label: string, lang: AppLanguage): string {
+  if (lang === 'es' || !label) return label;
+  if (lang === 'ja') return translateFormVariantLabelShared(label, 'ja');
   return translateEventText(label, 'en')
     .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
     .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
@@ -133,7 +146,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   onChangeCandidates,
   onToast,
 }) => {
-  const { lang, isEn, t, strings } = useI18n();
+  const { lang, t, strings } = useI18n();
   const [uiMode, setUiMode] = useState<'type' | 'buddy'>('type');
   const [typeFilter, setTypeFilter] = useState<PokemonTypeId>('dragon');
   const mode: ShowcaseMode = uiMode === 'buddy' ? 'buddy' : 'species';
@@ -246,7 +259,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
         defaultIsXxl: isXxl,
       }
     );
-    onToast?.(translateShowcaseOverlayToast(message, isEn));
+    onToast?.(translateShowcaseOverlayToast(message, lang));
     setOverlayStatus(status);
   };
 
@@ -335,7 +348,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       savedAt: Date.now(),
     };
     setCandidates((prev) => upsertTop5Candidate(prev, item));
-    const displayName = translateFormVariantLabel(item.name, isEn);
+    const displayName = translateFormVariantLabel(item.name, lang);
     onToast?.(
       t(
         `Guardado en tu Top 5: ${item.name} (${item.maxPoints} pts)`,
@@ -636,7 +649,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                         : 'bg-zinc-100 text-zinc-700 border-transparent'
                     }`}
                   >
-                    {translateFormVariantLabel(fv.label, isEn)} ({fv.heightM}m / {fv.weightKg}kg)
+                    {translateFormVariantLabel(fv.label, lang)} ({fv.heightM}m / {fv.weightKg}kg)
                   </button>
                 ))}
               </div>
@@ -769,7 +782,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                 <div className="min-w-0">
                   <span className="text-amber-600 font-black mr-1.5">#{idx + 1}</span>
                   <span className="font-bold text-zinc-900">
-                    {translateFormVariantLabel(c.name, isEn)}
+                    {translateFormVariantLabel(c.name, lang)}
                   </span>
                   <span className="text-[10px] text-zinc-500 ml-1.5 font-mono">
                     {c.heightM}m · {c.weightKg}kg
@@ -821,7 +834,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                 <div className="min-w-0">
                   <span className="text-zinc-400 font-bold mr-1.5">#{idx + 1}</span>
                   <span className="font-bold text-zinc-900">
-                    {translateFormVariantLabel(c.name, isEn)}
+                    {translateFormVariantLabel(c.name, lang)}
                   </span>
                   <span className="text-[10px] text-zinc-500 ml-1.5 font-mono">
                     {c.heightM}m · {c.weightKg}kg

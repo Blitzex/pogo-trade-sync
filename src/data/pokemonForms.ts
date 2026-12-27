@@ -1,6 +1,8 @@
 // Auto-generated catalog of all 28 Unown letters + Regional & Multi-Form Pokémon with official PoGO & PokéAPI sprites
 import { getPokemonSpriteUrl, type RegionName } from './pokedex';
 import { normalizeToken } from './vivillon';
+import { translateFormVariantLabel } from '../i18n/dynamicTranslator';
+import type { AppLanguage } from '../types/appTypes';
 
 export interface UnownLetterDef {
   id: string;
@@ -700,7 +702,8 @@ const ALCREMIE_SWEET_EN: Readonly<Record<string, string>> = {
   Lazo: 'Ribbon',
 };
 
-export function getLocalizedFormLabel(label: string, lang: 'es' | 'en' = 'es'): string {
+export function getLocalizedFormLabel(label: string, lang: AppLanguage = 'es'): string {
+  if (lang === 'ja') return translateFormVariantLabel(label, 'ja');
   if (lang !== 'en') return label;
   const exact = FORM_LABEL_EN_MAP[label];
   if (exact) return exact;

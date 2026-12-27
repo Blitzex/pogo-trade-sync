@@ -49,7 +49,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
   onClose,
   onToast,
 }) => {
-  const { isEn, t } = useI18n();
+  const { t } = useI18n();
   const [screen, setScreen] = useState(() => resolveInitialScreen(currentScreen));
   const [description, setDescription] = useState('');
   const [sending, setSending] = useState(false);
@@ -151,7 +151,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
             >
               {SCREEN_OPTIONS.map((opt) => (
                 <option key={opt.es} value={opt.es}>
-                  {isEn ? opt.en : opt.es}
+                  {t(opt.es, opt.en)}
                 </option>
               ))}
             </select>

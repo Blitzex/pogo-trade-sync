@@ -186,13 +186,20 @@ export function normalizeFriendHandle(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, '');
 }
 
-/** Canonical OCR-tolerant skeleton (`O/0`, `I/l/1`, `S/5`, `B/8`) to match minor postcard vs heart typos. */
+/** Canonical OCR-tolerant skeleton (`O/0`, `I/l/1/j`, `S/5`, `B/8`, `vw/w`) to match minor postcard vs heart typos. */
 function ocrSkeleton(handle: string): string {
   return normalizeFriendHandle(handle)
+    .replace(/vw/g, 'w')
     .replace(/0/g, 'o')
-    .replace(/[1l]/g, 'i')
+    .replace(/[1lj]/g, 'i')
     .replace(/5/g, 's')
     .replace(/8/g, 'b');
+}
+
+function differsOnlyByTrailingDigits(a: string, b: string): boolean {
+  const ma = normalizeFriendHandle(a).match(/^([a-z]+)(\d+)$/);
+  const mb = normalizeFriendHandle(b).match(/^([a-z]+)(\d+)$/);
+  return Boolean(ma && mb && ma[1] === mb[1] && ma[2] !== mb[2]);
 }
 
 function isWithinEditDistanceOne(a: string, b: string): boolean {
@@ -219,10 +226,43 @@ function isWithinEditDistanceOne(a: string, b: string): boolean {
   return edits + (a.length - i) + (b.length - j) <= 1;
 }
 
+export function areOcrLookalikeHandles(
+  a: string,
+  b: string,
+  options?: { allowTruncatedPrefix?: boolean }
+): boolean {
+  const na = normalizeFriendHandle(a);
+  const nb = normalizeFriendHandle(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (differsOnlyByTrailingDigits(na, nb)) return false;
+
+  const sa = ocrSkeleton(na);
+  const sb = ocrSkeleton(nb);
+  if (sa === sb) return true;
+
+  if (Math.min(na.length, nb.length) >= 6 && isWithinEditDistanceOne(sa, sb)) {
+    return true;
+  }
+
+  // Handle long nicknames truncated by ML Kit on postcards (e.g. 9-char prefix of a 15-char handle)
+  if (options?.allowTruncatedPrefix) {
+    const [shorter, longer] = sa.length <= sb.length ? [sa, sb] : [sb, sa];
+    if (shorter.length >= 7 && longer.length >= shorter.length + 2) {
+      const prefix = longer.slice(0, shorter.length);
+      const prefixPlus = longer.slice(0, shorter.length + 1);
+      if (isWithinEditDistanceOne(shorter, prefix) || isWithinEditDistanceOne(shorter, prefixPlus)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Finds an existing tracked friendship entry by exact normalized handle first,
- * then by OCR-lookalike skeleton (`CaricasO0` ↔ `Caricas00`, `I/l/1`),
- * then by edit distance ≤ 1 for handles ≥ 6 chars (so a 1-char postcard OCR typo never creates a phantom duplicate).
+ * then by OCR-lookalike skeleton (`CaricasO0` ↔ `Caricas00`, `I/l/1/j`, `W/VW`),
+ * then by edit distance ≤ 1 for handles ≥ 6 chars (never merging handles that only differ by trailing digits).
  */
 export function findMatchingFriendshipEntry(
   existing: readonly FriendshipTrackerEntry[],
@@ -233,14 +273,107 @@ export function findMatchingFriendshipEntry(
   const exact = existing.find((e) => e.id === id);
   if (exact) return exact;
   const skel = ocrSkeleton(trainerName);
-  const skelHit = existing.find((e) => ocrSkeleton(e.trainerName) === skel);
+  const skelHit = existing.find(
+    (e) => !differsOnlyByTrailingDigits(e.trainerName, trainerName) && ocrSkeleton(e.trainerName) === skel
+  );
   if (skelHit) return skelHit;
   if (id.length >= 6) {
     return existing.find(
-      (e) => e.id.length >= 6 && isWithinEditDistanceOne(ocrSkeleton(e.trainerName), skel)
+      (e) =>
+        e.id.length >= 6 &&
+        !differsOnlyByTrailingDigits(e.trainerName, trainerName) &&
+        isWithinEditDistanceOne(ocrSkeleton(e.trainerName), skel)
     );
   }
   return undefined;
+}
+
+export interface OcrDuplicateMergeResult {
+  entries: FriendshipTrackerEntry[];
+  mergedCount: number;
+  mergedPairs: Array<{ absorbed: string; kept: string }>;
+}
+
+function mergeLocations(a?: string[], b?: string[]): string[] | undefined {
+  const out: string[] = [];
+  for (const raw of [...(a ?? []), ...(b ?? [])]) {
+    const clean = raw.trim();
+    if (clean && !out.some((x) => x.toLowerCase() === clean.toLowerCase())) {
+      out.push(clean);
+    }
+  }
+  return out.length > 0 ? out.slice(-5) : undefined;
+}
+
+/**
+ * Safely reconciles OCR-split duplicate friendship entries:
+ * 1) Merges `friendshipLevelPending` (postcard-only) entries into their matching heart-scanned friend
+ *    using OCR lookalikes (`O↔0`, `l↔1`, `i↔j`, `W↔VW`, 1-char edit, or ≥7-char truncated prefix).
+ * 2) Merges two heart-scanned entries ONLY when they are OCR lookalikes AND share the exact same
+ *    `targetTier` AND differ by at most 1 friendship point (so distinct accounts like 46pt vs 60pt
+ *    or trailing-number variants like `*17` vs `*18` are NEVER merged).
+ */
+export function mergeOcrDuplicateFriendships(
+  entries: readonly FriendshipTrackerEntry[]
+): OcrDuplicateMergeResult {
+  const mergedPairs: Array<{ absorbed: string; kept: string }> = [];
+  const hearts = entries.filter((e) => !e.friendshipLevelPending).map((e) => ({ ...e }));
+  const pendings = entries.filter((e) => Boolean(e.friendshipLevelPending)).map((e) => ({ ...e }));
+
+  // Phase 1: Merge pending postcard-only entries into their matching heart-scanned friend
+  const remainingPending: FriendshipTrackerEntry[] = [];
+  for (const p of pendings) {
+    const match = hearts.find((h) =>
+      areOcrLookalikeHandles(p.trainerName, h.trainerName, { allowTruncatedPrefix: true })
+    );
+    if (!match) {
+      remainingPending.push(p);
+      continue;
+    }
+    match.vivillonPatternId = match.vivillonPatternId ?? p.vivillonPatternId;
+    match.vivillonLocations = mergeLocations(match.vivillonLocations, p.vivillonLocations);
+    match.linkedAccountUsername = match.linkedAccountUsername ?? p.linkedAccountUsername;
+    match.updatedAt = Math.max(match.updatedAt, p.updatedAt);
+    mergedPairs.push({ absorbed: p.trainerName, kept: match.trainerName });
+  }
+
+  // Phase 2: Merge heart-scanned OCR duplicates strictly when tier matches and points diff <= 1
+  const absorbedHeartIdx = new Set<number>();
+  for (let i = 0; i < hearts.length; i++) {
+    if (absorbedHeartIdx.has(i)) continue;
+    const a = hearts[i];
+    for (let j = i + 1; j < hearts.length; j++) {
+      if (absorbedHeartIdx.has(j)) continue;
+      const b = hearts[j];
+      if (a.targetTier !== b.targetTier) continue;
+      if (Math.abs(a.pointsRemaining - b.pointsRemaining) > 1) continue;
+      if (!areOcrLookalikeHandles(a.trainerName, b.trainerName, { allowTruncatedPrefix: false })) {
+        continue;
+      }
+      // Prefer keeping the entry that has Vivillon data or newer timestamp
+      const keepA =
+        Boolean(a.vivillonPatternId) !== Boolean(b.vivillonPatternId)
+          ? Boolean(a.vivillonPatternId)
+          : a.updatedAt >= b.updatedAt;
+      const keeper = keepA ? a : b;
+      const donor = keepA ? b : a;
+      keeper.vivillonPatternId = keeper.vivillonPatternId ?? donor.vivillonPatternId;
+      keeper.vivillonLocations = mergeLocations(keeper.vivillonLocations, donor.vivillonLocations);
+      keeper.linkedAccountUsername = keeper.linkedAccountUsername ?? donor.linkedAccountUsername;
+      keeper.isLuckyFriend = keeper.isLuckyFriend || donor.isLuckyFriend;
+      keeper.updatedAt = Math.max(keeper.updatedAt, donor.updatedAt);
+      absorbedHeartIdx.add(keepA ? j : i);
+      mergedPairs.push({ absorbed: donor.trainerName, kept: keeper.trainerName });
+      if (!keepA) break;
+    }
+  }
+
+  const finalHearts = hearts.filter((_, idx) => !absorbedHeartIdx.has(idx));
+  return {
+    entries: [...finalHearts, ...remainingPending],
+    mergedCount: mergedPairs.length,
+    mergedPairs,
+  };
 }
 
 function stripDiacritics(s: string): string {
@@ -589,18 +722,22 @@ export function resolveKnownFriendshipForFriend(
 export function formatInactivityDuration(
   sinceMs: number,
   nowMs = Date.now(),
-  isEn = false
+  langOrIsEn: 'es' | 'en' | 'ja' | boolean = false
 ): string {
+  const lang = typeof langOrIsEn === 'boolean' ? (langOrIsEn ? 'en' : 'es') : langOrIsEn;
   const days = Math.max(7, Math.floor((nowMs - sinceMs) / 86_400_000));
   if (days >= 60) {
     const months = Math.floor(days / 30);
-    return isEn ? `${months} months` : `${months} meses`;
+    if (lang === 'ja') return `${months}ヶ月`;
+    return lang === 'en' ? `${months} months` : `${months} meses`;
   }
   if (days >= 14) {
     const weeks = Math.floor(days / 7);
-    return isEn ? `${weeks} weeks` : `${weeks} semanas`;
+    if (lang === 'ja') return `${weeks}週間`;
+    return lang === 'en' ? `${weeks} weeks` : `${weeks} semanas`;
   }
-  return isEn ? `${days} days` : `${days} días`;
+  if (lang === 'ja') return `${days}日`;
+  return lang === 'en' ? `${days} days` : `${days} días`;
 }
 
 export function upsertFriendshipEntryWithStatus(
@@ -918,8 +1055,9 @@ export function advanceEntryAfterLevelUp(
 export function formatLastUpdatedFreshness(
   updatedAt: number,
   nowMs = Date.now(),
-  isEn = false
+  langOrIsEn: 'es' | 'en' | 'ja' | boolean = false
 ): { label: string; staleLevel: 'fresh' | 'aging' | 'stale' } {
+  const lang = typeof langOrIsEn === 'boolean' ? (langOrIsEn ? 'en' : 'es') : langOrIsEn;
   const diffMs = Math.max(0, nowMs - updatedAt);
   const diffHours = diffMs / 3_600_000;
   const diffDays = Math.floor(diffMs / 86_400_000);
@@ -927,7 +1065,12 @@ export function formatLastUpdatedFreshness(
   if (diffHours < 1) {
     const mins = Math.max(1, Math.floor(diffMs / 60_000));
     return {
-      label: isEn ? `Updated ${mins}m ago` : `Actualizado hace ${mins} min`,
+      label:
+        lang === 'ja'
+          ? `${mins}分前に更新`
+          : lang === 'en'
+            ? `Updated ${mins}m ago`
+            : `Actualizado hace ${mins} min`,
       staleLevel: 'fresh',
     };
   }
@@ -936,22 +1079,33 @@ export function formatLastUpdatedFreshness(
     const hh = String(d.getHours()).padStart(2, '0');
     const mm = String(d.getMinutes()).padStart(2, '0');
     return {
-      label: isEn ? `Updated today · ${hh}:${mm}` : `Actualizado hoy · ${hh}:${mm}`,
+      label:
+        lang === 'ja'
+          ? `本日更新 · ${hh}:${mm}`
+          : lang === 'en'
+            ? `Updated today · ${hh}:${mm}`
+            : `Actualizado hoy · ${hh}:${mm}`,
       staleLevel: 'fresh',
     };
   }
   if (diffDays <= 2) {
     return {
-      label: isEn
-        ? `Updated ${diffDays}d ago`
-        : `Actualizado hace ${diffDays} día${diffDays === 1 ? '' : 's'}`,
+      label:
+        lang === 'ja'
+          ? `${diffDays}日前に更新`
+          : lang === 'en'
+            ? `Updated ${diffDays}d ago`
+            : `Actualizado hace ${diffDays} día${diffDays === 1 ? '' : 's'}`,
       staleLevel: 'aging',
     };
   }
   return {
-    label: isEn
-      ? `Updated ${diffDays}d ago · check in GO`
-      : `Hace ${diffDays} días · revisa en GO`,
+    label:
+      lang === 'ja'
+        ? `${diffDays}日前 · GOで確認`
+        : lang === 'en'
+          ? `Updated ${diffDays}d ago · check in GO`
+          : `Hace ${diffDays} días · revisa en GO`,
     staleLevel: 'stale',
   };
 }
