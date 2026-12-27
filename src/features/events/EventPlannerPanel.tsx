@@ -269,7 +269,52 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
   const [hasTicket, setHasTicket] = useState<boolean>(false);
   const [bonusesExpanded, setBonusesExpanded] = useState<boolean>(false);
   const [autoCrossEnabled, setAutoCrossEnabled] = useState<boolean>(true);
-  const [interestFilter, setInterestFilter] = useState<'all' | 'wanted' | 'priority'>('all');
+  const [interestFiltersByEvent, setInterestFiltersByEvent] = useState<
+    Record<string, 'all' | 'wanted' | 'priority'>
+  >(() => {
+    try {
+      if (typeof localStorage === 'undefined') return {};
+      const raw = localStorage.getItem('tradesync_event_interest_filters_v1');
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const clean: Record<string, 'all' | 'wanted' | 'priority'> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (v === 'all' || v === 'wanted' || v === 'priority') clean[k] = v;
+      }
+      return clean;
+    } catch {
+      return {};
+    }
+  });
+  const interestFilter: 'all' | 'wanted' | 'priority' = selectedEventId
+    ? interestFiltersByEvent[selectedEventId] ?? 'all'
+    : 'all';
+  const setInterestFilter = (
+    next:
+      | 'all'
+      | 'wanted'
+      | 'priority'
+      | ((prev: 'all' | 'wanted' | 'priority') => 'all' | 'wanted' | 'priority')
+  ) => {
+    if (!selectedEventId) return;
+    setInterestFiltersByEvent((prevMap) => {
+      const curr = prevMap[selectedEventId] ?? 'all';
+      const resolved = typeof next === 'function' ? next(curr) : next;
+      const updated = { ...prevMap, [selectedEventId]: resolved };
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const entries = Object.entries(updated).slice(-60);
+          localStorage.setItem(
+            'tradesync_event_interest_filters_v1',
+            JSON.stringify(Object.fromEntries(entries))
+          );
+        }
+      } catch {
+        // ignore storage quota errors
+      }
+      return updated;
+    });
+  };
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [newName, setNewName] = useState('');
@@ -990,7 +1035,6 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                   onClick={() => {
                     setSelectedEventId(ev.id);
                     setBonusesExpanded(false);
-                    setInterestFilter('all');
                     setCollapsedSections({});
                     setLiveRemovalPrompt(null);
                   }}

@@ -250,8 +250,57 @@ export function getVivillonEnglishTag(patternId: string): string | undefined {
   return map[patternId];
 }
 
+export function getVivillonJapaneseTag(patternId: string): string | undefined {
+  const map: Record<string, string> = {
+    'icy-snow': 'ひょうせつ',
+    polar: 'ゆきぐに',
+    tundra: 'せつげん',
+    continental: 'たいりく',
+    garden: 'ていえん',
+    elegant: 'みやび',
+    meadow: 'はなぞの',
+    modern: 'モダン',
+    marine: 'マリン',
+    archipelago: 'ぐんとう',
+    'high-plains': 'こうや',
+    sandstorm: 'さじん',
+    river: 'たいが',
+    monsoon: 'スコール',
+    savanna: 'サバンナ',
+    sun: 'たいよう',
+    ocean: 'オーシャン',
+    jungle: 'ジャングル',
+    fancy: 'ファンシー',
+    pokeball: 'ボール',
+  };
+  return map[patternId];
+}
+
+const VIVILLON_JA_REGION_HINTS: Record<string, string> = {
+  'icy-snow': 'カナダ北部・フィンランド・ノルウェー・グリーンランド',
+  polar: 'カナダ南部・スウェーデン・米国北東部・パタゴニア',
+  tundra: '日本（北海道・青森）・アイスランド・ノルウェー',
+  continental: 'ドイツ・ポーランド・韓国・アルゼンチンなど',
+  garden: 'イギリス・アイルランド・ニュージーランド',
+  elegant: '日本（北海道・青森・沖縄を除く）',
+  meadow: 'フランス・スイス・オーストリア・ドイツ南部',
+  modern: 'アメリカ中東部・南部',
+  marine: 'スペイン・ポルトガル・イタリア・ギリシャ・チリ',
+  archipelago: 'カリブ海・フロリダ南部・南アフリカ（ケープ）',
+  'high-plains': 'アメリカ西部・メキシコ北部',
+  sandstorm: '中東・アラビア半島',
+  river: 'オーストラリア・エジプト・モロッコ・ナミビア',
+  monsoon: '沖縄・台湾・香港・東南アジア・インド',
+  savanna: 'ブラジル・ペルー・ボリビア・パラグアイ',
+  sun: 'メキシコ中南部・中米・オーストラリア北部・マダガスカル',
+  ocean: 'ハワイ・太平洋の島々・レユニオン島',
+  jungle: 'シンガポール・インドネシア・コロンビア・アマゾン',
+  fancy: 'イベント限定 / パルデア',
+  pokeball: 'イベント限定',
+};
+
 /**
- * Returns the Vivillon search tag adapted to the copying player's game language ('es' or 'en'),
+ * Returns the Vivillon search tag adapted to the copying player's game language ('es', 'en', or 'ja'),
  * so copying a friend's list across different languages always produces a tag that works in YOUR game.
  */
 export function getVivillonLocalizedName(
@@ -259,6 +308,9 @@ export function getVivillonLocalizedName(
   lang?: AppLanguage
 ): string {
   const effective = lang ?? getAppLanguage();
+  if (effective === 'ja') {
+    return getVivillonJapaneseTag(pattern.id) ?? pattern.name;
+  }
   if (effective === 'en') {
     return pattern.enName ?? getVivillonEnglishTag(pattern.id) ?? pattern.name;
   }
@@ -270,6 +322,9 @@ export function getVivillonLocalizedRegionHint(
   lang?: AppLanguage
 ): string {
   const effective = lang ?? getAppLanguage();
+  if (effective === 'ja') {
+    return VIVILLON_JA_REGION_HINTS[pattern.id] ?? pattern.regionHint;
+  }
   if (effective !== 'en') return pattern.regionHint;
   if (pattern.id === 'fancy') return 'Event / Paldea';
   if (pattern.id === 'pokeball') return 'Event exclusive only';
@@ -279,8 +334,11 @@ export function getVivillonLocalizedRegionHint(
 export function getVivillonLocalizedTag(
   patternId: string,
   storedTag: string,
-  lang: 'es' | 'en'
+  lang: AppLanguage
 ): string {
+  if (lang === 'ja') {
+    return getVivillonJapaneseTag(patternId) ?? storedTag;
+  }
   const enTag = getVivillonEnglishTag(patternId);
   if (lang === 'en') {
     return enTag ?? storedTag;
@@ -303,6 +361,7 @@ export function findVivillonByTag(tag: string): VivillonPattern | undefined {
       (p.enName && normalizeToken(p.enName) === norm) ||
       (p.enTag && normalizeToken(p.enTag) === norm) ||
       normalizeToken(getVivillonEnglishTag(p.id) ?? '') === norm ||
+      normalizeToken(getVivillonJapaneseTag(p.id) ?? '') === norm ||
       p.aliases.some((a) => normalizeToken(a) === norm)
   );
 }

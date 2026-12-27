@@ -158,18 +158,22 @@ export function getCostumeUnavailableReason(
   return null;
 }
 
+import type { AppLanguage } from '../types/appTypes';
+
 /**
  * Short localized badge label for cards and modals.
  */
 export function getUnavailableBadgeLabel(
   reason: AvailabilityUnavailableReason,
-  isEn: boolean
+  langOrIsEn: boolean | AppLanguage
 ): string {
+  const isJa = langOrIsEn === 'ja';
+  const isEn = langOrIsEn === true || langOrIsEn === 'en';
   if (reason === 'unreleased') {
-    return isEn ? 'Unreleased' : 'No activo';
+    return isJa ? '未実装' : isEn ? 'Unreleased' : 'No activo';
   }
   if (reason === 'shiny_locked') {
-    return isEn ? 'Shiny 🔒' : 'Shiny 🔒';
+    return isJa ? '色違い 🔒' : 'Shiny 🔒';
   }
   return '';
 }

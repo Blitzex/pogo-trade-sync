@@ -234,10 +234,24 @@ public class FloatingOverlayService extends Service {
                     setupPersistentCapture();
                 }
                 hasProjection = mediaProjection != null && persistentVirtualDisplay != null;
+                String activeModeToast;
+                if ("friendship".equals(activeTab)) {
+                    activeModeToast = "Escáner de Amistad XP activado";
+                } else if ("postcard".equals(activeTab)) {
+                    activeModeToast = "Escáner de Postales Vivillon activado";
+                } else if ("pvp".equals(activeTab)) {
+                    activeModeToast = "Escáner PvP activado";
+                } else if ("xxl".equals(activeTab)) {
+                    activeModeToast = "Escáner de Exhibiciones XXL activado";
+                } else if ("catch".equals(activeTab)) {
+                    activeModeToast = "Escáner de Captura β activado";
+                } else {
+                    activeModeToast = "Escáner automático (IV · PvP · XXL) activado";
+                }
                 Toast.makeText(
                     this,
                     hasProjection
-                        ? "Escaneo automático (IV + XXL) activado"
+                        ? activeModeToast
                         : "No se pudo iniciar la captura de pantalla",
                     Toast.LENGTH_SHORT
                 ).show();
@@ -811,18 +825,14 @@ public class FloatingOverlayService extends Service {
         CatchRingScanner.RingResult ringRes,
         boolean fromAutoChain
     ) {
-        if ("friendship".equals(activeTab) || "postcard".equals(activeTab)) {
-            final boolean preferPostcard = "postcard".equals(activeTab);
-            FriendshipOcrParser.scanBitmap(capturedBmp, fRes -> {
+        if ("postcard".equals(activeTab)) {
+            PostcardVivillonResolver.scanBitmap(this, capturedBmp, pRes -> {
                 try {
                     if (!capturedBmp.isRecycled()) capturedBmp.recycle();
                 } catch (Exception ignored) {}
                 captureInProgress = false;
 
-                String raw = fRes != null ? fRes.rawText : "";
-                PostcardVivillonResolver.PostcardResult pRes = PostcardVivillonResolver.parse(this, raw);
-
-                if (preferPostcard && pRes != null && pRes.found) {
+                if (pRes != null && pRes.found) {
                     lastPostcardScan = pRes;
                     lastFriendshipScan = null;
                     PostcardVivillonResolver.appendPendingPostcardScan(this, pRes);
@@ -833,14 +843,43 @@ public class FloatingOverlayService extends Service {
                     mainHandler.post(() -> openFloatingPanel(status, null, false));
                     return;
                 }
+                mainHandler.post(() ->
+                    openFloatingPanel("No se detectó ubicación en la postal", null, false)
+                );
+            });
+            return;
+        }
+
+        if ("friendship".equals(activeTab)) {
+            FriendshipOcrParser.scanBitmap(capturedBmp, fRes -> {
+                try {
+                    if (!capturedBmp.isRecycled()) capturedBmp.recycle();
+                } catch (Exception ignored) {}
+                captureInProgress = false;
+
+                String raw = fRes != null ? fRes.rawText : "";
+                PostcardVivillonResolver.PostcardResult pRes = PostcardVivillonResolver.parse(this, raw);
 
                 if (fRes != null && fRes.found) {
+                    if (fRes.trainerName.isEmpty()) {
+                        // Never pretend it saved if the trainer nickname wasn't read: retry once, then warn clearly
+                        if (socialRetryCount < 1 && mediaProjection != null && persistentVirtualDisplay != null) {
+                            socialRetryCount++;
+                            mainHandler.postDelayed(this::captureAndScanThenOpenPanelInternal, 220);
+                            return;
+                        }
+                        lastFriendshipScan = fRes;
+                        lastPostcardScan = null;
+                        String warn = "⚠️ Nick no leído · pulsa Escanear de nuevo ("
+                            + fRes.tierLabelEs() + " · " + fRes.pointsRemaining + " pt"
+                            + (fRes.pointsRemaining == 1 ? "" : "s") + ")";
+                        mainHandler.post(() -> openFloatingPanel(warn, null, false));
+                        return;
+                    }
                     lastFriendshipScan = fRes;
                     lastPostcardScan = null;
-                    if (!fRes.trainerName.isEmpty()) {
-                        FriendshipOcrParser.appendPendingScan(this, fRes);
-                    }
-                    String status = (fRes.trainerName.isEmpty() ? "Amistad" : fRes.trainerName)
+                    FriendshipOcrParser.appendPendingScan(this, fRes);
+                    String status = fRes.trainerName
                         + " · " + fRes.tierLabelEs()
                         + " (" + fRes.pointsRemaining + " pt" + (fRes.pointsRemaining == 1 ? "" : "s") + ")";
                     scanHistory.record("XP", status);
@@ -872,9 +911,7 @@ public class FloatingOverlayService extends Service {
                 lastPostcardScan = null;
                 mainHandler.post(() -> openFloatingPanel(
                     null,
-                    preferPostcard
-                        ? "No se detectó postal de regalo. Abre un regalo en Pokémon GO (donde sale 'Saludos desde...') y pulsa Escanear."
-                        : "No se detectó pantalla de amistad ni postal. Abre los corazones de un amigo o un regalo y pulsa Escanear.",
+                    "No se detectó pantalla de amistad ni postal. Abre los corazones de un amigo o un regalo y pulsa Escanear.",
                     true
                 ));
             });

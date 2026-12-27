@@ -580,7 +580,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                         </div>
                         {groupUnavailableReason && (
                           <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
-                            {getUnavailableBadgeLabel(groupUnavailableReason, isEn)}
+                            {getUnavailableBadgeLabel(groupUnavailableReason, lang)}
                           </div>
                         )}
                       </>
@@ -724,7 +724,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                             </div>
                             {variantUnavailableReason && (
                               <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
-                                {getUnavailableBadgeLabel(variantUnavailableReason, isEn)}
+                                {getUnavailableBadgeLabel(variantUnavailableReason, lang)}
                               </div>
                             )}
                           </>

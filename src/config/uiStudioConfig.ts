@@ -260,7 +260,7 @@ export function resolveStudioMenuCards(
   const result: ResolvedHubCard[] = [];
   const seen = new Set<string>();
 
-  const isEn = getAppLanguage() === 'en';
+  const isNonEs = getAppLanguage() !== 'es';
   for (const item of configured) {
     const base = baseById.get(item.id);
     if (!base) continue;
@@ -268,8 +268,8 @@ export function resolveStudioMenuCards(
     if (item.visible === false) continue;
     result.push({
       key: base.key,
-      title: !isEn && item.title?.trim() ? item.title : base.title,
-      subtitle: !isEn && item.subtitle?.trim() ? item.subtitle : base.subtitle,
+      title: !isNonEs && item.title?.trim() ? item.title : base.title,
+      subtitle: !isNonEs && item.subtitle?.trim() ? item.subtitle : base.subtitle,
       icon: resolveStudioIcon(item.icon, base.icon),
       pastel: resolveStudioPastel(item.pastel, base.pastel),
     });

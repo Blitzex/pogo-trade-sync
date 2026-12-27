@@ -455,17 +455,27 @@ export function evaluateMultiLeaguePvpViability(params: {
  * - #123 Ultra -> "PvP #123 Ult"  (12 chars)
  * - #1234 Grt  -> "PvP#1234 Sup"  (12 chars)
  */
+import type { AppLanguage } from '../../types/appTypes';
+
 export function formatPvpPokemonNickname(
   league: PvpLeagueId,
   rank: number,
-  isEn = false
+  langOrIsEn: boolean | AppLanguage = false
 ): string {
   const safeRank = Math.max(1, Math.min(4096, Math.round(rank)));
   const rankStr = String(safeRank);
+  const isJa = langOrIsEn === 'ja';
+  const isEn = langOrIsEn === true || langOrIsEn === 'en';
 
   if (league === 'little') {
     const prefix = rankStr.length >= 4 ? 'PvP#' : 'PvP #';
     return `${prefix}${rankStr} 500`;
+  }
+
+  if (isJa) {
+    const short = league === 'great' ? 'SL' : league === 'ultra' ? 'HL' : 'ML';
+    const prefix = rankStr.length >= 4 ? 'PvP#' : 'PvP #';
+    return `${prefix}${rankStr} ${short}`;
   }
 
   if (isEn) {

@@ -142,6 +142,65 @@ const WEEKLY_DAILY_DISCOVERIES_EN: Record<number, DailyBonusItem> = {
   },
 };
 
+const WEEKLY_DAILY_DISCOVERIES_JA: Record<number, DailyBonusItem> = {
+  0: {
+    id: 'sunday-discovery',
+    title: '探索サンデー',
+    subtitle: '週末レイド・交換・ルートボーナス',
+    accent: 'sky',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  1: {
+    id: 'monday-discovery',
+    title: 'いつでも冒険モード月曜',
+    subtitle: '週間リワード＆マックスマンデー',
+    accent: 'violet',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  2: {
+    id: 'tuesday-showcases',
+    title: 'おひろめ火曜（Top 5）',
+    subtitle: 'おひろめXXL最大5匹 · スポットライトアワー18:00',
+    accent: 'amber',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  3: {
+    id: 'wednesday-raids',
+    title: 'レイド水曜',
+    subtitle: 'レイドアワー18:00 · 捕獲β PL20/25対応',
+    accent: 'rose',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  4: {
+    id: 'thursday-discovery',
+    title: 'アメ＆XP木曜',
+    subtitle: 'ボックス整理や進化・交換準備に最適',
+    accent: 'sky',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+  5: {
+    id: 'friday-friendship',
+    title: 'フレンドフライデー',
+    subtitle: '特別な交換+2回 · ほしのすな-20% · キラ確率アップ',
+    accent: 'emerald',
+    kind: 'daily',
+    specialTradesCap: 3,
+  },
+  6: {
+    id: 'saturday-discovery',
+    title: 'コミュニティ＆イベント土曜',
+    subtitle: '週末イベントの開催中ボーナスを確認',
+    accent: 'violet',
+    kind: 'daily',
+    specialTradesCap: 1,
+  },
+};
+
 export function loadCachedBonusOverride(): DailyBonusScheduleOverride | null {
   try {
     const raw = localStorage.getItem(DAILY_BONUS_CACHE_KEY);
@@ -176,22 +235,31 @@ export function getActiveBonusesForDate(
   lang?: AppLanguage
 ): DailyBonusItem[] {
   const effective = lang ?? getAppLanguage();
+  const isJa = effective === 'ja';
   const isEn = effective === 'en';
-  const map = isEn ? WEEKLY_DAILY_DISCOVERIES_EN : WEEKLY_DAILY_DISCOVERIES_ES;
+  const map = isJa
+    ? WEEKLY_DAILY_DISCOVERIES_JA
+    : isEn
+      ? WEEKLY_DAILY_DISCOVERIES_EN
+      : WEEKLY_DAILY_DISCOVERIES_ES;
   const daily = map[date.getDay()] ?? map[0];
   const items: DailyBonusItem[] = [daily];
 
   const seasonName = override?.seasonName
     ? translateEventText(override.seasonName, effective)
-    : isEn
-      ? 'Active Season · Pokémon GO'
-      : 'Temporada activa · Pokémon GO';
+    : isJa
+      ? '開催中のシーズン · ポケモンGO'
+      : isEn
+        ? 'Active Season · Pokémon GO'
+        : 'Temporada activa · Pokémon GO';
   const seasonSubtitle =
     override?.seasonBonuses && override.seasonBonuses.length > 0
       ? override.seasonBonuses.map((b) => translateEventText(b, effective)).join(' · ')
-      : isEn
-        ? '1 daily Special Trade (+2 on Fridays) · Top 5 Showcases on Tuesdays'
-        : '1 intercambio especial diario (+2 los Viernes) · Top 5 Exhibiciones los Martes';
+      : isJa
+        ? '毎日特別な交換1回（金曜+2回） · 火曜おひろめTop 5'
+        : isEn
+          ? '1 daily Special Trade (+2 on Fridays) · Top 5 Showcases on Tuesdays'
+          : '1 intercambio especial diario (+2 los Viernes) · Top 5 Exhibiciones los Martes';
 
   items.push({
     id: 'season-active',

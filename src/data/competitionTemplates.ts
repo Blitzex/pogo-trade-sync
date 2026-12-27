@@ -1,3 +1,4 @@
+import { tr } from '../i18n/es';
 import type {
   CompetitionDayKey,
   CompetitionPresetId,
@@ -79,19 +80,36 @@ export const COMPETITION_PRESET_EN: Readonly<Record<CompetitionPresetId, { name:
   },
 };
 
-export function getCompetitionGroupLabel(group: CompetitionRuleGroup, lang: 'es' | 'en' = 'es'): string {
+export function getCompetitionGroupLabel(
+  group: CompetitionRuleGroup,
+  lang: 'es' | 'en' | 'ja' = 'es'
+): string {
+  if (lang === 'ja') return tr(COMPETITION_GROUP_LABELS[group], COMPETITION_GROUP_LABELS_EN[group], 'ja');
   return lang === 'en' ? COMPETITION_GROUP_LABELS_EN[group] : COMPETITION_GROUP_LABELS[group];
 }
 
-export function getCompetitionRuleLabel(rule: Pick<CompetitionRule, 'id' | 'label'>, lang: 'es' | 'en' = 'es'): string {
+export function getCompetitionRuleLabel(
+  rule: Pick<CompetitionRule, 'id' | 'label'>,
+  lang: 'es' | 'en' | 'ja' = 'es'
+): string {
+  if (lang === 'ja') return tr(rule.label, COMPETITION_RULE_LABELS_EN[rule.id] ?? rule.label, 'ja');
   return lang === 'en' ? (COMPETITION_RULE_LABELS_EN[rule.id] ?? rule.label) : rule.label;
 }
 
 export function getCompetitionPresetCopy(
   preset: CompetitionPreset,
-  lang: 'es' | 'en' = 'es'
+  lang: 'es' | 'en' | 'ja' = 'es'
 ): { name: string; subtitle: string } {
-  return lang === 'en' ? (COMPETITION_PRESET_EN[preset.id] ?? preset) : { name: preset.name, subtitle: preset.subtitle };
+  if (lang === 'ja') {
+    const en = COMPETITION_PRESET_EN[preset.id] ?? preset;
+    return {
+      name: tr(preset.name, en.name, 'ja'),
+      subtitle: tr(preset.subtitle, en.subtitle, 'ja'),
+    };
+  }
+  return lang === 'en'
+    ? (COMPETITION_PRESET_EN[preset.id] ?? preset)
+    : { name: preset.name, subtitle: preset.subtitle };
 }
 
 /**

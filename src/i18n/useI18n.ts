@@ -9,9 +9,10 @@ import {
   type TranslationDictionary,
 } from './es';
 import type { CoreUiCopy } from './en';
+import { translateEnToJa } from './jaCatalog';
 
 /**
- * React hook subscribed to the active app language ('es' | 'en').
+ * React hook subscribed to the active app language ('es' | 'en' | 'ja').
  * Triggers an immediate re-render across all mounted components whenever language changes.
  */
 export function useAppLanguage(): AppLanguage {
@@ -21,7 +22,8 @@ export function useAppLanguage(): AppLanguage {
 export interface I18nHookValue {
   lang: AppLanguage;
   isEn: boolean;
-  t: (es: string, en: string) => string;
+  isJa: boolean;
+  t: (es: string, en: string, ja?: string) => string;
   strings: TranslationDictionary;
   ui: CoreUiCopy;
 }
@@ -29,10 +31,12 @@ export interface I18nHookValue {
 export function useI18n(): I18nHookValue {
   const lang = useAppLanguage();
   const isEn = lang === 'en';
+  const isJa = lang === 'ja';
   return {
     lang,
     isEn,
-    t: (es: string, en: string) => (isEn ? en : es),
+    isJa,
+    t: (es: string, en: string, ja?: string) => (isJa ? (ja ?? translateEnToJa(en)) : isEn ? en : es),
     strings: getStrings(lang),
     ui: getUiCopy(lang),
   };

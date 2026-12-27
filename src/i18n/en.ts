@@ -1,8 +1,5 @@
-import type { AppLanguage } from '../types/appTypes';
-
 /**
- * Full English UI dictionary mirroring `ES_STRINGS`, plus shared navigation/home copy for `es` & `en`.
- * Additional locales (FR, DE, IT, PT, JA, etc.) remain scheduled for v4.0.0.
+ * Full English UI dictionary mirroring `ES_STRINGS`, plus shared navigation/home copy for `es`, `en` & `ja`.
  */
 export const EN_STRINGS = {
   app: {
@@ -229,7 +226,7 @@ export interface CoreUiCopy {
   };
 }
 
-export const CORE_UI_COPY: Record<AppLanguage, CoreUiCopy> = {
+export const CORE_UI_COPY: Record<'es' | 'en', CoreUiCopy> = {
   es: {
     friends: 'Amigos',
     settings: 'Ajustes',

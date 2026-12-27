@@ -11,8 +11,10 @@ export interface FriendshipTierInfo {
   id: FriendshipTargetTier;
   labelEs: string;
   labelEn: string;
+  labelJa: string;
   shortEs: string;
   shortEn: string;
+  shortJa: string;
   baseXp: number;
   luckyEggXp: number;
   totalPointsToReach: number;
@@ -24,8 +26,10 @@ export const FRIENDSHIP_TIERS: Record<FriendshipTargetTier, FriendshipTierInfo> 
     id: 'good',
     labelEs: 'Buena Amistad',
     labelEn: 'Good Friend',
+    labelJa: '友達',
     shortEs: 'Buena',
     shortEn: 'Good',
+    shortJa: '友達',
     baseXp: 3_000,
     luckyEggXp: 6_000,
     totalPointsToReach: 1,
@@ -34,8 +38,10 @@ export const FRIENDSHIP_TIERS: Record<FriendshipTargetTier, FriendshipTierInfo> 
     id: 'great',
     labelEs: 'Gran Amistad',
     labelEn: 'Great Friend',
+    labelJa: '仲良し',
     shortEs: 'Gran',
     shortEn: 'Great',
+    shortJa: '仲良し',
     baseXp: 10_000,
     luckyEggXp: 20_000,
     totalPointsToReach: 7,
@@ -44,8 +50,10 @@ export const FRIENDSHIP_TIERS: Record<FriendshipTargetTier, FriendshipTierInfo> 
     id: 'ultra',
     labelEs: 'Ultraamistad',
     labelEn: 'Ultra Friend',
+    labelJa: '親友',
     shortEs: 'Ultra',
     shortEn: 'Ultra',
+    shortJa: '親友',
     baseXp: 50_000,
     luckyEggXp: 100_000,
     totalPointsToReach: 30,
@@ -54,8 +62,10 @@ export const FRIENDSHIP_TIERS: Record<FriendshipTargetTier, FriendshipTierInfo> 
     id: 'best',
     labelEs: 'Amistad sin Igual',
     labelEn: 'Best Friend',
+    labelJa: '大親友',
     shortEs: 'Sin Igual',
     shortEn: 'Best',
+    shortJa: '大親友',
     baseXp: 100_000,
     luckyEggXp: 200_000,
     totalPointsToReach: 90,
@@ -64,8 +74,10 @@ export const FRIENDSHIP_TIERS: Record<FriendshipTargetTier, FriendshipTierInfo> 
     id: 'forever',
     labelEs: 'Amistad Inquebrantable',
     labelEn: 'Forever Friend',
+    labelJa: '永遠のフレンド',
     shortEs: 'Inquebrantable',
     shortEn: 'Forever',
+    shortJa: '永遠',
     baseXp: 150_000,
     luckyEggXp: 300_000,
     totalPointsToReach: 90,
@@ -74,8 +86,10 @@ export const FRIENDSHIP_TIERS: Record<FriendshipTargetTier, FriendshipTierInfo> 
     id: 'forever_repeat',
     labelEs: 'Inquebrantable (Bonus 90 pts)',
     labelEn: 'Forever (90-pt Bonus)',
+    labelJa: '永遠のフレンド（90ptボーナス）',
     shortEs: 'Inqueb. +',
     shortEn: 'Forever +',
+    shortJa: '永遠+',
     baseXp: 150_000,
     luckyEggXp: 300_000,
     totalPointsToReach: 90,
@@ -170,6 +184,63 @@ export interface LuckyEggSummary {
 
 export function normalizeFriendHandle(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, '');
+}
+
+/** Canonical OCR-tolerant skeleton (`O/0`, `I/l/1`, `S/5`, `B/8`) to match minor postcard vs heart typos. */
+function ocrSkeleton(handle: string): string {
+  return normalizeFriendHandle(handle)
+    .replace(/0/g, 'o')
+    .replace(/[1l]/g, 'i')
+    .replace(/5/g, 's')
+    .replace(/8/g, 'b');
+}
+
+function isWithinEditDistanceOne(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+    } else {
+      edits++;
+      if (edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else {
+        i++;
+        j++;
+      }
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/**
+ * Finds an existing tracked friendship entry by exact normalized handle first,
+ * then by OCR-lookalike skeleton (`CaricasO0` ↔ `Caricas00`, `I/l/1`),
+ * then by edit distance ≤ 1 for handles ≥ 6 chars (so a 1-char postcard OCR typo never creates a phantom duplicate).
+ */
+export function findMatchingFriendshipEntry(
+  existing: readonly FriendshipTrackerEntry[],
+  trainerName: string
+): FriendshipTrackerEntry | undefined {
+  const id = normalizeFriendHandle(trainerName);
+  if (!id) return undefined;
+  const exact = existing.find((e) => e.id === id);
+  if (exact) return exact;
+  const skel = ocrSkeleton(trainerName);
+  const skelHit = existing.find((e) => ocrSkeleton(e.trainerName) === skel);
+  if (skelHit) return skelHit;
+  if (id.length >= 6) {
+    return existing.find(
+      (e) => e.id.length >= 6 && isWithinEditDistanceOne(ocrSkeleton(e.trainerName), skel)
+    );
+  }
+  return undefined;
 }
 
 function stripDiacritics(s: string): string {
@@ -551,8 +622,12 @@ export function upsertFriendshipEntryWithStatus(
     };
     return { entries: [...existing], entry: fallback, stagnantDays: 0 };
   }
+  const matchedPrev = incoming.id
+    ? existing.find((e) => e.id === incoming.id) ?? findMatchingFriendshipEntry(existing, cleanName)
+    : findMatchingFriendshipEntry(existing, cleanName);
+  const prev = matchedPrev;
+  // Heart scans have crisp dark typography, so keep the heart scan's clean handle as canonical ID
   const id = incoming.id || normalizeFriendHandle(cleanName);
-  const prev = existing.find((e) => e.id === id);
 
   let lastProgressChangedAt = prev?.lastProgressChangedAt ?? prev?.updatedAt ?? nowMs;
   let stagnantConfirmedSince: number | undefined = prev?.stagnantConfirmedSince;
@@ -602,7 +677,7 @@ export function upsertFriendshipEntryWithStatus(
     lastProgressChangedAt,
     stagnantConfirmedSince,
   };
-  const filtered = existing.filter((e) => e.id !== id);
+  const filtered = existing.filter((e) => e.id !== id && (!prev || e.id !== prev.id));
   return {
     entries: [nextEntry, ...filtered],
     entry: nextEntry,
@@ -638,11 +713,10 @@ export function attachPostcardVivillonToFriend(
     const filtered = (prevLocs ?? []).filter((l) => normalizeLocToken(l) !== normNew);
     return [cleanLoc, ...filtered].slice(0, 6);
   };
-  const id = normalizeFriendHandle(clean);
-  const prev = existing.find((e) => e.id === id);
+  const prev = findMatchingFriendshipEntry(existing, clean);
   if (prev) {
     return existing.map((e) =>
-      e.id === id
+      e.id === prev.id
         ? {
             ...e,
             vivillonPatternId: patternId,
@@ -651,6 +725,7 @@ export function attachPostcardVivillonToFriend(
         : e
     );
   }
+  const id = normalizeFriendHandle(clean);
   return [
     {
       id,

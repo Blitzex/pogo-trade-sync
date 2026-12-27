@@ -323,12 +323,12 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 <p className="text-[10.5px] text-slate-400">{strings.theme.subtitle}</p>
               </div>
 
-              {/* Language selector: Español / English (more locales reserved for v4.0.0) */}
+              {/* Language selector: Español / English / 日本語 */}
               <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
                 <p className="text-xs font-bold text-slate-200">
                   {ui.languageTitle}
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -336,7 +336,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                       onUpdateSettings({ ...settings, language: 'es' });
                       onToast('Idioma cambiado a Español');
                     }}
-                    className={`py-2 px-2.5 rounded-xl border text-xs font-extrabold transition ${
+                    className={`py-2 px-2 rounded-xl border text-xs font-extrabold transition ${
                       (settings.language ?? 'es') === 'es'
                         ? 'segmented-active border-transparent shadow-xs'
                         : 'bg-slate-900 border-slate-800 text-slate-300'
@@ -351,13 +351,28 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                       onUpdateSettings({ ...settings, language: 'en' });
                       onToast('Language switched to English');
                     }}
-                    className={`py-2 px-2.5 rounded-xl border text-xs font-extrabold transition ${
+                    className={`py-2 px-2 rounded-xl border text-xs font-extrabold transition ${
                       settings.language === 'en'
                         ? 'segmented-active border-transparent shadow-xs'
                         : 'bg-slate-900 border-slate-800 text-slate-300'
                     }`}
                   >
                     English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppLanguage('ja');
+                      onUpdateSettings({ ...settings, language: 'ja' });
+                      onToast('言語を日本語に切り替えました');
+                    }}
+                    className={`py-2 px-2 rounded-xl border text-xs font-extrabold transition ${
+                      settings.language === 'ja'
+                        ? 'segmented-active border-transparent shadow-xs'
+                        : 'bg-slate-900 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    日本語
                   </button>
                 </div>
                 <p className="text-[10.5px] text-slate-400">

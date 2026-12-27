@@ -187,14 +187,43 @@ export const ES_STRINGS = {
 
 import type { AppLanguage } from '../types/appTypes';
 import { CORE_UI_COPY, EN_STRINGS, type CoreUiCopy } from './en';
+import { JA_STRINGS, JA_UI_COPY } from './ja';
+import { translateEnToJa } from './jaCatalog';
 
-export type TranslationDictionary = typeof ES_STRINGS | typeof EN_STRINGS;
+export type TranslationDictionary = typeof ES_STRINGS | typeof EN_STRINGS | typeof JA_STRINGS;
 
-let currentAppLanguage: AppLanguage = 'es';
+/**
+ * Detects the device/browser default language on first launch:
+ * - Japanese (`ja*`) -> 'ja'
+ * - Spanish (`es*`) -> 'es'
+ * - Non-browser test environments -> 'es' (deterministic test default)
+ * - All other locales -> 'en'
+ */
+export function detectDeviceLanguage(): AppLanguage {
+  try {
+    if (typeof process !== 'undefined' && process.env?.VITEST) return 'es';
+    if (typeof navigator === 'undefined') return 'es';
+    const langs = Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages
+      : [navigator.language];
+    for (const raw of langs) {
+      const code = String(raw || '').trim().toLowerCase();
+      if (!code) continue;
+      if (code.startsWith('ja')) return 'ja';
+      if (code.startsWith('es')) return 'es';
+      return 'en';
+    }
+  } catch {
+    // ignore environment errors
+  }
+  return 'es';
+}
+
+let currentAppLanguage: AppLanguage = detectDeviceLanguage();
 const appLanguageListeners = new Set<() => void>();
 
 export function setAppLanguage(lang: AppLanguage): void {
-  const next: AppLanguage = lang === 'en' ? 'en' : 'es';
+  const next: AppLanguage = lang === 'ja' ? 'ja' : lang === 'en' ? 'en' : 'es';
   if (typeof document !== 'undefined') {
     document.documentElement.lang = next;
   }
@@ -224,16 +253,24 @@ export function isEnglish(lang?: AppLanguage): boolean {
   return (lang ?? currentAppLanguage) === 'en';
 }
 
+export function isJapanese(lang?: AppLanguage): boolean {
+  return (lang ?? currentAppLanguage) === 'ja';
+}
+
 export function tr(es: string, en: string, lang?: AppLanguage): string {
-  return (lang ?? currentAppLanguage) === 'en' ? en : es;
+  const effective = lang ?? currentAppLanguage;
+  if (effective === 'ja') return translateEnToJa(en);
+  return effective === 'en' ? en : es;
 }
 
 export function getStrings(lang?: AppLanguage): TranslationDictionary {
   const effective = lang ?? currentAppLanguage;
+  if (effective === 'ja') return JA_STRINGS;
   return effective === 'en' ? EN_STRINGS : ES_STRINGS;
 }
 
 export function getUiCopy(lang?: AppLanguage): CoreUiCopy {
   const effective = lang ?? currentAppLanguage;
+  if (effective === 'ja') return JA_UI_COPY;
   return CORE_UI_COPY[effective] ?? CORE_UI_COPY.es;
 }

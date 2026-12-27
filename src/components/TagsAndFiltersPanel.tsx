@@ -207,7 +207,13 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
                 key={f.token}
                 type="button"
                 disabled={readOnly}
-                title={isEn ? (f.enDescription ?? f.description) : f.description}
+                title={
+                  lang === 'ja'
+                    ? (f.jaDescription ?? f.enDescription ?? f.description)
+                    : isEn
+                      ? (f.enDescription ?? f.description)
+                      : f.description
+                }
                 onClick={() => toggleBuiltIn(f.token)}
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
                   active
@@ -215,7 +221,11 @@ export const TagsAndFiltersPanel: React.FC<TagsAndFiltersPanelProps> = ({
                     : 'bg-zinc-50 border-zinc-200 text-zinc-600'
                 }`}
               >
-                {isEn ? (f.enLabel ?? f.label) : f.label}
+                {lang === 'ja'
+                  ? (f.jaLabel ?? f.enLabel ?? f.label)
+                  : isEn
+                    ? (f.enLabel ?? f.label)
+                    : f.label}
               </button>
             );
           })}

@@ -4,7 +4,7 @@ import type { IvRenameRules } from '../engine/ivRenameEngine';
 
 export type TrainerTeam = 'valor' | 'mystic' | 'instinct';
 export type ThemeMode = 'dark' | 'light'; // 'dark' = Lujo Ball, 'light' = Pokéball
-export type AppLanguage = 'es' | 'en';
+export type AppLanguage = 'es' | 'en' | 'ja';
 export type HomeStatCardId = 'hundo' | 'shiny' | 'shundos' | 'nundos';
 export type BackendMode = 'relay' | 'custom_server';
 export type FriendshipLevel = 'good' | 'great' | 'ultra' | 'best' | 'forever';
@@ -338,7 +338,7 @@ export interface AppSettings {
   telemetryOptOut?: boolean;
   /** Visual theme mode: 'dark' (Lujo Ball) or 'light' (Pokéball) */
   themeMode?: ThemeMode;
-  /** UI and Pokémon GO search-code language ('es' default, 'en' supported) */
+  /** UI and Pokémon GO search-code language (auto-detected from device, supports 'es' | 'en' | 'ja') */
   language?: AppLanguage;
   /** Up to 3 visible collection summary cards on Home (default: ['hundo', 'shiny']) */
   homeStatCards?: HomeStatCardId[];

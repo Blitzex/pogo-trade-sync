@@ -1,13 +1,13 @@
 {
-  "versionName": "3.5.11",
-  "versionCode": 46,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.11/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Pokémon no activos y shinies bloqueados en blanco y negro (actualizados automáticamente en vivo), postales Vivillon globales con sugerencias de verificación, OCR de Amistades blindado contra falsas «Buena Amistad · 1 pt» y pantallas estáticas, Misiones de temporada y cruce sensible a forma en eventos y radar.",
+  "versionName": "3.5.12",
+  "versionCode": 47,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.12/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Traducción completa al japonés (日本語) con detección automática de idioma del dispositivo, enlace compartido con amistad automática al registrarse, OCR de Postales Vivillon y Amistades 100 % sincronizado entre Android y web, misiones de temporada puras en Rotación activa y filtro persistente por evento.",
   "highlights": [
-    "Disponibilidad en blanco y negro: Pokémon no activos y shinies bloqueados marcados con «No activo» / «Shiny 🔒» sin impedir añadirlos al código (sincronización automática en vivo)",
-    "Postales Vivillon globales: nombre «Isleño» corregido en burbuja flotante, indicador «Te falta» real según tus listas y sugerencias de amistades en disputas",
-    "OCR de Amistades blindado: arreglado el escaneo en pantallas estáticas sin Suerte, el nick «Igual», las falsas «Buena Amistad · 1 pt» al escanear primero la postal y validación cruzada con BONUS",
-    "Eventos, Formas y Disfraces: cruce por forma (ej. Dialga Origen), Misiones de temporada en Rotación activa, formas de Magearna, Pikachu Bufanda de Shaymin y disfraces sincronizados"
+    "Idioma japonés completo (日本語): interfaz, 1.025 Pokémon, 20 motivos de Vivillon, tutoriales y cadenas nativas de búsqueda de Pokémon GO, con selector ES / EN / 日本語 y detección automática por dispositivo",
+    "Enlace de invitación con amistad automática (?ref=): al registrarse desde el enlace que compartas os agregáis como amigos al instante",
+    "OCR de Postales Vivillon y Amistades: escaneo directo sin textos duplicados, ubicaciones en varias líneas, reglas sincronizadas (Aomori, Canarias, Cataluña, Sudáfrica, Patagonia...), fusión de nicks similares (O↔0, l↔1) y etiqueta exacta «Falta 100% / ★»",
+    "Eventos y herramientas: solo misiones puras de temporada en Rotación activa, memoria del filtro elegido por evento, aviso por modo en el escáner flotante y diagnóstico opcional en Modo Desarrollador"
   ],
-  "publishedAt": "2026-12-27T12:51:00Z"
+  "publishedAt": "2026-12-27T16:34:00Z"
 }

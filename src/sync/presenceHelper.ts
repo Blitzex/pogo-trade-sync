@@ -14,15 +14,17 @@ export function getFriendPresenceInfo(
   nowMs: number = Date.now(),
   lang?: AppLanguage
 ): FriendPresenceInfo {
-  const isEn = (lang ?? getAppLanguage()) === 'en';
+  const effective = lang ?? getAppLanguage();
+  const isJa = effective === 'ja';
+  const isEn = effective === 'en';
   const lastLive = snap.lastOnlineAt ?? 0;
   if (lastLive > 0 && nowMs - lastLive <= ONLINE_THRESHOLD_MS) {
-    return { isOnline: true, label: isEn ? 'Online' : 'En línea' };
+    return { isOnline: true, label: isJa ? 'オンライン' : isEn ? 'Online' : 'En línea' };
   }
 
   const refTs = Math.max(lastLive, snap.updatedAt || 0);
   if (!refTs) {
-    return { isOnline: false, label: isEn ? 'Synced' : 'Sincronizado' };
+    return { isOnline: false, label: isJa ? '同期済み' : isEn ? 'Synced' : 'Sincronizado' };
   }
 
   const diffMs = Math.max(0, nowMs - refTs);
@@ -32,19 +34,27 @@ export function getFriendPresenceInfo(
       isOnline: false,
       label:
         mins <= 2
-          ? isEn
-            ? 'Synced just now'
-            : 'Sincronizado ahora'
-          : isEn
-            ? `Synced · ${mins}m ago`
-            : `Sincronizado · hace ${mins} min`,
+          ? isJa
+            ? 'たった今同期'
+            : isEn
+              ? 'Synced just now'
+              : 'Sincronizado ahora'
+          : isJa
+            ? `同期 · ${mins}分前`
+            : isEn
+              ? `Synced · ${mins}m ago`
+              : `Sincronizado · hace ${mins} min`,
     };
   }
   const hours = Math.floor(mins / 60);
   if (hours < 24) {
     return {
       isOnline: false,
-      label: isEn ? `Synced · ${hours}h ago` : `Sincronizado · hace ${hours} h`,
+      label: isJa
+        ? `同期 · ${hours}時間前`
+        : isEn
+          ? `Synced · ${hours}h ago`
+          : `Sincronizado · hace ${hours} h`,
     };
   }
   const days = Math.floor(hours / 24);
@@ -52,11 +62,15 @@ export function getFriendPresenceInfo(
     isOnline: false,
     label:
       days === 1
-        ? isEn
-          ? 'Synced · yesterday'
-          : 'Sincronizado · ayer'
-        : isEn
-          ? `Synced · ${days}d ago`
-          : `Sincronizado · hace ${days} d`,
+        ? isJa
+          ? '同期 · 昨日'
+          : isEn
+            ? 'Synced · yesterday'
+            : 'Sincronizado · ayer'
+        : isJa
+          ? `同期 · ${days}日前`
+          : isEn
+            ? `Synced · ${days}d ago`
+            : `Sincronizado · hace ${days} d`,
   };
 }

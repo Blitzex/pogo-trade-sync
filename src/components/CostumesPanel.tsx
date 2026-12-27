@@ -207,7 +207,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   onAddCustomCostume,
   onDeleteCustomCostume,
 }) => {
-  const { lang, isEn, t } = useI18n();
+  const { lang, t } = useI18n();
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'missing' | 'unregistered' | 'all' | 'obtained'>('missing');
   const [showAdd, setShowAdd] = useState(false);
@@ -546,7 +546,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                         </div>
                         {groupUnavailableReason && (
                           <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
-                            {getUnavailableBadgeLabel(groupUnavailableReason, isEn)}
+                            {getUnavailableBadgeLabel(groupUnavailableReason, lang)}
                           </div>
                         )}
                       </>
@@ -676,7 +676,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                             </div>
                             {itemUnavailableReason && (
                               <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
-                                {getUnavailableBadgeLabel(itemUnavailableReason, isEn)}
+                                {getUnavailableBadgeLabel(itemUnavailableReason, lang)}
                               </div>
                             )}
                           </>

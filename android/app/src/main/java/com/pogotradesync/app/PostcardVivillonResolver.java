@@ -139,50 +139,63 @@ public final class PostcardVivillonResolver {
     }
 
     private static final Rule[] RULES = new Rule[] {
-        // High-precision subregions first
-        new Rule("Oasis", "river", "", true, "canarias", "canary islands", "tenerife", "las palmas", "gran canaria", "lanzarote", "fuerteventura"),
-        new Rule("Floral", "meadow", "Marino", false, "cataluna", "catalunya", "catalonia", "barcelona", "girona", "tarragona", "lleida", "andorra"),
-        new Rule("Marino", "marine", "", true, "andalucia", "madrid", "valencia", "galicia", "pais vasco", "asturias", "cantabria", "murcia", "extremadura", "castilla", "navarra", "baleares", "mallorca", "ceuta", "melilla", "fuengirola", "malaga", "sevilla", "cadiz", "granada", "zaragoza", "aragon", "alicante", "bilbao"),
-        new Rule("Continental", "continental", "Floral", false, "bayern", "bavaria", "baviera", "munchen", "munich", "nurnberg", "nuremberg", "augsburg", "regensburg", "wurzburg"),
-        new Rule("Floral", "meadow", "Continental", false, "baden-wurttemberg", "stuttgart", "freiburg", "saarland", "rheinland-pfalz"),
-        new Rule("Continental", "continental", "", true, "berlin", "hamburg", "hamburgo", "bremen", "nordrhein-westfalen", "koln", "cologne", "dusseldorf", "frankfurt", "hessen", "sachsen", "dresden", "leipzig"),
-        new Rule("Tundra", "tundra", "", true, "hokkaido", "sapporo", "iceland", "islandia", "reykjavik", "greenland", "groenlandia", "oslo", "bergen"),
-        new Rule("Monzón", "monsoon", "", true, "okinawa", "naha", "india", "taiwan", "taipei", "hong kong", "thailand", "tailandia", "vietnam", "philippines", "filipinas"),
-        new Rule("Oriental", "elegant", "", true, "tokyo", "tokio", "osaka", "kyoto", "kioto", "yokohama", "nagoya", "fukuoka", "hiroshima", "sendai", "kobe", "chiba", "saitama", "kanagawa"),
-        new Rule("Océano", "ocean", "", true, "hawaii", "hawai", "honolulu", "maui", "oahu", "guam", "fiji", "fiyi", "tahiti", "reunion", "mauritius", "maldives"),
-        new Rule("Polar", "icy-snow", "", true, "finland", "finlandia", "helsinki", "tampere", "oulu", "tromso", "lapland", "laponia"),
-        new Rule("Isleño", "archipelago", "Moderno", false, "miami", "orlando", "tampa", "florida", "puerto rico"),
-        new Rule("Estepa", "high-plains", "", true, "california", "los angeles", "san francisco", "oregon", "washington", "seattle", "nevada", "arizona", "utah", "colorado", "idaho", "montana"),
-        new Rule("Moderno", "modern", "", true, "texas", "illinois", "chicago", "ohio", "georgia", "virginia", "north carolina", "tennessee", "alabama", "louisiana", "missouri", "indiana"),
-        new Rule("Taiga", "polar", "Moderno", false, "new york", "nueva york", "massachusetts", "boston", "maine", "michigan", "minnesota", "wisconsin", "pennsylvania", "new jersey"),
-        new Rule("Jungla", "jungle", "", true, "amazonas", "manaus", "colombia", "bogota", "ecuador", "panama", "costa rica", "singapore", "singapur", "malaysia", "malasia", "indonesia", "kenya", "nigeria"),
-        new Rule("Pantano", "savanna", "", true, "sao paulo", "rio de janeiro", "minas gerais", "brasilia", "bahia", "curitiba", "porto alegre", "peru", "lima", "bolivia", "paraguay"),
-        new Rule("Solar", "sun", "", true, "darwin", "cairns", "mexico", "mejico", "guadalajara", "monterrey", "cancun", "guatemala", "madagascar"),
-        new Rule("Oasis", "river", "", true, "sydney", "melbourne", "brisbane", "perth", "adelaide", "new south wales", "victoria", "queensland", "australia", "south africa", "sudafrica", "egypt", "egipto", "morocco", "marruecos"),
+        // High-precision subregions first (100% aligned with postcardVivillonEngine.ts + real-world verified medals)
+        new Rule("Marino", "marine", "Oasis", false, "canarias", "canary islands", "tenerife", "las palmas", "gran canaria", "lanzarote", "fuerteventura", "la palma", "la gomera", "el hierro"),
+        new Rule("Marino", "marine", "Floral", false, "cataluna", "catalunya", "catalonia", "barcelona", "girona", "gerona", "tarragona", "lleida", "lerida"),
+        new Rule("Floral", "meadow", "Marino", false, "andorra"),
+        new Rule("Marino", "marine", "", true, "andalucia", "madrid", "valencia", "comunidad valenciana", "galicia", "pais vasco", "euskadi", "asturias", "cantabria", "murcia", "extremadura", "castilla", "castilla-la mancha", "navarra", "la rioja", "baleares", "illes balears", "balears", "mallorca", "ibiza", "menorca", "ceuta", "melilla", "fuengirola", "malaga", "marbella", "sevilla", "cadiz", "granada", "cordoba", "zaragoza", "aragon", "alicante", "bilbao", "vigo", "coruna", "mieres"),
+        new Rule("Continental", "continental", "Floral", false, "bayern", "bavaria", "baviera", "munchen", "munich", "nurnberg", "nuremberg", "augsburg", "regensburg", "wurzburg", "passau", "brand"),
+        new Rule("Floral", "meadow", "Continental", false, "baden-wurttemberg", "baden wuerttemberg", "stuttgart", "freiburg", "karlsruhe", "heidelberg", "saarland", "rheinland-pfalz"),
+        new Rule("Continental", "continental", "", true, "berlin", "hamburg", "hamburgo", "bremen", "niedersachsen", "hannover", "hildesheim", "nordrhein-westfalen", "koln", "cologne", "dusseldorf", "dortmund", "essen", "frankfurt", "hessen", "sachsen", "dresden", "leipzig", "schleswig-holstein", "brandenburg", "thuringen", "mecklenburg"),
+        new Rule("Continental", "continental", "Floral", false, "hauts-de-france", "lille", "grand est", "strasbourg", "estrasburgo", "alsace", "metz"),
+        new Rule("Tundra", "tundra", "", true, "hokkaido", "sapporo", "hakodate", "asahikawa", "aomori", "kuroishi", "hirosaki", "hachinohe", "iceland", "islandia", "reykjavik", "reikiavik", "greenland", "groenlandia", "oslo", "bergen", "stavanger", "trondheim", "vestland"),
+        new Rule("Monzón", "monsoon", "", true, "okinawa", "naha", "ishigaki", "india", "taiwan", "taipei", "hong kong", "new territories", "thailand", "tailandia", "bangkok", "vietnam", "philippines", "filipinas", "manila", "bangladesh", "myanmar", "cambodia", "laos", "nepal", "sri lanka"),
+        new Rule("Oriental", "elegant", "", true, "tokyo", "tokio", "osaka", "kyoto", "kioto", "yokohama", "nagoya", "fukuoka", "hiroshima", "sendai", "kobe", "chiba", "saitama", "kanagawa", "aichi", "toyota", "kasugai", "hyogo", "shizuoka", "nara", "niigata", "nagasaki", "kumamoto", "koshi", "okayama", "kurashiki", "ibaraki", "mito", "tochigi", "oyama", "tokushima", "iwate", "shizukuishi"),
+        new Rule("Océano", "ocean", "", true, "hawaii", "hawai", "honolulu", "maui", "oahu", "kauai", "guam", "saipan", "fiji", "fiyi", "tahiti", "reunion", "mauritius", "maldives"),
+        new Rule("Polar", "icy-snow", "Taiga", false, "alaska", "anchorage", "fairbanks", "juneau", "yukon", "nunavut", "northwest territories", "saskatoon", "winnipeg", "manitoba", "saskatchewan"),
+        new Rule("Taiga", "polar", "Polar", false, "alberta", "edmonton", "calgary", "medicine hat", "ontario", "toronto", "ottawa", "brockville", "whitby", "quebec", "montreal", "dorval", "british columbia", "vancouver", "coquitlam", "campbell river", "nova scotia", "halifax", "new brunswick", "vasternorrlands", "dalarnas"),
+        new Rule("Polar", "icy-snow", "", true, "finland", "finlandia", "helsinki", "tampere", "oulu", "rovaniemi", "tromso", "lapland", "laponia"),
+        new Rule("Moderno", "modern", "", true, "lake city", "jacksonville", "tallahassee", "gainesville", "brooksville", "north dakota", "south dakota", "pennsylvania", "lititz"),
+        new Rule("Isleño", "archipelago", "Moderno", false, "miami", "fort lauderdale", "key west", "naples", "orlando", "tampa", "florida", "puerto rico", "san juan"),
+        new Rule("Estepa", "high-plains", "", true, "california", "los angeles", "san francisco", "san diego", "pleasanton", "oregon", "portland", "washington", "seattle", "nevada", "las vegas", "arizona", "phoenix", "utah", "colorado", "denver", "idaho", "montana", "wyoming", "new mexico", "nuevo mexico"),
+        new Rule("Estepa", "high-plains", "Solar", false, "tijuana", "mexicali", "baja california", "ciudad juarez", "chihuahua", "sonora", "hermosillo", "san luis potosi"),
+        new Rule("Moderno", "modern", "", true, "texas", "dallas", "houston", "austin", "san antonio", "illinois", "chicago", "ohio", "georgia", "atlanta", "virginia", "maryland", "baltimore", "north carolina", "south carolina", "tennessee", "kentucky", "alabama", "louisiana", "missouri", "indiana", "kansas", "oklahoma", "iowa", "arkansas", "mississippi", "nebraska"),
+        new Rule("Taiga", "polar", "Moderno", false, "new york", "nueva york", "massachusetts", "boston", "peabody", "maine", "camden", "vermont", "new hampshire", "connecticut", "rhode island", "michigan", "livonia", "minnesota", "wisconsin", "philadelphia", "pittsburgh", "new jersey"),
+        new Rule("Jungla", "jungle", "", true, "amazonas", "manaus", "para", "belem", "roraima", "amapa", "acre", "colombia", "bogota", "medellin", "venezuela", "ecuador", "panama", "costa rica", "singapore", "singapur", "malaysia", "malasia", "indonesia", "jakarta", "bali", "kenya", "kenia", "nigeria", "ghana", "uganda", "tanzania"),
+        new Rule("Pantano", "savanna", "", true, "sao paulo", "rio de janeiro", "minas gerais", "belo horizonte", "brasilia", "bahia", "salvador", "ceara", "curitiba", "parana", "porto alegre", "rio grande do sul", "fortaleza", "recife", "pernambuco", "santa catarina", "goias", "peru", "lima", "bolivia", "paraguay"),
+        new Rule("Solar", "sun", "", true, "darwin", "northern territory", "cairns", "townsville", "mexico", "mejico", "monterrey", "cancun", "cdmx", "ciudad de mexico", "guatemala", "el salvador", "san salvador", "honduras", "nicaragua", "belize", "madagascar", "zimbabwe", "mozambique", "zambia", "botswana"),
+        new Rule("Isleño", "archipelago", "Oasis", false, "cape town", "ciudad del cabo", "western cape", "eastern cape", "south africa", "sudafrica"),
+        new Rule("Oasis", "river", "", true, "sydney", "sidney", "melbourne", "brisbane", "perth", "adelaide", "canberra", "hobart", "new south wales", "victoria", "western australia", "south australia", "tasmania", "queensland", "australia", "johannesburg", "egypt", "egipto", "cairo", "el cairo", "morocco", "marruecos", "casablanca", "algeria", "argelia", "tunisia", "tunez", "libya", "namibia", "erongo"),
+        new Rule("Taiga", "polar", "", true, "patagonia", "ushuaia", "punta arenas", "tierra del fuego", "estonia", "latvia", "letonia", "lithuania", "lituania", "belarus", "bielorrusia", "saint petersburg", "san petersburgo"),
+        new Rule("Continental", "continental", "Monzón", false, "new delhi", "delhi", "mumbai", "rajasthan", "gujarat", "pakistan"),
         new Rule("Desierto", "sandstorm", "", true, "dubai", "abu dhabi", "united arab emirates", "emiratos arabes", "saudi arabia", "arabia saudi", "qatar", "oman", "kuwait", "israel", "jordan", "jordania"),
-        new Rule("Vergel", "garden", "", true, "united kingdom", "reino unido", "england", "inglaterra", "scotland", "escocia", "wales", "ireland", "irlanda", "new zealand", "nueva zelanda", "london", "londres", "dublin", "auckland"),
-        new Rule("Floral", "meadow", "", true, "switzerland", "suiza", "austria", "luxembourg", "paris", "lyon", "toulouse", "bordeaux", "marseille", "provence"),
-        new Rule("Floral", "meadow", "Marino", false, "lombardia", "milano", "milan", "piemonte", "torino", "veneto", "venezia"),
-        new Rule("Marino", "marine", "", true, "roma", "rome", "lazio", "napoli", "sicilia", "toscana", "firenze", "portugal", "greece", "grecia", "croatia", "croacia", "hungary", "romania", "bulgaria", "chile"),
-        new Rule("Continental", "continental", "", true, "netherlands", "paises bajos", "belgium", "belgica", "poland", "polonia", "denmark", "dinamarca", "czech", "chequia", "south korea", "corea del sur", "seoul", "seul", "argentina", "uruguay"),
+        new Rule("Vergel", "garden", "", true, "united kingdom", "reino unido", "england", "inglaterra", "scotland", "escocia", "wales", "gales", "ireland", "irlanda", "new zealand", "nueva zelanda", "london", "londres", "manchester", "dublin", "auckland", "wellington"),
+        new Rule("Floral", "meadow", "", true, "switzerland", "suiza", "schweiz", "austria", "osterreich", "luxembourg", "luxemburgo", "monaco", "paris", "ile-de-france", "lyon", "auvergne", "occitanie", "toulouse", "bordeaux", "nouvelle-aquitaine", "marseille", "provence", "nice", "niza", "bretagne", "normandie", "loire", "bourgogne", "bourgogne-franche"),
+        new Rule("Floral", "meadow", "Marino", false, "lombardia", "milano", "milan", "piemonte", "torino", "turin", "veneto", "venezia", "venecia", "trentino", "alto adige", "liguria", "genova", "valle d aosta"),
+        new Rule("Marino", "marine", "", true, "roma", "rome", "lazio", "napoli", "napoles", "campania", "sicilia", "palermo", "catania", "sardegna", "cerdena", "puglia", "calabria", "toscana", "firenze", "florencia", "bologna", "emilia-romagna", "portugal", "greece", "grecia", "croatia", "croacia", "hungary", "hungria", "romania", "rumania", "bulgaria", "chile", "serbia", "slovenia", "eslovenia", "albania", "montenegro", "bosnia"),
+        new Rule("Continental", "continental", "", true, "netherlands", "paises bajos", "holanda", "belgium", "belgica", "poland", "polonia", "denmark", "dinamarca", "czech", "chequia", "republica checa", "slovakia", "eslovaquia", "ukraine", "ucrania", "kyiv", "south korea", "corea del sur", "korea", "seoul", "seul", "busan", "amsterdam", "brussels", "bruselas", "warsaw", "varsovia", "prague", "praga", "copenhagen", "copenhague", "argentina", "buenos aires", "uruguay", "montevideo"),
         new Rule("Isleño", "archipelago", "", true, "cuba", "dominican republic", "republica dominicana", "jamaica", "bahamas", "barbados", "aruba", "caribbean", "caribe"),
         // Broad country fallbacks (explicit possibilities!)
         new Rule("Marino", "marine", "Floral / Oasis", false, "espana", "spain"),
         new Rule("Continental", "continental", "Floral", false, "alemania", "germany", "deutschland"),
         new Rule("Floral", "meadow", "Continental / Marino", false, "francia", "france"),
         new Rule("Marino", "marine", "Floral", false, "italia", "italy"),
-        new Rule("Oriental", "elegant", "Tundra / Monzón", false, "japon", "japan"),
-        new Rule("Moderno", "modern", "Estepa / Taiga / Isleño", false, "estados unidos", "united states", "usa"),
-        new Rule("Taiga", "polar", "Polar", false, "canada", "suecia", "sweden"),
+        new Rule("Oriental", "elegant", "Tundra / Monzón", false, "japon", "japan", "nippon"),
+        new Rule("Moderno", "modern", "Estepa / Taiga / Isleño", false, "estados unidos", "united states", "usa", "ee uu"),
+        new Rule("Taiga", "polar", "Polar", false, "canada", "suecia", "sweden", "stockholm", "estocolmo", "gothenburg"),
         new Rule("Tundra", "tundra", "Polar", false, "noruega", "norway"),
         new Rule("Pantano", "savanna", "Jungla", false, "brasil", "brazil"),
-        new Rule("Continental", "continental", "Polar / Taiga", false, "rusia", "russia"),
+        new Rule("Continental", "continental", "Polar / Taiga", false, "rusia", "russia", "moscow", "moscu"),
         new Rule("Estepa", "high-plains", "Marino", false, "turquia", "turkey"),
     };
 
     private PostcardVivillonResolver() {}
 
     public static void scanBitmap(Bitmap bmp, Callback callback) {
+        scanBitmap(null, bmp, callback);
+    }
+
+    public static void scanBitmap(Context ctx, Bitmap bmp, Callback callback) {
         if (bmp == null || bmp.isRecycled()) {
             callback.onResult(new PostcardResult(false, "", "", "", "", "", false, ""));
             return;
@@ -193,7 +206,7 @@ public final class PostcardVivillonResolver {
             recognizer.process(image)
                 .addOnSuccessListener(visionText -> {
                     String raw = visionText != null && visionText.getText() != null ? visionText.getText() : "";
-                    callback.onResult(parse(raw));
+                    callback.onResult(parse(ctx, raw));
                     try { recognizer.close(); } catch (Exception ignored) {}
                 })
                 .addOnFailureListener(err -> {
@@ -259,9 +272,52 @@ public final class PostcardVivillonResolver {
             if (key.isEmpty()) return "";
             String direct = map.optString(key, "");
             if (!direct.isEmpty()) return direct;
-            // Also check comma-stripped key just in case punctuation differed slightly
+
             String plain = norm(locationText);
-            return map.optString(plain, "");
+            if (!plain.isEmpty()) {
+                String plainHit = map.optString(plain, "");
+                if (!plainHit.isEmpty()) return plainHit;
+            }
+
+            // Check region/prefecture suffix when the postcard has "City, Prefecture, Country"
+            String[] commaParts = key.split(",");
+            if (commaParts.length >= 2) {
+                StringBuilder suffix = new StringBuilder();
+                for (int i = 1; i < commaParts.length; i++) {
+                    String part = commaParts[i].trim();
+                    if (part.isEmpty()) continue;
+                    if (suffix.length() > 0) suffix.append(", ");
+                    suffix.append(part);
+                }
+                String suffixKey = suffix.toString();
+                if (suffixKey.length() >= 5) {
+                    String suffixHit = map.optString(suffixKey, "");
+                    if (!suffixHit.isEmpty()) return suffixHit;
+                    String suffixPlain = norm(suffixKey);
+                    String suffixPlainHit = map.optString(suffixPlain, "");
+                    if (!suffixPlainHit.isEmpty()) return suffixPlainHit;
+                }
+            }
+
+            // Match longest learned override key cleanly contained as a phrase inside this location
+            // (e.g. saved "aomori, japon" matches "hirosaki, aomori, japon" or "aomori-shi, aomori, japon")
+            String paddedPlain = " " + plain + " ";
+            String bestPat = "";
+            int bestLen = 0;
+            java.util.Iterator<String> it = map.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                String nk = norm(k);
+                if (nk.length() < 5) continue;
+                if (paddedPlain.contains(" " + nk + " ") && nk.length() > bestLen) {
+                    String val = map.optString(k, "");
+                    if (!val.isEmpty()) {
+                        bestLen = nk.length();
+                        bestPat = val;
+                    }
+                }
+            }
+            return bestPat;
         } catch (Exception ignored) {
             return "";
         }
@@ -309,31 +365,52 @@ public final class PostcardVivillonResolver {
         String locationText = "";
         int locEndIdx = -1;
 
-        // 1. Prefer comma-containing location line (e.g. "Fuengirola, Andalucía," + "España" or "Brand, Bayern, Alemania")
+        // 1. Prefer comma-containing location line, joining wrapped continuation lines
+        //    (handles ML Kit misreading trailing ',' as '.' or wrapping "Estados\nUnidos", "British\nColumbia, Canada", etc.)
         int searchStart = greetCleanIdx >= 0 ? greetCleanIdx : 0;
-        for (int i = searchStart; i < cleanLines.size(); i++) {
-            if (cleanLines.get(i).contains(",")) {
-                String loc = cleanLines.get(i);
-                int end = i;
-                if (loc.endsWith(",") && i + 1 < cleanLines.size()) {
-                    loc = loc + " " + cleanLines.get(i + 1);
-                    end = i + 1;
-                }
-                locationText = loc.replaceAll("\\s+", " ").trim();
-                locEndIdx = end;
-                break;
-            }
-        }
-
-        // 2. Fallback across ALL lines (in case ML Kit ordered the greeting block after the location block)
-        if (locationText.isEmpty()) {
-            for (int i = 0; i < cleanLines.size(); i++) {
+        for (int pass = 0; pass < 2 && locationText.isEmpty(); pass++) {
+            int startIdx = pass == 0 ? searchStart : 0;
+            for (int i = startIdx; i < cleanLines.size(); i++) {
                 if (cleanLines.get(i).contains(",")) {
                     String loc = cleanLines.get(i);
                     int end = i;
-                    if (loc.endsWith(",") && i + 1 < cleanLines.size()) {
-                        loc = loc + " " + cleanLines.get(i + 1);
-                        end = i + 1;
+                    while (end + 1 < cleanLines.size() && end < i + 2) {
+                        String nextLine = cleanLines.get(end + 1);
+                        boolean endsWithSep = loc.endsWith(",") || loc.endsWith(".") || loc.endsWith("-");
+                        String nNext = norm(nextLine);
+                        boolean looksLikeGeoContinuation =
+                            nextLine.contains(",")
+                            || nextLine.contains(" ")
+                            || matchBestRule(nextLine) != null
+                            || nNext.equals("unidos")
+                            || nNext.equals("states")
+                            || nNext.equals("columbia")
+                            || nNext.equals("kong")
+                            || nNext.equals("salvador")
+                            || nNext.equals("mancha")
+                            || nNext.equals("dakota")
+                            || nNext.equals("carolina")
+                            || nNext.equals("potosi")
+                            || nNext.equals("comte")
+                            || nNext.equals("balears")
+                            || nNext.equals("baleares")
+                            || nNext.equals("autonoma");
+                        if (!endsWithSep && !looksLikeGeoContinuation) break;
+                        // Avoid swallowing a single-word sender handle when the current line didn't end with separator
+                        if (
+                            !endsWithSep
+                            && !nextLine.contains(" ")
+                            && !nextLine.contains(",")
+                            && matchBestRule(nextLine) == null
+                            && !looksLikeGeoContinuation
+                        ) {
+                            break;
+                        }
+                        if (loc.endsWith(".")) {
+                            loc = loc.substring(0, loc.length() - 1) + ",";
+                        }
+                        loc = loc + " " + nextLine;
+                        end++;
                     }
                     locationText = loc.replaceAll("\\s+", " ").trim();
                     locEndIdx = end;

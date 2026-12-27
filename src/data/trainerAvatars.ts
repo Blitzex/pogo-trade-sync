@@ -83,8 +83,11 @@ export const TRAINER_AVATARS: readonly TrainerAvatarOption[] = [
   { id: 'trainer:ballguy', file: 'ballguy.png', label: 'Bolifacio', enLabel: 'Ball Guy', category: 'npc' },
 ];
 
-export function getTrainerAvatarLabel(avatar: TrainerAvatarOption, lang: 'es' | 'en' = 'es'): string {
-  return lang === 'en' ? (avatar.enLabel ?? avatar.label) : avatar.label;
+export function getTrainerAvatarLabel(
+  avatar: TrainerAvatarOption,
+  lang: 'es' | 'en' | 'ja' = 'es'
+): string {
+  return lang === 'es' ? avatar.label : (avatar.enLabel ?? avatar.label);
 }
 
 export const TRAINER_AVATAR_BY_ID = new Map<string, TrainerAvatarOption>(
@@ -137,9 +140,9 @@ export function getTrainerSpriteUrl(avatarId: string): string | null {
 export function resolveTrainerAvatar(
   avatarId?: string,
   username?: string,
-  lang: 'es' | 'en' = 'es'
+  lang: 'es' | 'en' | 'ja' = 'es'
 ): { url: string | null; isUnown: boolean; isGenericPerson: boolean; label: string } {
-  const fallbackTrainer = lang === 'en' ? 'Trainer' : 'Entrenador';
+  const fallbackTrainer = lang === 'ja' ? 'トレーナー' : lang === 'en' ? 'Trainer' : 'Entrenador';
   if (avatarId && avatarId.trim()) {
     const spriteUrl = getTrainerSpriteUrl(avatarId.trim());
     if (spriteUrl) {

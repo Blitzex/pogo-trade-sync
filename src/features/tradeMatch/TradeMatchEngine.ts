@@ -3,6 +3,7 @@ import type {
   CategoryState,
   FriendshipLevel,
   MemberSnapshot,
+  AppLanguage,
   TradeOfferEntry,
 } from '../../types/appTypes';
 
@@ -29,7 +30,16 @@ export const FRIENDSHIP_LABELS_EN: Record<FriendshipLevel, string> = {
   forever: 'Forever Friends (5★ · Remote)',
 };
 
-export function getFriendshipLabel(level: FriendshipLevel, lang: 'es' | 'en' = 'es'): string {
+export const FRIENDSHIP_LABELS_JA: Record<FriendshipLevel, string> = {
+  good: '友達 (1★)',
+  great: '仲良し (2★)',
+  ultra: '親友 (3★)',
+  best: '大親友 (4★)',
+  forever: '永遠のフレンド (5★ · リモート)',
+};
+
+export function getFriendshipLabel(level: FriendshipLevel, lang: AppLanguage = 'es'): string {
+  if (lang === 'ja') return FRIENDSHIP_LABELS_JA[level];
   return lang === 'en' ? FRIENDSHIP_LABELS_EN[level] : FRIENDSHIP_LABELS[level];
 }
 

@@ -874,11 +874,21 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
   const getVivillonPatternNeedStatus = (
     patternId: string
   ): { missingHundo: boolean; missingShiny: boolean } => {
+    const wantsScatterbugHundo = Boolean(
+      myHundo.filter?.dexEntries?.some(
+        (e) => e.dexId === 664 || e.dexId === 665 || e.dexId === 666
+      )
+    );
+    const wantsScatterbugShiny = Boolean(
+      myShiny.filter?.dexEntries?.some(
+        (e) => e.dexId === 664 || e.dexId === 665 || e.dexId === 666
+      )
+    );
     const hasHundo = Boolean(myHundo.filter?.excludedVivillon?.[patternId]);
     const hasShiny = Boolean(myShiny.filter?.excludedVivillon?.[patternId]);
     return {
-      missingHundo: !hasHundo,
-      missingShiny: !hasShiny,
+      missingHundo: wantsScatterbugHundo && !hasHundo,
+      missingShiny: wantsScatterbugShiny && !hasShiny,
     };
   };
 
@@ -1004,6 +1014,14 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
               {vivPat && (() => {
                 const vivNeed = getVivillonPatternNeedStatus(vivPat.id);
                 const missingAny = vivNeed.missingHundo || vivNeed.missingShiny;
+                const missingSuffix =
+                  vivNeed.missingHundo && vivNeed.missingShiny
+                    ? ` · ${t('Falta 100%/★', 'Need 100%/★')}`
+                    : vivNeed.missingHundo
+                      ? ` · ${t('Falta 100%', 'Need 100%')}`
+                      : vivNeed.missingShiny
+                        ? ` · ${t('Falta ★', 'Need ★')}`
+                        : '';
                 return (
                   <span
                     className={`px-2 py-0.5 rounded-full border text-[9.5px] font-extrabold ${
@@ -1018,7 +1036,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                     }
                   >
                     🦋 {getVivillonLocalizedName(vivPat, lang)}
-                    {missingAny ? ` · ${t('Falta', 'Need')}` : ''}
+                    {missingSuffix}
                   </span>
                 );
               })()}
@@ -1063,7 +1081,9 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
               })()}
             </div>
             <div className="text-[11px] font-bold text-zinc-600 flex items-center gap-1.5 flex-wrap">
-              <span>{isEn ? tierInfo.labelEn : tierInfo.labelEs}</span>
+              <span>
+                {lang === 'ja' ? tierInfo.labelJa : isEn ? tierInfo.labelEn : tierInfo.labelEs}
+              </span>
               <span>·</span>
               <span className="font-mono text-zinc-900">
                 {formatXp(xp.base, isEn)} XP
@@ -1725,7 +1745,7 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-xs font-black text-zinc-900">
-                                {isEn ? info.labelEn : info.labelEs}
+                                {lang === 'ja' ? info.labelJa : isEn ? info.labelEn : info.labelEs}
                               </span>
                               <span className="px-1.5 py-0.5 rounded-full bg-zinc-100 text-[10px] font-mono font-bold text-zinc-600">
                                 {group.entries.length}

@@ -28,6 +28,8 @@ import { parsePogoFilter } from '../engine/pogoFilterEngine';
 import { APP_INFO } from '../config/appInfo';
 import { IosInstallBanner } from './IosInstallBanner';
 import {
+  captureReferrerFromUrl,
+  clearPendingReferrer,
   isSessionLinkedToProfile,
   loadAccountSessionSync,
   loginAccountWithPassword,
@@ -36,6 +38,7 @@ import {
 } from '../services/accountAuthService';
 import { getTeamLabel } from '../theme/teamTheme';
 import { useI18n } from '../i18n/useI18n';
+import { setAppLanguage } from '../i18n/es';
 
 export type InitialListChoice =
   | { kind: 'empty' }
@@ -64,6 +67,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   onRestoreBackup,
 }) => {
   const { lang, isEn, t } = useI18n();
+  const [referrerUsername] = useState<string>(() => captureReferrerFromUrl());
   const [authTab, setAuthTab] = useState<'register' | 'signin'>('register');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -207,6 +211,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         username: trimmed,
         password,
         profileId: profile.id,
+        referrerUsername: referrerUsername.trim() || undefined,
       });
       if (!reg.ok || !reg.session) {
         if (reg.code === 'username_taken') {
@@ -222,6 +227,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         setError(reg.error ?? t('No se pudo registrar tu cuenta.', 'Could not register your account.'));
         return;
       }
+      clearPendingReferrer();
       onLogin(profile, chosenRoom, initialList, reg.session);
     } finally {
       setBusy(false);
@@ -258,11 +264,44 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   return (
     <div className="min-h-screen flex flex-col justify-center px-4 py-8 safe-top safe-bottom">
       <div className="max-w-md w-full mx-auto space-y-5">
+        <div className="flex justify-end">
+          <div className="inline-flex items-center gap-1 p-1 rounded-full soft-card border border-zinc-200/80">
+            {(
+              [
+                ['es', 'ES'],
+                ['en', 'EN'],
+                ['ja', '日本語'],
+              ] as const
+            ).map(([code, label]) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setAppLanguage(code)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+                  lang === code ? 'team-btn shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl team-btn shadow-lg">
             <Sparkles className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-black tracking-tight text-zinc-900">{APP_INFO.appName}</h1>
+          {referrerUsername && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 text-[11px] font-extrabold">
+              <UserCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {t(
+                  `Invitado por @${referrerUsername} · Seréis amigos al registrarte`,
+                  `Invited by @${referrerUsername} · Auto-added as friends on signup`
+                )}
+              </span>
+            </div>
+          )}
           <p className="text-sm text-zinc-500">
             {t(
               'Cienes, Shinies, PvP, Exhibiciones XXL y tus listas privadas sincronizadas con tu cuenta.',

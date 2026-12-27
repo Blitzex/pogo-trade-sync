@@ -106,28 +106,37 @@ function getPattern(id: string): VivillonPattern {
  * `confidence: 'possible'` and `altIds` explicitly report the possible patterns.
  */
 const SUBREGION_RULES: GeoVivillonRule[] = [
-  // --- SPAIN (precise split) ---
+  // --- SPAIN (precise split calibrated on real-world Pokémon GO Vivillon medals) ---
   {
     tokens: ['canarias', 'canary islands', 'tenerife', 'las palmas', 'gran canaria', 'lanzarote', 'fuerteventura', 'la palma', 'la gomera', 'el hierro'],
-    primaryId: 'river',
-    confidence: 'exact',
-    reasonEs: 'Islas Canarias corresponde al motivo Oasis.',
-    reasonEn: 'Canary Islands maps to River.',
+    primaryId: 'marine',
+    altIds: ['river'],
+    confidence: 'possible',
+    reasonEs: 'Islas Canarias da principalmente Marino (con zonas puntuales en Oasis).',
+    reasonEn: 'Canary Islands is primarily Marine (with local River pockets).',
   },
   {
-    tokens: ['cataluna', 'catalunya', 'catalonia', 'barcelona', 'girona', 'gerona', 'lleida', 'lerida', 'tarragona', 'andorra'],
+    tokens: ['cataluna', 'catalunya', 'catalonia', 'barcelona', 'girona', 'gerona', 'lleida', 'lerida', 'tarragona'],
+    primaryId: 'marine',
+    altIds: ['meadow'],
+    confidence: 'possible',
+    reasonEs: 'Cataluña es mayoritariamente Marino (solo zonas muy pirenaicas/frontera pasan a Floral).',
+    reasonEn: 'Catalonia is mostly Marine (only Pyrenean border zones shift to Meadow).',
+  },
+  {
+    tokens: ['andorra'],
     primaryId: 'meadow',
     altIds: ['marine'],
     confidence: 'possible',
-    reasonEs: 'Cataluña es principalmente Floral (con zonas fronterizas al sur/oeste en Marino).',
-    reasonEn: 'Catalonia is primarily Meadow (with border areas near Marine).',
+    reasonEs: 'Andorra está en frontera entre Floral y Marino.',
+    reasonEn: 'Andorra sits on the border between Meadow and Marine.',
   },
   {
-    tokens: ['andalucia', 'madrid', 'valencia', 'comunidad valenciana', 'galicia', 'pais vasco', 'euskadi', 'asturias', 'cantabria', 'murcia', 'extremadura', 'castilla', 'navarra', 'la rioja', 'baleares', 'mallorca', 'ibiza', 'menorca', 'ceuta', 'melilla', 'sevilla', 'malaga', 'fuengirola', 'marbella', 'cadiz', 'granada', 'cordoba', 'zaragoza', 'aragon', 'bilbao', 'alicante', 'vigo', 'coruna'],
+    tokens: ['andalucia', 'madrid', 'valencia', 'comunidad valenciana', 'galicia', 'pais vasco', 'euskadi', 'asturias', 'cantabria', 'murcia', 'extremadura', 'castilla', 'castilla-la mancha', 'navarra', 'la rioja', 'baleares', 'illes balears', 'balears', 'mallorca', 'ibiza', 'menorca', 'ceuta', 'melilla', 'sevilla', 'malaga', 'fuengirola', 'marbella', 'cadiz', 'granada', 'cordoba', 'zaragoza', 'aragon', 'bilbao', 'alicante', 'vigo', 'coruna', 'mieres'],
     primaryId: 'marine',
     confidence: 'exact',
-    reasonEs: 'España peninsular (salvo Cataluña), Baleares, Ceuta y Melilla son Marino.',
-    reasonEn: 'Mainland Spain (outside Catalonia), Balearics, Ceuta & Melilla are Marine.',
+    reasonEs: 'España peninsular, Baleares, Ceuta y Melilla son Marino.',
+    reasonEn: 'Mainland Spain, Balearics, Ceuta & Melilla are Marine.',
   },
 
   // --- GERMANY (exact north/south split) ---
@@ -191,11 +200,11 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
 
   // --- JAPAN (3 distinct regions!) ---
   {
-    tokens: ['hokkaido', 'sapporo', 'hakodate', 'asahikawa', 'aomori'],
+    tokens: ['hokkaido', 'sapporo', 'hakodate', 'asahikawa', 'aomori', 'kuroishi', 'hirosaki', 'hachinohe'],
     primaryId: 'tundra',
     confidence: 'exact',
-    reasonEs: 'Hokkaido y extremo norte de Japón son Tundra.',
-    reasonEn: 'Hokkaido & northernmost Japan map to Tundra.',
+    reasonEs: 'Hokkaido y Aomori (extremo norte de Japón) son Tundra.',
+    reasonEn: 'Hokkaido & Aomori (northernmost Japan) map to Tundra.',
   },
   {
     tokens: ['okinawa', 'naha', 'ishigaki'],
@@ -205,11 +214,11 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
     reasonEn: 'Okinawa maps to Monsoon.',
   },
   {
-    tokens: ['tokyo', 'tokio', 'osaka', 'kyoto', 'kioto', 'yokohama', 'nagoya', 'fukuoka', 'hiroshima', 'sendai', 'kobe', 'chiba', 'saitama', 'kanagawa', 'aichi', 'hyogo', 'shizuoka', 'nara', 'niigata', 'nagasaki', 'kumamoto'],
+    tokens: ['tokyo', 'tokio', 'osaka', 'kyoto', 'kioto', 'yokohama', 'nagoya', 'fukuoka', 'hiroshima', 'sendai', 'kobe', 'chiba', 'saitama', 'kanagawa', 'aichi', 'toyota', 'kasugai', 'hyogo', 'shizuoka', 'nara', 'niigata', 'nagasaki', 'kumamoto', 'koshi', 'okayama', 'kurashiki', 'ibaraki', 'mito', 'tochigi', 'oyama', 'tokushima', 'iwate', 'shizukuishi'],
     primaryId: 'elegant',
     confidence: 'exact',
-    reasonEs: 'Honshu, Kyushu y Shikoku (Japón principal) son Oriental.',
-    reasonEn: 'Mainland Japan (Honshu, Kyushu, Shikoku) maps to Elegant.',
+    reasonEs: 'Honshu (salvo Aomori), Kyushu y Shikoku corresponden a Oriental.',
+    reasonEn: 'Mainland Japan (outside Aomori) maps to Elegant.',
   },
 
   // --- USA (state-level precision!) ---
@@ -229,7 +238,7 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
     reasonEn: 'Alaska is Icy Snow in the north/interior and Polar along southern coasts.',
   },
   {
-    tokens: ['new york', 'nueva york', 'massachusetts', 'boston', 'maine', 'vermont', 'new hampshire', 'connecticut', 'rhode island', 'michigan', 'minnesota', 'wisconsin', 'new jersey', 'pennsylvania', 'philadelphia', 'pittsburgh'],
+    tokens: ['new york', 'nueva york', 'massachusetts', 'boston', 'peabody', 'maine', 'camden', 'vermont', 'new hampshire', 'connecticut', 'rhode island', 'michigan', 'livonia', 'minnesota', 'wisconsin', 'new jersey', 'philadelphia', 'pittsburgh'],
     primaryId: 'polar',
     altIds: ['modern'],
     confidence: 'possible',
@@ -237,22 +246,29 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
     reasonEn: 'US Northeast & Great Lakes are primarily Polar (southern edge borders Modern).',
   },
   {
+    tokens: ['lake city', 'jacksonville', 'tallahassee', 'gainesville', 'brooksville', 'north dakota', 'south dakota', 'pennsylvania', 'lititz'],
+    primaryId: 'modern',
+    confidence: 'exact',
+    reasonEs: 'Esta zona de EE. UU. corresponde a Moderno.',
+    reasonEn: 'This US area maps to Modern.',
+  },
+  {
     tokens: ['miami', 'fort lauderdale', 'key west', 'naples', 'tampa', 'orlando', 'puerto rico', 'san juan', 'florida'],
     primaryId: 'archipelago',
     altIds: ['modern'],
     confidence: 'possible',
-    reasonEs: 'Sur de Florida y Puerto Rico son Isleño (norte de Florida entra en Moderno).',
-    reasonEn: 'South Florida & Puerto Rico are Archipelago (North Florida transitions to Modern).',
+    reasonEs: 'Sur de Florida y Puerto Rico son Isleño (norte/centro de Florida entra en Moderno).',
+    reasonEn: 'South Florida & Puerto Rico are Archipelago (North/Central Florida transitions to Modern).',
   },
   {
-    tokens: ['california', 'los angeles', 'san francisco', 'san diego', 'oregon', 'portland', 'washington', 'seattle', 'nevada', 'las vegas', 'arizona', 'phoenix', 'utah', 'idaho', 'montana', 'wyoming', 'colorado', 'denver', 'new mexico', 'nuevo mexico'],
+    tokens: ['california', 'los angeles', 'san francisco', 'san diego', 'pleasanton', 'oregon', 'portland', 'washington', 'seattle', 'nevada', 'las vegas', 'arizona', 'phoenix', 'utah', 'idaho', 'montana', 'wyoming', 'colorado', 'denver', 'new mexico', 'nuevo mexico'],
     primaryId: 'high-plains',
     confidence: 'exact',
     reasonEs: 'Costa oeste y estados montañosos de EE. UU. corresponden a Estepa.',
     reasonEn: 'US West Coast & Mountain West map to High Plains.',
   },
   {
-    tokens: ['texas', 'dallas', 'houston', 'austin', 'san antonio', 'illinois', 'chicago', 'ohio', 'georgia', 'atlanta', 'north carolina', 'south carolina', 'virginia', 'maryland', 'indiana', 'tennessee', 'kentucky', 'alabama', 'louisiana', 'missouri', 'kansas', 'oklahoma', 'iowa', 'arkansas', 'mississippi', 'nebraska'],
+    tokens: ['texas', 'dallas', 'houston', 'austin', 'san antonio', 'illinois', 'chicago', 'ohio', 'georgia', 'atlanta', 'north carolina', 'south carolina', 'virginia', 'maryland', 'baltimore', 'indiana', 'tennessee', 'kentucky', 'alabama', 'louisiana', 'missouri', 'kansas', 'oklahoma', 'iowa', 'arkansas', 'mississippi', 'nebraska'],
     primaryId: 'modern',
     confidence: 'exact',
     reasonEs: 'Centro, este y sur de EE. UU. corresponden a Moderno.',
@@ -261,20 +277,20 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
 
   // --- CANADA ---
   {
-    tokens: ['yukon', 'nunavut', 'northwest territories', 'saskatoon', 'edmonton', 'winnipeg', 'alberta', 'manitoba', 'saskatchewan'],
+    tokens: ['yukon', 'nunavut', 'northwest territories', 'saskatoon', 'winnipeg', 'manitoba', 'saskatchewan'],
     primaryId: 'icy-snow',
     altIds: ['polar'],
     confidence: 'possible',
-    reasonEs: 'Norte y praderas de Canadá se reparten entre Polar y Taiga.',
-    reasonEn: 'Northern & Prairie Canada split between Icy Snow and Polar.',
+    reasonEs: 'Norte y praderas centrales de Canadá se reparten entre Polar y Taiga.',
+    reasonEn: 'Northern & central Prairie Canada split between Icy Snow and Polar.',
   },
   {
-    tokens: ['ontario', 'toronto', 'ottawa', 'quebec', 'montreal', 'british columbia', 'vancouver', 'nova scotia', 'halifax', 'new brunswick'],
+    tokens: ['alberta', 'edmonton', 'calgary', 'medicine hat', 'ontario', 'toronto', 'ottawa', 'brockville', 'whitby', 'quebec', 'montreal', 'dorval', 'british columbia', 'vancouver', 'coquitlam', 'campbell river', 'nova scotia', 'halifax', 'new brunswick', 'vasternorrlands', 'dalarnas'],
     primaryId: 'polar',
     altIds: ['icy-snow'],
     confidence: 'possible',
-    reasonEs: 'Sur de Canadá es principalmente Taiga (zonas al norte pasan a Polar).',
-    reasonEn: 'Southern Canada is primarily Polar (northern parts shift to Icy Snow).',
+    reasonEs: 'Esta zona de Canadá / Suecia es principalmente Taiga (extremo norte pasa a Polar).',
+    reasonEn: 'This area of Canada / Sweden is primarily Polar (far north shifts to Icy Snow).',
   },
 
   // --- BRAZIL ---
@@ -286,11 +302,11 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
     reasonEn: 'Northern Brazil (Amazon) maps to Jungle.',
   },
   {
-    tokens: ['sao paulo', 'rio de janeiro', 'minas gerais', 'belo horizonte', 'brasilia', 'bahia', 'salvador', 'curitiba', 'parana', 'porto alegre', 'rio grande do sul', 'fortaleza', 'recife', 'pernambuco', 'santa catarina', 'goias'],
+    tokens: ['sao paulo', 'rio de janeiro', 'minas gerais', 'belo horizonte', 'brasilia', 'bahia', 'salvador', 'ceara', 'curitiba', 'parana', 'porto alegre', 'rio grande do sul', 'fortaleza', 'recife', 'pernambuco', 'santa catarina', 'goias'],
     primaryId: 'savanna',
     confidence: 'exact',
-    reasonEs: 'Brasil centro y sur corresponden a Pantano.',
-    reasonEn: 'Central & Southern Brazil map to Savanna.',
+    reasonEs: 'Brasil centro, noreste y sur corresponden a Pantano.',
+    reasonEn: 'Central, Northeastern & Southern Brazil map to Savanna.',
   },
 
   // --- AUSTRALIA ---
@@ -312,7 +328,7 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
 
   // --- NORDICS ---
   {
-    tokens: ['oslo', 'bergen', 'stavanger', 'trondheim', 'iceland', 'islandia', 'reykjavik', 'reikiavik', 'greenland', 'groenlandia'],
+    tokens: ['oslo', 'bergen', 'stavanger', 'trondheim', 'vestland', 'iceland', 'islandia', 'reykjavik', 'reikiavik', 'greenland', 'groenlandia'],
     primaryId: 'tundra',
     confidence: 'exact',
     reasonEs: 'Islandia, Groenlandia y sur/centro de Noruega son Tundra.',
@@ -328,12 +344,36 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
 
   // --- MEXICO ---
   {
-    tokens: ['tijuana', 'mexicali', 'baja california', 'ciudad juarez', 'chihuahua', 'sonora', 'hermosillo'],
+    tokens: ['tijuana', 'mexicali', 'baja california', 'ciudad juarez', 'chihuahua', 'sonora', 'hermosillo', 'san luis potosi'],
     primaryId: 'high-plains',
     altIds: ['sun'],
     confidence: 'possible',
-    reasonEs: 'Norte fronterizo de México está entre Estepa y Solar.',
-    reasonEn: 'Northern Mexican border sits between High Plains and Sun.',
+    reasonEs: 'Norte/centro-norte de México está entre Estepa y Solar.',
+    reasonEn: 'Northern / North-Central Mexico sits between High Plains and Sun.',
+  },
+  // --- SOUTH AFRICA, PATAGONIA, BALTICS & INDIA SPLIT (calibrated on official in-game Hábitat Vivillon map) ---
+  {
+    tokens: ['cape town', 'ciudad del cabo', 'western cape', 'eastern cape'],
+    primaryId: 'archipelago',
+    altIds: ['river'],
+    confidence: 'possible',
+    reasonEs: 'Extremo sur de Sudáfrica (El Cabo) es Isleño con transición a Oasis hacia el interior.',
+    reasonEn: 'Southern tip of South Africa (Cape) is Archipelago transitioning to River inland.',
+  },
+  {
+    tokens: ['patagonia', 'ushuaia', 'punta arenas', 'tierra del fuego', 'estonia', 'latvia', 'letonia', 'lithuania', 'lituania', 'belarus', 'bielorrusia', 'saint petersburg', 'san petersburgo'],
+    primaryId: 'polar',
+    confidence: 'exact',
+    reasonEs: 'Extremo sur patagónico y zona báltica/noroeste ruso corresponden a Taiga.',
+    reasonEn: 'Southern Patagonia and the Baltic / NW Russia zone map to Polar.',
+  },
+  {
+    tokens: ['new delhi', 'delhi', 'mumbai', 'rajasthan', 'gujarat', 'pakistan'],
+    primaryId: 'continental',
+    altIds: ['monsoon'],
+    confidence: 'possible',
+    reasonEs: 'Norte/oeste de India y Pakistán se reparten entre Continental y Monzón.',
+    reasonEn: 'North/West India and Pakistan split between Continental and Monsoon.',
   },
 ];
 
@@ -392,7 +432,7 @@ const COUNTRY_RULES: GeoVivillonRule[] = [
     reasonEn: 'UK, Ireland, and New Zealand map to Garden.',
   },
   {
-    tokens: ['netherlands', 'paises bajos', 'holanda', 'belgium', 'belgica', 'poland', 'polonia', 'denmark', 'dinamarca', 'czech', 'chequia', 'republica checa', 'slovakia', 'eslovaquia', 'south korea', 'corea del sur', 'korea', 'seoul', 'seul', 'busan', 'amsterdam', 'brussels', 'bruselas', 'warsaw', 'varsovia', 'prague', 'praga', 'copenhagen', 'copenhague', 'argentina', 'buenos aires', 'uruguay', 'montevideo'],
+    tokens: ['netherlands', 'paises bajos', 'holanda', 'belgium', 'belgica', 'poland', 'polonia', 'denmark', 'dinamarca', 'czech', 'chequia', 'republica checa', 'slovakia', 'eslovaquia', 'ukraine', 'ucrania', 'kyiv', 'south korea', 'corea del sur', 'korea', 'seoul', 'seul', 'busan', 'amsterdam', 'brussels', 'bruselas', 'warsaw', 'varsovia', 'prague', 'praga', 'copenhagen', 'copenhague', 'argentina', 'buenos aires', 'uruguay', 'montevideo'],
     primaryId: 'continental',
     confidence: 'exact',
     reasonEs: 'Esta zona corresponde a Continental.',
@@ -447,7 +487,7 @@ const COUNTRY_RULES: GeoVivillonRule[] = [
     reasonEn: 'Russia is Continental in the west/south and Icy Snow/Polar in the north.',
   },
   {
-    tokens: ['mexico', 'mejico', 'guadalajara', 'monterrey', 'cancun', 'cdmx', 'ciudad de mexico', 'guatemala', 'el salvador', 'honduras', 'nicaragua', 'belize', 'madagascar', 'zimbabwe', 'mozambique', 'zambia', 'botswana'],
+    tokens: ['mexico', 'mejico', 'monterrey', 'cancun', 'cdmx', 'ciudad de mexico', 'guatemala', 'el salvador', 'san salvador', 'honduras', 'nicaragua', 'belize', 'madagascar', 'zimbabwe', 'mozambique', 'zambia', 'botswana'],
     primaryId: 'sun',
     confidence: 'exact',
     reasonEs: 'Esta zona corresponde a Solar.',
@@ -476,7 +516,15 @@ const COUNTRY_RULES: GeoVivillonRule[] = [
     reasonEn: 'South & Southeast Asia map to Monsoon.',
   },
   {
-    tokens: ['australia', 'south africa', 'sudafrica', 'johannesburg', 'cape town', 'ciudad del cabo', 'egypt', 'egipto', 'cairo', 'el cairo', 'morocco', 'marruecos', 'casablanca', 'algeria', 'argelia', 'tunisia', 'tunez', 'libya', 'namibia'],
+    tokens: ['south africa', 'sudafrica'],
+    primaryId: 'archipelago',
+    altIds: ['river'],
+    confidence: 'possible',
+    reasonEs: 'Sudáfrica se reparte entre Isleño (sur/El Cabo) y Oasis (norte/interior).',
+    reasonEn: 'South Africa splits between Archipelago (south/Cape) and River (north/inland).',
+  },
+  {
+    tokens: ['australia', 'johannesburg', 'egypt', 'egipto', 'cairo', 'el cairo', 'morocco', 'marruecos', 'casablanca', 'algeria', 'argelia', 'tunisia', 'tunez', 'libya', 'namibia', 'erongo'],
     primaryId: 'river',
     confidence: 'exact',
     reasonEs: 'Norte/sur de África y Australia corresponden a Oasis.',
@@ -605,9 +653,23 @@ export function resolveVivillonFromPostcardText(
       if (cleanLines[i].includes(',')) {
         let loc = cleanLines[i];
         let end = i;
-        if (loc.endsWith(',') && i + 1 < cleanLines.length) {
-          loc = `${loc} ${cleanLines[i + 1]}`;
-          end = i + 1;
+        while (end + 1 < cleanLines.length && end < i + 2) {
+          const nextLine = cleanLines[end + 1];
+          const endsWithSep = loc.endsWith(',') || loc.endsWith('.') || loc.endsWith('-');
+          const nNext = normalizeToken(nextLine);
+          const looksLikeGeoContinuation =
+            nextLine.includes(',') ||
+            nextLine.includes(' ') ||
+            Boolean(matchRuleList(nNext, SUBREGION_RULES) || matchRuleList(nNext, COUNTRY_RULES)) ||
+            /^(unidos|states|columbia|kong|salvador|mancha|dakota|carolina|potosi|comte|balears|baleares|autonoma)$/.test(
+              nNext
+            );
+          if (!endsWithSep && !looksLikeGeoContinuation) break;
+          if (loc.endsWith('.')) {
+            loc = `${loc.slice(0, -1)},`;
+          }
+          loc = `${loc} ${nextLine}`;
+          end += 1;
         }
         locationText = loc.replace(/\s+/g, ' ').trim();
         locStartIdx = i;
@@ -687,10 +749,43 @@ export function resolveVivillonFromPostcardText(
   const cleanLocText = locationText || rawText.trim();
   const normLoc = normalizePostcardLocationKey(cleanLocText);
 
-  // 0. Check user-confirmed / community-learned exact overrides FIRST!
+  // 0. Check user-confirmed / community-learned overrides FIRST (exact, plain, suffix, or phrase match)!
   const learnedMap = loadLearnedPostcardOverrides();
-  const exactLearnedId = learnedMap[normLoc];
-  if (exactLearnedId && VIVILLON_PATTERNS.some((p) => p.id === exactLearnedId)) {
+  const normPlain = (s: string) =>
+    normalizeToken(s)
+      .replace(/[^a-z0-9\s-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const findLearnedId = (): string => {
+    const direct = learnedMap[normLoc];
+    if (direct && VIVILLON_PATTERNS.some((p) => p.id === direct)) return direct;
+    const plain = normPlain(cleanLocText);
+    if (plain && learnedMap[plain] && VIVILLON_PATTERNS.some((p) => p.id === learnedMap[plain])) {
+      return learnedMap[plain];
+    }
+    const commaParts = normLoc.split(',').map((p) => p.trim()).filter(Boolean);
+    if (commaParts.length >= 2) {
+      const suffix = commaParts.slice(1).join(', ');
+      if (suffix.length >= 5) {
+        const sHit = learnedMap[suffix] || learnedMap[normPlain(suffix)];
+        if (sHit && VIVILLON_PATTERNS.some((p) => p.id === sHit)) return sHit;
+      }
+    }
+    const padded = ` ${plain} `;
+    let bestId = '';
+    let bestLen = 0;
+    for (const [k, v] of Object.entries(learnedMap)) {
+      if (!VIVILLON_PATTERNS.some((p) => p.id === v)) continue;
+      const nk = normPlain(k);
+      if (nk.length >= 5 && padded.includes(` ${nk} `) && nk.length > bestLen) {
+        bestLen = nk.length;
+        bestId = v;
+      }
+    }
+    return bestId;
+  };
+  const exactLearnedId = findLearnedId();
+  if (exactLearnedId) {
     return {
       locationText: cleanLocText,
       senderName,
@@ -728,13 +823,14 @@ export function resolveVivillonFromPostcardText(
 
 export function formatPostcardVivillonVerdict(
   match: PostcardVivillonMatch,
-  lang: 'es' | 'en' = 'es'
+  lang: 'es' | 'en' | 'ja' = 'es'
 ): string {
   const primaryName = getVivillonLocalizedName(match.primary, lang);
   if (match.confidence === 'exact' || match.alternatives.length === 0) {
     return primaryName;
   }
   const altNames = match.alternatives.map((a) => getVivillonLocalizedName(a, lang)).join(' / ');
+  if (lang === 'ja') return `${primaryName}（候補: ${altNames}）`;
   return lang === 'en'
     ? `${primaryName} (possible: ${altNames})`
     : `${primaryName} (posible: ${altNames})`;

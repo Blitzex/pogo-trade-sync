@@ -286,7 +286,7 @@ public class FloatingOverlayPlugin extends Plugin {
                 call.resolve(empty);
                 return;
             }
-            PostcardVivillonResolver.scanBitmap(bmp, parsed -> {
+            PostcardVivillonResolver.scanBitmap(getContext(), bmp, parsed -> {
                 try {
                     if (!bmp.isRecycled()) bmp.recycle();
                 } catch (Exception ignored) {}

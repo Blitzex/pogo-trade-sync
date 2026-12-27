@@ -40,16 +40,66 @@ const MONTH_ES_TO_EN: Record<string, string> = {
   dic: 'Dec',
 };
 
+const TYPE_ES_TO_JA: Record<string, string> = {
+  bicho: 'むし',
+  siniestro: 'あく',
+  dragón: 'ドラゴン',
+  dragon: 'ドラゴン',
+  eléctrico: 'でんき',
+  electrico: 'でんき',
+  hada: 'フェアリー',
+  lucha: 'かくとう',
+  fuego: 'ほのお',
+  volador: 'ひこう',
+  fantasma: 'ゴースト',
+  planta: 'くさ',
+  tierra: 'じめん',
+  hielo: 'こおり',
+  normal: 'ノーマル',
+  veneno: 'どく',
+  psíquico: 'エスパー',
+  psiquico: 'エスパー',
+  roca: 'いわ',
+  acero: 'はがね',
+  agua: 'みず',
+};
+
+const MONTH_ES_TO_JA: Record<string, string> = {
+  ene: '1月',
+  feb: '2月',
+  mar: '3月',
+  abr: '4月',
+  may: '5月',
+  jun: '6月',
+  jul: '7月',
+  ago: '8月',
+  sep: '9月',
+  oct: '10月',
+  nov: '11月',
+  dic: '12月',
+};
+
 export function translatePokemonTypeName(typeEs: string, lang?: AppLanguage): string {
   const effective = lang ?? getAppLanguage();
-  if (effective !== 'en') return typeEs;
   const key = typeEs.trim().toLowerCase();
+  if (effective === 'ja') return TYPE_ES_TO_JA[key] ?? typeEs;
+  if (effective !== 'en') return typeEs;
   return TYPE_ES_TO_EN[key] ?? typeEs;
 }
 
 export function translateDateRangeText(raw: string, lang?: AppLanguage): string {
   const effective = lang ?? getAppLanguage();
-  if (effective !== 'en' || !raw) return raw;
+  if (!raw || effective === 'es') return raw;
+  if (effective === 'ja') {
+    return raw
+      .replace(/\bPróxima edición\b/gi, '次回開催予定')
+      .replace(/\bFecha por confirmar\b/gi, '日程未定')
+      .replace(/\bEvento temporal\b/gi, '期間限定イベント')
+      .replace(/\bEvento personalizado\b/gi, 'カスタムイベント')
+      .replace(/\bEn curso\b/gi, '開催中')
+      .replace(/\b(\d+)\s+rotaciones agrupadas\b/gi, '$1件のローテーション')
+      .replace(/\b(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b/gi, (m) => MONTH_ES_TO_JA[m.toLowerCase()] ?? m);
+  }
   return raw
     .replace(/\bPróxima edición\b/gi, 'Next edition')
     .replace(/\bFecha por confirmar\b/gi, 'Date TBA')
@@ -66,7 +116,69 @@ export function translateDateRangeText(raw: string, lang?: AppLanguage): string 
  */
 export function translateRegionalLocationText(raw: string, lang?: AppLanguage): string {
   const effective = lang ?? getAppLanguage();
-  if (effective !== 'en' || !raw) return raw;
+  if (!raw || effective === 'es') return raw;
+  if (effective === 'ja') {
+    return raw
+      .replace(/\bIncursiones\s*·\s*salvaje muy raro\b/gi, 'レイド・野生（超レア）')
+      .replace(/\bIncursiones\b/gi, 'レイド')
+      .replace(/\bHuevos de (\d+\s*km)\b/gi, '$1タマゴ')
+      .replace(/\bHuevos (\d+\s*km) de Mateo \(Rutas\)/gi, 'マテオの$1タマゴ（ルート）')
+      .replace(/\bHuevos (\d+\s*km)\b/gi, '$1タマゴ')
+      .replace(/\bHuevos\b/gi, 'タマゴ')
+      .replace(/\bRutas Mateo\b/gi, 'マテオルート')
+      .replace(/\bRutas\b/gi, 'ルート')
+      .replace(/\bInvestigación\b/gi, 'リサーチ')
+      .replace(/\bEventos\b/gi, 'イベント')
+      .replace(/\bHemisferio Occidental\b/gi, '西半球')
+      .replace(/\bHemisferio Oriental\b/gi, '東半球')
+      .replace(/\bHemisferio Norte\b/gi, '北半球')
+      .replace(/\bHemisferio Sur\b/gi, '南半球')
+      .replace(/\bPenínsula Ibérica \(España y Portugal\)/gi, 'イベリア半島（スペイン・ポルトガル）')
+      .replace(/\bPenínsula Ibérica\b/gi, 'イベリア半島')
+      .replace(/\bAsia Oriental\b/gi, '東アジア')
+      .replace(/\bSur de Asia\b/gi, '南アジア')
+      .replace(/\bAsia-Pacífico\b/gi, 'アジア太平洋')
+      .replace(/\bOriente Medio\b/gi, '中東')
+      .replace(/\bEuropa\b/gi, 'ヨーロッパ')
+      .replace(/Sudáfrica/gi, '南アフリカ')
+      .replace(/África/gi, 'アフリカ')
+      .replace(/\bAmérica del Norte|Norteamérica\b/gi, '北米')
+      .replace(/\bAmérica del Sur|Sudamérica\b/gi, '南米')
+      .replace(/\bCentroamérica\b/gi, '中米')
+      .replace(/\bAmérica\b/gi, 'アメリカ大陸')
+      .replace(/\bNueva Zelanda\b/gi, 'ニュージーランド')
+      .replace(/\bReino Unido\b/gi, 'イギリス')
+      .replace(/\bEstados Unidos|EE\.\s*UU\./gi, 'アメリカ')
+      .replace(/\bEspaña\b/gi, 'スペイン')
+      .replace(/\bFrancia\b/gi, 'フランス')
+      .replace(/\bAlemania\b/gi, 'ドイツ')
+      .replace(/\bItalia\b/gi, 'イタリア')
+      .replace(/\bGrecia\b/gi, 'ギリシャ')
+      .replace(/\bEgipto\b/gi, 'エジプト')
+      .replace(/Japón/gi, '日本')
+      .replace(/\bCorea del Sur\b/gi, '韓国')
+      .replace(/Taiwán/gi, '台湾')
+      .replace(/\bMéxico\b/gi, 'メキシコ')
+      .replace(/Canadá/gi, 'カナダ')
+      .replace(/\bBrasil\b/gi, 'ブラジル')
+      .replace(/\bAustralia\b/gi, 'オーストラリア')
+      .replace(/\bCaribe\b/gi, 'カリブ海')
+      .replace(/\bIslas Canarias|Canarias\b/gi, 'カナリア諸島')
+      .replace(/Hawái/gi, 'ハワイ')
+      .replace(/\bGroenlandia\b/gi, 'グリーンランド')
+      .replace(/\bGlobales:/gi, '全世界:')
+      .replace(/\bExclusivos:/gi, '地域限定:')
+      .replace(/\bOeste \(Rosa\)/gi, 'にしのうみ（ピンク）')
+      .replace(/\bEste \(Azul\)/gi, 'ひがしのうみ（青）')
+      .replace(/\bEstilo Apasionado\b/gi, 'めらめらスタイル')
+      .replace(/\bEstilo Animado\b/gi, 'ぱちぱちスタイル')
+      .replace(/\bEstilo Plácido\b/gi, 'ふらふらスタイル')
+      .replace(/\bEstilo Refinado\b/gi, 'まいまいスタイル')
+      .replace(/\bTeselia\b/gi, 'イッシュ')
+      .replace(/\bForma Normal\b/gi, '通常フォルム')
+      .replace(/\bForma Alterna\b/gi, '別フォルム')
+      .replace(/\s+y\s+|\s+e\s+/g, '・');
+  }
   return raw
     .replace(/\bIncursiones\s*·\s*salvaje muy raro\b/gi, 'Raids · very rare wild')
     .replace(/\bIncursiones\b/gi, 'Raids')
@@ -200,7 +312,103 @@ export function translateRegionalLocationText(raw: string, lang?: AppLanguage): 
  */
 export function translateEventText(raw: string, lang?: AppLanguage): string {
   const effective = lang ?? getAppLanguage();
-  if (effective !== 'en' || !raw) return raw;
+  if (!raw || effective === 'es') return raw;
+  if (effective === 'ja') {
+    let outJa = raw
+      .replace(/^Tour de Pokémon GO:\s*Alola \(Global\)$/i, 'Pokémon GO Tour：アローラ（グローバル）')
+      .replace(/^Área Silvestre \(Formidables \/ Exclusivos\)$/i, 'ワイルドエリア（つよいポケモン / 限定）')
+      .replace(/^Rotación activa \(Incursiones, Max y Misiones\)$/i, '開催中のローテーション（レイド・マックス・リサーチ）')
+      .replace(/^Rotación activa \(Incursiones y Max\)$/i, '開催中のローテーション（レイド・マックス）')
+      .replace(/^Misiones de temporada(?:\s*\(Poképaradas\))?$/i, 'シーズンリサーチ（ポケストップ）')
+      .replace(/^Fiestas de Invierno\b/i, 'ウィンターイベント')
+      .replace(/^Año Nuevo\b/i, 'お正月イベント')
+      .replace(/^Día de la Comunidad Clásico:\s*/i, '復刻コミュニティ・デイ：')
+      .replace(/^Día de la Comunidad:\s*/i, 'コミュニティ・デイ：')
+      .replace(/^Hora Destacada:\s*/i, 'スポットライトアワー：')
+      .replace(/^Hora de Incursiones:\s*/i, 'レイドアワー：')
+      .replace(/^Día de Eclosión:\s*/i, 'ふかの日：')
+      .replace(/^Día de Incursiones:\s*/i, 'レイド・デイ：')
+      .replace(/^Día de Combates Max:\s*/i, 'マックスバトル・デイ：')
+      .replace(/^Lunes Max:\s*/i, 'マックスマンデー：')
+      .replace(/^Incursiones 5★:\s*/i, '伝説レイド（5★）：')
+      .replace(/^Incursiones Oscuras:\s*/i, 'シャドウレイド：')
+      .replace(/^Megaincursiones:\s*/i, 'メガレイド：')
+      .replace(/\bFormas Tótem\b/gi, 'れいじゅうフォルム')
+      .replace(/\bForma Tótem\b/gi, 'れいじゅうフォルム')
+      .replace(/\bForma Origen\b/gi, 'オリジンフォルム')
+      .replace(/\bFormas Avatar\b/gi, 'けしんフォルム')
+      .replace(/\bForma Avatar\b/gi, 'けしんフォルム')
+      .replace(/\bDinamax\b/gi, 'ダイマックス')
+      .replace(/\bGigamax\b/gi, 'キョダイマックス')
+      .replace(/^Estrenos y Disfraces del evento$/i, '初登場・コスチューム')
+      .replace(/^Salvaje \(Día de la Comunidad\)$/i, '野生出現（コミュニティ・デイ）')
+      .replace(/^Salvaje \(Hora Destacada\)$/i, '野生出現（スポットライトアワー）')
+      .replace(/^Salvaje$/i, '野生出現')
+      .replace(/^Incursiones destacadas$/i, '注目レイド')
+      .replace(/^Incursiones$/i, 'レイドバトル')
+      .replace(/^Megaincursiones$/i, 'メガレイド')
+      .replace(/^Huevos$/i, 'タマゴ')
+      .replace(/^Investigación de campo$/i, 'フィールドリサーチ')
+      .replace(/^Investigación temporal$/i, 'タイムチャレンジ')
+      .replace(/^Investigación especial$/i, 'スペシャルリサーチ')
+      .replace(/^Combates Max$/i, 'マックスバトル')
+      .replace(/^Pokémon destacados$/i, '注目ポケモン')
+      .replace(/^Encuentro de misión$/i, 'リサーチリワード')
+      .replace(/^Misión de temporada \(Poképarada\)$/i, 'シーズンリサーチ（ポケストップ）')
+      .replace(/^Disfraz en misión(?: de temporada)?$/i, 'コスチューム（リサーチ）')
+      .replace(/^Forma regional en misión$/i, 'リージョンフォーム（リサーチ）')
+      .replace(/^Forma regional del evento$/i, 'イベント限定リージョンフォーム')
+      .replace(/^Disfraz o estreno del evento$/i, 'イベント衣装 / 初登場')
+      .replace(/^(.+?)\s+de Galar$/i, 'ガラル$1')
+      .replace(/^(.+?)\s+de Alola$/i, 'アローラ$1')
+      .replace(/^(.+?)\s+de Hisui$/i, 'ヒスイ$1')
+      .replace(/^(.+?)\s+de Paldea$/i, 'パルデア$1')
+      .replace(/\bTeselia\b/gi, 'イッシュ')
+      .replace(/^Paso (\d+)\s*·\s*/i, 'ステップ$1 · ')
+      .replace(
+        /(?:^|(?<=· ))Captura (\d+) Pokémon de tipo ([A-Za-zÁÉÍÓÚáéíóú]+)$/i,
+        (_m, n, t) => `${translatePokemonTypeName(t, 'ja')}タイプのポケモンを${n}匹捕まえる`
+      )
+      .replace(/(?:^|(?<=· ))Captura (\d+) Pokémon potenciados por el clima$/i, '天候ブーストのポケモンを$1匹捕まえる')
+      .replace(/(?:^|(?<=· ))Captura (\d+) especies distintas de Pokémon$/i, '異なる種類のポケモンを$1匹捕まえる')
+      .replace(/(?:^|(?<=· ))Captura un Pokémon$/i, 'ポケモンを1匹捕まえる')
+      .replace(/(?:^|(?<=· ))Captura (\d+) Pokémon$/i, 'ポケモンを$1匹捕まえる')
+      .replace(/(?:^|(?<=· ))Gira (\d+) Poképaradas o Gimnasios$/i, 'ポケストップ・ジムを$1個回す')
+      .replace(/(?:^|(?<=· ))Gira (\d+) Poképaradas?$/i, 'ポケストップを$1個回す')
+      .replace(/(?:^|(?<=· ))Envía (\d+) regalos? con pegatina$/i, 'ステッカー付きギフトを$1個贈る')
+      .replace(/(?:^|(?<=· ))Envía (\d+) regalos?(?: a amigos)?$/i, 'ギフトを$1個贈る')
+      .replace(/(?:^|(?<=· ))Abre (\d+) regalos?$/i, 'ギフトを$1個開ける')
+      .replace(/(?:^|(?<=· ))Da más poder a un Pokémon (\d+) (?:vez|veces)$/i, 'ポケモンを$1回強化する')
+      .replace(/(?:^|(?<=· ))Gana una incursión de (\d+)★ o superior$/i, '$1つ星以上のレイドで1回勝つ')
+      .replace(/(?:^|(?<=· ))Gana una incursión$/i, 'レイドで1回勝つ')
+      .replace(/(?:^|(?<=· ))Gana (\d+) incursiones$/i, 'レイドで$1回勝つ')
+      .replace(/(?:^|(?<=· ))Eclosiona un Huevo$/i, 'タマゴを1個かえす')
+      .replace(/(?:^|(?<=· ))Eclosiona (\d+) Huevos?$/i, 'タマゴを$1個かえす')
+      .replace(/(?:^|(?<=· ))Explora (\d+(?:\.\d+)?) km$/i, '$1km探索する')
+      .replace(/(?:^|(?<=· ))Evoluciona un Pokémon$/i, 'ポケモンを1匹進化させる')
+      .replace(/(?:^|(?<=· ))Intercambia un Pokémon$/i, 'ポケモンを1匹交換する')
+      .replace(/(?:^|(?<=· ))Consigue (\d+) caramelos? caminando con tu compañero$/i, '相棒と歩いてアメを$1個もらう')
+      .replace(/(?:^|(?<=· ))Saca una instantánea de un Pokémon salvaje$/i, '野生ポケモンのGOスナップショットを撮る')
+      .replace(/(?:^|(?<=· ))Derrota a (\d+) Reclutas del Team GO Rocket$/i, 'GOロケット団したっぱに$1回勝つ')
+      .replace(/\bPolvos Estelares\b/gi, 'ほしのすな')
+      .replace(/\bCaramelo Raro \+\+/gi, 'ふしぎなアメXL')
+      .replace(/\bCaramelo Raro\b/gi, 'ふしぎなアメ')
+      .replace(/\bPase de combate prémium\b/gi, 'プレミアムバトルパス')
+      .replace(/\bPase de incursión remota\b/gi, 'リモートレイドパス')
+      .replace(/\bSuperincubadora\b/gi, 'スーパーふかそうち')
+      .replace(/\bIncubadora\b/gi, 'ふかそうち')
+      .replace(/\bTrozo Estrella\b/gi, 'ほしのかけら')
+      .replace(/\bHuevo Suerte\b/gi, 'しあわせタマゴ')
+      .replace(/\bBaya Frambu Dorada\b/gi, 'きんのズリのみ')
+      .replace(/\bBaya Pinia Plateada\b/gi, 'ぎんのパイルのみ')
+      .replace(/\bBaya Pinia\b/gi, 'パイルのみ')
+      .replace(/\bBaya Frambu\b/gi, 'ズリのみ')
+      .replace(/\bEstándar del evento\b/gi, 'イベント通常確率')
+      .replace(/\bIgual que gratis(?:\s*\(sin entrada especial\))?\b/gi, '無料と同じ')
+      .replace(/\bPor confirmar\b/gi, '未定')
+      .replace(/\bPX\b/g, 'XP');
+    return translateDateRangeText(outJa, 'ja');
+  }
 
   let out = raw
     // Event titles & rotations

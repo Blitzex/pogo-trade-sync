@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.12 (Traducción completa al Japonés, Idioma automático del dispositivo, Invitación con amigo automático y Precisión Vivillon/OCR)
+- **Traducción completa al japonés (`日本語`):** interfaz al 100 %, los **1.025 nombres oficiales de Pokémon en japonés**, regiones (`イッシュ`, `パルデア`…), los **20 motivos de Vivillon** (`みやび`, `せつげん`, `マリン`…), comandos oficiales de búsqueda de Pokémon GO (`!色違い`, `!伝説のポケモン`, `!まぼろし`, `!アローラ`…), tutoriales interactivos y textos dinámicos de eventos/misiones.
+- **Selector de idioma (Español / English / 日本語) + detección automática:** al abrir la app por primera vez detecta automáticamente el idioma del dispositivo y permite cambiarlo al instante tanto en la pantalla de acceso como en Ajustes.
+- **Amigo automático al compartir enlace:** el enlace de **Compartir app** incluye tu invitación (`?ref=@tuUsuario`) para añadirse automáticamente como amigos al registrarse.
+- **Precisión Vivillon y OCR de Amistades:** escaneo directo de postales sin texto duplicado, unión inteligente de ubicaciones partidas en varias líneas, reglas sincronizadas al 100 % entre app y menú flotante (incluidos Aomori, Cataluña, Canarias, Sudáfrica, Patagonia y Bálticos), fusión tolerante a errores OCR en nicks (`CaricasO0`/`Caricas00`), etiqueta `Falta 100% / ★` real en Vivillon, filtro recordado por evento, solo misiones puras de temporada en *Rotación activa* y aviso flotante adaptado a cada modo.
+
 ### v3.5.11 (Disponibilidad en blanco y negro, Postales Vivillon globales, OCR de Amistades blindado, Misiones de temporada y Formas/Disfraces)
 - **Pokémon no activos y Shinies bloqueados en blanco y negro:** Pokédex, Disfraces y Formas muestran sprite en escala de grises + etiqueta `No activo` o `Shiny 🔒` (sin impedir incluirlos en tu código), actualizándose automáticamente en vivo desde la Pokémon GO Wiki (cron cada 2 h en servidor).
 - **Postales Vivillon globales y sincronización real:** corregido el nombre español **`Isleño`** en la burbuja flotante, arreglado el indicador `Te falta` según tus listas reales de 100 % y Shiny, aprendizaje comunitario global con reporte de disputas y sugerencias de amistades para comprobar regalos en Modo Desarrollador.

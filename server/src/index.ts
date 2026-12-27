@@ -1606,6 +1606,11 @@ async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
       const seasonalEntries: LiveEventCustomEntry[] = [];
       const seenSeasonal = new Set<string>();
       for (const taskItem of rawResearch ?? []) {
+        // ScrapedDuck marks pure seasonal Field Research with a category `type`
+        // (catch, throw, battle, explore, training, buddy, rocket), while event-specific
+        // tasks omit `type` or set `type: "event"`. Keep event tasks strictly inside their own Event!
+        const taskType = String(taskItem.type || '').trim().toLowerCase();
+        if (!taskType || taskType === 'event') continue;
         const rawText = String(taskItem.text || '').replace(/<[^>]+>/g, '').trim();
         if (!rawText || !Array.isArray(taskItem.rewards) || taskItem.rewards.length === 0) continue;
         const taskEs = translateResearchTaskToSpanish(rawText);
@@ -2231,6 +2236,7 @@ export default {
           password?: string;
           profileId?: string;
           vaultCipher?: string;
+          referrerUsername?: string;
         };
         const display = (body.username || '').trim().slice(0, 32);
         const norm = normalizeUsername(display);
@@ -2273,6 +2279,41 @@ export default {
           .bind(norm, display, hash, salt, profileId, vaultCipher, vaultCipher ? now : 0, now)
           .run();
 
+        // Ensure friend profile exists and auto-add the inviter as a mutual friend when registered via a share link
+        await ensureFriendProfile(env, norm, display, profileId, '');
+        let referredByDisplay: string | null = null;
+        const refNorm = normalizeUsername(body.referrerUsername || '');
+        if (refNorm.length >= 2 && refNorm !== norm) {
+          try {
+            const refAcc = await env.DB.prepare(
+              'SELECT normalized_username, display_username, profile_id FROM user_accounts WHERE normalized_username = ?'
+            )
+              .bind(refNorm)
+              .first<{ normalized_username: string; display_username: string; profile_id: string }>();
+            if (refAcc) {
+              await ensureFriendProfile(
+                env,
+                refAcc.normalized_username,
+                refAcc.display_username,
+                refAcc.profile_id || `p-${refAcc.normalized_username}`,
+                ''
+              );
+              const [a, b] =
+                norm < refAcc.normalized_username
+                  ? [norm, refAcc.normalized_username]
+                  : [refAcc.normalized_username, norm];
+              await env.DB.prepare(
+                'INSERT OR IGNORE INTO friendships (user_a, user_b, created_at) VALUES (?, ?, ?)'
+              )
+                .bind(a, b, now)
+                .run();
+              referredByDisplay = refAcc.display_username;
+            }
+          } catch {
+            // Non-fatal: registration still succeeds even if referral linking fails
+          }
+        }
+
         const sessionToken = await createSessionForUser(env, norm);
         return jsonResponse({
           ok: true,
@@ -2281,6 +2322,7 @@ export default {
           normalizedUsername: norm,
           profileId,
           vaultUpdatedAt: vaultCipher ? now : 0,
+          referredFriend: referredByDisplay,
         });
       }
 
@@ -4592,6 +4634,55 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         if (path === '/api/v1/dev/catalog/sync' && request.method === 'POST') {
           const summary = await syncLiveCatalogFromUpstream(env);
           return jsonResponse(summary);
+        }
+
+        // Opt-in temporary developer diagnostic snapshot (strictly @Blitzex only, deletable in 1 tap)
+        if (path === '/api/v1/dev/diagnostics/friendships' && request.method === 'POST') {
+          const body = await readJsonBody<{
+            appVersion?: string;
+            exportedAt?: number;
+            entries?: unknown[];
+            overrides?: Record<string, string>;
+          }>(request);
+          if (!body || !Array.isArray(body.entries)) {
+            return jsonResponse({ error: 'invalid_diagnostic_payload' }, 400);
+          }
+          const payload = {
+            owner: caller.displayUsername,
+            appVersion: String(body.appVersion || '').slice(0, 32),
+            exportedAt: Number(body.exportedAt) || Date.now(),
+            entryCount: body.entries.length,
+            entries: body.entries.slice(0, 1000),
+            overrides: body.overrides && typeof body.overrides === 'object' ? body.overrides : {},
+          };
+          await env.DB.prepare(
+            `INSERT INTO catalog_state (id, manifest_json, updated_at)
+             VALUES ('dev_diag_friendships', ?, ?)
+             ON CONFLICT(id) DO UPDATE SET manifest_json = excluded.manifest_json, updated_at = excluded.updated_at`
+          )
+            .bind(JSON.stringify(payload), Date.now())
+            .run();
+          return jsonResponse({ ok: true, entryCount: payload.entryCount, exportedAt: payload.exportedAt });
+        }
+
+        if (path === '/api/v1/dev/diagnostics/friendships' && request.method === 'GET') {
+          const row = await env.DB.prepare(
+            "SELECT manifest_json, updated_at FROM catalog_state WHERE id = 'dev_diag_friendships'"
+          ).first<{ manifest_json: string; updated_at: number }>();
+          if (!row?.manifest_json) {
+            return jsonResponse({ ok: true, hasSnapshot: false, snapshot: null });
+          }
+          return jsonResponse({
+            ok: true,
+            hasSnapshot: true,
+            updatedAt: row.updated_at,
+            snapshot: JSON.parse(row.manifest_json),
+          });
+        }
+
+        if (path === '/api/v1/dev/diagnostics/friendships' && request.method === 'DELETE') {
+          await env.DB.prepare("DELETE FROM catalog_state WHERE id = 'dev_diag_friendships'").run();
+          return jsonResponse({ ok: true, deleted: true });
         }
 
         if (path === '/api/v1/dev/telemetry' && request.method === 'DELETE') {

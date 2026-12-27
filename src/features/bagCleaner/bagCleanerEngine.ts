@@ -67,12 +67,15 @@ import type { AppLanguage } from '../../types/appTypes';
 function normalizeAgeClause(raw: string, lang: AppLanguage = 'es'): string {
   const clean = raw.trim().toLowerCase().replace(/^&+/, '');
   if (!clean) return '';
-  const prefix = lang === 'en' ? 'age' : 'edad';
+  const prefix = lang === 'ja' ? '日数' : lang === 'en' ? 'age' : 'edad';
   if (clean.startsWith('edad') || clean.startsWith('!edad')) {
-    return lang === 'en' ? clean.replace(/edad/, 'age') : clean;
+    return lang === 'es' ? clean : clean.replace(/edad/, prefix);
   }
   if (clean.startsWith('age') || clean.startsWith('!age')) {
-    return lang === 'en' ? clean : clean.replace(/age/, 'edad');
+    return lang === 'en' ? clean : clean.replace(/age/, prefix);
+  }
+  if (clean.startsWith('日数') || clean.startsWith('!日数')) {
+    return lang === 'ja' ? clean : clean.replace(/日数/, prefix);
   }
   if (/^\d+(-\d*)?$/.test(clean)) return `${prefix}${clean}`;
   return clean;
@@ -80,6 +83,7 @@ function normalizeAgeClause(raw: string, lang: AppLanguage = 'es'): string {
 
 export function buildBagCleanerQuery(opts: BagCleanerOptions, lang: AppLanguage = 'es'): string {
   const isEn = lang === 'en';
+  const isJa = lang === 'ja';
   const starParts: string[] = [];
   if (opts.include0Star) starParts.push('0*');
   if (opts.include1Star) starParts.push('1*');
@@ -93,26 +97,35 @@ export function buildBagCleanerQuery(opts: BagCleanerOptions, lang: AppLanguage 
 
   if (opts.excludeTagged) clauses.push('!#');
   if (opts.exclude4Star) clauses.push('!4*');
-  if (opts.excludeShiny) clauses.push(isEn ? '!shiny' : '!variocolor');
-  if (opts.excludeCostume) clauses.push(isEn ? '!costume' : '!disfraz');
-  if (opts.excludeLegendary) clauses.push(isEn ? '!legendary' : '!legendario');
-  if (opts.excludeMythical) clauses.push(isEn ? '!mythical' : '!singular');
-  if (opts.excludeUltraBeast) clauses.push(isEn ? '!ultra beasts' : '!ultraente');
-  if (opts.excludeShadow) clauses.push(isEn ? '!shadow' : '!oscuro');
-  if (opts.excludePurified) clauses.push(isEn ? '!purified' : '!purificado');
-  if (opts.excludeLucky) clauses.push(isEn ? '!lucky' : '!con suerte');
+  if (opts.excludeShiny) clauses.push(isJa ? '!色違い' : isEn ? '!shiny' : '!variocolor');
+  if (opts.excludeCostume) clauses.push(isJa ? '!とくべつ' : isEn ? '!costume' : '!disfraz');
+  if (opts.excludeLegendary) clauses.push(isJa ? '!伝説のポケモン' : isEn ? '!legendary' : '!legendario');
+  if (opts.excludeMythical) clauses.push(isJa ? '!まぼろし' : isEn ? '!mythical' : '!singular');
+  if (opts.excludeUltraBeast) clauses.push(isJa ? '!ウルトラビースト' : isEn ? '!ultra beasts' : '!ultraente');
+  if (opts.excludeShadow) clauses.push(isJa ? '!シャドウ' : isEn ? '!shadow' : '!oscuro');
+  if (opts.excludePurified) clauses.push(isJa ? '!リトレーン' : isEn ? '!purified' : '!purificado');
+  if (opts.excludeLucky) clauses.push(isJa ? '!キラ' : isEn ? '!lucky' : '!con suerte');
   if (opts.excludeXxl) clauses.push('!xxl');
   if (opts.excludeXxs) clauses.push('!xxs');
-  if (opts.excludeFavorite) clauses.push(isEn ? '!favorite' : '!favorito');
-  if (opts.excludeBackground) clauses.push(isEn ? '!background' : '!fondo');
-  if (opts.excludeDynamax) clauses.push(isEn ? '!dynamax&!gigantamax' : '!dinamax&!gigamax');
-  if (opts.excludeTraded) clauses.push(isEn ? '!traded' : '!intercambiado');
-  if (opts.excludeBuddy) clauses.push(isEn ? '!buddy1-5' : '!compañero1-5');
-  if (opts.excludeMega) clauses.push(isEn ? '!mega1-3' : '!megaevolucion1-3');
-  if (opts.excludeFarDistance) clauses.push(isEn ? '!distance100-' : '!distancia100-');
+  if (opts.excludeFavorite) clauses.push(isJa ? '!おきにいり' : isEn ? '!favorite' : '!favorito');
+  if (opts.excludeBackground) clauses.push(isJa ? '!背景' : isEn ? '!background' : '!fondo');
+  if (opts.excludeDynamax) {
+    clauses.push(
+      isJa
+        ? '!ダイマックス&!キョダイマックス'
+        : isEn
+          ? '!dynamax&!gigantamax'
+          : '!dinamax&!gigamax'
+    );
+  }
+  if (opts.excludeTraded) clauses.push(isJa ? '!こうかん' : isEn ? '!traded' : '!intercambiado');
+  if (opts.excludeBuddy) clauses.push(isJa ? '!相棒1-5' : isEn ? '!buddy1-5' : '!compañero1-5');
+  if (opts.excludeMega) clauses.push(isJa ? '!メガ1-3' : isEn ? '!mega1-3' : '!megaevolucion1-3');
+  if (opts.excludeFarDistance) clauses.push(isJa ? '!距離100-' : isEn ? '!distance100-' : '!distancia100-');
 
   if (opts.excludeRecentDays > 0) {
-    clauses.push(`!${isEn ? 'age' : 'edad'}0-${Math.max(0, opts.excludeRecentDays - 1)}`);
+    const agePrefix = isJa ? '日数' : isEn ? 'age' : 'edad';
+    clauses.push(`!${agePrefix}0-${Math.max(0, opts.excludeRecentDays - 1)}`);
   }
 
   const seenTags = new Set<string>();

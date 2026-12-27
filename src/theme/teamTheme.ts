@@ -36,6 +36,7 @@ export interface TeamThemePalette {
   id: TrainerTeam;
   label: string;
   enLabel: string;
+  jaLabel: string;
   accentHex: string;
   statusBarHex: string;
   headerBg: string;
@@ -53,6 +54,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
     id: 'mystic',
     label: 'Sabiduría',
     enLabel: 'Mystic',
+    jaLabel: 'ミスティック',
     accentHex: '#5865f2',
     statusBarHex: '#15171e',
     headerBg: 'bg-[#15171e]/92',
@@ -68,6 +70,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
     id: 'valor',
     label: 'Valor',
     enLabel: 'Valor',
+    jaLabel: 'ヴァーラー',
     accentHex: '#f23f43',
     statusBarHex: '#171518',
     headerBg: 'bg-[#171518]/92',
@@ -83,6 +86,7 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
     id: 'instinct',
     label: 'Instinto',
     enLabel: 'Instinct',
+    jaLabel: 'インスティンクト',
     accentHex: '#f0b232',
     statusBarHex: '#171614',
     headerBg: 'bg-[#171614]/92',
@@ -98,7 +102,9 @@ export const TEAM_THEMES: Record<TrainerTeam, TeamThemePalette> = {
 
 export function getTeamLabel(team?: TrainerTeam, lang?: AppLanguage): string {
   const palette = getTeamTheme(team);
-  return (lang ?? getAppLanguage()) === 'en' ? palette.enLabel : palette.label;
+  const eff = lang ?? getAppLanguage();
+  if (eff === 'ja') return palette.jaLabel;
+  return eff === 'en' ? palette.enLabel : palette.label;
 }
 
 export function getTeamTheme(team?: TrainerTeam): TeamThemePalette {

@@ -43,35 +43,37 @@ export interface BuiltInFilterDef {
   token: string; // Exact Spanish Pokémon GO keyword, e.g. "!legendario"
   label: string;
   enLabel?: string;
+  jaLabel?: string;
   description: string;
   enDescription?: string;
+  jaDescription?: string;
   categoryHint?: 'common' | 'shiny-only' | 'costume';
 }
 
 export const BUILT_IN_FILTERS: BuiltInFilterDef[] = [
-  { id: 'not-legendario', token: '!legendario', label: 'Sin Legendarios', enLabel: 'No Legendaries', description: 'Excluye Pokémon legendarios', enDescription: 'Excludes Legendary Pokémon' },
-  { id: 'not-mitico', token: '!mítico', label: 'Sin Míticos', enLabel: 'No Mythicals (ES)', description: 'Excluye Pokémon míticos', enDescription: 'Excludes Mythical Pokémon' },
-  { id: 'not-singular', token: '!singular', label: 'Sin Singulares', enLabel: 'No Mythicals', description: 'Excluye Pokémon singulares', enDescription: 'Excludes Mythical Pokémon' },
-  { id: 'not-ultraente', token: '!ultraente', label: 'Sin Ultraentes', enLabel: 'No Ultra Beasts', description: 'Excluye Ultraentes', enDescription: 'Excludes Ultra Beasts' },
-  { id: 'not-variocolor', token: '!variocolor', label: 'Sin Shinies', enLabel: 'No Shinies', description: 'Excluye variocolor (ideal para Cienes)', enDescription: 'Excludes Shiny Pokémon (ideal for Hundos)' },
-  { id: 'only-variocolor', token: 'variocolor', label: 'Solo Shinies', enLabel: 'Shinies Only', description: 'Muestra únicamente variocolor (ideal para Shinies)', enDescription: 'Shows only Shiny Pokémon', categoryHint: 'shiny-only' },
-  { id: 'not-oscuro', token: '!oscuro', label: 'Sin Oscuros', enLabel: 'No Shadows', description: 'Excluye Pokémon oscuros (no intercambiables)', enDescription: 'Excludes Shadow Pokémon (not tradeable)' },
-  { id: 'not-purificado', token: '!purificado', label: 'Sin Purificados', enLabel: 'No Purified', description: 'Excluye purificados', enDescription: 'Excludes Purified Pokémon' },
-  { id: 'not-intercambiados', token: '!intercambiados', label: 'Sin Intercambiados', enLabel: 'No Traded', description: 'Excluye ya intercambiados', enDescription: 'Excludes already traded Pokémon' },
-  { id: 'not-4star', token: '!4*', label: 'Sin 100% (4*)', enLabel: 'No 100% (4*)', description: 'Excluye Pokémon que ya son 4*', enDescription: 'Excludes 4* Hundos' },
-  { id: 'not-favoritos', token: '!+favoritos', label: 'Sin Favoritos (+)', enLabel: 'No Favorites (+)', description: 'Excluye favoritos / etiqueta +favoritos', enDescription: 'Excludes +favorites tag' },
-  { id: 'not-favorito', token: '!favorito', label: 'Sin Favorito (nativo)', enLabel: 'No Favorites (native)', description: 'Filtro nativo !favorito de Pokémon GO', enDescription: 'Native !favorite Pokémon GO filter' },
-  { id: 'only-disfraz', token: 'disfraz', label: 'Solo Disfraces', enLabel: 'Costumes Only', description: 'Muestra solo Pokémon con disfraz', enDescription: 'Shows only costumed Pokémon', categoryHint: 'costume' },
-  { id: 'not-disfraz', token: '!disfraz', label: 'Sin Disfraces', enLabel: 'No Costumes', description: 'Excluye Pokémon con disfraz', enDescription: 'Excludes costumed Pokémon', categoryHint: 'costume' },
-  { id: 'not-suerte', token: '!suerte', label: 'Sin Suerte', enLabel: 'No Lucky', description: 'Excluye Pokémon con suerte', enDescription: 'Excludes Lucky Pokémon' },
-  { id: 'not-xxs', token: '!xxs', label: 'Sin XXS', enLabel: 'No XXS', description: 'Excluye tamaño XXS', enDescription: 'Excludes XXS size' },
-  { id: 'not-xxl', token: '!xxl', label: 'Sin XXL', enLabel: 'No XXL', description: 'Excluye tamaño XXL', enDescription: 'Excludes XXL size' },
-  { id: 'not-tagged', token: '!#', label: 'Sin Etiquetas (!#)', enLabel: 'Untagged Only (!#)', description: 'Muestra solo Pokémon sin ninguna etiqueta tuya puesta', enDescription: 'Shows only Pokémon with no personal tags' },
-  { id: 'only-tagged', token: '#', label: 'Solo Etiquetados (#)', enLabel: 'Tagged Only (#)', description: 'Muestra solo Pokémon con alguna etiqueta tuya', enDescription: 'Shows only tagged Pokémon' },
-  { id: 'not-alola', token: '!alola', label: 'Sin Alola', enLabel: 'No Alola', description: 'Excluye formas regionales de Alola', enDescription: 'Excludes Alolan regional forms' },
-  { id: 'not-galar', token: '!galar', label: 'Sin Galar', enLabel: 'No Galar', description: 'Excluye formas regionales de Galar', enDescription: 'Excludes Galarian regional forms' },
-  { id: 'not-hisui', token: '!hisui', label: 'Sin Hisui', enLabel: 'No Hisui', description: 'Excluye formas regionales de Hisui', enDescription: 'Excludes Hisuian regional forms' },
-  { id: 'not-paldea', token: '!paldea', label: 'Sin Paldea', enLabel: 'No Paldea', description: 'Excluye formas regionales de Paldea', enDescription: 'Excludes Paldean regional forms' },
+  { id: 'not-legendario', token: '!legendario', label: 'Sin Legendarios', enLabel: 'No Legendaries', jaLabel: '伝説を除く', description: 'Excluye Pokémon legendarios', enDescription: 'Excludes Legendary Pokémon', jaDescription: '伝説のポケモンを除外' },
+  { id: 'not-mitico', token: '!mítico', label: 'Sin Míticos', enLabel: 'No Mythicals (ES)', jaLabel: '幻を除く (ES)', description: 'Excluye Pokémon míticos', enDescription: 'Excludes Mythical Pokémon', jaDescription: '幻のポケモンを除外' },
+  { id: 'not-singular', token: '!singular', label: 'Sin Singulares', enLabel: 'No Mythicals', jaLabel: '幻を除く', description: 'Excluye Pokémon singulares', enDescription: 'Excludes Mythical Pokémon', jaDescription: '幻のポケモンを除外' },
+  { id: 'not-ultraente', token: '!ultraente', label: 'Sin Ultraentes', enLabel: 'No Ultra Beasts', jaLabel: 'UBを除く', description: 'Excluye Ultraentes', enDescription: 'Excludes Ultra Beasts', jaDescription: 'ウルトラビーストを除外' },
+  { id: 'not-variocolor', token: '!variocolor', label: 'Sin Shinies', enLabel: 'No Shinies', jaLabel: '色違いを除く', description: 'Excluye variocolor (ideal para Cienes)', enDescription: 'Excludes Shiny Pokémon (ideal for Hundos)', jaDescription: '色違いを除外（100%探しに最適）' },
+  { id: 'only-variocolor', token: 'variocolor', label: 'Solo Shinies', enLabel: 'Shinies Only', jaLabel: '色違いのみ', description: 'Muestra únicamente variocolor (ideal para Shinies)', enDescription: 'Shows only Shiny Pokémon', jaDescription: '色違いのみ表示', categoryHint: 'shiny-only' },
+  { id: 'not-oscuro', token: '!oscuro', label: 'Sin Oscuros', enLabel: 'No Shadows', jaLabel: 'シャドウを除く', description: 'Excluye Pokémon oscuros (no intercambiables)', enDescription: 'Excludes Shadow Pokémon (not tradeable)', jaDescription: '交換不可のシャドウを除外' },
+  { id: 'not-purificado', token: '!purificado', label: 'Sin Purificados', enLabel: 'No Purified', jaLabel: 'リトレーンを除く', description: 'Excluye purificados', enDescription: 'Excludes Purified Pokémon', jaDescription: 'リトレーン済みを除外' },
+  { id: 'not-intercambiados', token: '!intercambiados', label: 'Sin Intercambiados', enLabel: 'No Traded', jaLabel: '交換済みを除く', description: 'Excluye ya intercambiados', enDescription: 'Excludes already traded Pokémon', jaDescription: '既に交換されたポケモンを除外' },
+  { id: 'not-4star', token: '!4*', label: 'Sin 100% (4*)', enLabel: 'No 100% (4*)', jaLabel: '100% (4*)を除く', description: 'Excluye Pokémon que ya son 4*', enDescription: 'Excludes 4* Hundos', jaDescription: '個体値100%（4*）を除外' },
+  { id: 'not-favoritos', token: '!+favoritos', label: 'Sin Favoritos (+)', enLabel: 'No Favorites (+)', jaLabel: 'お気に入り(+)を除く', description: 'Excluye favoritos / etiqueta +favoritos', enDescription: 'Excludes +favorites tag', jaDescription: '+お気に入りタグを除外' },
+  { id: 'not-favorito', token: '!favorito', label: 'Sin Favorito (nativo)', enLabel: 'No Favorites (native)', jaLabel: 'お気に入りを除く', description: 'Filtro nativo !favorito de Pokémon GO', enDescription: 'Native !favorite Pokémon GO filter', jaDescription: 'ポケモンGO公式の!おきにいりフィルター' },
+  { id: 'only-disfraz', token: 'disfraz', label: 'Solo Disfraces', enLabel: 'Costumes Only', jaLabel: 'コスチュームのみ', description: 'Muestra solo Pokémon con disfraz', enDescription: 'Shows only costumed Pokémon', jaDescription: '特別な衣装のポケモンのみ表示', categoryHint: 'costume' },
+  { id: 'not-disfraz', token: '!disfraz', label: 'Sin Disfraces', enLabel: 'No Costumes', jaLabel: 'コスチュームを除く', description: 'Excluye Pokémon con disfraz', enDescription: 'Excludes costumed Pokémon', jaDescription: '特別な衣装のポケモンを除外', categoryHint: 'costume' },
+  { id: 'not-suerte', token: '!suerte', label: 'Sin Suerte', enLabel: 'No Lucky', jaLabel: 'キラを除く', description: 'Excluye Pokémon con suerte', enDescription: 'Excludes Lucky Pokémon', jaDescription: 'キラポケモンを除外' },
+  { id: 'not-xxs', token: '!xxs', label: 'Sin XXS', enLabel: 'No XXS', jaLabel: 'XXSを除く', description: 'Excluye tamaño XXS', enDescription: 'Excludes XXS size', jaDescription: 'XXSサイズを除外' },
+  { id: 'not-xxl', token: '!xxl', label: 'Sin XXL', enLabel: 'No XXL', jaLabel: 'XXLを除く', description: 'Excluye tamaño XXL', enDescription: 'Excludes XXL size', jaDescription: 'XXLサイズを除外' },
+  { id: 'not-tagged', token: '!#', label: 'Sin Etiquetas (!#)', enLabel: 'Untagged Only (!#)', jaLabel: 'タグなしのみ (!#)', description: 'Muestra solo Pokémon sin ninguna etiqueta tuya puesta', enDescription: 'Shows only Pokémon with no personal tags', jaDescription: 'タグが付いていないポケモンのみ表示' },
+  { id: 'only-tagged', token: '#', label: 'Solo Etiquetados (#)', enLabel: 'Tagged Only (#)', jaLabel: 'タグ付きのみ (#)', description: 'Muestra solo Pokémon con alguna etiqueta tuya', enDescription: 'Shows only tagged Pokémon', jaDescription: 'いずれかのタグが付いたポケモンのみ表示' },
+  { id: 'not-alola', token: '!alola', label: 'Sin Alola', enLabel: 'No Alola', jaLabel: 'アローラを除く', description: 'Excluye formas regionales de Alola', enDescription: 'Excludes Alolan regional forms', jaDescription: 'アローラの姿を除外' },
+  { id: 'not-galar', token: '!galar', label: 'Sin Galar', enLabel: 'No Galar', jaLabel: 'ガラルを除く', description: 'Excluye formas regionales de Galar', enDescription: 'Excludes Galarian regional forms', jaDescription: 'ガラルの姿を除外' },
+  { id: 'not-hisui', token: '!hisui', label: 'Sin Hisui', enLabel: 'No Hisui', jaLabel: 'ヒスイを除く', description: 'Excluye formas regionales de Hisui', enDescription: 'Excludes Hisuian regional forms', jaDescription: 'ヒスイの姿を除外' },
+  { id: 'not-paldea', token: '!paldea', label: 'Sin Paldea', enLabel: 'No Paldea', jaLabel: 'パルデアを除く', description: 'Excluye formas regionales de Paldea', enDescription: 'Excludes Paldean regional forms', jaDescription: 'パルデアの姿を除外' },
 ];
 
 const BUILT_IN_TOKEN_SET = new Set(BUILT_IN_FILTERS.map((f) => normalizeToken(f.token)));
@@ -116,16 +118,75 @@ const CANONICAL_TO_EN_BUILTIN: Record<string, string> = {
   '!suerte': '!lucky',
 };
 
+const CANONICAL_TO_JA_BUILTIN: Record<string, string> = {
+  '!legendario': '!伝説のポケモン',
+  '!mitico': '!まぼろし',
+  '!singular': '!まぼろし',
+  '!ultraente': '!ウルトラビースト',
+  '!variocolor': '!色違い',
+  variocolor: '色違い',
+  '!oscuro': '!シャドウ',
+  '!purificado': '!リトレーン',
+  '!intercambiados': '!こうかん',
+  '!intercambiado': '!こうかん',
+  '!favorito': '!おきにいり',
+  '!+favoritos': '!+おきにいり',
+  disfraz: 'とくべつ',
+  '!disfraz': '!とくべつ',
+  '!suerte': '!キラ',
+  '!alola': '!アローラ',
+  '!galar': '!ガラル',
+  '!hisui': '!ヒスイ',
+  '!paldea': '!パルデア',
+};
+
+const JA_TO_CANONICAL_BUILTIN: Record<string, string> = {
+  '!伝説のポケモン': '!legendario',
+  '!でんせつ': '!legendario',
+  '!まぼろし': '!singular',
+  '!幻のポケモン': '!singular',
+  '!ウルトラビースト': '!ultraente',
+  '!色違い': '!variocolor',
+  '!いろちがい': '!variocolor',
+  '色違い': 'variocolor',
+  'いろちがい': 'variocolor',
+  '!シャドウ': '!oscuro',
+  '!しゃどう': '!oscuro',
+  '!リトレーン': '!purificado',
+  '!らいと': '!purificado',
+  '!こうかん': '!intercambiados',
+  '!交換': '!intercambiados',
+  '!おきにいり': '!favorito',
+  '!+おきにいり': '!+favoritos',
+  'とくべつ': 'disfraz',
+  '!とくべつ': '!disfraz',
+  '!キラ': '!suerte',
+  '!きら': '!suerte',
+  '!アローラ': '!alola',
+  '!ガラル': '!galar',
+  '!ヒスイ': '!hisui',
+  '!パルデア': '!paldea',
+};
+
 for (const [enTok, esCanon] of Object.entries(EN_TO_CANONICAL_BUILTIN)) {
   BUILT_IN_TOKEN_SET.add(normalizeToken(enTok));
   BUILT_IN_CANONICAL_BY_NORM.set(normalizeToken(enTok), esCanon);
 }
+for (const [jaTok, esCanon] of Object.entries(JA_TO_CANONICAL_BUILTIN)) {
+  BUILT_IN_TOKEN_SET.add(normalizeToken(jaTok));
+  BUILT_IN_CANONICAL_BY_NORM.set(normalizeToken(jaTok), esCanon);
+}
 
 export function localizeBuiltInToken(token: string, language: AppLanguage = 'es'): string {
-  if (language === 'en') {
-    return CANONICAL_TO_EN_BUILTIN[normalizeToken(token)] ?? token;
+  const norm = normalizeToken(token);
+  const canonical = EN_TO_CANONICAL_BUILTIN[norm] ?? JA_TO_CANONICAL_BUILTIN[norm] ?? token;
+  if (language === 'ja') {
+    return CANONICAL_TO_JA_BUILTIN[normalizeToken(canonical)] ?? canonical;
   }
-  return EN_TO_CANONICAL_BUILTIN[normalizeToken(token)] ?? token;
+  if (language === 'en') {
+    return CANONICAL_TO_EN_BUILTIN[normalizeToken(canonical)] ?? canonical;
+  }
+  return canonical;
 }
 
 const INLINE_NOTE_ES_TO_EN: Record<string, string> = {

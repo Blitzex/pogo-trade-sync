@@ -51,7 +51,14 @@ import { APP_INFO } from './config/appInfo';
 import { IosInstallBanner } from './components/IosInstallBanner';
 import { ShareAppModal } from './components/ShareAppModal';
 import { TrainerAvatar } from './components/TrainerAvatar';
-import { getStrings, getUiCopy, setAppLanguage, tr } from './i18n/es';
+import {
+  detectDeviceLanguage,
+  getAppLanguage,
+  getStrings,
+  getUiCopy,
+  setAppLanguage,
+  tr,
+} from './i18n/es';
 import { isDeveloperAccount } from './features/devTools/devAccountGuard';
 import {
   hydrateCachedCatalogSync,
@@ -203,7 +210,7 @@ import {
   consumePendingFriendshipScansNative,
   consumePendingPostcardScansNative,
 } from './services/floatingOverlayService';
-import type { FriendshipTargetTier } from './types/appTypes';
+import type { AppLanguage, FriendshipTargetTier } from './types/appTypes';
 import {
   deleteFriendSighting,
   fetchFriendSightings,
@@ -399,11 +406,53 @@ const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
   devLogs: 'Local Logs',
 };
 
-function getSectionTitle(tab: SubTab, lang: 'es' | 'en' = 'es'): string {
+const SECTION_TITLES_JA: Record<BuiltinSubTab, string> = {
+  home: APP_INFO.appName,
+  dexHub: '図鑑と検索コード',
+  evalHub: '個体値・PvP・XXL',
+  eventsHub: 'イベントと大会',
+  friendsHub: 'フレンドと交換',
+  pokedex: 'ポケモン図鑑',
+  vivillon: 'ビビヨン',
+  unown: 'アンノーン',
+  forms: 'すがた違い',
+  costumes: 'コスチューム',
+  competition: '8時間大会',
+  tradeMatch: '交換',
+  pvp: 'PvP評価',
+  boxValue: 'ボックス計算',
+  events: 'イベント計画',
+  radar: '出現レーダー',
+  bagCleaner: 'ボックス整理',
+  raids: 'レイド早見表',
+  tags: 'フィルター',
+  iv: '個体値評価',
+  xxl: 'XXLおひろめ',
+  shundos: '色違い100%',
+  nundos: '個体値0%',
+  friendshipXp: '仲良し度XP',
+  postcardVivillon: 'ポストカード判定',
+  vivillonFinder: 'ビビヨン検索',
+  discoverTrainers: 'トレーナー検索',
+  devHub: '開発者モード',
+  devOverview: '概要とカタログ',
+  devFeedback: 'フィードバック',
+  devAccounts: 'アカウント',
+  devTelemetry: 'OCRスキャナー',
+  devBugs: 'バグ報告',
+  devCredits: 'プロフィールとクレジット',
+  devLogs: 'ローカルログ',
+};
+
+function getSectionTitle(tab: SubTab, lang: AppLanguage = 'es'): string {
   if (tab.startsWith('custom:')) {
-    return findCustomPageBySubTab(tab)?.title ?? (lang === 'en' ? 'Custom menu' : 'Menú personalizado');
+    return (
+      findCustomPageBySubTab(tab)?.title ??
+      (lang === 'ja' ? 'カスタムメニュー' : lang === 'en' ? 'Custom menu' : 'Menú personalizado')
+    );
   }
-  const map = lang === 'en' ? SECTION_TITLES_EN : SECTION_TITLES;
+  const map =
+    lang === 'ja' ? SECTION_TITLES_JA : lang === 'en' ? SECTION_TITLES_EN : SECTION_TITLES;
   return map[tab as BuiltinSubTab] ?? APP_INFO.appName;
 }
 
@@ -681,8 +730,13 @@ export default function App() {
     let active = true;
     void loadPersistedState().then((loaded) => {
       if (!active) return;
-      setAppLanguage(loaded.settings.language ?? 'es');
-      setState(loaded);
+      const resolvedLang = loaded.settings.language ?? detectDeviceLanguage();
+      setAppLanguage(resolvedLang);
+      setState(
+        loaded.settings.language
+          ? loaded
+          : { ...loaded, settings: { ...loaded.settings, language: resolvedLang } }
+      );
       setHydrated(true);
     });
     void getCurrentAppVersion().then((v) => {
@@ -915,7 +969,10 @@ export default function App() {
           ...prev,
           settings: { ...prev.settings, themeMode: msg.themeMode },
         }));
-      } else if (msg.type === 'studio:language' && (msg.language === 'es' || msg.language === 'en')) {
+      } else if (
+        msg.type === 'studio:language' &&
+        (msg.language === 'es' || msg.language === 'en' || msg.language === 'ja')
+      ) {
         setState((prev) => ({
           ...prev,
           settings: { ...prev.settings, language: msg.language },
@@ -1424,7 +1481,8 @@ export default function App() {
               JSON.parse(localStorage.getItem(seenKey) || '[]') as string[]
             );
             let added = false;
-            const isEnNow = (curr.settings.language ?? 'es') === 'en';
+            const curLang = curr.settings.language ?? 'es';
+            const isEnNow = curLang === 'en';
             for (const item of evalRes.matched) {
               if (item.isOwnReport || seenIds.has(item.sighting.id)) continue;
               seenIds.add(item.sighting.id);
@@ -1432,15 +1490,21 @@ export default function App() {
               const distTxt = formatDistanceLabel(item.distanceKm, isEnNow);
               const title =
                 item.sighting.kind === 'mission'
-                  ? isEnNow
-                    ? `Quest nearby: ${item.sighting.pokemonName}`
-                    : `Misión cerca: ${item.sighting.pokemonName}`
-                  : isEnNow
-                    ? `100% IV nearby: ${item.sighting.pokemonName}`
-                    : `¡100% cerca!: ${item.sighting.pokemonName}`;
-              const body = isEnNow
-                ? `@${item.sighting.reporterUsername} reported ${item.sighting.pokemonName} (${distTxt})`
-                : `@${item.sighting.reporterUsername} avisó de ${item.sighting.pokemonName} (${distTxt})`;
+                  ? tr(
+                      `Misión cerca: ${item.sighting.pokemonName}`,
+                      `Quest nearby: ${item.sighting.pokemonName}`,
+                      curLang
+                    )
+                  : tr(
+                      `¡100% cerca!: ${item.sighting.pokemonName}`,
+                      `100% IV nearby: ${item.sighting.pokemonName}`,
+                      curLang
+                    );
+              const body = tr(
+                `@${item.sighting.reporterUsername} avisó de ${item.sighting.pokemonName} (${distTxt})`,
+                `@${item.sighting.reporterUsername} reported ${item.sighting.pokemonName} (${distTxt})`,
+                curLang
+              );
               showToast(`📍 ${title} · ${distTxt}`);
               void sendUpdateNotification(title, body, `sighting-${item.sighting.id}`);
             }
@@ -1647,6 +1711,10 @@ export default function App() {
         myShiny: nextShiny,
         roomConfig: nextRoom,
         remoteMembers: inviteRoom ? {} : prev.remoteMembers,
+        settings: {
+          ...prev.settings,
+          language: getAppLanguage(),
+        },
         version: nextVersion,
       };
     });
@@ -1846,13 +1914,14 @@ export default function App() {
       telemetryOptOut: Boolean(state.settings.telemetryOptOut),
       postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
     });
-    // Also pull community/personal learned postcard overrides on startup and push to floating overlay
+    // Also pull community/personal learned postcard overrides on startup and always push to floating overlay
     void fetchRemotePostcardOverrides(state.settings.customBackendUrl).then((remote) => {
-      if (remote && mergeRemotePostcardOverrides(remote) > 0) {
-        void syncOverlayQuickData({
-          postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
-        });
+      if (remote) {
+        mergeRemotePostcardOverrides(remote);
       }
+      void syncOverlayQuickData({
+        postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
+      });
     });
   }, [
     hydrated,
@@ -2164,7 +2233,7 @@ export default function App() {
     const aOnline = getFriendPresenceInfo(a, Date.now(), appLang).isOnline ? 0 : 1;
     const bOnline = getFriendPresenceInfo(b, Date.now(), appLang).isOnline ? 0 : 1;
     if (aOnline !== bOnline) return aOnline - bOnline;
-    return a.profile.username.localeCompare(b.profile.username, appLang === 'en' ? 'en' : 'es');
+    return a.profile.username.localeCompare(b.profile.username, appLang);
   });
 
   const totalFriendsCount = Math.max(serverFriends.length, remoteList.length);
@@ -3062,7 +3131,7 @@ export default function App() {
                     const aPin = pinnedFriendSet.has(a.normalizedUsername.toLowerCase()) ? 0 : 1;
                     const bPin = pinnedFriendSet.has(b.normalizedUsername.toLowerCase()) ? 0 : 1;
                     if (aPin !== bPin) return aPin - bPin;
-                    return a.username.localeCompare(b.username, appLang === 'en' ? 'en' : 'es');
+                    return a.username.localeCompare(b.username, appLang);
                   })
                   .map((sf) => ({ id: sf.normalizedUsername, username: sf.username }))
                   .map((pendingFriend) => (

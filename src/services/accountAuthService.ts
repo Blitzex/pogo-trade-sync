@@ -216,13 +216,61 @@ export function isSessionLinkedToProfile(
   return normalizeProfileName(session.username) === normalizeProfileName(username);
 }
 
+const PENDING_REFERRER_KEY = 'tradesync_pending_referrer_v1';
+
+/**
+ * Captures `?ref=<username>` from a shared invite URL and persists it locally until the user registers.
+ */
+export function captureReferrerFromUrl(): string {
+  try {
+    if (typeof window === 'undefined') return '';
+    const url = new URL(window.location.href);
+    const ref = (url.searchParams.get('ref') || '').replace(/^@+/, '').trim().slice(0, 32);
+    if (ref.length >= 2) {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(PENDING_REFERRER_KEY, ref);
+      }
+      url.searchParams.delete('ref');
+      try {
+        window.history.replaceState({}, '', url.toString());
+      } catch {
+        // ignore history errors in sandboxed webviews
+      }
+      return ref;
+    }
+    if (typeof localStorage !== 'undefined') {
+      return (localStorage.getItem(PENDING_REFERRER_KEY) || '').trim();
+    }
+  } catch {
+    // ignore URL/storage errors
+  }
+  return '';
+}
+
+export function clearPendingReferrer(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(PENDING_REFERRER_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export async function registerAccountWithPassword(params: {
   username: string;
   password: string;
   profileId: string;
   initialBackup?: AccountBackupPayload;
+  referrerUsername?: string;
   serverUrl?: string;
-}): Promise<{ ok: boolean; session?: AccountSession; error?: string; code?: string }> {
+}): Promise<{
+  ok: boolean;
+  session?: AccountSession;
+  referredFriend?: string | null;
+  error?: string;
+  code?: string;
+}> {
   const cleanUser = params.username.trim();
   const norm = normalizeProfileName(cleanUser);
   if (norm.length < 2) {
@@ -263,6 +311,7 @@ export async function registerAccountWithPassword(params: {
   }
 
   try {
+    const cleanRef = (params.referrerUsername || '').replace(/^@+/, '').trim().slice(0, 32);
     const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -271,6 +320,7 @@ export async function registerAccountWithPassword(params: {
         password: params.password,
         profileId: params.profileId,
         vaultCipher,
+        ...(cleanRef.length >= 2 ? { referrerUsername: cleanRef } : {}),
       }),
     });
     const data = (await res.json().catch(() => ({}))) as {
@@ -280,6 +330,7 @@ export async function registerAccountWithPassword(params: {
       normalizedUsername?: string;
       profileId?: string;
       vaultUpdatedAt?: number;
+      referredFriend?: string | null;
       error?: string;
       message?: string;
     };
@@ -306,7 +357,7 @@ export async function registerAccountWithPassword(params: {
       lastVaultSyncAt: data.vaultUpdatedAt || Date.now(),
     };
     await saveAccountSession(session);
-    return { ok: true, session };
+    return { ok: true, session, referredFriend: data.referredFriend ?? null };
   } catch {
     return {
       ok: false,

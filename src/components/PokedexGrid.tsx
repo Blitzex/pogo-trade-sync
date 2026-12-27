@@ -22,6 +22,8 @@ import {
   POKEDEX_BY_ID,
   REGIONS,
   formatDexNumber,
+  getLocalizedRegionName,
+  getLocalizedSpeciesName,
   getPokemonSpriteUrl,
   type PokemonSpecies,
   type RegionName,
@@ -311,12 +313,11 @@ function formatHomeNumber(id: number): string {
   return String(id).padStart(4, '0');
 }
 
-function localizeRegionName(r: RegionName | 'Todas', isEn: boolean): string {
-  if (!isEn) return r;
-  if (r === 'Todas') return 'All';
-  if (r === 'Teselia') return 'Unova';
-  if (r === 'Desconocida') return 'Unknown';
-  return r;
+function localizeRegionName(r: RegionName | 'Todas', langOrIsEn: AppLanguage | boolean): string {
+  const lang: AppLanguage =
+    typeof langOrIsEn === 'boolean' ? (langOrIsEn ? 'en' : 'es') : langOrIsEn;
+  if (r === 'Todas') return lang === 'ja' ? 'すべて' : lang === 'en' ? 'All' : 'Todas';
+  return getLocalizedRegionName(r, lang);
 }
 
 const NOTE_TAG_EN_MAP: Readonly<Record<string, string>> = {
@@ -602,9 +603,12 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     if (dexStr.includes(q) || formatHomeNumber(p.id).includes(q) || String(p.id) === q)
       return true;
     if (normalizeToken(p.name).includes(q)) return true;
+    const jaName = getLocalizedSpeciesName(p, 'ja');
+    if (jaName && normalizeToken(jaName).includes(q)) return true;
     if (
       normalizeToken(p.region).includes(q) ||
-      normalizeToken(localizeRegionName(p.region, true)).includes(q)
+      normalizeToken(localizeRegionName(p.region, 'en')).includes(q) ||
+      normalizeToken(localizeRegionName(p.region, 'ja')).includes(q)
     )
       return true;
     const locHint = getSpeciesLocationHint(p.id);
@@ -1075,7 +1079,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             }}
           />
           <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-0.5 px-0.5">
-            {p.name}
+            {getLocalizedSpeciesName(p, lang)}
           </div>
           {unavailableReason && (
             <div
@@ -1086,7 +1090,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
               }
               className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full"
             >
-              {getUnavailableBadgeLabel(unavailableReason, isEn)}
+              {getUnavailableBadgeLabel(unavailableReason, lang)}
             </div>
           )}
           {localSpawnLabel && (
@@ -1287,7 +1291,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   onClick={() => setRegion('Todas')}
                   className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold team-btn flex items-center gap-1"
                 >
-                  {localizeRegionName(region, isEn)}
+                  {localizeRegionName(region, lang)}
                   <X className="w-3 h-3" />
                 </button>
               )}
@@ -1395,7 +1399,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                         : 'bg-white border-zinc-200 text-zinc-500'
                     }`}
                   >
-                    {localizeRegionName(r, isEn)}
+                    {localizeRegionName(r, lang)}
                   </button>
                 ))}
               </div>
@@ -1759,10 +1763,11 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                       />
                       <div className="min-w-0">
                         <h3 className="text-base font-extrabold text-zinc-900 truncate">
-                          {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
+                          {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)}{' '}
+                          {getLocalizedSpeciesName(editingSpecies, lang)}
                         </h3>
                         <p className="text-xs text-zinc-500">
-                          {localizeRegionName(editingSpecies.region, isEn)}
+                          {localizeRegionName(editingSpecies.region, lang)}
                         </p>
                       </div>
                     </div>

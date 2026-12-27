@@ -1,3 +1,5 @@
+import { tr } from '../../i18n/es';
+
 /**
  * TradeSync PG — Shop Box Value Catalog (Official Store vs Historical Best Market Value).
  * Reference prices can be customized by the user directly in the UI.
@@ -154,10 +156,15 @@ export const DEFAULT_BOX_ITEMS: readonly BoxItemDefinition[] = [
   },
 ];
 
-export function getBoxItemLabel(item: BoxItemDefinition, lang: 'es' | 'en' = 'es'): string {
+export function getBoxItemLabel(item: BoxItemDefinition, lang: 'es' | 'en' | 'ja' = 'es'): string {
+  if (lang === 'ja') return tr(item.label, item.enLabel, 'ja');
   return lang === 'en' ? item.enLabel : item.label;
 }
 
-export function getBoxItemShortLabel(item: BoxItemDefinition, lang: 'es' | 'en' = 'es'): string {
+export function getBoxItemShortLabel(
+  item: BoxItemDefinition,
+  lang: 'es' | 'en' | 'ja' = 'es'
+): string {
+  if (lang === 'ja') return tr(item.shortLabel, item.enShortLabel, 'ja');
   return lang === 'en' ? item.enShortLabel : item.shortLabel;
 }

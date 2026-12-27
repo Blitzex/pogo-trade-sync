@@ -217,8 +217,8 @@ export async function enableOverlayScreenScan(): Promise<{ ok: boolean; message:
         res.message ??
         (res.granted
           ? tr(
-              'Escaneo automático (IV + XXL + Captura β) activado.',
-              'Auto-scan (IV + XXL + Catch β) enabled.'
+              'Escáner automático activado sobre Pokémon GO.',
+              'Auto-scanner enabled over Pokémon GO.'
             )
           : tr(
               'Permiso de captura cancelado; el modo manual flotante sigue activo.',

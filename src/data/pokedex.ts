@@ -150,6 +150,9 @@ export function formatDexNumber(dexId: number): string {
   return dexId < 1000 ? String(dexId).padStart(3, '0') : String(dexId);
 }
 
+import { getPokemonJapaneseName } from './pokedexJaNames';
+import type { AppLanguage } from '../types/appTypes';
+
 const REGION_EN_LABELS: Record<RegionName, string> = {
   Kanto: 'Kanto',
   Johto: 'Johto',
@@ -164,14 +167,31 @@ const REGION_EN_LABELS: Record<RegionName, string> = {
   Paldea: 'Paldea',
 };
 
-export function getLocalizedRegionName(region: RegionName, lang: 'es' | 'en' = 'es'): string {
-  return lang === 'en' ? (REGION_EN_LABELS[region] ?? region) : region;
+const REGION_JA_LABELS: Record<RegionName, string> = {
+  Kanto: 'カントー',
+  Johto: 'ジョウト',
+  Hoenn: 'ホウエン',
+  Sinnoh: 'シンオウ',
+  Teselia: 'イッシュ',
+  Kalos: 'カロス',
+  Alola: 'アローラ',
+  Desconocida: '不明',
+  Galar: 'ガラル',
+  Hisui: 'ヒスイ',
+  Paldea: 'パルデア',
+};
+
+export function getLocalizedRegionName(region: RegionName, lang: AppLanguage = 'es'): string {
+  if (lang === 'ja') return REGION_JA_LABELS[region] ?? region;
+  if (lang === 'en') return REGION_EN_LABELS[region] ?? region;
+  return region;
 }
 
 export function getLocalizedSpeciesName(
   species: Pick<PokemonSpecies, 'id' | 'name'>,
-  lang: 'es' | 'en' = 'es'
+  lang: AppLanguage = 'es'
 ): string {
+  if (lang === 'ja') return getPokemonJapaneseName(species.id) ?? species.name;
   if (lang === 'en' && species.id === 772) return 'Type: Null';
   return species.name;
 }

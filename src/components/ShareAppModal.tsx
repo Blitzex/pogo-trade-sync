@@ -29,6 +29,9 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
 
   const cleanCode = myFriendCode?.trim() ?? '';
   const cleanUser = myUsername?.trim() ?? '';
+  const inviteWebUrl = cleanUser
+    ? `${APP_INFO.iosPwaUrl}?ref=${encodeURIComponent(cleanUser)}`
+    : APP_INFO.iosPwaUrl;
 
   const buildShareMessage = (): string => {
     const lines = [
@@ -47,7 +50,14 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
         `${t(
           'iPhone / iOS (abrir en Safari → Compartir → Añadir a pantalla de inicio):',
           'iPhone / iOS (open in Safari → Share → Add to Home Screen):'
-        )} ${APP_INFO.iosPwaUrl}`
+        )} ${inviteWebUrl}`
+      );
+    } else if (cleanUser) {
+      lines.push(
+        t(
+          `Enlace de invitación (nos añade automáticamente como amigos al registrarte): ${inviteWebUrl}`,
+          `Invite link (automatically adds us as friends when you register): ${inviteWebUrl}`
+        )
       );
     }
     if (includeFriendCode && cleanCode) {
@@ -165,8 +175,16 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
               <div className="space-y-0.5">
                 <div className="font-extrabold text-amber-300">iPhone / iOS (Safari)</div>
                 <div className="text-[11px] font-mono text-slate-300 break-all">
-                  {APP_INFO.iosPwaUrl}
+                  {inviteWebUrl}
                 </div>
+                {cleanUser && (
+                  <div className="text-[10.5px] text-emerald-400 font-semibold">
+                    {t(
+                      `Incluye tu invitación (@${cleanUser}): al registrarse seréis amigos automáticamente.`,
+                      `Includes your invite (@${cleanUser}): automatically adds you as friends on signup.`
+                    )}
+                  </div>
+                )}
                 <div className="text-[10.5px] text-slate-400">
                   {t(
                     'Abrir en Safari → Compartir (↑) → Añadir a pantalla de inicio.',

@@ -657,6 +657,99 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                 )}
               </div>
 
+              {/* Opt-in Developer Diagnostic Export (strictly @Blitzex, explicit 1-tap upload & delete) */}
+              <div className="soft-card rounded-3xl p-4 space-y-2.5 border border-indigo-500/25">
+                <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                  {t(
+                    'Diagnóstico temporal de Amistades y Postales (solo tú)',
+                    'Temporary Friendships & Postcards diagnostic (only you)'
+                  )}
+                </div>
+                <p className="text-[11px] text-zinc-500 leading-snug">
+                  {t(
+                    `Tu bóveda privada sigue cifrada de extremo a extremo. Pulsa aquí solo cuando quieras enviarme una foto temporal de tus ${(friendshipEntries ?? []).length} amistades/postales para depurar errores de OCR o Vivillon, y bórrala en cuanto terminemos.`,
+                    `Your private vault stays end-to-end encrypted. Tap here only when you want to send a temporary snapshot of your ${(friendshipEntries ?? []).length} friendships/postcards for OCR/Vivillon debugging, and delete it right after.`
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const session = await loadAccountSession();
+                        if (!session?.sessionToken) {
+                          onToast(t('Inicia sesión primero.', 'Sign in first.'));
+                          return;
+                        }
+                        const compactEntries = (friendshipEntries ?? []).map((e) => ({
+                          trainerName: e.trainerName,
+                          targetTier: e.targetTier,
+                          pointsRemaining: e.pointsRemaining,
+                          isLuckyFriend: e.isLuckyFriend,
+                          vivillonPatternId: e.vivillonPatternId,
+                          vivillonLocations: e.vivillonLocations,
+                          friendshipLevelPending: e.friendshipLevelPending,
+                          updatedAt: e.updatedAt,
+                          source: e.source,
+                        }));
+                        const res = await fetch(`${apiBase}/api/v1/dev/diagnostics/friendships`, {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${session.sessionToken}`,
+                          },
+                          body: JSON.stringify({
+                            appVersion: APP_INFO.versionName,
+                            exportedAt: Date.now(),
+                            entries: compactEntries,
+                            overrides: loadLearnedPostcardOverrides(),
+                          }),
+                        });
+                        if (!res.ok) {
+                          onToast(t(`Error al subir diagnóstico (HTTP ${res.status})`, `Diagnostic upload failed (HTTP ${res.status})`));
+                          return;
+                        }
+                        onToast(
+                          t(
+                            `Diagnóstico enviado (${compactEntries.length} amistades/postales). Avísame para revisarlo.`,
+                            `Diagnostic uploaded (${compactEntries.length} entries).`
+                          )
+                        );
+                      } catch {
+                        onToast(t('Sin conexión para enviar el diagnóstico.', 'Offline — could not upload diagnostic.'));
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-full team-btn text-[11px] font-extrabold inline-flex items-center gap-1"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    {t('Enviar mi diagnóstico', 'Upload my diagnostic')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const session = await loadAccountSession();
+                        if (!session?.sessionToken) return;
+                        const res = await fetch(`${apiBase}/api/v1/dev/diagnostics/friendships`, {
+                          method: 'DELETE',
+                          headers: { Authorization: `Bearer ${session.sessionToken}` },
+                        });
+                        if (res.ok) {
+                          onToast(t('Diagnóstico borrado del servidor.', 'Diagnostic deleted from server.'));
+                        }
+                      } catch {
+                        onToast(t('No se pudo borrar del servidor.', 'Could not delete from server.'));
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-400 text-[11px] font-extrabold inline-flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {t('Borrar del servidor', 'Delete from server')}
+                  </button>
+                </div>
+              </div>
+
               {dashboard.telemetry.total > 0 && (
                 <div className="grid grid-cols-2 gap-2">
                   <div className="soft-card rounded-2xl p-3 space-y-1.5">

@@ -48,6 +48,15 @@ import {
   saveLearnedPostcardOverride,
 } from '../src/features/friendship/postcardVivillonEngine';
 import { parsePogoFilter } from '../src/engine/pogoFilterEngine';
+import { getLocalizedRegionName, getLocalizedSpeciesName } from '../src/data/pokedex';
+import { getVivillonLocalizedName, getVivillonLocalizedTag, VIVILLON_PATTERNS } from '../src/data/vivillon';
+import { buildBagCleanerQuery, DEFAULT_BAG_CLEANER_OPTIONS } from '../src/features/bagCleaner/bagCleanerEngine';
+import { getActiveBonusesForDate } from '../src/features/bonuses/dailyBonusEngine';
+import {
+  SECTION_TUTORIALS,
+  getLocalizedSectionTutorial,
+} from '../src/features/tutorials/tutorialCatalog';
+import { tr } from '../src/i18n/es';
 import type { CategoryState, FriendshipTrackerEntry } from '../src/types/appTypes';
 
 function makeCategory(wantedDexIds: number[]): CategoryState {
@@ -527,6 +536,36 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
     expect(bonusCrossCheck?.targetTier).toBe('forever');
     expect(bonusCrossCheck?.pointsRemaining).toBe(45);
     expect(bonusCrossCheck?.trainerName).toBe('TrainerBonus');
+
+    // Aomori maps to Tundra, and region/prefecture learned overrides match any city inside that region
+    const aomoriMatch = resolveVivillonFromPostcardText('Saludos desde\nHirosaki, Aomori, Japón');
+    expect(aomoriMatch?.primary.id).toBe('tundra');
+    saveLearnedPostcardOverride('Aomori, Japón', 'tundra');
+    const aomoriCityMatch = resolveVivillonFromPostcardText('Saludos desde\nHachinohe, Aomori, Japón');
+    expect(aomoriCityMatch?.primary.id).toBe('tundra');
+    expect(aomoriCityMatch?.learnedFromCorrection).toBe(true);
+
+    // OCR lookalike fuzzy merge: postcard "CaricasO0" merges into existing heart entry "Caricas00" (no duplicate!)
+    const withHeart = upsertFriendshipEntryWithStatus([], {
+      trainerName: 'Caricas00',
+      targetTier: 'best',
+      pointsRemaining: 12,
+      isLuckyFriend: false,
+      updatedAt: day0,
+      source: 'ocr_overlay',
+    }).entries;
+    const mergedPostcard = attachPostcardVivillonToFriend(
+      withHeart,
+      'CaricasO0',
+      'savanna',
+      day0 + 5_000,
+      'Rio de Janeiro, Brasil'
+    );
+    expect(mergedPostcard).toHaveLength(1);
+    expect(mergedPostcard[0].trainerName).toBe('Caricas00');
+    expect(mergedPostcard[0].targetTier).toBe('best');
+    expect(mergedPostcard[0].vivillonPatternId).toBe('savanna');
+    expect(mergedPostcard[0].friendshipLevelPending).toBeUndefined();
   });
 
   it('resolves postcard Vivillon exact vs border possibilities, learns corrections, and respects linked profile precedence', () => {
@@ -571,5 +610,54 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
       patternId: 'meadow',
       fromAccountProfile: true,
     });
+  });
+
+  it('supports complete Japanese localization (Pokémon names, Vivillon, PoGO search terms, Bag Cleaner, Bonuses & Tutorials)', () => {
+    // Official Japanese Pokémon names & regions
+    expect(getLocalizedSpeciesName({ id: 25, name: 'Pikachu' }, 'ja')).toBe('ピカチュウ');
+    expect(getLocalizedSpeciesName({ id: 772, name: 'Código Cero' }, 'ja')).toBe('タイプ：ヌル');
+    expect(getLocalizedSpeciesName({ id: 1025, name: 'Pecharunt' }, 'ja')).toBe('モモワロウ');
+    expect(getLocalizedRegionName('Teselia', 'ja')).toBe('イッシュ');
+    expect(getLocalizedRegionName('Paldea', 'ja')).toBe('パルデア');
+
+    // Official Japanese Vivillon names & tags
+    const elegant = VIVILLON_PATTERNS.find((p) => p.id === 'elegant')!;
+    const icySnow = VIVILLON_PATTERNS.find((p) => p.id === 'icy-snow')!;
+    expect(getVivillonLocalizedName(elegant, 'ja')).toBe('みやび');
+    expect(getVivillonLocalizedTag(icySnow.id, icySnow.defaultTag, 'ja')).toBe('ひょうせつ');
+
+    // Official Japanese Pokémon GO Bag Cleaner search query
+    const jpBag = buildBagCleanerQuery(
+      { ...DEFAULT_BAG_CLEANER_OPTIONS, ageFilter: '0-3', excludeTraded: true },
+      'ja'
+    );
+    expect(jpBag).toContain('!色違い');
+    expect(jpBag).toContain('!伝説のポケモン');
+    expect(jpBag).toContain('!まぼろし');
+    expect(jpBag).toContain('!ウルトラビースト');
+    expect(jpBag).toContain('!シャドウ');
+    expect(jpBag).toContain('!キラ');
+    expect(jpBag).toContain('!おきにいり');
+    expect(jpBag).toContain('!こうかん');
+    expect(jpBag).toContain('日数0-3');
+
+    // UI string & template translation + Daily Bonuses + Tutorials in Japanese
+    expect(tr('Cuenta y App', 'Account & App', 'ja')).toBe('アカウント・アプリ');
+    expect(tr('Disponible versión 3.5.12', 'Version 3.5.12 available', 'ja')).toContain('3.5.12');
+    const jpBonuses = getActiveBonusesForDate(new Date(2026, 2, 10, 12, 0), null, 'ja');
+    expect(jpBonuses.length).toBeGreaterThan(0);
+    expect(jpBonuses.some((b) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(b.title))).toBe(true);
+    const pokedexTut = SECTION_TUTORIALS.find((s) => s.sectionId === 'pokedex')!;
+    const jpTut = getLocalizedSectionTutorial(pokedexTut, 'ja');
+    expect(jpTut.title).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+    expect(jpTut.steps[0]?.body).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+    // Every single section tutorial and step must have Japanese localization
+    for (const sec of SECTION_TUTORIALS) {
+      const loc = getLocalizedSectionTutorial(sec, 'ja');
+      expect(loc.title).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+      for (const step of loc.steps) {
+        expect(step.body).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+      }
+    }
   });
 });
