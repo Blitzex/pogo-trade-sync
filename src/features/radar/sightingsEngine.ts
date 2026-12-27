@@ -1,6 +1,7 @@
 import { POKEDEX, POKEDEX_BY_ID } from '../../data/pokedex';
 import { normalizeToken } from '../../data/vivillon';
 import type { CategoryState, RadarSettings } from '../../types/appTypes';
+import { isEventEntryWantedInCategory } from '../events/eventPlannerEngine';
 import type { EventTemplate } from '../events/eventsCatalog';
 
 export type SightingKind = 'hundo' | 'mission';
@@ -310,11 +311,9 @@ export function extractActiveWantedMissions(params: {
       const byTask = new Map<string, ActiveWantedMission['rewards']>();
       for (const entry of sec.customEntries) {
         if (!entry.missionTask || entry.dexId <= 0) continue;
-        const { wantedHundo, wantedShiny } = getWantedStatusForSpecies(
-          entry.dexId,
-          params.myHundo,
-          params.myShiny
-        );
+        const formHint = `${entry.displayName ?? ''} ${entry.markKey ?? ''} ${entry.subtitle ?? ''}`;
+        const wantedHundo = isEventEntryWantedInCategory(params.myHundo, entry.dexId, formHint);
+        const wantedShiny = isEventEntryWantedInCategory(params.myShiny, entry.dexId, formHint);
         if (!wantedHundo && !(params.includeShinyWanted && wantedShiny)) continue;
         const list = byTask.get(entry.missionTask) ?? [];
         if (!list.some((r) => r.dexId === entry.dexId && r.displayName === entry.displayName)) {

@@ -406,9 +406,14 @@ export async function saveRemotePostcardOverride(params: {
   profileId: string;
   locationKey: string;
   patternId: string;
+  appVersion?: string;
   serverUrl?: string;
-}): Promise<boolean> {
-  if (isTestEnv()) return true;
+}): Promise<{
+  ok: boolean;
+  status?: 'applied' | 'confirmed' | 'disputed';
+  currentPatternId?: string;
+}> {
+  if (isTestEnv()) return { ok: true, status: 'applied', currentPatternId: params.patternId };
   try {
     const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/vivillon/overrides`, {
       method: 'POST',
@@ -416,11 +421,22 @@ export async function saveRemotePostcardOverride(params: {
       body: JSON.stringify({
         locationKey: params.locationKey,
         patternId: params.patternId,
+        appVersion: params.appVersion ?? '',
       }),
     });
-    return res.ok;
+    if (!res.ok) return { ok: false };
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      status?: 'applied' | 'confirmed' | 'disputed';
+      patternId?: string;
+    };
+    return {
+      ok: true,
+      status: data.status ?? 'applied',
+      currentPatternId: data.patternId ?? params.patternId,
+    };
   } catch {
-    return false;
+    return { ok: false };
   }
 }
 

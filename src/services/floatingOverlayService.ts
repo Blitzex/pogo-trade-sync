@@ -54,6 +54,7 @@ interface FloatingOverlayNativePlugin {
     cleanerCode?: string;
     top5Json?: string;
     telemetryOptOut?: boolean;
+    postcardOverridesJson?: string;
   }): Promise<void>;
   getTelemetryQueue(): Promise<{ entries: string[]; count: number }>;
   clearTelemetryQueue(): Promise<void>;
@@ -343,6 +344,7 @@ export async function syncOverlayQuickData(options: {
   cleanerCode?: string;
   top5Json?: string;
   telemetryOptOut?: boolean;
+  postcardOverridesJson?: string;
 }): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {

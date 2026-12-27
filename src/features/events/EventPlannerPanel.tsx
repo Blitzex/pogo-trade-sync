@@ -288,6 +288,21 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     : null;
   const savedMarks = activeEvent ? eventPlans[activeEvent.id] ?? {} : {};
 
+  // Only show the green "Gratis" badge when the event actually has a paid/ticketed counterpart
+  const eventHasPaidPart = useMemo(() => {
+    if (!activeEvent) return false;
+    if ((activeEvent.bonuses?.ticket?.length ?? 0) > 0) return true;
+    return activeEvent.sections.some(
+      (s) =>
+        s.access === 'ticket' ||
+        s.access === 'exclusive' ||
+        (s.customEntries ?? []).some((c) => c.access === 'ticket' || c.access === 'exclusive') ||
+        Object.values(s.pokemonMeta ?? {}).some(
+          (m) => m.access === 'ticket' || m.access === 'exclusive'
+        )
+    );
+  }, [activeEvent]);
+
   // Automatically check DataCatalogService on mount & subscribe so Tour de Alola / upcoming events stay current
   useEffect(() => {
     const unsub = subscribeDataCatalogUpdates(() => {
@@ -608,21 +623,23 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
               <span className="text-xs font-black text-zinc-900 leading-tight">
                 {displayName}
               </span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold shrink-0 ${
-                  access === 'ticket'
-                    ? 'bg-violet-500/20 text-violet-400 border border-violet-500/30'
+              {(access !== 'free' || eventHasPaidPart) && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold shrink-0 ${
+                    access === 'ticket'
+                      ? 'bg-violet-500/20 text-violet-400 border border-violet-500/30'
+                      : access === 'exclusive'
+                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                        : 'bg-emerald-500/18 text-emerald-400 border border-emerald-500/30'
+                  }`}
+                >
+                  {access === 'ticket'
+                    ? strings.events.tagTicket
                     : access === 'exclusive'
-                      ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                      : 'bg-emerald-500/18 text-emerald-400 border border-emerald-500/30'
-                }`}
-              >
-                {access === 'ticket'
-                  ? strings.events.tagTicket
-                  : access === 'exclusive'
-                    ? strings.events.tagExclusive
-                    : strings.events.tagFree}
-              </span>
+                      ? strings.events.tagExclusive
+                      : strings.events.tagFree}
+                </span>
+              )}
               {(boostedShiny || (hasTicket && access !== 'free')) && (
                 <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/35 text-[9.5px] font-extrabold shrink-0">
                   ★ {shinyRateLabel ? localizeEventCopy(shinyRateLabel, lang) : 'Shiny ↑'}

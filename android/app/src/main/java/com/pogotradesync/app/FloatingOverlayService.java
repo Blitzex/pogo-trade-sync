@@ -482,9 +482,18 @@ public class FloatingOverlayService extends Service {
         if (bubbleView == null) return;
         boolean isXxlMode = "xxl".equals(activeTab);
         boolean isCatchMode = "catch".equals(activeTab);
+        boolean isPvpMode = "pvp".equals(activeTab);
+        boolean isFriendMode = "friendship".equals(activeTab);
+        boolean isPostcardMode = "postcard".equals(activeTab);
         int ringColor = isXxlMode
             ? Color.parseColor("#F0B232")
-            : (isCatchMode ? Color.parseColor("#23A55A") : getTeamPrimaryColor());
+            : (isCatchMode
+                ? Color.parseColor("#23A55A")
+                : (isPvpMode
+                    ? Color.parseColor("#818CF8")
+                    : (isPostcardMode
+                        ? Color.parseColor("#38BDF8")
+                        : (isFriendMode ? Color.parseColor("#34D399") : getTeamPrimaryColor()))));
 
         GradientDrawable ringBg = new GradientDrawable();
         ringBg.setShape(GradientDrawable.OVAL);
@@ -493,7 +502,14 @@ public class FloatingOverlayService extends Service {
         bubbleView.setBackground(ringBg);
 
         if (bubbleModeBadge != null) {
-            bubbleModeBadge.setText(isXxlMode ? "XXL" : (isCatchMode ? "PC" : "IV"));
+            String badgeLabel = isXxlMode
+                ? "XXL"
+                : (isCatchMode
+                    ? "PC"
+                    : (isPvpMode
+                        ? "PvP"
+                        : (isPostcardMode ? "VIV" : (isFriendMode ? "XP" : "IV"))));
+            bubbleModeBadge.setText(badgeLabel);
             GradientDrawable badgeBg = new GradientDrawable();
             badgeBg.setColor(ringColor);
             badgeBg.setCornerRadius(dp(6));
@@ -601,6 +617,7 @@ public class FloatingOverlayService extends Service {
 
             captureRequested = false;
             mainHandler.removeCallbacks(captureTimeoutRunnable);
+            mainHandler.removeCallbacks(staticFrameNudgeRunnable);
 
             final Bitmap bmp = imageToBitmap(img);
 
@@ -616,9 +633,10 @@ public class FloatingOverlayService extends Service {
                 return;
             }
 
-            // Run pixel IV bar scan only on IV/XXL tabs, and catch-ring HSV scan only on Catch tab (saves CPU & battery)
+            // Run pixel IV bar scan only on IV/PvP/XXL tabs, and catch-ring HSV scan only on Catch tab (saves CPU & battery)
+            final boolean isSocialTab = "friendship".equals(activeTab) || "postcard".equals(activeTab);
             final AppraisalScanner.ScanResult ivRes =
-                "catch".equals(activeTab)
+                ("catch".equals(activeTab) || isSocialTab)
                     ? new AppraisalScanner.ScanResult(false, 0, 0, 0)
                     : AppraisalScanner.scanAppraisalBitmap(bmp);
             final CatchRingScanner.RingResult ringRes =
@@ -685,6 +703,7 @@ public class FloatingOverlayService extends Service {
         captureRequested = false;
         captureInProgress = false;
         mainHandler.removeCallbacks(captureTimeoutRunnable);
+        mainHandler.removeCallbacks(staticFrameNudgeRunnable);
 
         if (persistentVirtualDisplay != null) {
             try { persistentVirtualDisplay.setSurface(null); } catch (Exception ignored) {}
@@ -708,7 +727,30 @@ public class FloatingOverlayService extends Service {
         hasProjection = false;
     }
 
+    private int socialRetryCount = 0;
+
     private void captureAndScanThenOpenPanel() {
+        socialRetryCount = 0;
+        captureAndScanThenOpenPanelInternal();
+    }
+
+    private final Runnable staticFrameNudgeRunnable = () -> {
+        if (!captureInProgress || !captureRequested) return;
+        // Micro-nudge compositor on HyperOS/MIUI static screens (e.g. non-Lucky Friendship popups)
+        // by toggling a 1-frame tiny alpha change and immediately hiding again.
+        if (bubbleView != null) {
+            bubbleView.setVisibility(View.VISIBLE);
+            bubbleView.setAlpha(0.01f);
+            mainHandler.postDelayed(() -> {
+                if (bubbleView != null && captureInProgress) {
+                    bubbleView.setAlpha(0f);
+                    bubbleView.setVisibility(View.INVISIBLE);
+                }
+            }, 24);
+        }
+    };
+
+    private void captureAndScanThenOpenPanelInternal() {
         if (mediaProjection == null || persistentReader == null || persistentVirtualDisplay == null || captureHandler == null) {
             openFloatingPanel(null, "Activa 'Escaneo en pantalla (OCR)' dentro de la app.", true);
             return;
@@ -717,41 +759,42 @@ public class FloatingOverlayService extends Service {
         captureInProgress = true;
         captureRequested = false;
         mainHandler.removeCallbacks(captureTimeoutRunnable);
+        mainHandler.removeCallbacks(staticFrameNudgeRunnable);
         closePanel();
 
-        // Hide bubble visually immediately (alpha 0) while keeping layout so visibility toggle at +130ms guarantees a fresh frame
+        // Hide bubble completely right away so SurfaceFlinger clears both panel & bubble before attaching capture surface
         if (bubbleView != null) {
             bubbleView.setAlpha(0f);
+            bubbleView.setVisibility(View.INVISIBLE);
         }
 
-        // Attach ImageReader surface on background thread and drain any stale buffer
-        captureHandler.post(() -> {
-            if (persistentReader == null || persistentVirtualDisplay == null) return;
-            try {
-                Image stale;
-                while ((stale = persistentReader.acquireLatestImage()) != null) {
-                    stale.close();
-                }
-                persistentVirtualDisplay.setSurface(persistentReader.getSurface());
-            } catch (Exception e) {
-                mainHandler.post(() -> {
-                    captureInProgress = false;
-                    restoreBubbleVisible();
-                    openFloatingPanel(null, "La captura se pausó en Android. Reactiva el permiso OCR en la app.", true);
-                });
-            }
-        });
-
-        // After 95ms (panel & bubble gone — ~6 frames at 60Hz), arm capture and toggle INVISIBLE to force a fresh frame
+        // Wait 110ms (~6-7 frames at 60Hz) for panel & bubble to be 100% gone, THEN arm & attach the VirtualDisplay
+        // surface (null -> Surface unconditionally triggers an immediate fresh frame even on 100% static screens!).
         mainHandler.postDelayed(() -> {
             if (!captureInProgress) return;
-            captureNotBeforeMs = SystemClock.uptimeMillis();
+            captureNotBeforeMs = SystemClock.uptimeMillis() - 5;
             captureRequested = true;
-            if (bubbleView != null) {
-                bubbleView.setVisibility(View.INVISIBLE);
-            }
-            mainHandler.postDelayed(captureTimeoutRunnable, 900);
-        }, 95);
+            captureHandler.post(() -> {
+                if (persistentReader == null || persistentVirtualDisplay == null) return;
+                try {
+                    Image stale;
+                    while ((stale = persistentReader.acquireLatestImage()) != null) {
+                        stale.close();
+                    }
+                    persistentVirtualDisplay.setSurface(persistentReader.getSurface());
+                } catch (Exception e) {
+                    mainHandler.post(() -> {
+                        captureInProgress = false;
+                        captureRequested = false;
+                        restoreBubbleVisible();
+                        openFloatingPanel(null, "La captura se pausó en Android. Reactiva el permiso OCR en la app.", true);
+                    });
+                }
+            });
+            // Safety nudge at +280ms if a vendor compositor still hasn't emitted a frame on a 100% static screen
+            mainHandler.postDelayed(staticFrameNudgeRunnable, 280);
+            mainHandler.postDelayed(captureTimeoutRunnable, 1100);
+        }, 110);
     }
 
     private void runOcrAndShowResult(
@@ -777,7 +820,7 @@ public class FloatingOverlayService extends Service {
                 captureInProgress = false;
 
                 String raw = fRes != null ? fRes.rawText : "";
-                PostcardVivillonResolver.PostcardResult pRes = PostcardVivillonResolver.parse(raw);
+                PostcardVivillonResolver.PostcardResult pRes = PostcardVivillonResolver.parse(this, raw);
 
                 if (preferPostcard && pRes != null && pRes.found) {
                     lastPostcardScan = pRes;
@@ -817,6 +860,14 @@ public class FloatingOverlayService extends Service {
                     return;
                 }
 
+                // If frame 1 missed due to animated golden Lucky bokeh or HyperOS panel fade-out,
+                // automatically grab 1 fresh frame after 220ms before ever reporting failure!
+                if (socialRetryCount < 1 && mediaProjection != null && persistentVirtualDisplay != null) {
+                    socialRetryCount++;
+                    mainHandler.postDelayed(this::captureAndScanThenOpenPanelInternal, 220);
+                    return;
+                }
+                socialRetryCount = 0;
                 lastFriendshipScan = null;
                 lastPostcardScan = null;
                 mainHandler.post(() -> openFloatingPanel(

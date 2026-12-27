@@ -302,6 +302,11 @@ interface LiveCatalogManifest {
     forms?: Record<string, string>;
   };
   pvpMetaRankings?: LivePvpMetaPayload;
+  availability?: {
+    updatedAt?: string;
+    releasedDexIds: number[];
+    shinyReleasedDexIds: number[];
+  };
   [key: string]: unknown;
 }
 
@@ -1321,11 +1326,14 @@ async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
     shinyEligible?: boolean;
   }> = [];
 
-  const [evRes, raidRes] = await Promise.all([
+  const [evRes, raidRes, researchRes] = await Promise.all([
     fetch('https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/events.min.json', {
       headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' },
     }).catch(() => null),
     fetch('https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/raids.min.json', {
+      headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' },
+    }).catch(() => null),
+    fetch('https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/research.min.json', {
       headers: { 'User-Agent': 'TradeSyncPG-Worker/3.5' },
     }).catch(() => null),
   ]);
@@ -1450,15 +1458,40 @@ async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
       }
     }
 
-    // 3. Structured Raid Battles data
+    // 3. Structured Raid Battles data (preserving alternate forms like Origin Forme / Therian / Galarian!)
     if (e.extraData?.raidbattles?.bosses?.length) {
       const bosses = e.extraData.raidbattles.bosses;
       const dexIds: number[] = [];
+      const customEntries: LiveEventCustomEntry[] = [];
       const meta: LiveEventSection['pokemonMeta'] = {};
       const isMega = /mega/i.test(e.name || '');
       for (const b of bosses) {
         const d = extractDexIdFromImageUrl(b.image);
-        if (!d || dexIds.includes(d)) continue;
+        if (!d) continue;
+        const rawBossName = decodeHtmlEntities(b.name || '');
+        const isSpecialForm =
+          !isMega &&
+          (/\b(origin|altered|therian|incarnate|alolan|galarian|hisuian|paldean|dusk|dawn|crowned|hero|ice rider|shadow rider)\b/i.test(
+            rawBossName
+          ) ||
+            isRegionalFormImageOrName(b.image || '', rawBossName));
+        if (isSpecialForm) {
+          const markKey = buildCustomMarkKey(d, rawBossName);
+          if (!customEntries.some((c) => c.markKey === markKey)) {
+            customEntries.push({
+              markKey,
+              dexId: d,
+              displayName: translateCostumeNameToSpanish(rawBossName),
+              subtitle: 'Incursión 5★ (Forma especial)',
+              access: 'free',
+              boostedShiny: Boolean(b.canBeShiny),
+              shinyRateLabel: b.canBeShiny ? '1/20' : undefined,
+              iconUrl: b.image || undefined,
+            });
+          }
+          continue;
+        }
+        if (dexIds.includes(d)) continue;
         dexIds.push(d);
         if (b.canBeShiny) {
           meta[d] = {
@@ -1468,13 +1501,14 @@ async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
           };
         }
       }
-      if (dexIds.length > 0) {
+      if (dexIds.length > 0 || customEntries.length > 0) {
         sections.push({
           id: `${id}-raids`,
           title: isMega ? 'Megaincursiones' : 'Incursiones destacadas',
           subtitle: isMega ? 'Ratio variocolor 1/64 en Megaincursiones' : 'Ratio variocolor 1/20 en Incursiones 5★',
           access: 'free',
           dexIds,
+          ...(customEntries.length > 0 ? { customEntries } : {}),
           pokemonMeta: meta,
         });
       }
@@ -1553,6 +1587,87 @@ async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
         : {}),
       sections,
     });
+  }
+
+  // Append active Seasonal Field Research missions from ScrapedDuck research.min.json
+  // (automatically bundled into "Rotación activa" in Events and surfaced in Radar active missions!)
+  if (researchRes?.ok) {
+    try {
+      const rawResearch = (await researchRes.json()) as Array<{
+        text?: string;
+        type?: string;
+        rewards?: Array<{
+          name?: string;
+          image?: string;
+          canBeShiny?: boolean;
+          combatPower?: { min?: number; max?: number };
+        }>;
+      }>;
+      const seasonalEntries: LiveEventCustomEntry[] = [];
+      const seenSeasonal = new Set<string>();
+      for (const taskItem of rawResearch ?? []) {
+        const rawText = String(taskItem.text || '').replace(/<[^>]+>/g, '').trim();
+        if (!rawText || !Array.isArray(taskItem.rewards) || taskItem.rewards.length === 0) continue;
+        const taskEs = translateResearchTaskToSpanish(rawText);
+        for (const rew of taskItem.rewards) {
+          const imgUrl = String(rew.image || '').trim();
+          const dexId = extractDexIdFromImageUrl(imgUrl);
+          if (!dexId) continue;
+          const cleanName = decodeHtmlEntities(rew.name || '');
+          const isCostume = isCostumeOrSpecialImage(imgUrl, cleanName);
+          const isRegionalForm = isRegionalFormImageOrName(imgUrl, cleanName);
+          const markKey =
+            isCostume || isRegionalForm
+              ? buildCustomMarkKey(dexId, cleanName)
+              : `seasonal-${dexId}`;
+          const dedupKey = `${taskEs}::${markKey}`;
+          if (seenSeasonal.has(dedupKey)) continue;
+          seenSeasonal.add(dedupKey);
+          const maxCp =
+            typeof rew.combatPower?.max === 'number' && rew.combatPower.max > 0
+              ? rew.combatPower.max
+              : undefined;
+          seasonalEntries.push({
+            markKey,
+            dexId,
+            displayName: translateCostumeNameToSpanish(cleanName || `#${dexId}`),
+            subtitle: isCostume
+              ? 'Disfraz en misión de temporada'
+              : isRegionalForm
+                ? 'Forma regional en misión'
+                : 'Misión de temporada (Poképarada)',
+            missionTask: taskEs,
+            ...(maxCp ? { maxCp100: maxCp } : {}),
+            access: 'free',
+            boostedShiny: false,
+            iconUrl: imgUrl || undefined,
+          });
+        }
+      }
+      if (seasonalEntries.length > 0) {
+        events.push({
+          id: 'live-seasonal-field-research',
+          name: 'Misiones de temporada',
+          dateRange: 'En curso · Investigación de campo',
+          category: 'weekly',
+          startsAt: new Date(now - 3_600_000).toISOString(),
+          endsAt: new Date(now + 7 * 86_400_000).toISOString(),
+          isTemporaryEvent: true,
+          sections: [
+            {
+              id: 'seasonal-field-research',
+              title: 'Misiones de temporada (Poképaradas)',
+              subtitle: 'Investigación de campo activa esta temporada · PC 100% (Nv. 15)',
+              access: 'free',
+              dexIds: [],
+              customEntries: seasonalEntries,
+            },
+          ],
+        });
+      }
+    } catch {
+      // Non-fatal if research.min.json temporarily unavailable
+    }
   }
 
   return { events, featuredRaidBosses };
@@ -1965,13 +2080,81 @@ async function syncLiveCatalogFromUpstream(env: Env): Promise<{
     // Non-fatal: preserve existing PvPoke rankings if upstream is temporarily unavailable
   }
 
+  // 6. Refresh live Pokémon GO released species & shiny availability from Pokémon GO Wiki (Fandom)
+  let availabilityChanged = false;
+  try {
+    const parseFandomAvailabilityHtml = (html: string): { released: Set<number>; unavailable: Set<number> } => {
+      const released = new Set<number>();
+      const unavailable = new Set<number>();
+      const blocks = html.split(/<div class="pogo-list-item(?=[\s"])/);
+      for (let i = 1; i < blocks.length; i += 1) {
+        const b = blocks[i];
+        const numMatch = b.match(/class="pogo-list-item-number"[^>]*>#(\d{4})</);
+        if (!numMatch) continue;
+        const id = parseInt(numMatch[1], 10);
+        if (!Number.isInteger(id) || id <= 0 || released.has(id) || unavailable.has(id)) continue;
+        const tagEnd = b.indexOf('>');
+        const classPart = tagEnd > 0 ? b.slice(0, tagEnd) : '';
+        if (/greyed-out/i.test(classPart)) {
+          unavailable.add(id);
+        } else {
+          released.add(id);
+        }
+      }
+      return { released, unavailable };
+    };
+
+    const [relRes, shinyRes] = await Promise.all([
+      fetch(
+        'https://pokemongo.fandom.com/api.php?action=parse&page=List_of_Pok%C3%A9mon&prop=text&format=json',
+        { headers: { 'User-Agent': 'TradeSync-PG-Worker/3.5' } }
+      ),
+      fetch(
+        'https://pokemongo.fandom.com/api.php?action=parse&page=List_of_Shiny_Pok%C3%A9mon&prop=text&format=json',
+        { headers: { 'User-Agent': 'TradeSync-PG-Worker/3.5' } }
+      ),
+    ]);
+    if (relRes.ok && shinyRes.ok) {
+      const relJson = (await relRes.json()) as { parse?: { text?: { '*'?: string } } };
+      const shinyJson = (await shinyRes.json()) as { parse?: { text?: { '*'?: string } } };
+      const relHtml = relJson.parse?.text?.['*'] ?? '';
+      const shinyHtml = shinyJson.parse?.text?.['*'] ?? '';
+      if (relHtml.length > 10_000 && shinyHtml.length > 10_000) {
+        const baseParsed = parseFandomAvailabilityHtml(relHtml);
+        const shinyParsed = parseFandomAvailabilityHtml(shinyHtml);
+        const shinyIds = Array.from(shinyParsed.released).sort((a, b) => a - b);
+        const relSet = new Set<number>(baseParsed.released);
+        for (const sid of shinyIds) relSet.add(sid);
+        const releasedDexIds = Array.from(relSet).sort((a, b) => a - b);
+        if (releasedDexIds.length >= 800 && shinyIds.length >= 700) {
+          const prevKey = JSON.stringify({
+            r: manifest.availability?.releasedDexIds ?? [],
+            s: manifest.availability?.shinyReleasedDexIds ?? [],
+          });
+          const nextKey = JSON.stringify({ r: releasedDexIds, s: shinyIds });
+          if (prevKey !== nextKey) {
+            manifest.availability = {
+              updatedAt: new Date().toISOString(),
+              releasedDexIds,
+              shinyReleasedDexIds: shinyIds,
+            };
+            availabilityChanged = true;
+          }
+        }
+      }
+    }
+  } catch {
+    // Non-fatal: keep embedded/previous availability snapshot if Pokémon GO Wiki is temporarily unavailable
+  }
+
   const changed =
     upgradedIcons > 0 ||
     addedCostumes > 0 ||
     addedSpecies > 0 ||
     updatedRegionals > 0 ||
     eventsOrRaidsChanged ||
-    pvpMetaChanged;
+    pvpMetaChanged ||
+    availabilityChanged;
   const now = new Date();
   const baseVersion = (manifest.catalogVersion || '3.5.0').split('-')[0] || '3.5.0';
   const nextVersion = changed ? `${baseVersion}-${formatCatalogStamp(now)}` : (manifest.catalogVersion || `${baseVersion}-${formatCatalogStamp(now)}`);
@@ -3809,7 +3992,7 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         return jsonResponse({ ok: true });
       }
 
-      // 7c. Learned Postcard Location -> Vivillon Pattern Overrides (strictly anonymous location_key -> pattern_id)
+      // 7c. Learned Postcard Location -> Vivillon Pattern Overrides (global defaults + dispute reports)
       if (path === '/api/v1/vivillon/overrides' && request.method === 'GET') {
         await env.DB.prepare(
           `CREATE TABLE IF NOT EXISTS postcard_vivillon_overrides (
@@ -3820,7 +4003,7 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
            )`
         ).run();
         const rows = await env.DB.prepare(
-          'SELECT location_key, pattern_id FROM postcard_vivillon_overrides ORDER BY updated_at DESC LIMIT 500'
+          'SELECT location_key, pattern_id FROM postcard_vivillon_overrides ORDER BY updated_at DESC LIMIT 2000'
         ).all<{ location_key: string; pattern_id: string }>();
         const overrides: Record<string, string> = {};
         for (const r of rows.results ?? []) {
@@ -3835,6 +4018,7 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         const body = (await request.json().catch(() => null)) as {
           locationKey?: string;
           patternId?: string;
+          appVersion?: string;
         } | null;
         const locationKey = String(body?.locationKey || '')
           .trim()
@@ -3842,6 +4026,7 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
           .replace(/\s+/g, ' ')
           .slice(0, 120);
         const patternId = String(body?.patternId || '').trim().toLowerCase().slice(0, 24);
+        const appVersion = String(body?.appVersion || '').trim().slice(0, 24);
         const validPatterns = new Set([
           'icy-snow', 'polar', 'tundra', 'continental', 'garden', 'elegant',
           'meadow', 'modern', 'marine', 'archipelago', 'high-plains', 'sandstorm',
@@ -3858,17 +4043,66 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
              updated_at INTEGER NOT NULL
            )`
         ).run();
+
+        const existing = await env.DB.prepare(
+          'SELECT pattern_id, votes FROM postcard_vivillon_overrides WHERE location_key = ?'
+        )
+          .bind(locationKey)
+          .first<{ pattern_id: string; votes: number }>();
+
+        const isDeveloper = caller.normalizedUsername === 'blitzex';
+        const now = Date.now();
+
+        // If another user disputes an already saved global pattern, keep the global default intact
+        // and file a structured manual review report in dev_feedback for Blitzex.
+        if (existing && existing.pattern_id !== patternId && !isDeveloper) {
+          await env.DB.prepare(
+            `CREATE TABLE IF NOT EXISTS dev_feedback (
+               id TEXT PRIMARY KEY,
+               sender_username TEXT NOT NULL,
+               category TEXT NOT NULL,
+               message TEXT NOT NULL,
+               app_version TEXT NOT NULL DEFAULT '',
+               is_read INTEGER NOT NULL DEFAULT 0,
+               created_at INTEGER NOT NULL
+             )`
+          ).run();
+          const reportId = `viv-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+          const reportMsg =
+            `Disputa Vivillon para "${locationKey}": ` +
+            `guardado por defecto = ${existing.pattern_id} (votos: ${existing.votes}) · ` +
+            `propuesto por @${caller.displayUsername} = ${patternId}`;
+          await env.DB.prepare(
+            `INSERT INTO dev_feedback (id, sender_username, category, message, app_version, is_read, created_at)
+             VALUES (?, ?, 'vivillon_dispute', ?, ?, 0, ?)`
+          )
+            .bind(reportId, caller.displayUsername, reportMsg, appVersion, now)
+            .run();
+          return jsonResponse({
+            ok: true,
+            status: 'disputed',
+            locationKey,
+            patternId: existing.pattern_id,
+            proposedPatternId: patternId,
+          });
+        }
+
+        const status = existing && existing.pattern_id === patternId ? 'confirmed' : 'applied';
         await env.DB.prepare(
           `INSERT INTO postcard_vivillon_overrides (location_key, pattern_id, votes, updated_at)
            VALUES (?, ?, 1, ?)
            ON CONFLICT(location_key) DO UPDATE SET
              pattern_id = excluded.pattern_id,
-             votes = postcard_vivillon_overrides.votes + 1,
+             votes = CASE
+               WHEN postcard_vivillon_overrides.pattern_id = excluded.pattern_id
+                 THEN postcard_vivillon_overrides.votes + 1
+               ELSE 1
+             END,
              updated_at = excluded.updated_at`
         )
-          .bind(locationKey, patternId, Date.now())
+          .bind(locationKey, patternId, now)
           .run();
-        return jsonResponse({ ok: true, locationKey, patternId });
+        return jsonResponse({ ok: true, status, locationKey, patternId });
       }
 
       // 7d. Shared Bidirectional Friendship XP Progress between linked TradeSync PG friends

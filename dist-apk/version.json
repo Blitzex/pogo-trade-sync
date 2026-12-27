@@ -1,13 +1,13 @@
 {
-  "versionName": "3.5.10",
-  "versionCode": 45,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.10/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Amistad e Intercambios unificado, escáner flotante OCR de postales Vivillon sincronizado con tus amigos, control de Remoto/Suerte y avisos de inactividad (+1 semana) en XP, nivel automático en Intercambios, Radar con ubicación privada del Perfil y tutoriales renovados.",
+  "versionName": "3.5.11",
+  "versionCode": 46,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.5.11/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Pokémon no activos y shinies bloqueados en blanco y negro (actualizados automáticamente en vivo), postales Vivillon globales con sugerencias de verificación, OCR de Amistades blindado contra falsas «Buena Amistad · 1 pt» y pantallas estáticas, Misiones de temporada y cruce sensible a forma en eventos y radar.",
   "highlights": [
-    "Amistad e Intercambios unificado: reúne XP y Huevo Suerte, Intercambios, Buscador Vivillon, Escáner de Postales y Descubrir",
-    "Escáner OCR de Postales flotante y por captura: sincroniza automáticamente el motivo Vivillon en la ficha de tu amigo",
-    "XP y Huevo Suerte mejorado: listas plegables por nivel, botones de Remoto (solo nivel 5 completo) y Suerte, y avisos tras 1+ semana sin avanzar",
-    "Intercambios y Radar más cómodos: nivel de amistad automático por amigo conectado (Amistad Inquebrantable 5★), Radar con tu ubicación privada del Perfil y tutoriales completos"
+    "Disponibilidad en blanco y negro: Pokémon no activos y shinies bloqueados marcados con «No activo» / «Shiny 🔒» sin impedir añadirlos al código (sincronización automática en vivo)",
+    "Postales Vivillon globales: nombre «Isleño» corregido en burbuja flotante, indicador «Te falta» real según tus listas y sugerencias de amistades en disputas",
+    "OCR de Amistades blindado: arreglado el escaneo en pantallas estáticas sin Suerte, el nick «Igual», las falsas «Buena Amistad · 1 pt» al escanear primero la postal y validación cruzada con BONUS",
+    "Eventos, Formas y Disfraces: cruce por forma (ej. Dialga Origen), Misiones de temporada en Rotación activa, formas de Magearna, Pikachu Bufanda de Shaymin y disfraces sincronizados"
   ],
-  "publishedAt": "2026-12-26T17:37:00Z"
+  "publishedAt": "2026-12-27T12:51:00Z"
 }

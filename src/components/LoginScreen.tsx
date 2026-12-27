@@ -449,6 +449,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 border border-zinc-200/80 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-[var(--team-accent)]"
                 required
               />
+              <p className="text-[11px] text-sky-500 leading-snug font-medium">
+                {t(
+                  'Recomendación: ponte exactamente el mismo nick que en Pokémon GO para facilitar la sincronización automática de amistades, XP y postales de Vivillon.',
+                  'Tip: use your exact Pokémon GO nickname so friends, friendship XP, and Vivillon postcards sync automatically.'
+                )}
+              </p>
             </div>
 
             <div className="space-y-1.5">

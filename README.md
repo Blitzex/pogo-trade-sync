@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.5.11 (Disponibilidad en blanco y negro, Postales Vivillon globales, OCR de Amistades blindado, Misiones de temporada y Formas/Disfraces)
+- **Pokémon no activos y Shinies bloqueados en blanco y negro:** Pokédex, Disfraces y Formas muestran sprite en escala de grises + etiqueta `No activo` o `Shiny 🔒` (sin impedir incluirlos en tu código), actualizándose automáticamente en vivo desde la Pokémon GO Wiki (cron cada 2 h en servidor).
+- **Postales Vivillon globales y sincronización real:** corregido el nombre español **`Isleño`** en la burbuja flotante, arreglado el indicador `Te falta` según tus listas reales de 100 % y Shiny, aprendizaje comunitario global con reporte de disputas y sugerencias de amistades para comprobar regalos en Modo Desarrollador.
+- **Escáner OCR de Amistades blindado:** solucionado el bloqueo en pantallas estáticas sin Suerte, la lectura errónea del nick `Igual`, la creación de falsas «Buena Amistad · 1 pt» al escanear primero la postal (ahora quedan como *nivel pendiente* hasta escanear corazones), validación cruzada con el bloque `BONUS` y edición rápida de nick (`✎`).
+- **Eventos, Formas y Disfraces:** cruce sensible a forma en eventos y radar (p. ej. `483,//origen` solo marca Dialga Origen), **Misiones de temporada** integradas en *Rotación activa*, ocultada la etiqueta `Gratis` en eventos sin parte de pago, añadidas formas de **Magearna**, **Pikachu Bufanda de Shaymin (GO Fest 2022)**, sincronización de disfraces personalizados entre 100 % y Shiny y recomendación de usar tu nick de Pokémon GO al crear cuenta.
+
 ### v3.5.10 (Amistad e Intercambios unificado, Escáner flotante de Postales, Remoto/Suerte, Inactividad y Tutoriales)
 - **Submenú unificado *Amistad e Intercambios*:** **Intercambios** pasa dentro del submenú en orden lógico (**XP y Huevo Suerte**, **Intercambios**, **Buscador Vivillon**, **Escáner de Postales** y **Descubrir Entrenadores**).
 - **Escáner OCR de Postales completo y sincronizado:** botón flotante en vivo sobre Pokémon GO (con acceso directo `Postal Viv` en el menú rápido), escaneo de capturas y sincronización automática del motivo de Vivillon en la ficha del remitente (conservando el nick aunque confirmes o corrijas una zona fronteriza).

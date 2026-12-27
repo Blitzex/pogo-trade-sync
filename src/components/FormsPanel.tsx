@@ -12,6 +12,10 @@ import { formatDexNumber, getPokemonSpriteUrl } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
 import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
+import {
+  getSpeciesUnavailableReason,
+  getUnavailableBadgeLabel,
+} from '../data/availabilityCatalog';
 import type { AppLanguage } from '../types/appTypes';
 import { useI18n } from '../i18n/useI18n';
 import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
@@ -555,19 +559,33 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 </div>
 
                 <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
-                  <img
-                    src={cardSprite}
-                    alt={group.pokemonName}
-                    loading="lazy"
-                    className="w-20 h-20 object-contain"
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      if (el.src !== cardFallback) el.src = cardFallback;
-                    }}
-                  />
-                  <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
-                    {group.pokemonName}
-                  </div>
+                  {(() => {
+                    const groupUnavailableReason = getSpeciesUnavailableReason(group.dexId, category);
+                    return (
+                      <>
+                        <img
+                          src={cardSprite}
+                          alt={group.pokemonName}
+                          loading="lazy"
+                          className={`w-20 h-20 object-contain${
+                            groupUnavailableReason ? ' grayscale opacity-55' : ''
+                          }`}
+                          onError={(e) => {
+                            const el = e.currentTarget;
+                            if (el.src !== cardFallback) el.src = cardFallback;
+                          }}
+                        />
+                        <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
+                          {group.pokemonName}
+                        </div>
+                        {groupUnavailableReason && (
+                          <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
+                            {getUnavailableBadgeLabel(groupUnavailableReason, isEn)}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                   {regionLabels.length > 0 ? (
                     <div className="text-[9px] font-semibold team-text truncate w-full">
                       {regionLabels.join(' · ')}
@@ -665,36 +683,53 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                           <Circle className="w-3.5 h-3.5 text-zinc-400" />
                         )}
                       </div>
-                      <img
-                        src={getFormVariantSpriteUrl(
-                          variant,
+                      {(() => {
+                        const variantUnavailableReason = getSpeciesUnavailableReason(
                           activeGroup.dexId,
-                          category === 'shiny'
-                        )}
-                        alt={`${activeGroup.pokemonName} ${localizedVariantLabel}`}
-                        loading="lazy"
-                        className="w-16 h-16 object-contain my-0.5"
-                        onError={(e) => {
-                          const el = e.currentTarget;
-                          const fallback = getFormVariantFallbackUrl(
-                            variant,
-                            activeGroup.dexId,
-                            category === 'shiny'
-                          );
-                          const base = getPokemonSpriteUrl(
-                            activeGroup.dexId,
-                            category === 'shiny'
-                          );
-                          if (el.src !== fallback) {
-                            el.src = fallback;
-                          } else if (el.src !== base) {
-                            el.src = base;
-                          }
-                        }}
-                      />
-                      <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2">
-                        {localizedVariantLabel}
-                      </div>
+                          category
+                        );
+                        return (
+                          <>
+                            <img
+                              src={getFormVariantSpriteUrl(
+                                variant,
+                                activeGroup.dexId,
+                                category === 'shiny'
+                              )}
+                              alt={`${activeGroup.pokemonName} ${localizedVariantLabel}`}
+                              loading="lazy"
+                              className={`w-16 h-16 object-contain my-0.5${
+                                variantUnavailableReason ? ' grayscale opacity-55' : ''
+                              }`}
+                              onError={(e) => {
+                                const el = e.currentTarget;
+                                const fallback = getFormVariantFallbackUrl(
+                                  variant,
+                                  activeGroup.dexId,
+                                  category === 'shiny'
+                                );
+                                const base = getPokemonSpriteUrl(
+                                  activeGroup.dexId,
+                                  category === 'shiny'
+                                );
+                                if (el.src !== fallback) {
+                                  el.src = fallback;
+                                } else if (el.src !== base) {
+                                  el.src = base;
+                                }
+                              }}
+                            />
+                            <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2">
+                              {localizedVariantLabel}
+                            </div>
+                            {variantUnavailableReason && (
+                              <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
+                                {getUnavailableBadgeLabel(variantUnavailableReason, isEn)}
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                       {localizedFormLoc && (
                         <div className="mt-0.5 text-[9px] text-zinc-500 flex items-center justify-center gap-0.5 line-clamp-1">
                           <Globe className="w-2.5 h-2.5 shrink-0" />

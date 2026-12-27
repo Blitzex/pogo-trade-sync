@@ -57,6 +57,11 @@ import {
   isNoteForRegion,
   type DexRegionalClassification,
 } from '../data/pokemonForms';
+import {
+  getSpeciesUnavailableReason,
+  getUnavailableBadgeLabel,
+} from '../data/availabilityCatalog';
+import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
 import { useI18n } from '../i18n/useI18n';
 import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
 
@@ -506,7 +511,10 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
   const [customNoteInput, setCustomNoteInput] = useState('');
   const [newNamedToken, setNewNamedToken] = useState('');
   const [newNamedNote, setNewNamedNote] = useState('');
+  const [, setCatalogVersion] = useState(0);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => subscribeDataCatalogUpdates(() => setCatalogVersion((v) => v + 1)), []);
 
   const localSpawnsByDex = useMemo(() => {
     const map = new Map<number, LocalRegionalSpawn[]>();
@@ -984,6 +992,8 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             .join(', ')
         : '';
 
+    const unavailableReason = getSpeciesUnavailableReason(p.id, category);
+
     return (
       <div
         key={cardKey}
@@ -1058,7 +1068,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             alt={regionalContext ? `${p.name} (${localizeRegionName(regionalContext, isEn)})` : p.name}
             loading="lazy"
             decoding="async"
-            className="w-[74px] h-[74px] object-contain"
+            className={`w-[74px] h-[74px] object-contain${unavailableReason ? ' grayscale opacity-55' : ''}`}
             onError={(e) => {
               const el = e.currentTarget;
               if (el.src !== fallbackUrl) el.src = fallbackUrl;
@@ -1067,6 +1077,18 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
           <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-0.5 px-0.5">
             {p.name}
           </div>
+          {unavailableReason && (
+            <div
+              title={
+                unavailableReason === 'unreleased'
+                  ? t('Aún no activo en Pokémon GO', 'Not yet released in Pokémon GO')
+                  : t('Shiny aún no activo en Pokémon GO', 'Shiny not yet released in Pokémon GO')
+              }
+              className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full"
+            >
+              {getUnavailableBadgeLabel(unavailableReason, isEn)}
+            </div>
+          )}
           {localSpawnLabel && (
             <div className="mt-0.5 px-1.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[9px] font-bold truncate max-w-full">
               {localSpawnLabel}
@@ -1715,34 +1737,63 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             className="w-full max-w-md max-h-[88vh] overflow-y-auto bg-white border border-zinc-200 rounded-3xl p-5 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src={getSpeciesSpriteForNotes(
-                    editingSpecies.id,
-                    editingEntry?.notes ?? [],
-                    isShiny
+            {(() => {
+              const editingUnavailableReason = getSpeciesUnavailableReason(
+                editingSpecies.id,
+                category
+              );
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={getSpeciesSpriteForNotes(
+                          editingSpecies.id,
+                          editingEntry?.notes ?? [],
+                          isShiny
+                        )}
+                        alt={editingSpecies.name}
+                        className={`w-12 h-12 object-contain shrink-0${
+                          editingUnavailableReason ? ' grayscale opacity-60' : ''
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <h3 className="text-base font-extrabold text-zinc-900 truncate">
+                          {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
+                        </h3>
+                        <p className="text-xs text-zinc-500">
+                          {localizeRegionName(editingSpecies.region, isEn)}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingDex(null)}
+                      className="p-2 rounded-full bg-zinc-100 text-zinc-600 shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {editingUnavailableReason && (
+                    <div className="rounded-2xl bg-zinc-100 border border-zinc-200 px-3 py-2 text-[11px] text-zinc-600 leading-snug">
+                      <strong className="text-zinc-800">
+                        {editingUnavailableReason === 'unreleased'
+                          ? t('No activo todavía en Pokémon GO.', 'Not yet released in Pokémon GO.')
+                          : t(
+                              'Shiny aún no activo en Pokémon GO.',
+                              'Shiny not yet released in Pokémon GO.'
+                            )}
+                      </strong>{' '}
+                      {t(
+                        'Puedes incluirlo igualmente en tu código si quieres dejarlo preparado.',
+                        'You can still include it in your filter code if you want it ready.'
+                      )}
+                    </div>
                   )}
-                  alt={editingSpecies.name}
-                  className="w-12 h-12 object-contain shrink-0"
-                />
-                <div className="min-w-0">
-                  <h3 className="text-base font-extrabold text-zinc-900 truncate">
-                    {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)} {editingSpecies.name}
-                  </h3>
-                  <p className="text-xs text-zinc-500">
-                    {localizeRegionName(editingSpecies.region, isEn)}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingDex(null)}
-                className="p-2 rounded-full bg-zinc-100 text-zinc-600 shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+                </>
+              );
+            })()}
 
             {editingRegionalRows.length > 0 && (
               <div className="rounded-2xl bg-sky-500/10 border border-sky-500/25 p-3 space-y-2">

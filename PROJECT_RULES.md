@@ -25,7 +25,11 @@ Documento normativo complementario a `AGENTS.md` con las reglas operativas del p
 4. Actualizar `README.md` y `dist-apk/version.json`.
 5. Limpiar APKs previas en `dist-apk/` y compilar la versión vigente verificando firma (`apksigner`) y `versionCode`/`versionName`.
 
-## 5. Política Post-v3.0 y Hitos en Espera
+## 5. Sincronización Integral Obligatoria (Regla Permanente)
+- **Fuente única de verdad entre módulos:** toda función que dependa de datos existentes en otra sección de la app debe leer y sincronizarse directamente con ella (por ejemplo: motivos Vivillon obtenidos desde `excludedVivillon` de Cienes 100% y Shinies en Postales/XP/Buscador; nivel de amistad, Remoto y Suerte de `XP y Huevo Suerte` en `Intercambios`; ubicación privada del Perfil en `Radar`; correcciones aprendidas de Postales en el servidor y en la burbuja flotante).
+- **Copia cifrada en la nube (Cloud Vault):** cualquier dato persistente de usuario (`friendshipEntries`, `luckyTrades`, `eventPlans`, `radarSettings`, listas, etc.) debe incluirse siempre tanto en el guardado automático como en la restauración multi-dispositivo.
+
+## 6. Política Post-v3.0 y Hitos en Espera
 - **Post-v3.0**: Antes de compilar futuras versiones con funciones nuevas, consultar siempre a `Blitzex` qué funcionalidades activar globalmente y cuáles mantener bajo *Feature Flags* en Modo Desarrollador.
 - **v4.0 (en espera)**: Generación progresiva de sprites 100% originales sin copyright (normal, shiny, formas y cada disfraz en 720p/1080p) usando el componente puente `CreatureAvatar.tsx`.
 - **Google Play (en espera)**: Al solicitarse publicación oficial, compilar `.aab` con `playStore` y purgar todo código sideload obsoleto (`ApkUpdaterPlugin`, `REQUEST_INSTALL_PACKAGES`, `dist-apk/`, flags temporales y estas notas de transición).

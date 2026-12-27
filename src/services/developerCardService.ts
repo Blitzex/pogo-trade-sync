@@ -37,7 +37,7 @@ export interface PublicDeveloperCard {
   updatedAt: number;
 }
 
-export type DeveloperFeedbackCategory = 'bug' | 'suggestion' | 'thanks';
+export type DeveloperFeedbackCategory = 'bug' | 'suggestion' | 'thanks' | 'vivillon_dispute';
 
 export interface DeveloperFeedbackItem {
   id: string;

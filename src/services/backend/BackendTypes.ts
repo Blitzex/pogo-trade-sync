@@ -13,6 +13,7 @@ import type { LiveRegionalFormAddition, PokemonFormGroup } from '../../data/poke
 import type { PokemonCombatStats, PokemonFormVariantStats } from '../../data/pokemonCombatStats';
 import type { LiveShowcaseSizePatch } from '../../data/showcaseSizes';
 import type { LivePvpMetaPayload } from '../../data/pvpMetaRankings';
+import type { LiveAvailabilityPatch } from '../../data/availabilityCatalog';
 
 /** Reserved developer handle protected across profile registration */
 export const RESERVED_DEVELOPER_HANDLE = 'blitzex';
@@ -109,6 +110,8 @@ export interface DataCatalogManifest {
   };
   /** Optional live PvPoke global meta rankings (Great / Ultra / Master) */
   pvpMetaRankings?: LivePvpMetaPayload;
+  /** Optional live Pokémon GO species & shiny release availability (pogoapi.net) */
+  availability?: LiveAvailabilityPatch;
 }
 
 export interface DataCatalogProvider {

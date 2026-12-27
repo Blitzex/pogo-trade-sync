@@ -14,11 +14,13 @@ import {
   advanceEntryAfterLevelUp,
   attachPostcardVivillonToFriend,
   computeLuckyEggSummary,
+  findFriendsToVerifyVivillonDispute,
   formatInactivityDuration,
   formatLastUpdatedFreshness,
   groupFriendshipsByTier,
   isRemoteTradeAvailable,
   parseFriendshipOcrText,
+  parseVivillonDisputeMessage,
   resolveEffectiveFriendshipVivillon,
   resolveKnownFriendshipForFriend,
   upsertFriendshipEntry,
@@ -28,6 +30,19 @@ import {
   FRIENDSHIP_LABELS,
   computeRoomTradeMatches,
 } from '../src/features/tradeMatch/TradeMatchEngine';
+import {
+  autoMatchEventWithLists,
+  groupEventsForPlanner,
+  isEventEntryWantedInCategory,
+} from '../src/features/events/eventPlannerEngine';
+import {
+  applyLiveAvailabilityPatch,
+  getCostumeUnavailableReason,
+  getSpeciesUnavailableReason,
+  resetLiveAvailabilityPatchForTests,
+} from '../src/data/availabilityCatalog';
+import { DEFAULT_COSTUMES } from '../src/data/costumes';
+import { FORM_GROUPS_BY_DEX } from '../src/data/pokemonForms';
 import {
   resolveVivillonFromPostcardText,
   saveLearnedPostcardOverride,
@@ -172,6 +187,28 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
     expect(repeatBonus).toEqual({
       trainerName: 'TrainerMax',
       targetTier: 'forever_repeat',
+      pointsRemaining: 1,
+      isLuckyFriend: false,
+    });
+
+    // Tolerates noisy ML Kit digit confusions (l/I -> 1, punt0s) from animated Lucky bokeh
+    const noisyLucky = parseFriendshipOcrText(
+      'NoisyFriend\namistad con suerte\n¡Consigue l punt0 de amistad más jugando en compañía para alcanzar una Gran Amistad!'
+    );
+    expect(noisyLucky).toEqual({
+      trainerName: 'NoisyFriend',
+      targetTier: 'great',
+      pointsRemaining: 1,
+      isLuckyFriend: true,
+    });
+
+    // Never mistakes wrapped "Igual!" from "Amistad sin\nIgual!" for the trainer nickname
+    const wrappedBest = parseFriendshipOcrText(
+      '17:12\nTrainerBest93\n¡Consigue 1 punto de amistad más jugando\nen compañía para alcanzar una Amistad sin\nIgual!\nBONUS'
+    );
+    expect(wrappedBest).toEqual({
+      trainerName: 'TrainerBest93',
+      targetTier: 'best',
       pointsRemaining: 1,
       isLuckyFriend: false,
     });
@@ -332,6 +369,164 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
     expect(autoMatches[0].effectiveFriendship).toBe('forever');
     expect(autoMatches[0].friendshipAutoDetected).toBe(true);
     expect(autoMatches[0].theyCanGiveMe[0].stardustUnregistered).toBe(40_000);
+
+    // Form-aware event cross-matching: 483,//origen does NOT match normal Dialga, DOES match Origin Forme Dialga
+    const onlyOriginDialga: CategoryState = {
+      ...makeCategory([]),
+      filter: {
+        ...parsePogoFilter('483,//origen').config,
+      },
+    };
+    expect(isEventEntryWantedInCategory(onlyOriginDialga, 483, '')).toBe(false);
+    expect(isEventEntryWantedInCategory(onlyOriginDialga, 483, 'Dialga')).toBe(false);
+    expect(isEventEntryWantedInCategory(onlyOriginDialga, 483, 'Dialga (Forma Origen)')).toBe(true);
+
+    const dialgaTestEvent = {
+      id: 'test-dialga',
+      name: 'Incursiones 5★',
+      dateRange: 'Hoy',
+      category: 'raidday' as const,
+      isTemporaryEvent: true,
+      sections: [
+        {
+          id: 'raids',
+          title: 'Incursiones destacadas',
+          dexIds: [483],
+          customEntries: [
+            {
+              markKey: '483-origen',
+              dexId: 483,
+              displayName: 'Dialga (Forma Origen)',
+            },
+          ],
+        },
+      ],
+    };
+    const matchedMarks = autoMatchEventWithLists(dialgaTestEvent, onlyOriginDialga, makeCategory([]));
+    expect(matchedMarks['483'].interest).toBe('skip');
+    expect(matchedMarks['483-origen'].interest).toBe('interested');
+
+    // Seasonal missions bundle into Rotación activa
+    const bundled = groupEventsForPlanner([
+      dialgaTestEvent,
+      {
+        id: 'live-seasonal-field-research',
+        name: 'Misiones de temporada',
+        dateRange: 'En curso',
+        category: 'weekly',
+        isTemporaryEvent: true,
+        sections: [{ id: 's', title: 'Misiones', dexIds: [] }],
+      },
+    ]);
+    expect(bundled.some((e) => e.id === 'active-rotations-bundle' && e.name.includes('Misiones'))).toBe(true);
+
+    // Magearna #801 forms & Pikachu GO Fest 2022 Shaymin Scarf costume present
+    const magearnaForms = FORM_GROUPS_BY_DEX.get(801);
+    expect(magearnaForms?.variants.map((v) => v.id)).toEqual(['f-801-normal', 'f-801-vetusto']);
+    expect(DEFAULT_COSTUMES.some((c) => c.id === 'c-25-gofest-2022-scarf')).toBe(true);
+
+    // Unreleased & shiny-locked visual availability catalog (purely visual, never blocks filter edits)
+    resetLiveAvailabilityPatchForTests();
+    expect(getSpeciesUnavailableReason(984, 'hundo')).toBe('unreleased');
+    expect(getSpeciesUnavailableReason(984, 'shiny')).toBe('unreleased');
+    expect(getSpeciesUnavailableReason(801, 'hundo')).toBe('unreleased');
+    expect(getSpeciesUnavailableReason(778, 'hundo')).toBeNull();
+    expect(getSpeciesUnavailableReason(778, 'shiny')).toBe('shiny_locked');
+    expect(getSpeciesUnavailableReason(807, 'hundo')).toBeNull();
+    expect(getSpeciesUnavailableReason(807, 'shiny')).toBe('shiny_locked');
+    expect(getSpeciesUnavailableReason(848, 'hundo')).toBeNull();
+    expect(getSpeciesUnavailableReason(848, 'shiny')).toBeNull();
+    expect(getSpeciesUnavailableReason(866, 'shiny')).toBeNull();
+    expect(getSpeciesUnavailableReason(901, 'shiny')).toBeNull();
+    expect(getSpeciesUnavailableReason(718, 'hundo')).toBeNull();
+    expect(getSpeciesUnavailableReason(718, 'shiny')).toBe('shiny_locked');
+
+    const armoredMewtwo = DEFAULT_COSTUMES.find((c) => c.id === 'c-150-a')!;
+    const clonePikachu = DEFAULT_COSTUMES.find((c) => c.id === 'c-25-copy-2019')!;
+    expect(getCostumeUnavailableReason(armoredMewtwo, 'hundo')).toBeNull();
+    expect(getCostumeUnavailableReason(armoredMewtwo, 'shiny')).toBe('shiny_locked');
+    expect(getCostumeUnavailableReason(clonePikachu, 'hundo')).toBeNull();
+    expect(getCostumeUnavailableReason(clonePikachu, 'shiny')).toBe('shiny_locked');
+
+    // Live patch automatically unlocks newly released species & shinies
+    const baseReleased = Array.from({ length: 500 }, (_, i) => i + 1);
+    applyLiveAvailabilityPatch({
+      releasedDexIds: [...baseReleased, 984],
+      shinyReleasedDexIds: [...baseReleased, 984],
+    });
+    expect(getSpeciesUnavailableReason(984, 'hundo')).toBeNull();
+    expect(getSpeciesUnavailableReason(984, 'shiny')).toBeNull();
+    resetLiveAvailabilityPatchForTests();
+
+    // Vivillon dispute parser + friend verification suggestions (exact location > same region > same pattern)
+    const friendsWithLocs = attachPostcardVivillonToFriend(
+      attachPostcardVivillonToFriend(
+        attachPostcardVivillonToFriend(
+          [],
+          'FriendExact',
+          'marine',
+          day0,
+          'Fuengirola, Andalucía, España'
+        ),
+        'FriendRegion',
+        'marine',
+        day0,
+        'Sevilla, Andalucía, España'
+      ),
+      'FriendPattern',
+      'continental',
+      day0,
+      'Berlín, Alemania'
+    );
+    const parsedDispute = parseVivillonDisputeMessage(
+      'Disputa Vivillon para "fuengirola, andalucia, espana": guardado por defecto = marine (votos: 2) · propuesto por @OtherUser = continental'
+    );
+    expect(parsedDispute?.locationKey).toBe('fuengirola, andalucia, espana');
+    expect(parsedDispute?.currentPatternId).toBe('marine');
+    expect(parsedDispute?.proposedPatternId).toBe('continental');
+    const verifySuggestions = findFriendsToVerifyVivillonDispute(parsedDispute!, friendsWithLocs);
+    expect(verifySuggestions.map((s) => [s.trainerName, s.matchKind])).toEqual([
+      ['FriendExact', 'exact_location'],
+      ['FriendRegion', 'same_region'],
+      ['FriendPattern', 'same_pattern'],
+    ]);
+
+    // Postcard-before-hearts flow: MUST mark friendshipLevelPending and NOT fake Buena Amistad · 1 pt
+    const postcardOnlyList = attachPostcardVivillonToFriend(
+      [],
+      'TrainerPending',
+      'marine',
+      day0,
+      'Málaga, Andalucía, España'
+    );
+    expect(postcardOnlyList[0].friendshipLevelPending).toBe(true);
+    expect(computeLuckyEggSummary(postcardOnlyList).totalCount).toBe(0);
+    expect(groupFriendshipsByTier(postcardOnlyList)).toHaveLength(0);
+    expect(resolveKnownFriendshipForFriend(postcardOnlyList, 'TrainerPending')).toBeNull();
+
+    // Scanning hearts afterwards clears pending and preserves Vivillon + location
+    const upgraded = upsertFriendshipEntryWithStatus(postcardOnlyList, {
+      trainerName: 'TrainerPending',
+      targetTier: 'ultra',
+      pointsRemaining: 14,
+      isLuckyFriend: false,
+      updatedAt: day0 + 60_000,
+      source: 'ocr_overlay',
+    });
+    expect(upgraded.entry.friendshipLevelPending).toBeUndefined();
+    expect(upgraded.entry.targetTier).toBe('ultra');
+    expect(upgraded.entry.pointsRemaining).toBe(14);
+    expect(upgraded.entry.vivillonPatternId).toBe('marine');
+    expect(upgraded.entry.vivillonLocations).toEqual(['Málaga, Andalucía, España']);
+    expect(upgraded.stagnantDays).toBe(0);
+
+    // BONUS cross-check: wrapped "Amistad sin\nIgual!" + "+4 Balls" and "INTERCAMBIO REMOTO"
+    const bonusCrossCheck = parseFriendshipOcrText(
+      'TrainerBonus\n¡Consigue 45 puntos de amistad más jugando!\nBONUS\nINTERCAMBIO REMOTO\n+4 Balls'
+    );
+    expect(bonusCrossCheck?.targetTier).toBe('forever');
+    expect(bonusCrossCheck?.pointsRemaining).toBe(45);
+    expect(bonusCrossCheck?.trainerName).toBe('TrainerBonus');
   });
 
   it('resolves postcard Vivillon exact vs border possibilities, learns corrections, and respects linked profile precedence', () => {

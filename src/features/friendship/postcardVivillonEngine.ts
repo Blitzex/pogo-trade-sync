@@ -65,16 +65,16 @@ export function saveLearnedPostcardOverride(locationText: string, patternId: str
 export function mergeRemotePostcardOverrides(remote: Record<string, string> | null | undefined): number {
   if (!remote || typeof remote !== 'object') return 0;
   const local = loadLearnedPostcardOverrides();
-  let added = 0;
+  let changed = 0;
   for (const [k, patternId] of Object.entries(remote)) {
     const cleanKey = normalizePostcardLocationKey(k);
     if (!cleanKey || !VIVILLON_PATTERNS.some((p) => p.id === patternId)) continue;
-    if (!local[cleanKey]) {
+    if (local[cleanKey] !== patternId) {
       local[cleanKey] = patternId;
-      added++;
+      changed++;
     }
   }
-  if (added > 0) {
+  if (changed > 0) {
     runtimePostcardOverrides = local;
     try {
       if (typeof localStorage !== 'undefined') {
@@ -84,7 +84,7 @@ export function mergeRemotePostcardOverrides(remote: Record<string, string> | nu
       // ignore
     }
   }
-  return added;
+  return changed;
 }
 
 interface GeoVivillonRule {
@@ -241,7 +241,7 @@ const SUBREGION_RULES: GeoVivillonRule[] = [
     primaryId: 'archipelago',
     altIds: ['modern'],
     confidence: 'possible',
-    reasonEs: 'Sur de Florida y Puerto Rico son Archipiélago (norte de Florida entra en Moderno).',
+    reasonEs: 'Sur de Florida y Puerto Rico son Isleño (norte de Florida entra en Moderno).',
     reasonEn: 'South Florida & Puerto Rico are Archipelago (North Florida transitions to Modern).',
   },
   {
@@ -411,7 +411,7 @@ const COUNTRY_RULES: GeoVivillonRule[] = [
     primaryId: 'modern',
     altIds: ['high-plains', 'polar', 'archipelago', 'ocean'],
     confidence: 'possible',
-    reasonEs: 'EE. UU. tiene varios motivos según el estado (Moderno este, Estepa oeste, Taiga noreste, Archipiélago sur Florida, Océano Hawái).',
+    reasonEs: 'EE. UU. tiene varios motivos según el estado (Moderno este, Estepa oeste, Taiga noreste, Isleño sur Florida, Océano Hawái).',
     reasonEn: 'US spans multiple regions by state (Modern, High Plains, Polar, Archipelago, Ocean).',
   },
   {
@@ -493,7 +493,7 @@ const COUNTRY_RULES: GeoVivillonRule[] = [
     tokens: ['cuba', 'dominican republic', 'republica dominicana', 'santo domingo', 'jamaica', 'bahamas', 'barbados', 'aruba', 'curacao', 'trinidad', 'haiti', 'cayman', 'bermuda', 'caribbean', 'caribe'],
     primaryId: 'archipelago',
     confidence: 'exact',
-    reasonEs: 'El Caribe corresponde a Archipiélago.',
+    reasonEs: 'El Caribe corresponde a Isleño.',
     reasonEn: 'The Caribbean maps to Archipelago.',
   },
   {

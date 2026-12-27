@@ -10,6 +10,10 @@ import { POKEDEX_BY_ID, formatDexNumber, getPokemonSpriteUrl } from '../data/pok
 import { normalizeToken } from '../data/vivillon';
 import type { FilterCategory } from '../engine/pogoFilterEngine';
 import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
+import {
+  getCostumeUnavailableReason,
+  getUnavailableBadgeLabel,
+} from '../data/availabilityCatalog';
 import type { AppLanguage } from '../types/appTypes';
 import { useI18n } from '../i18n/useI18n';
 import { translateEventText } from '../i18n/dynamicTranslator';
@@ -79,7 +83,9 @@ function translateCostumeName(raw: string, lang: AppLanguage): string {
     .replace(/\bGorro navideño\b/gi, 'Holiday Hat')
     .replace(/\bGorro de invierno\b/gi, 'Winter Hat')
     .replace(/\bGorro \/ Gafas Año Nuevo\b/gi, "New Year's Hat / Glasses")
+    .replace(/\bGorro chistera Año Nuevo\b/gi, "New Year's Top Hat")
     .replace(/\bGorro Año Nuevo\b/gi, "New Year's Hat")
+    .replace(/\bBufanda de Shaymin\b/gi, 'Shaymin Scarf')
     .replace(/\bGorro Meloetta\b/gi, 'Meloetta Hat')
     .replace(/\bGorro de dormir\b/gi, 'Nightcap')
     .replace(/\bGorro Safari\b/gi, 'Safari Hat')
@@ -201,7 +207,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
   onAddCustomCostume,
   onDeleteCustomCostume,
 }) => {
-  const { lang, t } = useI18n();
+  const { lang, isEn, t } = useI18n();
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'missing' | 'unregistered' | 'all' | 'obtained'>('missing');
   const [showAdd, setShowAdd] = useState(false);
@@ -515,19 +521,37 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                 </div>
 
                 <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
-                  <img
-                    src={previewUrl}
-                    alt={displaySpeciesName}
-                    loading="lazy"
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      if (el.src !== fallbackUrl) el.src = fallbackUrl;
-                    }}
-                    className="w-20 h-20 object-contain"
-                  />
-                  <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
-                    {displaySpeciesName}
-                  </div>
+                  {(() => {
+                    const groupUnavailableReason =
+                      group.items.length > 0 &&
+                      group.items.every((it) => getCostumeUnavailableReason(it, category) !== null)
+                        ? getCostumeUnavailableReason(group.items[0], category)
+                        : null;
+                    return (
+                      <>
+                        <img
+                          src={previewUrl}
+                          alt={displaySpeciesName}
+                          loading="lazy"
+                          onError={(e) => {
+                            const el = e.currentTarget;
+                            if (el.src !== fallbackUrl) el.src = fallbackUrl;
+                          }}
+                          className={`w-20 h-20 object-contain${
+                            groupUnavailableReason ? ' grayscale opacity-55' : ''
+                          }`}
+                        />
+                        <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
+                          {displaySpeciesName}
+                        </div>
+                        {groupUnavailableReason && (
+                          <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
+                            {getUnavailableBadgeLabel(groupUnavailableReason, isEn)}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                   <div className="text-[9px] text-zinc-500 truncate w-full">
                     {group.unregisteredCount > 0
                       ? t(`${group.unregisteredCount} sin reg.`, `${group.unregisteredCount} unreg.`)
@@ -631,19 +655,33 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                       onClick={() => toggleObtained(item, st)}
                       className="w-full flex flex-col items-center active:scale-95 transition"
                     >
-                      <img
-                        src={spriteUrl ?? fallbackUrl}
-                        alt={`${displaySpecies} ${displayCostume}`}
-                        loading="lazy"
-                        onError={(e) => {
-                          const el = e.currentTarget;
-                          if (el.src !== fallbackUrl) el.src = fallbackUrl;
-                        }}
-                        className="w-16 h-16 object-contain my-0.5"
-                      />
-                      <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2 min-h-[26px]">
-                        {displayCostume}
-                      </div>
+                      {(() => {
+                        const itemUnavailableReason = getCostumeUnavailableReason(item, category);
+                        return (
+                          <>
+                            <img
+                              src={spriteUrl ?? fallbackUrl}
+                              alt={`${displaySpecies} ${displayCostume}`}
+                              loading="lazy"
+                              onError={(e) => {
+                                const el = e.currentTarget;
+                                if (el.src !== fallbackUrl) el.src = fallbackUrl;
+                              }}
+                              className={`w-16 h-16 object-contain my-0.5${
+                                itemUnavailableReason ? ' grayscale opacity-55' : ''
+                              }`}
+                            />
+                            <div className="text-[11px] font-bold leading-tight text-zinc-900 line-clamp-2 min-h-[26px]">
+                              {displayCostume}
+                            </div>
+                            {itemUnavailableReason && (
+                              <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
+                                {getUnavailableBadgeLabel(itemUnavailableReason, isEn)}
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </button>
 
                     {!readOnly && (

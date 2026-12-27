@@ -125,8 +125,9 @@ export function groupFriendshipsByTier(
   entries: readonly FriendshipTrackerEntry[]
 ): FriendshipTierGroup[] {
   const groups: FriendshipTierGroup[] = [];
+  const activeEntries = entries.filter((e) => !e.friendshipLevelPending);
   for (const tier of FRIENDSHIP_TIER_DISPLAY_ORDER) {
-    const tierEntries = entries
+    const tierEntries = activeEntries
       .filter((e) => e.targetTier === tier)
       .sort((a, b) => {
         if (a.pointsRemaining !== b.pointsRemaining) return a.pointsRemaining - b.pointsRemaining;
@@ -209,39 +210,55 @@ const IGNORED_NAME_PATTERNS: RegExp[] = [
   /^play\s+together/i,
   /^tu\s+pr[oó]ximo/i,
   /^your\s+next/i,
+  /^(amistad|igual|buena|gran|ultra|ultraamistad|inquebrantable|suerte|puntos?|alcanzar|adicionales|remoto|abrir|open|balls?|ataque|polvos|estelares|friends?|forever|best|great|good|lucky|remote|trade)$/i,
 ];
 
 function extractTrainerNameFromLines(lines: string[]): string {
-  // First try the line immediately above the tier ribbon or "amistad con suerte"
+  // Anchor on the first tier ribbon, lucky banner, OR points sentence (in case light-gray ribbon was missed)
   const anchorIdx = lines.findIndex((line) => {
     const n = stripDiacritics(line);
     return (
       n.includes('amistad con suerte') ||
       n.includes('lucky friend') ||
+      n.includes('consigue ') ||
+      n.includes('jugad juntos') ||
+      n.includes('play together') ||
       detectTierFromFragment(line) !== null
     );
   });
 
   const isValidHandle = (raw: string): boolean => {
-    const clean = raw.replace(/^[^A-Za-z0-9_]+|[^A-Za-z0-9_]+$/g, '').trim();
-    if (clean.length < 3 || clean.length > 24) return false;
-    if (clean.includes(' ')) return false;
-    if (!/[A-Za-z]/.test(clean)) return false;
+    const trimmed = raw.trim();
+    if (
+      trimmed.endsWith('!') ||
+      trimmed.endsWith('?') ||
+      trimmed.endsWith('.') ||
+      trimmed.startsWith('¡') ||
+      trimmed.startsWith('¿')
+    ) {
+      return false;
+    }
+    if (trimmed.length < 3 || trimmed.length > 24) return false;
+    if (trimmed.includes(' ')) return false;
+    if (!/^[A-Za-z0-9_]+$/.test(trimmed)) return false;
+    if (!/[A-Za-z]/.test(trimmed)) return false;
     for (const rx of IGNORED_NAME_PATTERNS) {
-      if (rx.test(clean) || rx.test(raw.trim())) return false;
+      if (rx.test(trimmed)) return false;
     }
     return true;
   };
 
   if (anchorIdx > 0) {
-    for (let i = anchorIdx - 1; i >= Math.max(0, anchorIdx - 3); i--) {
-      const candidate = lines[i].replace(/^[^A-Za-z0-9_]+|[^A-Za-z0-9_]+$/g, '').trim();
+    for (let i = anchorIdx - 1; i >= Math.max(0, anchorIdx - 4); i--) {
+      const candidate = lines[i].trim();
       if (isValidHandle(candidate)) return candidate;
     }
   }
 
   for (const line of lines) {
-    const candidate = line.replace(/^[^A-Za-z0-9_]+|[^A-Za-z0-9_]+$/g, '').trim();
+    const n = stripDiacritics(line);
+    if (n === 'bonus' || n.startsWith('intercambio') || n.startsWith('combate')) break;
+    const candidate = line.trim();
     if (isValidHandle(candidate)) return candidate;
   }
 
@@ -261,7 +278,11 @@ export function parseFriendshipOcrText(rawText: string): ParsedFriendshipScan | 
     .map((l) => l.trim())
     .filter(Boolean);
   const full = lines.join(' ');
-  const normFull = stripDiacritics(full);
+  const normFull = stripDiacritics(full).replace(
+    /\b(consigue|ganar|juega|for|earn)\s+([0-9il|o]{1,2})\s+(punt|dias?|day|more|friend)/gi,
+    (_m, lead: string, digits: string, tail: string) =>
+      `${lead} ${digits.replace(/[il|]/gi, '1').replace(/o/gi, '0')} ${tail}`
+  );
 
   const isLuckyFriend =
     /amistad\s+con\s+suerte|proximo\s+intercambio.*suerte|lucky\s+friend|next\s+trade.*lucky/i.test(
@@ -273,7 +294,7 @@ export function parseFriendshipOcrText(rawText: string): ParsedFriendshipScan | 
 
   // Pattern A: Already 5 hearts (Amistad Inquebrantable) cycling 90-point bar for +150k XP + Remote Trade
   const repeatEs = normFull.match(
-    /(?:jugad\s+juntos\s+para\s+ganar|ganar)\s+(\d{1,2})\s+puntos?\s+de\s+amistad\s+mas(?:\s+y\s+obtener\s+bonus)?/
+    /(?:jugad\s+juntos\s+para\s+ganar|para\s+ganar|ganar)\s+(\d{1,2})\s+punt[oa0]s?\s*(?:de\s*)?am[i1l]stad(?:\s+mas)?(?:\s+y\s+obtener\s+bonus)?/
   );
   const repeatEn = normFull.match(
     /(?:play\s+together\s+to\s+earn|earn)\s+(\d{1,2})\s+more\s+friendship\s+points?(?:\s+(?:for|to\s+(?:earn|get))\s+additional\s+bonus)?/
@@ -286,10 +307,10 @@ export function parseFriendshipOcrText(rawText: string): ParsedFriendshipScan | 
   // Pattern B: Standard level-up sentence (ES: "Consigue X puntos de amistad más... para alcanzar una <Tier>!")
   if (pointsRemaining == null) {
     const levelEs = normFull.match(
-      /(?:consigue|juega)\s+(\d{1,2})\s+(?:puntos?\s+de\s+amistad|dias?)\s+mas[\s\S]{0,90}?alcanzar\s+(?:una?\s+)?([^!.]{3,45})/
+      /(?:consigue|juega|conseguir)\s+(\d{1,2})\s+(?:punt[oa0]s?\s*(?:de\s*)?am[i1l]stad|dias?)(?:\s+mas)?[\s\S]{0,120}?alcanzar\s*(?:una?\s*)?([^!.]{3,45})/
     );
     const levelEn = normFull.match(
-      /play\s+together\s+for\s+(\d{1,2})\s+more\s+(?:days?|friendship\s+points?)[\s\S]{0,90}?(?:become|reach)\s+([^!.]{3,45})/
+      /play\s+together\s+for\s+(\d{1,2})\s+more\s+(?:days?|friendship\s+points?)[\s\S]{0,120}?(?:become|reach)\s+([^!.]{3,45})/
     );
     const m = levelEs ?? levelEn;
     if (m) {
@@ -300,10 +321,25 @@ export function parseFriendshipOcrText(rawText: string): ParsedFriendshipScan | 
 
   // Fallback: number + "puntos de amistad" anywhere + ribbon tier detection
   if (pointsRemaining == null) {
-    const looseNum = normFull.match(/(\d{1,2})\s+(?:puntos?\s+de\s+amistad|friendship\s+points?|dias?\s+mas|more\s+days?)/);
+    const looseNum = normFull.match(
+      /(?:(?:consigue|ganar|juega|for|earn)\s+)?(\d{1,2})\s+(?:punt[oa0]s?\s*(?:de\s*)?(?:am[i1l]stad)?|friendship\s+points?|dias?\s+mas|more\s+days?)/
+    );
     if (looseNum) {
       pointsRemaining = Number(looseNum[1]);
     }
+  }
+
+  if (
+    targetTier == null &&
+    (normFull.includes('jugad juntos') ||
+      normFull.includes('bonus adicionales') ||
+      normFull.includes('additional bonus'))
+  ) {
+    targetTier = 'forever_repeat';
+  }
+
+  if (targetTier == null) {
+    targetTier = detectTierFromFragment(normFull);
   }
 
   if (targetTier == null) {
@@ -316,11 +352,49 @@ export function parseFriendshipOcrText(rawText: string): ParsedFriendshipScan | 
     }
   }
 
+  // BONUS & points-range cross-validation (guards against faint ribbons or wrapped lines)
+  const hasRemoteTradeBonus =
+    normFull.includes('intercambio remoto') || normFull.includes('remote trade');
+  if (hasRemoteTradeBonus && targetTier !== 'forever' && targetTier !== 'forever_repeat') {
+    targetTier =
+      normFull.includes('jugad juntos') ||
+      normFull.includes('bonus adicionales') ||
+      normFull.includes('additional bonus') ||
+      normFull.includes('para ganar')
+        ? 'forever_repeat'
+        : 'forever';
+  }
+  if (targetTier == null) {
+    if (/\+\s*4\s*balls?/i.test(normFull)) targetTier = 'best';
+    else if (/\+\s*2\s*balls?/i.test(normFull)) targetTier = 'ultra';
+    else if (/\+\s*1\s*ball\b/i.test(normFull)) targetTier = 'great';
+    else if (
+      normFull.includes('excepto los singulares') ||
+      normFull.includes('except mythical')
+    ) {
+      targetTier = 'good';
+    }
+  }
+
   if (targetTier == null || pointsRemaining == null || !Number.isFinite(pointsRemaining)) {
     return null;
   }
 
   const clampedPoints = Math.max(1, Math.min(90, Math.round(pointsRemaining)));
+  // Impossible points-vs-tier sanity repair using visible BONUS clues
+  if (targetTier === 'good' && clampedPoints > 1) {
+    if (hasRemoteTradeBonus) targetTier = 'forever';
+    else if (/\+\s*4\s*balls?/i.test(normFull) || clampedPoints > 30) targetTier = 'best';
+    else if (/\+\s*2\s*balls?/i.test(normFull) || clampedPoints > 7) targetTier = 'ultra';
+    else targetTier = 'great';
+  } else if (targetTier === 'great' && clampedPoints > 7) {
+    if (hasRemoteTradeBonus) targetTier = 'forever';
+    else if (/\+\s*4\s*balls?/i.test(normFull) || clampedPoints > 30) targetTier = 'best';
+    else targetTier = 'ultra';
+  } else if (targetTier === 'ultra' && clampedPoints > 30) {
+    targetTier = hasRemoteTradeBonus ? 'forever' : 'best';
+  }
+
   const trainerName = extractTrainerNameFromLines(lines);
 
   return {
@@ -339,7 +413,9 @@ export function getTierXp(tier: FriendshipTargetTier): { base: number; luckyEgg:
 export function computeLuckyEggSummary(
   entries: readonly FriendshipTrackerEntry[]
 ): LuckyEggSummary {
-  const sorted = [...entries].sort((a, b) => {
+  const sorted = entries
+    .filter((e) => !e.friendshipLevelPending)
+    .sort((a, b) => {
     if (a.pointsRemaining !== b.pointsRemaining) return a.pointsRemaining - b.pointsRemaining;
     const xpDiff = getTierXp(b.targetTier).base - getTierXp(a.targetTier).base;
     if (xpDiff !== 0) return xpDiff;
@@ -425,6 +501,7 @@ export function resolveKnownFriendshipForFriend(
   const normUser = (friendNormalizedUsername || normalizeFriendHandle(friendUsername)).toLowerCase();
   const normHandle = normalizeFriendHandle(friendUsername);
   const found = entries.find((e) => {
+    if (e.friendshipLevelPending) return false;
     if (e.linkedAccountUsername && e.linkedAccountUsername.toLowerCase() === normUser) {
       return true;
     }
@@ -481,7 +558,7 @@ export function upsertFriendshipEntryWithStatus(
   let stagnantConfirmedSince: number | undefined = prev?.stagnantConfirmedSince;
   let stagnantDays = 0;
 
-  if (prev) {
+  if (prev && !prev.friendshipLevelPending) {
     const sameTier = prev.targetTier === incoming.targetTier;
     const samePoints = prev.pointsRemaining === clampedPoints;
     if (sameTier && samePoints) {
@@ -518,6 +595,7 @@ export function upsertFriendshipEntryWithStatus(
     updatedAt: nowMs,
     source: incoming.source,
     vivillonPatternId: incoming.vivillonPatternId ?? prev?.vivillonPatternId,
+    vivillonLocations: incoming.vivillonLocations ?? prev?.vivillonLocations,
     linkedAccountUsername: incoming.linkedAccountUsername ?? prev?.linkedAccountUsername,
     lastSyncedBy: incoming.lastSyncedBy ?? prev?.lastSyncedBy,
     remoteTradeAvailable: nextRemoteAvailable,
@@ -540,22 +618,37 @@ export function upsertFriendshipEntry(
 }
 
 /**
- * Attaches a Vivillon pattern learned from a gift postcard to a trainer's internal XP entry.
+ * Attaches a Vivillon pattern (and optional postcard location) learned from a gift postcard
+ * to a trainer's internal XP entry.
  * If the trainer is not yet tracked, creates a placeholder entry so their Vivillon pattern is remembered.
  */
 export function attachPostcardVivillonToFriend(
   existing: readonly FriendshipTrackerEntry[],
   senderName: string,
   patternId: string,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  locationText?: string
 ): FriendshipTrackerEntry[] {
   const clean = senderName.replace(/^[^A-Za-z0-9_.-]+|[^A-Za-z0-9_.-]+$/g, '').trim();
   if (!clean || !patternId) return [...existing];
+  const cleanLoc = (locationText || '').replace(/\s+/g, ' ').trim();
+  const mergeLocations = (prevLocs?: string[]): string[] | undefined => {
+    if (!cleanLoc) return prevLocs;
+    const normNew = normalizeLocToken(cleanLoc);
+    const filtered = (prevLocs ?? []).filter((l) => normalizeLocToken(l) !== normNew);
+    return [cleanLoc, ...filtered].slice(0, 6);
+  };
   const id = normalizeFriendHandle(clean);
   const prev = existing.find((e) => e.id === id);
   if (prev) {
     return existing.map((e) =>
-      e.id === id ? { ...e, vivillonPatternId: patternId } : e
+      e.id === id
+        ? {
+            ...e,
+            vivillonPatternId: patternId,
+            vivillonLocations: mergeLocations(e.vivillonLocations),
+          }
+        : e
     );
   }
   return [
@@ -563,14 +656,142 @@ export function attachPostcardVivillonToFriend(
       id,
       trainerName: clean,
       targetTier: 'good',
-      pointsRemaining: 1,
+      pointsRemaining: 0,
       isLuckyFriend: false,
       updatedAt: nowMs,
       source: 'ocr_screenshot',
       vivillonPatternId: patternId,
+      ...(cleanLoc ? { vivillonLocations: [cleanLoc] } : {}),
+      friendshipLevelPending: true,
     },
     ...existing,
   ];
+}
+
+function normalizeLocToken(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9,\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export interface ParsedVivillonDispute {
+  locationKey: string;
+  currentPatternId: string;
+  proposedPatternId: string;
+  reporterUsername?: string;
+}
+
+/**
+ * Extracts structured fields from an automated `vivillon_dispute` feedback report.
+ */
+export function parseVivillonDisputeMessage(message: string): ParsedVivillonDispute | null {
+  const m = message.match(
+    /Disputa Vivillon para "([^"]+)":\s*guardado por defecto\s*=\s*([a-z0-9_-]+)[^·]*·\s*propuesto por @([^\s=]+)\s*=\s*([a-z0-9_-]+)/i
+  );
+  if (!m) return null;
+  return {
+    locationKey: m[1].trim(),
+    currentPatternId: m[2].trim().toLowerCase(),
+    reporterUsername: m[3].trim(),
+    proposedPatternId: m[4].trim().toLowerCase(),
+  };
+}
+
+export interface VivillonDisputeFriendSuggestion {
+  trainerName: string;
+  matchKind: 'exact_location' | 'same_region' | 'same_pattern';
+  matchedLocation?: string;
+  vivillonPatternId?: string;
+}
+
+/**
+ * Finds which of the user's own Pokémon GO friends are best to open a gift from
+ * in order to manually verify a disputed Vivillon location.
+ */
+export function findFriendsToVerifyVivillonDispute(
+  dispute: ParsedVivillonDispute,
+  entries: readonly FriendshipTrackerEntry[],
+  limit = 8
+): VivillonDisputeFriendSuggestion[] {
+  const normKey = normalizeLocToken(dispute.locationKey);
+  const keySegments = normKey
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 3);
+  const keyWords = new Set(
+    normKey
+      .split(/[\s,/-]+/)
+      .map((w) => w.trim())
+      .filter((w) => w.length >= 4)
+  );
+
+  const exact: VivillonDisputeFriendSuggestion[] = [];
+  const region: VivillonDisputeFriendSuggestion[] = [];
+  const pattern: VivillonDisputeFriendSuggestion[] = [];
+
+  for (const entry of entries) {
+    const locs = entry.vivillonLocations ?? [];
+    let bestExactLoc: string | undefined;
+    let bestRegionLoc: string | undefined;
+
+    for (const loc of locs) {
+      const normLoc = normalizeLocToken(loc);
+      if (!normLoc) continue;
+      if (
+        normLoc === normKey ||
+        (normKey.length >= 4 && (normLoc.includes(normKey) || normKey.includes(normLoc)))
+      ) {
+        bestExactLoc = loc;
+        break;
+      }
+      const locSegments = normLoc
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 3);
+      const sharedSegment =
+        keySegments.some((ks) => locSegments.some((ls) => ls === ks || ls.includes(ks) || ks.includes(ls)));
+      const sharedWord =
+        !sharedSegment &&
+        normLoc
+          .split(/[\s,/-]+/)
+          .some((w) => w.length >= 4 && keyWords.has(w));
+      if (sharedSegment || sharedWord) {
+        bestRegionLoc = bestRegionLoc ?? loc;
+      }
+    }
+
+    if (bestExactLoc) {
+      exact.push({
+        trainerName: entry.trainerName,
+        matchKind: 'exact_location',
+        matchedLocation: bestExactLoc,
+        vivillonPatternId: entry.vivillonPatternId,
+      });
+    } else if (bestRegionLoc) {
+      region.push({
+        trainerName: entry.trainerName,
+        matchKind: 'same_region',
+        matchedLocation: bestRegionLoc,
+        vivillonPatternId: entry.vivillonPatternId,
+      });
+    } else if (
+      entry.vivillonPatternId &&
+      (entry.vivillonPatternId === dispute.currentPatternId ||
+        entry.vivillonPatternId === dispute.proposedPatternId)
+    ) {
+      pattern.push({
+        trainerName: entry.trainerName,
+        matchKind: 'same_pattern',
+        vivillonPatternId: entry.vivillonPatternId,
+      });
+    }
+  }
+
+  return [...exact, ...region, ...pattern].slice(0, limit);
 }
 
 /**

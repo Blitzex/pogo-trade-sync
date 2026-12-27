@@ -1,4 +1,6 @@
 import type { CategoryState, EventInterestLevel, EventTargetMark } from '../../types/appTypes';
+import { FORM_GROUPS_BY_DEX } from '../../data/pokemonForms';
+import { normalizeToken } from '../../data/vivillon';
 import type { EventCustomEntry, EventSectionTemplate, EventTemplate } from './eventsCatalog';
 
 export type EventMarkTag = '100%' | 'Shiny' | 'Shundo' | 'PvP' | 'XXL';
@@ -62,7 +64,7 @@ export function isEventVisibleInPlanner(event: EventTemplate, nowMs = Date.now()
 }
 
 const ROUTINE_ROTATION_REGEX =
-  /incursiones?\s+(5|osc|mega|de\s+nivel)|megaincursiones|shadow\s+raid|raid\s+battles?|raid\s+hour|hora\s+de\s+incursiones|combates?\s+max|lunes\s+max|max\s+(battles?|mondays?)|hora\s+destacada|spotlight\s+hour/i;
+  /incursiones?\s+(5|osc|mega|de\s+nivel)|megaincursiones|shadow\s+raid|raid\s+battles?|raid\s+hour|hora\s+de\s+incursiones|combates?\s+max|lunes\s+max|max\s+(battles?|mondays?)|hora\s+destacada|spotlight\s+hour|misiones?\s+de\s+temporada|seasonal\s+(field\s+)?research/i;
 
 const MAJOR_THEMED_EVENT_REGEX =
   /día\s+de\s+la\s+comunidad|community\s+day|día\s+de\s+eclosión|hatch\s+day|día\s+de\s+incursiones|raid\s+day|tour\s+de\s+pokémon|go\s+fest|área\s+silvestre|wild\s+area|fiestas|navidad|halloween|año\s+nuevo|primavera|verano|otoño|invierno|festival/i;
@@ -130,9 +132,14 @@ export function groupEventsForPlanner(
       .map((ev) => parseEventTimestampMs(ev.endsAt))
       .filter((x): x is number => x !== null);
 
+    const hasMissionsInBundle = routineRotations.some((ev) =>
+      /misiones?\s+de\s+temporada|seasonal/i.test(ev.name)
+    );
     out.push({
       id: 'active-rotations-bundle',
-      name: 'Rotación activa (Incursiones y Max)',
+      name: hasMissionsInBundle
+        ? 'Rotación activa (Incursiones, Max y Misiones)'
+        : 'Rotación activa (Incursiones y Max)',
       dateRange: `En curso · ${routineRotations.length} rotaciones agrupadas`,
       category: 'weekly',
       isTemporaryEvent: true,
@@ -187,14 +194,161 @@ function isUnownLetterObtained(cat: CategoryState, letter: string): boolean {
  * - Any explicit manual choice already saved in `existingMarks` is ALWAYS preserved so the
  *   user can freely switch any Pokémon between Prioridad, Interesa, and Paso at any time.
  */
+const BASE_FORM_NOTE_TOKENS = new Set([
+  'normal',
+  'base',
+  'estandar',
+  'standard',
+  'kanto',
+  'johto',
+  'hoenn',
+  'sinnoh',
+  'teselia',
+  'unova',
+  'kalos',
+  'modificada',
+  'altered',
+  'avatar',
+  'incarnate',
+  'guerrero',
+  'hero',
+  'tierra',
+  'land',
+]);
+
+/** Canonical form token aliases so Spanish/English notes & event labels match seamlessly */
+const FORM_TOKEN_ALIASES: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['origen', ['origen', 'origin']],
+  ['modificada', ['modificada', 'altered']],
+  ['alola', ['alola', 'alolan']],
+  ['galar', ['galar', 'galarian']],
+  ['hisui', ['hisui', 'hisuian']],
+  ['paldea', ['paldea', 'paldean']],
+  ['totem', ['totem', 'therian']],
+  ['avatar', ['avatar', 'incarnate']],
+  ['cielo', ['cielo', 'sky']],
+  ['tierra', ['tierra', 'land']],
+  ['espada', ['espada', 'crowned sword', 'sword']],
+  ['escudo', ['escudo', 'crowned shield', 'shield']],
+  ['vetusto', ['vetusto', 'original color']],
+  ['crepuscular', ['crepuscular', 'dusk']],
+  ['diurno', ['diurno', 'midday']],
+  ['nocturno', ['nocturno', 'midnight']],
+  ['oeste', ['oeste', 'west']],
+  ['este', ['este', 'east']],
+  ['macho', ['macho', 'male']],
+  ['hembra', ['hembra', 'female']],
+  ['ataque', ['ataque', 'attack']],
+  ['defensa', ['defensa', 'defense']],
+  ['velocidad', ['velocidad', 'speed']],
+  ['sol', ['sol', 'sunny']],
+  ['lluvia', ['lluvia', 'rainy']],
+  ['nieve', ['nieve', 'hielo', 'snowy']],
+  ['calor', ['calor', 'heat']],
+  ['lavado', ['lavado', 'wash']],
+  ['frio', ['frio', 'frost']],
+  ['ventilador', ['ventilador', 'fan']],
+  ['corte', ['corte', 'mow']],
+  ['planta', ['planta', 'plant']],
+  ['arena', ['arena', 'sandy']],
+  ['basura', ['basura', 'trash']],
+  ['blanco', ['blanco', 'white']],
+  ['negro', ['negro', 'black']],
+  ['brusco', ['brusco', 'single strike']],
+  ['fluido', ['fluido', 'rapid strike']],
+];
+
+function canonicalizeFormTokens(raw: string): string[] {
+  const norm = normalizeToken(raw.replace(/^\/+/, ''));
+  if (!norm) return [];
+  const padded = ` ${norm.replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const found = new Set<string>();
+  for (const [canon, aliases] of FORM_TOKEN_ALIASES) {
+    for (const alias of aliases) {
+      if (padded.includes(` ${alias} `)) {
+        found.add(canon);
+        break;
+      }
+    }
+  }
+  return Array.from(found);
+}
+
+/**
+ * Form-aware check: determines whether a specific event encounter (base form OR alternate/regional form)
+ * is actually missing in `cat`.
+ * - If the user has bare `483` (no form notes), ANY Dialga form matches (`true`).
+ * - If the user has `483,//origen` (already obtained normal Dialga, only needs Origin Forme!),
+ *   base `Dialga` returns `false` while `Dialga (Forma Origen)` returns `true`!
+ * - Conversely, if the user has `483,//normal`, `Dialga (Forma Origen)` returns `false`.
+ */
+export function isEventEntryWantedInCategory(
+  cat: CategoryState,
+  dexId: number,
+  formHintText = ''
+): boolean {
+  const entry = cat.filter.dexEntries.find((e) => e.dexId === dexId);
+  if (!entry) return false;
+  const rawNotes = (entry.notes ?? [])
+    .map((n) => normalizeToken(n.replace(/^\/+/, '')))
+    .filter(Boolean);
+  if (rawNotes.length === 0) return true;
+
+  const group = FORM_GROUPS_BY_DEX.get(dexId);
+  const validVariantTokens = new Set<string>();
+  if (group) {
+    for (const v of group.variants) {
+      if (v.regionTag) validVariantTokens.add(normalizeToken(v.regionTag));
+      for (const tok of canonicalizeFormTokens(v.label)) validVariantTokens.add(tok);
+    }
+  }
+
+  // Extract ONLY notes that actually specify a form (ignore unrelated personal notes like //fondo, //disfraz)
+  const wantedFormTokens = new Set<string>();
+  let explicitlyWantsBase = false;
+  for (const note of rawNotes) {
+    if (BASE_FORM_NOTE_TOKENS.has(note)) {
+      explicitlyWantsBase = true;
+      wantedFormTokens.add(note);
+      continue;
+    }
+    const canons = canonicalizeFormTokens(note);
+    if (canons.length > 0) {
+      for (const c of canons) {
+        if (BASE_FORM_NOTE_TOKENS.has(c)) explicitlyWantsBase = true;
+        wantedFormTokens.add(c);
+      }
+    } else if (validVariantTokens.has(note)) {
+      wantedFormTokens.add(note);
+    }
+  }
+
+  // If the user's notes were non-form tags (e.g. //fondo, //intercambio), keep species wanted
+  if (wantedFormTokens.size === 0) return true;
+
+  // Determine which form the event entry represents
+  const hintClean = normalizeToken(formHintText);
+  // Mega raids yield the base non-Mega species when caught
+  const isMegaOnly = hintClean.includes('mega');
+  const eventForms = isMegaOnly
+    ? []
+    : canonicalizeFormTokens(formHintText).filter((t) => !BASE_FORM_NOTE_TOKENS.has(t));
+
+  if (eventForms.length === 0) {
+    // Base / normal species in event: only wanted if user explicitly wants base/normal form
+    return explicitlyWantsBase;
+  }
+
+  // Non-base form in event (e.g. Dialga Forma Origen, Darumaka de Galar): match if ANY form token overlaps
+  return eventForms.some((ef) => wantedFormTokens.has(ef));
+}
+
 export function autoMatchEventWithLists(
   event: EventTemplate,
   myHundo: CategoryState,
   myShiny: CategoryState,
   existingMarks: Record<string, EventTargetMark> = {}
 ): Record<string, EventTargetMark> {
-  const hundoWanted = new Set(myHundo.filter.dexEntries.map((e) => e.dexId));
-  const shinyWanted = new Set(myShiny.filter.dexEntries.map((e) => e.dexId));
   const next: Record<string, EventTargetMark> = { ...existingMarks };
 
   for (const sec of event.sections) {
@@ -235,8 +389,9 @@ export function autoMatchEventWithLists(
         if (next[key] && !custom.defaultInterested) {
           continue;
         }
-        const wantsHundo = hundoWanted.has(custom.dexId);
-        const wantsShiny = shinyWanted.has(custom.dexId);
+        const formHint = `${custom.displayName ?? ''} ${custom.markKey ?? ''} ${custom.subtitle ?? ''}`;
+        const wantsHundo = isEventEntryWantedInCategory(myHundo, custom.dexId, formHint);
+        const wantsShiny = isEventEntryWantedInCategory(myShiny, custom.dexId, formHint);
         const tagSet = new Set<EventMarkTag>(custom.defaultTags ?? []);
         if (wantsHundo) tagSet.add('100%');
         if (wantsShiny) tagSet.add('Shiny');
@@ -262,8 +417,8 @@ export function autoMatchEventWithLists(
       if (next[key]) {
         continue;
       }
-      const wantsHundo = hundoWanted.has(dexId);
-      const wantsShiny = shinyWanted.has(dexId);
+      const wantsHundo = isEventEntryWantedInCategory(myHundo, dexId, '');
+      const wantsShiny = isEventEntryWantedInCategory(myShiny, dexId, '');
       const tags: EventMarkTag[] = [];
       if (wantsHundo) tags.push('100%');
       if (wantsShiny) tags.push('Shiny');

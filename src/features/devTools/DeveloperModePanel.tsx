@@ -40,8 +40,21 @@ import {
 } from '../../services/developerCardService';
 import { tr, useI18n } from '../../i18n/useI18n';
 import { DeveloperCardView } from './DeveloperCardView';
-import type { AppSettings, BugReportItem } from '../../types/appTypes';
+import type { AppSettings, BugReportItem, FriendshipTrackerEntry } from '../../types/appTypes';
 import { isDeveloperAccount } from './devAccountGuard';
+import {
+  findFriendsToVerifyVivillonDispute,
+  parseVivillonDisputeMessage,
+} from '../friendship/friendshipXpEngine';
+import { VIVILLON_PATTERNS, getVivillonLocalizedName } from '../../data/vivillon';
+import { saveRemotePostcardOverride } from '../../services/friendsSyncService';
+import {
+  loadLearnedPostcardOverrides,
+  saveLearnedPostcardOverride,
+} from '../friendship/postcardVivillonEngine';
+import { syncOverlayQuickData } from '../../services/floatingOverlayService';
+import { Capacitor } from '@capacitor/core';
+import { APP_INFO } from '../../config/appInfo';
 
 export { isDeveloperAccount };
 
@@ -57,6 +70,8 @@ export type DeveloperSectionId =
 interface DeveloperModePanelProps {
   section: DeveloperSectionId;
   username: string;
+  profileId?: string;
+  friendshipEntries?: FriendshipTrackerEntry[];
   settings: AppSettings;
   connectionState: string;
   connectionMessage: string;
@@ -172,11 +187,19 @@ const FEEDBACK_META: Record<
     badgeClass: 'bg-emerald-500/18 text-emerald-400 border-emerald-500/35',
     Icon: Heart,
   },
+  vivillon_dispute: {
+    label: 'Disputa Vivillon',
+    enLabel: 'Vivillon dispute',
+    badgeClass: 'bg-amber-500/18 text-amber-400 border-amber-500/35',
+    Icon: Bug,
+  },
 };
 
 export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   section,
   username,
+  profileId,
+  friendshipEntries,
   settings,
   connectionState,
   connectionMessage,
@@ -729,6 +752,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     t(`Sin leer (${unreadFeedbackCount})`, `Unread (${unreadFeedbackCount})`),
                   ],
                   ['bug', t('Errores', 'Bugs')],
+                  ['vivillon_dispute', t('Vivillon', 'Vivillon')],
                   ['suggestion', t('Ideas', 'Ideas')],
                   ['thanks', t('Gracias', 'Thanks')],
                 ] as const
@@ -794,6 +818,163 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     <p className="text-xs text-zinc-800 whitespace-pre-wrap leading-relaxed bg-zinc-50 rounded-2xl p-2.5 border border-zinc-200/60">
                       {item.message}
                     </p>
+
+                    {item.category === 'vivillon_dispute' &&
+                      (() => {
+                        const dispute = parseVivillonDisputeMessage(item.message);
+                        if (!dispute) return null;
+                        const currentPat = VIVILLON_PATTERNS.find(
+                          (p) => p.id === dispute.currentPatternId
+                        );
+                        const proposedPat = VIVILLON_PATTERNS.find(
+                          (p) => p.id === dispute.proposedPatternId
+                        );
+                        const currentLabel = currentPat
+                          ? getVivillonLocalizedName(currentPat, lang)
+                          : dispute.currentPatternId;
+                        const proposedLabel = proposedPat
+                          ? getVivillonLocalizedName(proposedPat, lang)
+                          : dispute.proposedPatternId;
+                        const suggestions = findFriendsToVerifyVivillonDispute(
+                          dispute,
+                          friendshipEntries ?? []
+                        );
+                        return (
+                          <div className="rounded-2xl bg-emerald-500/8 border border-emerald-500/25 p-2.5 space-y-2">
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                              <span className="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 font-bold">
+                                {t('Oficial:', 'Official:')} {currentLabel}
+                              </span>
+                              <span className="text-zinc-400">→</span>
+                              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-extrabold">
+                                {t('Propuesto:', 'Proposed:')} {proposedLabel}
+                              </span>
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="text-[10.5px] font-extrabold text-zinc-800">
+                                {t(
+                                  'Amistades tuyas a las que abrir regalo para comprobarlo (pulsa para copiar nick):',
+                                  'Your friends whose gift you can open to verify (tap to copy nickname):'
+                                )}
+                              </div>
+                              {suggestions.length === 0 ? (
+                                <div className="text-[10.5px] text-zinc-500">
+                                  {t(
+                                    'Ninguna de tus amistades escaneadas tiene postales de esta zona ni de estos motivos todavía.',
+                                    'None of your scanned friends have postcards from this area or patterns yet.'
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {suggestions.map((s) => {
+                                    const badge =
+                                      s.matchKind === 'exact_location'
+                                        ? t('Misma ubicación', 'Exact location')
+                                        : s.matchKind === 'same_region'
+                                          ? t('Misma zona', 'Same area')
+                                          : t('Mismo motivo', 'Same pattern');
+                                    const patObj = s.vivillonPatternId
+                                      ? VIVILLON_PATTERNS.find((p) => p.id === s.vivillonPatternId)
+                                      : null;
+                                    const patName = patObj
+                                      ? getVivillonLocalizedName(patObj, lang)
+                                      : '';
+                                    return (
+                                      <button
+                                        key={`${s.trainerName}-${s.matchKind}`}
+                                        type="button"
+                                        onClick={async () => {
+                                          await copyTextToClipboard(s.trainerName);
+                                          onToast(
+                                            t(
+                                              `Nick «${s.trainerName}» copiado para buscarlo en Pokémon GO`,
+                                              `Nickname "${s.trainerName}" copied to search in Pokémon GO`
+                                            )
+                                          );
+                                        }}
+                                        className={`px-2 py-1 rounded-xl border text-left text-[10px] leading-tight transition active:scale-95 ${
+                                          s.matchKind === 'exact_location'
+                                            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'
+                                            : s.matchKind === 'same_region'
+                                              ? 'bg-sky-500/15 border-sky-500/35 text-sky-600'
+                                              : 'bg-zinc-100 border-zinc-200 text-zinc-700'
+                                        }`}
+                                      >
+                                        <div className="font-extrabold">
+                                          {s.trainerName}{' '}
+                                          <span className="font-semibold opacity-80">· {badge}</span>
+                                        </div>
+                                        {(s.matchedLocation || patName) && (
+                                          <div className="text-[9.5px] opacity-80 truncate max-w-[220px]">
+                                            {s.matchedLocation
+                                              ? `${s.matchedLocation}${patName ? ` (${patName})` : ''}`
+                                              : patName}
+                                          </div>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const session = await loadAccountSession();
+                                  const res = await saveRemotePostcardOverride({
+                                    session,
+                                    username,
+                                    profileId: profileId || 'blitzex',
+                                    locationKey: dispute.locationKey,
+                                    patternId: dispute.proposedPatternId,
+                                    appVersion: APP_INFO.versionName,
+                                    serverUrl: settings.customBackendUrl,
+                                  });
+                                  if (!res.ok) {
+                                    onToast(
+                                      t(
+                                        'No se pudo actualizar el motivo global en el servidor.',
+                                        'Could not update global pattern on server.'
+                                      )
+                                    );
+                                    return;
+                                  }
+                                  saveLearnedPostcardOverride(
+                                    dispute.locationKey,
+                                    dispute.proposedPatternId
+                                  );
+                                  if (
+                                    Capacitor.isNativePlatform() &&
+                                    Capacitor.getPlatform() === 'android'
+                                  ) {
+                                    void syncOverlayQuickData({
+                                      postcardOverridesJson: JSON.stringify(
+                                        loadLearnedPostcardOverrides()
+                                      ),
+                                    });
+                                  }
+                                  if (!item.isRead) {
+                                    await handleToggleFeedbackRead(item);
+                                  }
+                                  onToast(
+                                    t(
+                                      `Aplicado «${proposedLabel}» para «${dispute.locationKey}» para todos`,
+                                      `Applied "${proposedLabel}" for "${dispute.locationKey}" for everyone`
+                                    )
+                                  );
+                                }}
+                                className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10.5px] font-extrabold inline-flex items-center gap-1"
+                              >
+                                <CheckCircle2 className="w-3 h-3" />
+                                {t(`Aplicar «${proposedLabel}» para todos`, `Apply "${proposedLabel}" globally`)}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">
                       <div className="flex items-center gap-1.5">

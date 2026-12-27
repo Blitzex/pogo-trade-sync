@@ -119,6 +119,12 @@ public class FloatingOverlayPlugin extends Plugin {
         if (call.hasOption("cleanerCode")) {
             ed.putString("quick_cleaner_code", call.getString("cleanerCode", ""));
         }
+        if (call.hasOption("postcardOverridesJson")) {
+            ed.putString(
+                PostcardVivillonResolver.KEY_POSTCARD_OVERRIDES,
+                call.getString("postcardOverridesJson", "{}")
+            );
+        }
         if (call.hasOption("telemetryOptOut")) {
             Boolean optOut = call.getBoolean("telemetryOptOut", false);
             TelemetryLogger.setOptOut(ctx, optOut != null && optOut);

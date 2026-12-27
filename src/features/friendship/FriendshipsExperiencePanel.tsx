@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ChevronUp,
   Link2,
+  Pencil,
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -24,6 +25,7 @@ import {
   getVivillonLocalizedName,
   getVivillonSpriteUrl,
 } from '../../data/vivillon';
+import { APP_INFO } from '../../config/appInfo';
 import { TrainerAvatar } from '../../components/TrainerAvatar';
 import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../../engine/ivRenameEngine';
 import { useI18n } from '../../i18n/useI18n';
@@ -34,6 +36,7 @@ import {
   getOverlayStatus,
   recognizeFriendshipImageNative,
   recognizePostcardImageNative,
+  syncOverlayQuickData,
   toggleFloatingOverlayUnified,
   type OverlayStatus,
 } from '../../services/floatingOverlayService';
@@ -74,6 +77,7 @@ import {
 } from './friendshipXpEngine';
 import {
   formatPostcardVivillonVerdict,
+  loadLearnedPostcardOverrides,
   mergeRemotePostcardOverrides,
   normalizePostcardLocationKey,
   resolveVivillonFromPostcardText,
@@ -99,7 +103,11 @@ interface FriendshipsExperiencePanelProps {
   activeRoomCode: string;
   backendMode?: BackendMode;
   customBackendUrl?: string;
-  onChangeFriendshipEntries: (next: FriendshipTrackerEntry[]) => void;
+  onChangeFriendshipEntries: (
+    next:
+      | FriendshipTrackerEntry[]
+      | ((prev: FriendshipTrackerEntry[]) => FriendshipTrackerEntry[])
+  ) => void;
   onSendFriendRequest: (
     query: string
   ) => Promise<{
@@ -185,6 +193,8 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [stagnantAlertExpanded, setStagnantAlertExpanded] = useState(false);
   const [linkingEntryId, setLinkingEntryId] = useState<string | null>(null);
+  const [renamingEntryId, setRenamingEntryId] = useState<string | null>(null);
+  const [renamingDraft, setRenamingDraft] = useState('');
 
   // Tab 2 (Postcard Vivillon OCR Scanner) state
   const [scanningPostcard, setScanningPostcard] = useState(false);
@@ -247,8 +257,21 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
   const stagnantEntries = useMemo(
     () =>
       friendshipEntries
-        .filter((e) => typeof e.stagnantConfirmedSince === 'number' && e.stagnantConfirmedSince > 0)
+        .filter(
+          (e) =>
+            !e.friendshipLevelPending &&
+            typeof e.stagnantConfirmedSince === 'number' &&
+            e.stagnantConfirmedSince > 0
+        )
         .sort((a, b) => (a.stagnantConfirmedSince ?? 0) - (b.stagnantConfirmedSince ?? 0)),
+    [friendshipEntries]
+  );
+
+  const pendingLevelEntries = useMemo(
+    () =>
+      friendshipEntries
+        .filter((e) => Boolean(e.friendshipLevelPending))
+        .sort((a, b) => b.updatedAt - a.updatedAt),
     [friendshipEntries]
   );
 
@@ -272,34 +295,41 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
       if (remote && mergeRemotePostcardOverrides(remote) > 0) {
         setOverrideTick((n) => n + 1);
       }
+      if (isNativeAndroid) {
+        void syncOverlayQuickData({
+          postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
+        });
+      }
     });
     if (isNativeAndroid) {
       void consumePendingFriendshipScansNative().then((queued) => {
         if (queued.length === 0) return;
-        let next = [...friendshipEntries];
-        let count = 0;
         const stagnant: Array<{ name: string; days: number }> = [];
-        for (const item of queued) {
-          if (!item.trainerName) continue;
-          const validTier = FRIENDSHIP_TIER_ORDER.includes(item.targetTier as FriendshipTargetTier)
-            ? (item.targetTier as FriendshipTargetTier)
-            : 'good';
-          const res = upsertFriendshipEntryWithStatus(next, {
-            trainerName: item.trainerName,
-            targetTier: validTier,
-            pointsRemaining: item.pointsRemaining,
-            isLuckyFriend: item.isLuckyFriend,
-            updatedAt: item.updatedAt || Date.now(),
-            source: 'ocr_overlay',
-          });
-          next = res.entries;
-          if (res.stagnantDays >= 7) {
-            stagnant.push({ name: item.trainerName, days: res.stagnantDays });
+        let count = 0;
+        onChangeFriendshipEntries((prev) => {
+          let next = [...prev];
+          for (const item of queued) {
+            if (!item.trainerName) continue;
+            const validTier = FRIENDSHIP_TIER_ORDER.includes(item.targetTier as FriendshipTargetTier)
+              ? (item.targetTier as FriendshipTargetTier)
+              : 'good';
+            const res = upsertFriendshipEntryWithStatus(next, {
+              trainerName: item.trainerName,
+              targetTier: validTier,
+              pointsRemaining: item.pointsRemaining,
+              isLuckyFriend: item.isLuckyFriend,
+              updatedAt: item.updatedAt || Date.now(),
+              source: 'ocr_overlay',
+            });
+            next = res.entries;
+            if (res.stagnantDays >= 7) {
+              stagnant.push({ name: item.trainerName, days: res.stagnantDays });
+            }
+            count++;
           }
-          count++;
-        }
+          return next;
+        });
         if (count > 0) {
-          onChangeFriendshipEntries(next);
           if (stagnant.length === 1) {
             onToast(
               t(
@@ -406,20 +436,36 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
           ? { ...latestMatch, senderName: latestSender || latestMatch.senderName }
           : null
       );
-      let nextList = [...friendshipEntries];
       let attached = 0;
       let lastSynced = '';
+      const validAttachments: Array<{ sender: string; patternId: string; locationText?: string }> = [];
       for (const item of queued) {
         const m = resolveVivillonFromPostcardText(item.rawText || item.locationText || '', knownNames);
         const sender = (item.senderName || m?.senderName || '').trim();
         if (m && m.confidence === 'exact' && sender) {
-          nextList = attachPostcardVivillonToFriend(nextList, sender, m.primary.id);
+          validAttachments.push({
+            sender,
+            patternId: m.primary.id,
+            locationText: item.locationText || m.locationText,
+          });
           attached++;
           lastSynced = sender;
         }
       }
       if (attached > 0) {
-        onChangeFriendshipEntries(nextList);
+        onChangeFriendshipEntries((prev) => {
+          let nextList = [...prev];
+          for (const att of validAttachments) {
+            nextList = attachPostcardVivillonToFriend(
+              nextList,
+              att.sender,
+              att.patternId,
+              Date.now(),
+              att.locationText
+            );
+          }
+          return nextList;
+        });
         setPostcardSyncedFriend(lastSynced);
       } else {
         setPostcardSyncedFriend('');
@@ -719,8 +765,14 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
       setPostcardMatch(match ? { ...match, senderName: sender || match.senderName } : null);
       if (match) {
         if (sender && match.confidence === 'exact') {
-          onChangeFriendshipEntries(
-            attachPostcardVivillonToFriend(friendshipEntries, sender, match.primary.id)
+          onChangeFriendshipEntries((prev) =>
+            attachPostcardVivillonToFriend(
+              prev,
+              sender,
+              match.primary.id,
+              Date.now(),
+              res?.locationText || match.locationText
+            )
           );
           setPostcardSyncedFriend(sender);
           onToast(
@@ -756,11 +808,51 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
   ) => {
     if (!locationText.trim() || !patternId) return;
     const effectiveSender = (senderName || postcardSenderName || '').trim();
+    const remoteRes = await saveRemotePostcardOverride({
+      session,
+      username: profile.username,
+      profileId: profile.id,
+      locationKey: normalizePostcardLocationKey(locationText),
+      patternId,
+      appVersion: APP_INFO.versionName,
+      serverUrl: customBackendUrl,
+    });
+
+    if (remoteRes.ok && remoteRes.status === 'disputed') {
+      if (remoteRes.currentPatternId) {
+        saveLearnedPostcardOverride(locationText, remoteRes.currentPatternId);
+        setOverrideTick((n) => n + 1);
+        if (isNativeAndroid) {
+          void syncOverlayQuickData({
+            postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
+          });
+        }
+      }
+      onToast(
+        t(
+          `Ya había un motivo guardado para «${locationText}». Enviado como reporte para revisarlo a mano.`,
+          `A pattern was already saved for "${locationText}". Sent as a report for manual review.`
+        )
+      );
+      return;
+    }
+
     saveLearnedPostcardOverride(locationText, patternId);
     setOverrideTick((n) => n + 1);
+    if (isNativeAndroid) {
+      void syncOverlayQuickData({
+        postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
+      });
+    }
     if (effectiveSender) {
-      onChangeFriendshipEntries(
-        attachPostcardVivillonToFriend(friendshipEntries, effectiveSender, patternId)
+      onChangeFriendshipEntries((prev) =>
+        attachPostcardVivillonToFriend(
+          prev,
+          effectiveSender,
+          patternId,
+          Date.now(),
+          locationText
+        )
       );
       setPostcardSyncedFriend(effectiveSender);
     }
@@ -769,29 +861,25 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
     onToast(
       effectiveSender
         ? t(
-            `¡Aprendido! «${locationText}» → ${patName} (guardado en @${effectiveSender})`,
-            `Learned! "${locationText}" → ${patName} (saved to @${effectiveSender})`
+            `¡Guardado para todos! «${locationText}» → ${patName} (y en @${effectiveSender})`,
+            `Saved for everyone! "${locationText}" → ${patName} (and @${effectiveSender})`
           )
         : t(
-            `¡Aprendido! «${locationText}» → ${patName}`,
-            `Learned! "${locationText}" → ${patName}`
+            `¡Guardado para todos! «${locationText}» → ${patName}`,
+            `Saved for everyone! "${locationText}" → ${patName}`
           )
     );
-    void saveRemotePostcardOverride({
-      session,
-      username: profile.username,
-      profileId: profile.id,
-      locationKey: normalizePostcardLocationKey(locationText),
-      patternId,
-      serverUrl: customBackendUrl,
-    });
   };
 
-  const isVivillonPatternStillWanted = (patternId: string): boolean => {
-    const hundoMap = myHundo.formsObtained ?? {};
-    const shinyMap = myShiny.formsObtained ?? {};
-    const key = `vivillon:${patternId}`;
-    return !hundoMap[key] || !shinyMap[key];
+  const getVivillonPatternNeedStatus = (
+    patternId: string
+  ): { missingHundo: boolean; missingShiny: boolean } => {
+    const hasHundo = Boolean(myHundo.filter?.excludedVivillon?.[patternId]);
+    const hasShiny = Boolean(myShiny.filter?.excludedVivillon?.[patternId]);
+    return {
+      missingHundo: !hasHundo,
+      missingShiny: !hasShiny,
+    };
   };
 
   const renderFriendshipCard = (entry: FriendshipTrackerEntry) => {
@@ -818,9 +906,72 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-sm font-black text-zinc-900 truncate">
-                {entry.trainerName}
-              </span>
+              {renamingEntryId === entry.id ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const clean = renamingDraft.trim();
+                    if (!clean) {
+                      setRenamingEntryId(null);
+                      return;
+                    }
+                    const nextId = normalizeFriendHandle(clean);
+                    const duplicate = friendshipEntries.find(
+                      (item) => item.id === nextId && item.id !== entry.id
+                    );
+                    const renamed: FriendshipTrackerEntry = {
+                      ...entry,
+                      id: nextId,
+                      trainerName: clean,
+                      vivillonPatternId: entry.vivillonPatternId ?? duplicate?.vivillonPatternId,
+                      linkedAccountUsername:
+                        entry.linkedAccountUsername ?? duplicate?.linkedAccountUsername,
+                      updatedAt: Date.now(),
+                    };
+                    const nextList = friendshipEntries
+                      .filter((item) => item.id !== entry.id && item.id !== nextId)
+                      .concat([]);
+                    onChangeFriendshipEntries([renamed, ...nextList]);
+                    setRenamingEntryId(null);
+                    setRenamingDraft('');
+                    onToast(t(`Renombrado a ${clean}`, `Renamed to ${clean}`));
+                  }}
+                  className="inline-flex items-center gap-1"
+                >
+                  <input
+                    type="text"
+                    value={renamingDraft}
+                    onChange={(e) => setRenamingDraft(e.target.value)}
+                    autoFocus
+                    className="w-32 px-2 py-0.5 rounded-lg bg-zinc-100 text-xs font-bold text-zinc-900 border border-zinc-300"
+                  />
+                  <button
+                    type="submit"
+                    aria-label={t('Guardar nick', 'Save nickname')}
+                    className="p-1 rounded-lg team-btn"
+                  >
+                    <Check className="w-3 h-3" />
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <span className="text-sm font-black text-zinc-900 truncate">
+                    {entry.trainerName}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRenamingEntryId(entry.id);
+                      setRenamingDraft(entry.trainerName);
+                    }}
+                    aria-label={t('Editar nick', 'Edit nickname')}
+                    title={t('Corregir nick', 'Fix nickname')}
+                    className="p-1 rounded-lg text-zinc-400 hover:text-zinc-700"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -850,18 +1001,27 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
               >
                 ✨ {entry.isLuckyFriend ? t('Suerte', 'Lucky') : t('Sin suerte', 'Not lucky')}
               </button>
-              {vivPat && (
-                <span
-                  className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[9.5px] font-extrabold"
-                  title={
-                    effViv.fromAccountProfile
-                      ? t('Motivo de su perfil en la app', 'From their app profile')
-                      : t('Detectado por sus postales', 'Detected from their postcards')
-                  }
-                >
-                  🦋 {getVivillonLocalizedName(vivPat, lang)}
-                </span>
-              )}
+              {vivPat && (() => {
+                const vivNeed = getVivillonPatternNeedStatus(vivPat.id);
+                const missingAny = vivNeed.missingHundo || vivNeed.missingShiny;
+                return (
+                  <span
+                    className={`px-2 py-0.5 rounded-full border text-[9.5px] font-extrabold ${
+                      missingAny
+                        ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/35'
+                        : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    }`}
+                    title={
+                      effViv.fromAccountProfile
+                        ? t('Motivo de su perfil en la app', 'From their app profile')
+                        : t('Detectado por sus postales', 'Detected from their postcards')
+                    }
+                  >
+                    🦋 {getVivillonLocalizedName(vivPat, lang)}
+                    {missingAny ? ` · ${t('Falta', 'Need')}` : ''}
+                  </span>
+                );
+              })()}
               {tierInfo.unlocksRemoteTrade && (() => {
                 const remoteOn = isRemoteTradeAvailable(entry);
                 return (
@@ -1678,6 +1838,84 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
               )}
             </div>
           )}
+
+          {/* Postcard-only friends (Vivillon & location saved, waiting for friendship hearts scan) */}
+          {pendingLevelEntries.length > 0 && (
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() => toggleGroupExpanded('pending_level')}
+                className="w-full soft-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left border border-indigo-500/25"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-black text-zinc-900">
+                      {t('Solo postal escaneada (nivel pendiente)', 'Postcard only (level pending)')}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-[10px] font-mono font-bold text-indigo-400">
+                      {pendingLevelEntries.length}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-zinc-500 mt-0.5">
+                    {t(
+                      'Escanea sus corazones de amistad para añadir su nivel y contar su XP (no suman en Buena Amistad).',
+                      'Scan their friendship hearts to add their level and XP (not counted in Good Friend).'
+                    )}
+                  </div>
+                </div>
+                {expandedGroups.pending_level ? (
+                  <ChevronUp className="w-4 h-4 text-zinc-400 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />
+                )}
+              </button>
+              {expandedGroups.pending_level && (
+                <div className="space-y-1.5 pl-1">
+                  {pendingLevelEntries.map((entry) => {
+                    const pat = entry.vivillonPatternId
+                      ? VIVILLON_PATTERNS.find((p) => p.id === entry.vivillonPatternId)
+                      : null;
+                    return (
+                      <div
+                        key={`pending-${entry.id}`}
+                        className="soft-card rounded-2xl px-3 py-2 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-black text-zinc-900 truncate">
+                              {entry.trainerName}
+                            </span>
+                            {pat && (
+                              <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 text-[9.5px] font-extrabold">
+                                🦋 {getVivillonLocalizedName(pat, lang)}
+                              </span>
+                            )}
+                          </div>
+                          {entry.vivillonLocations && entry.vivillonLocations.length > 0 && (
+                            <div className="text-[10px] text-zinc-500 truncate mt-0.5">
+                              {entry.vivillonLocations[0]}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={t(`Eliminar ${entry.trainerName}`, `Remove ${entry.trainerName}`)}
+                          onClick={() =>
+                            onChangeFriendshipEntries((prev) =>
+                              prev.filter((item) => item.id !== entry.id)
+                            )
+                          }
+                          className="p-1.5 rounded-xl bg-rose-500/10 text-rose-400 shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1795,11 +2033,27 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
                               ? t('Exacto', 'Exact')
                               : t('Zona fronteriza', 'Border zone')}
                         </span>
-                        {isVivillonPatternStillWanted(postcardMatch.primary.id) && (
-                          <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 text-[9.5px] font-extrabold">
-                            {t('Te falta', 'Needed')}
-                          </span>
-                        )}
+                        {(() => {
+                          const need = getVivillonPatternNeedStatus(postcardMatch.primary.id);
+                          if (!need.missingHundo && !need.missingShiny) {
+                            return (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[9.5px] font-extrabold">
+                                {t('Lo tienes ✓', 'Obtained ✓')}
+                              </span>
+                            );
+                          }
+                          const label =
+                            need.missingHundo && need.missingShiny
+                              ? t('Te falta (100% y ★)', 'Needed (100% & ★)')
+                              : need.missingHundo
+                                ? t('Te falta (100%)', 'Needed (100%)')
+                                : t('Te falta (★ Shiny)', 'Needed (★ Shiny)');
+                          return (
+                            <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 text-[9.5px] font-extrabold">
+                              {label}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <div className="text-[11px] text-zinc-500 truncate">
                         📍 {postcardMatch.locationText}

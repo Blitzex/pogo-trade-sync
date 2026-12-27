@@ -14,6 +14,7 @@ import { POKEMON_FORM_VARIANTS, applyLiveCombatStatsPatch } from '../data/pokemo
 import { applyLiveShowcaseSizesPatch } from '../data/showcaseSizes';
 import { applyLiveRegionalLocationsPatch } from '../data/regionalLocations';
 import { applyLivePvpMetaRankingsPatch } from '../data/pvpMetaRankings';
+import { applyLiveAvailabilityPatch } from '../data/availabilityCatalog';
 import { tr } from '../i18n/es';
 
 const CACHE_KEY = 'tradesync_pg_catalog_cache_v1';
@@ -87,6 +88,7 @@ export function applyManifestToRuntimeCatalogs(manifest: DataCatalogManifest): n
   totalChanges += applyLiveShowcaseSizesPatch(manifest.showcaseSizeAdditions);
   totalChanges += applyLiveRegionalLocationsPatch(manifest.regionalLocations);
   totalChanges += applyLivePvpMetaRankingsPatch(manifest.pvpMetaRankings);
+  totalChanges += applyLiveAvailabilityPatch(manifest.availability);
 
   if (Array.isArray(manifest.featuredRaidBosses)) {
     const validBosses = manifest.featuredRaidBosses.filter(isValidRaidBossEntry);

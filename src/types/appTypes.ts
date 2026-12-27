@@ -296,6 +296,10 @@ export interface FriendshipTrackerEntry {
   source: 'ocr_screenshot' | 'ocr_overlay' | 'manual' | 'shared_sync';
   /** Learned Vivillon pattern from scanned gift postcards (used only when no linked app profile specifies one) */
   vivillonPatternId?: string;
+  /** Recent postcard location strings seen from this friend (used to match Vivillon disputes to check gifts) */
+  vivillonLocations?: string[];
+  /** True when the entry was created only from a gift postcard scan and real friendship hearts haven't been scanned yet */
+  friendshipLevelPending?: boolean;
   /** Optional normalized username of a TradeSync PG friend account linked to this PoGO friend for mutual XP sync */
   linkedAccountUsername?: string;
   /** Display name of who last synced this mutual progress (if linked) */

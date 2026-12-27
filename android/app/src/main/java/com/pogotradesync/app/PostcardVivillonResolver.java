@@ -24,6 +24,33 @@ import org.json.JSONObject;
 public final class PostcardVivillonResolver {
 
     private static final String KEY_PENDING_POSTCARDS = "pending_postcard_scans_v1";
+    public static final String KEY_POSTCARD_OVERRIDES = "postcard_vivillon_overrides_v1";
+
+    /** Official Spanish (España) Pokémon GO names for all 18 regional Vivillon patterns (100% synced with vivillon.ts). */
+    public static String patternNameEs(String patternId) {
+        if (patternId == null) return "";
+        switch (patternId.trim().toLowerCase(Locale.ROOT)) {
+            case "icy-snow": return "Polar";
+            case "polar": return "Taiga";
+            case "tundra": return "Tundra";
+            case "continental": return "Continental";
+            case "garden": return "Vergel";
+            case "elegant": return "Oriental";
+            case "meadow": return "Floral";
+            case "modern": return "Moderno";
+            case "marine": return "Marino";
+            case "archipelago": return "Isleño";
+            case "high-plains": return "Estepa";
+            case "sandstorm": return "Desierto";
+            case "river": return "Oasis";
+            case "monsoon": return "Monzón";
+            case "savanna": return "Pantano";
+            case "sun": return "Solar";
+            case "ocean": return "Océano";
+            case "jungle": return "Jungla";
+            default: return "";
+        }
+    }
 
     public static final class PostcardResult {
         public final boolean found;
@@ -124,7 +151,7 @@ public final class PostcardVivillonResolver {
         new Rule("Oriental", "elegant", "", true, "tokyo", "tokio", "osaka", "kyoto", "kioto", "yokohama", "nagoya", "fukuoka", "hiroshima", "sendai", "kobe", "chiba", "saitama", "kanagawa"),
         new Rule("Océano", "ocean", "", true, "hawaii", "hawai", "honolulu", "maui", "oahu", "guam", "fiji", "fiyi", "tahiti", "reunion", "mauritius", "maldives"),
         new Rule("Polar", "icy-snow", "", true, "finland", "finlandia", "helsinki", "tampere", "oulu", "tromso", "lapland", "laponia"),
-        new Rule("Archipiélago", "archipelago", "Moderno", false, "miami", "orlando", "tampa", "florida", "puerto rico"),
+        new Rule("Isleño", "archipelago", "Moderno", false, "miami", "orlando", "tampa", "florida", "puerto rico"),
         new Rule("Estepa", "high-plains", "", true, "california", "los angeles", "san francisco", "oregon", "washington", "seattle", "nevada", "arizona", "utah", "colorado", "idaho", "montana"),
         new Rule("Moderno", "modern", "", true, "texas", "illinois", "chicago", "ohio", "georgia", "virginia", "north carolina", "tennessee", "alabama", "louisiana", "missouri", "indiana"),
         new Rule("Taiga", "polar", "Moderno", false, "new york", "nueva york", "massachusetts", "boston", "maine", "michigan", "minnesota", "wisconsin", "pennsylvania", "new jersey"),
@@ -138,14 +165,14 @@ public final class PostcardVivillonResolver {
         new Rule("Floral", "meadow", "Marino", false, "lombardia", "milano", "milan", "piemonte", "torino", "veneto", "venezia"),
         new Rule("Marino", "marine", "", true, "roma", "rome", "lazio", "napoli", "sicilia", "toscana", "firenze", "portugal", "greece", "grecia", "croatia", "croacia", "hungary", "romania", "bulgaria", "chile"),
         new Rule("Continental", "continental", "", true, "netherlands", "paises bajos", "belgium", "belgica", "poland", "polonia", "denmark", "dinamarca", "czech", "chequia", "south korea", "corea del sur", "seoul", "seul", "argentina", "uruguay"),
-        new Rule("Archipiélago", "archipelago", "", true, "cuba", "dominican republic", "republica dominicana", "jamaica", "bahamas", "barbados", "aruba", "caribbean", "caribe"),
+        new Rule("Isleño", "archipelago", "", true, "cuba", "dominican republic", "republica dominicana", "jamaica", "bahamas", "barbados", "aruba", "caribbean", "caribe"),
         // Broad country fallbacks (explicit possibilities!)
         new Rule("Marino", "marine", "Floral / Oasis", false, "espana", "spain"),
         new Rule("Continental", "continental", "Floral", false, "alemania", "germany", "deutschland"),
         new Rule("Floral", "meadow", "Continental / Marino", false, "francia", "france"),
         new Rule("Marino", "marine", "Floral", false, "italia", "italy"),
         new Rule("Oriental", "elegant", "Tundra / Monzón", false, "japon", "japan"),
-        new Rule("Moderno", "modern", "Estepa / Taiga / Archipiélago", false, "estados unidos", "united states", "usa"),
+        new Rule("Moderno", "modern", "Estepa / Taiga / Isleño", false, "estados unidos", "united states", "usa"),
         new Rule("Taiga", "polar", "Polar", false, "canada", "suecia", "sweden"),
         new Rule("Tundra", "tundra", "Polar", false, "noruega", "norway"),
         new Rule("Pantano", "savanna", "Jungla", false, "brasil", "brazil"),
@@ -221,7 +248,40 @@ public final class PostcardVivillonResolver {
         return best;
     }
 
+    private static String lookupLearnedOverridePatternId(Context ctx, String locationText) {
+        if (ctx == null || locationText == null || locationText.trim().isEmpty()) return "";
+        try {
+            SharedPreferences prefs = ctx.getSharedPreferences(TelemetryLogger.PREFS_NAME, Context.MODE_PRIVATE);
+            String json = prefs.getString(KEY_POSTCARD_OVERRIDES, "");
+            if (json == null || json.isEmpty()) return "";
+            JSONObject map = new JSONObject(json);
+            String key = normKey(locationText);
+            if (key.isEmpty()) return "";
+            String direct = map.optString(key, "");
+            if (!direct.isEmpty()) return direct;
+            // Also check comma-stripped key just in case punctuation differed slightly
+            String plain = norm(locationText);
+            return map.optString(plain, "");
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private static String normKey(String s) {
+        if (s == null) return "";
+        String d = Normalizer.normalize(s, Normalizer.Form.NFD);
+        String out = d.replaceAll("[\\p{InCombiningDiacriticalMarks}]", "")
+            .toLowerCase(Locale.ROOT)
+            .replaceAll("\\s+", " ")
+            .trim();
+        return out.length() > 120 ? out.substring(0, 120) : out;
+    }
+
     public static PostcardResult parse(String rawText) {
+        return parse(null, rawText);
+    }
+
+    public static PostcardResult parse(Context ctx, String rawText) {
         if (rawText == null || rawText.trim().length() < 4) {
             return new PostcardResult(false, "", "", "", "", "", false, rawText == null ? "" : rawText);
         }
@@ -321,7 +381,27 @@ public final class PostcardVivillonResolver {
             }
         }
 
-        // 4. Match Vivillon rule from locationText (or full text if greeting was present without comma)
+        // 4. Check user/community-learned overrides synced from foreground app FIRST!
+        if (!locationText.isEmpty()) {
+            String learnedId = lookupLearnedOverridePatternId(ctx, locationText);
+            if (!learnedId.isEmpty()) {
+                String learnedEs = patternNameEs(learnedId);
+                if (!learnedEs.isEmpty()) {
+                    return new PostcardResult(
+                        true,
+                        locationText,
+                        senderName,
+                        learnedEs,
+                        learnedId,
+                        "",
+                        true,
+                        rawText
+                    );
+                }
+            }
+        }
+
+        // 5. Match Vivillon rule from locationText (or full text if greeting was present without comma)
         Rule best = !locationText.isEmpty() ? matchBestRule(locationText) : null;
         if (best == null && greetCleanIdx >= 0) {
             StringBuilder joined = new StringBuilder();

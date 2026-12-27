@@ -137,6 +137,7 @@ import {
   addFriendByQuery,
   declineFriendRequest,
   fetchFriendsState,
+  fetchRemotePostcardOverrides,
   fetchSharedFriendshipXp,
   pushMyFriendSnapshot,
   removeServerFriend,
@@ -193,7 +194,11 @@ import {
   attachPostcardVivillonToFriend,
   upsertFriendshipEntryWithStatus,
 } from './features/friendship/friendshipXpEngine';
-import { resolveVivillonFromPostcardText } from './features/friendship/postcardVivillonEngine';
+import {
+  loadLearnedPostcardOverrides,
+  mergeRemotePostcardOverrides,
+  resolveVivillonFromPostcardText,
+} from './features/friendship/postcardVivillonEngine';
 import {
   consumePendingFriendshipScansNative,
   consumePendingPostcardScansNative,
@@ -962,10 +967,15 @@ export default function App() {
     cloudVaultPulledTokenRef.current = accountSession.sessionToken;
 
     const current = stateRef.current;
+    const latestFriendshipAt = (current.friendshipEntries ?? []).reduce(
+      (max, e) => Math.max(max, e.updatedAt || 0),
+      0
+    );
     const localLatestAt = Math.max(
       current.myHundo.updatedAt || 0,
       current.myShiny.updatedAt || 0,
       current.competition?.updatedAt || 0,
+      latestFriendshipAt,
       accountSession.lastVaultSyncAt || 0
     );
     void pullNewerEncryptedVaultIfAvailable(
@@ -1001,6 +1011,10 @@ export default function App() {
     state.activeProfile?.id,
     state.roomConfig.roomCode,
     state.settings.customBackendUrl,
+    state.settings.radarSettings,
+    state.friendshipEntries,
+    state.luckyTrades,
+    state.eventPlans,
     accountSession?.sessionToken,
   ]);
 
@@ -1271,13 +1285,47 @@ export default function App() {
         // Non-fatal
       }
 
-      // Piggyback Android floating overlay friendship OCR scans on foreground sync
+      // Piggyback Android floating overlay friendship + postcard OCR scans atomically
+      // (apply postcards first so heart scans always upgrade pending entries without losing Vivillon/location)
       try {
-        const pendingScans = await consumePendingFriendshipScansNative();
-        if (pendingScans.length > 0) {
+        const [pendingScans, pendingPostcards] = await Promise.all([
+          consumePendingFriendshipScansNative(),
+          consumePendingPostcardScansNative(),
+        ]);
+        if (pendingPostcards.length > 0) {
+          try {
+            sessionStorage.setItem(
+              'tradesync_last_overlay_postcard_v1',
+              JSON.stringify(pendingPostcards[pendingPostcards.length - 1])
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
+        if (pendingScans.length > 0 || pendingPostcards.length > 0) {
           const stagnantAlerts: Array<{ name: string; days: number }> = [];
+          let attachedCount = 0;
           setState((prev) => {
             let nextList = [...(prev.friendshipEntries ?? [])];
+            const knownNames = [
+              ...nextList.map((e) => e.trainerName),
+              ...pendingScans.map((s) => s.trainerName).filter(Boolean),
+            ];
+            for (const item of pendingPostcards) {
+              const raw = item.rawText || item.locationText || '';
+              const match = resolveVivillonFromPostcardText(raw, knownNames);
+              const sender = (item.senderName || match?.senderName || '').trim();
+              if (match && match.confidence === 'exact' && sender) {
+                nextList = attachPostcardVivillonToFriend(
+                  nextList,
+                  sender,
+                  match.primary.id,
+                  Date.now(),
+                  item.locationText || match.locationText
+                );
+                attachedCount++;
+              }
+            }
             for (const item of pendingScans) {
               if (!item.trainerName) continue;
               const tier = FRIENDSHIP_TIER_ORDER.includes(item.targetTier as FriendshipTargetTier)
@@ -1314,7 +1362,15 @@ export default function App() {
                 curr.settings.language ?? 'es'
               )
             );
-          } else {
+          } else if (pendingScans.length > 0 && attachedCount > 0) {
+            showToast(
+              tr(
+                `Importadas ${pendingScans.length} amistades y ${attachedCount} postales Vivillon`,
+                `Imported ${pendingScans.length} friendships and ${attachedCount} Vivillon postcards`,
+                curr.settings.language ?? 'es'
+              )
+            );
+          } else if (pendingScans.length > 0) {
             showToast(
               tr(
                 `Importadas ${pendingScans.length} amistades del escáner flotante`,
@@ -1322,40 +1378,7 @@ export default function App() {
                 curr.settings.language ?? 'es'
               )
             );
-          }
-        }
-      } catch {
-        // Non-fatal
-      }
-
-      // Piggyback Android floating overlay postcard OCR scans so Vivillon attaches directly to friends' XP cards
-      try {
-        const pendingPostcards = await consumePendingPostcardScansNative();
-        if (pendingPostcards.length > 0) {
-          try {
-            sessionStorage.setItem(
-              'tradesync_last_overlay_postcard_v1',
-              JSON.stringify(pendingPostcards[pendingPostcards.length - 1])
-            );
-          } catch {
-            // ignore storage errors
-          }
-          let attachedCount = 0;
-          setState((prev) => {
-            let nextList = [...(prev.friendshipEntries ?? [])];
-            const knownNames = nextList.map((e) => e.trainerName);
-            for (const item of pendingPostcards) {
-              const raw = item.rawText || item.locationText || '';
-              const match = resolveVivillonFromPostcardText(raw, knownNames);
-              const sender = (item.senderName || match?.senderName || '').trim();
-              if (match && match.confidence === 'exact' && sender) {
-                nextList = attachPostcardVivillonToFriend(nextList, sender, match.primary.id);
-                attachedCount++;
-              }
-            }
-            return attachedCount > 0 ? { ...prev, friendshipEntries: nextList } : prev;
-          });
-          if (attachedCount > 0) {
+          } else if (attachedCount > 0) {
             showToast(
               tr(
                 `Vivillon sincronizado en ${attachedCount} amistad${attachedCount === 1 ? '' : 'es'} desde postal`,
@@ -1667,6 +1690,7 @@ export default function App() {
         playedEvents: payload.playedEvents ?? prev.playedEvents ?? [],
         customEvents: payload.customEvents ?? prev.customEvents ?? [],
         bagCleanerPresets: payload.bagCleanerPresets ?? prev.bagCleanerPresets ?? [],
+        friendshipEntries: payload.friendshipEntries ?? prev.friendshipEntries ?? [],
         roomConfig: payload.roomConfig,
         settings: {
           ...prev.settings,
@@ -1820,6 +1844,15 @@ export default function App() {
       cleanerCode,
       top5Json: JSON.stringify(top5ByDex),
       telemetryOptOut: Boolean(state.settings.telemetryOptOut),
+      postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
+    });
+    // Also pull community/personal learned postcard overrides on startup and push to floating overlay
+    void fetchRemotePostcardOverrides(state.settings.customBackendUrl).then((remote) => {
+      if (remote && mergeRemotePostcardOverrides(remote) > 0) {
+        void syncOverlayQuickData({
+          postcardOverridesJson: JSON.stringify(loadLearnedPostcardOverrides()),
+        });
+      }
     });
   }, [
     hydrated,
@@ -1936,24 +1969,29 @@ export default function App() {
     if (isReadOnly) return;
     pushUpdate(
       (prev) => {
-        const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+        const now = Date.now();
+        const note = `Nuevo disfraz: ${item.pokemonName} (${item.costumeName})`;
+        const addToCategory = (cat: CategoryState): CategoryState => ({
+          ...cat,
+          customCostumes: cat.customCostumes.some((c) => c.id === item.id)
+            ? cat.customCostumes
+            : [item, ...cat.customCostumes],
+          costumeStatuses: {
+            ...cat.costumeStatuses,
+            [item.id]: cat.costumeStatuses[item.id] ?? 'wanted',
+          },
+          updatedAt: now,
+          lastChangeNote: note,
+        });
         return {
           ...prev,
-          [key]: {
-            ...prev[key],
-            customCostumes: [item, ...prev[key].customCostumes],
-            costumeStatuses: {
-              ...prev[key].costumeStatuses,
-              [item.id]: 'wanted',
-            },
-            updatedAt: Date.now(),
-            lastChangeNote: `Nuevo disfraz: ${item.pokemonName} (${item.costumeName})`,
-          },
+          myHundo: addToCategory(prev.myHundo),
+          myShiny: addToCategory(prev.myShiny),
         };
       },
       t(
-        `Añadido disfraz ${item.pokemonName} (${item.costumeName})`,
-        `Added costume ${item.pokemonName} (${item.costumeName})`
+        `Añadido disfraz ${item.pokemonName} (${item.costumeName}) en 100% y Shinies`,
+        `Added costume ${item.pokemonName} (${item.costumeName}) to 100% & Shinies`
       ),
       'costume'
     );
@@ -1963,17 +2001,21 @@ export default function App() {
     if (isReadOnly) return;
     pushUpdate(
       (prev) => {
-        const key = category === 'hundo' ? 'myHundo' : 'myShiny';
-        const nextStatuses = { ...prev[key].costumeStatuses };
-        delete nextStatuses[costumeId];
+        const now = Date.now();
+        const removeFromCategory = (cat: CategoryState): CategoryState => {
+          const nextStatuses = { ...cat.costumeStatuses };
+          delete nextStatuses[costumeId];
+          return {
+            ...cat,
+            customCostumes: cat.customCostumes.filter((c) => c.id !== costumeId),
+            costumeStatuses: nextStatuses,
+            updatedAt: now,
+          };
+        };
         return {
           ...prev,
-          [key]: {
-            ...prev[key],
-            customCostumes: prev[key].customCostumes.filter((c) => c.id !== costumeId),
-            costumeStatuses: nextStatuses,
-            updatedAt: Date.now(),
-          },
+          myHundo: removeFromCategory(prev.myHundo),
+          myShiny: removeFromCategory(prev.myShiny),
         };
       },
       'Eliminado disfraz personalizado',
@@ -3629,6 +3671,8 @@ export default function App() {
             <DeveloperModePanel
               section={DEV_SUBTAB_TO_SECTION[subTab as BuiltinSubTab]!}
               username={state.activeProfile.username}
+              profileId={state.activeProfile.id}
+              friendshipEntries={state.friendshipEntries ?? []}
               settings={state.settings}
               connectionState={connectionState}
               connectionMessage={connectionMessage}
@@ -3814,10 +3858,13 @@ export default function App() {
             activeRoomCode={state.roomConfig.roomCode}
             backendMode={state.settings.backendMode}
             customBackendUrl={state.settings.customBackendUrl}
-            onChangeFriendshipEntries={(nextEntries) =>
+            onChangeFriendshipEntries={(nextEntriesOrUpdater) =>
               setState((prev) => ({
                 ...prev,
-                friendshipEntries: nextEntries,
+                friendshipEntries:
+                  typeof nextEntriesOrUpdater === 'function'
+                    ? nextEntriesOrUpdater(prev.friendshipEntries ?? [])
+                    : nextEntriesOrUpdater,
               }))
             }
             onSendFriendRequest={async (query) => {

@@ -35,9 +35,9 @@ export interface AppInfoConfig {
 export const APP_INFO: AppInfoConfig = {
   appName: 'TradeSync PG',
   shortName: 'TradeSync PG',
-  versionName: '3.5.10',
-  versionCode: 45,
-  releaseDate: '2026-12-26',
+  versionName: '3.5.11',
+  versionCode: 46,
+  releaseDate: '2026-12-27',
   repoSlug: 'Blitzex/pogo-trade-sync',
   releasesUrl: 'https://github.com/Blitzex/pogo-trade-sync/releases',
   latestReleaseUrl: 'https://github.com/Blitzex/pogo-trade-sync/releases/latest',

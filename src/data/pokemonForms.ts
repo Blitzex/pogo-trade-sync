@@ -121,6 +121,8 @@ export const POKEAPI_FORM_SPRITE_PATH: Record<string, string> = {
   'f-774-azul': '10140',
   'f-774-anil': '10141',
   'f-774-violeta': '10142',
+  'f-801-normal': '801',
+  'f-801-vetusto': '10147',
   'f-876-macho': '876',
   'f-876-hembra': '10186',
   'f-902-macho': '902',
@@ -241,6 +243,38 @@ const BASE_FORM_GROUPS: PokemonFormGroup[] = RAW_FORM_GROUPS.map((g) => ({
     shinyIconFile: v.s,
   })),
 }));
+
+const MAGEARNA_GROUP: PokemonFormGroup = {
+  dexId: 801,
+  pokemonName: 'Magearna',
+  kind: 'form',
+  variants: [
+    {
+      id: 'f-801-normal',
+      label: 'Forma Normal',
+      regionTag: 'normal',
+      iconFile: null,
+      shinyIconFile: null,
+    },
+    {
+      id: 'f-801-vetusto',
+      label: 'Color Vetusto',
+      regionTag: 'vetusto',
+      iconFile: null,
+      shinyIconFile: null,
+    },
+  ],
+};
+
+// Insert Magearna (#801) and Alcremie (#869) in Dex order
+const magearnaInsertIdx = BASE_FORM_GROUPS.findIndex(
+  (g) => g.kind === 'form' && g.dexId > 801
+);
+if (magearnaInsertIdx >= 0) {
+  BASE_FORM_GROUPS.splice(magearnaInsertIdx, 0, MAGEARNA_GROUP);
+} else {
+  BASE_FORM_GROUPS.push(MAGEARNA_GROUP);
+}
 
 // Insert Alcremie (#869) in Dex order right before Indeedee (#876)
 const alcremieInsertIdx = BASE_FORM_GROUPS.findIndex(
@@ -563,6 +597,7 @@ const FORM_LABEL_EN_MAP: Readonly<Record<string, string>> = {
   Ventilador: 'Fan',
   Corte: 'Mow',
   'Forma Normal': 'Standard Form',
+  'Color Vetusto': 'Original Color',
   'Forma Origen': 'Origin Forme',
   'Forma Modificada': 'Altered Forme',
   'Forma Tierra': 'Land Forme',
