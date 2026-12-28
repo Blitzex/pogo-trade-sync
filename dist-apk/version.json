@@ -1,13 +1,13 @@
 {
-  "versionName": "3.7.0",
-  "versionCode": 50,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.7.0/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Nuevos menús principales Códigos de búsqueda y Colecciones, MegaDex (99 entradas + Nivel Mega 4 Super), GigaDex (34 entradas), diseño unificado en todas las tarjetas y paneles de Pokédex/Vitrinas, y modo temporal de prueba de SVGs propios v4 controlado desde Modo Desarrollador.",
+  "versionName": "3.7.1",
+  "versionCode": 51,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.7.1/PoGO-Trade-Sync.apk",
+  "releaseNotes": "MegaDex y GigaDex con + Forma, Planificador de Eventos en español y diseño unificado, escáner compatible con la UI clásica y la nueva de Pokémon GO (y japonés), avatares y formas en japonés al 100 % y mejoras en los SVGs v4 de prueba.",
   "highlights": [
-    "Menú principal reorganizado en 2 columnas: Códigos de búsqueda (Pokédex, Vivillon, Disfraces, Unown, Limpiar Inventario y Filtros) y Colecciones (MegaDex, GigaDex, Shundos y Nundos)",
-    "MegaDex completo con las 99 Megaevoluciones y Primigenios (incluidas Leyendas Z-A y Mega Dimension) + seguimiento de Nivel Mega 0–4 (Nv.4 Super)",
-    "GigaDex completo con las 34 formas Gigamax y Eternamax, disponibilidad en Pokémon GO y sincronización con amigos",
-    "Unificación visual total en toda la app: tarjetas, acordeones, filtros y modales compartidos (icono regional y alturas corregidos de raíz en todas las vitrinas)"
+    "MegaDex y GigaDex refinados: Mega Clefable y Mega Staraptor activos, Mega Froslass pendiente para enero y variantes de forma agrupadas en + Forma (Mega Meowstic, Mega Magearna, Mega Tatsugiri y Urshifu Gigamax)",
+    "Planificador de Eventos en español y diseño unificado por generación: disfraces, bonus y tareas en vivo traducidos automáticamente al español y japonés con tarjetas alineadas",
+    "Escáner XXL/IV compatible a la vez con la interfaz clásica y la nueva de Pokémon GO (ubicación arriba), soporte OCR en japonés, selector de forma regional en el flotante y vista previa real de sprite y tipos en XXL, PvP y Raids",
+    "Traducción japonesa completa de los 57 avatares de entrenador y formas regionales, arreglo del modal de Novedades, tutoriales actualizados y ajustes en SVGs v4 de prueba (Thundurus, Landorus y Vivillon)"
   ],
-  "publishedAt": "2026-12-28T12:00:00Z"
+  "publishedAt": "2026-12-28T15:46:00Z"
 }
