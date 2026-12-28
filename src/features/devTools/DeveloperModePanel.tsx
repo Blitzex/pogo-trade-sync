@@ -55,6 +55,11 @@ import {
 import { syncOverlayQuickData } from '../../services/floatingOverlayService';
 import { Capacitor } from '@capacitor/core';
 import { APP_INFO } from '../../config/appInfo';
+import {
+  isV4SpritesEnabled,
+  setV4SpritesEnabled,
+  toggleAccountV4SpritesRemote,
+} from '../../services/v4SpritesFlagService';
 
 export { isDeveloperAccount };
 
@@ -147,6 +152,7 @@ interface DevDashboardPayload {
     recent: DevTelemetryRow[];
   };
   bugs: BugReportItem[];
+  v4SpritesTesters?: string[];
 }
 
 function formatShortDate(ms: number, locale: string): string {
@@ -239,6 +245,60 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   });
   const [creditsPreviewBase, setCreditsPreviewBase] = useState<PublicDeveloperCard | null>(null);
   const [savingCredits, setSavingCredits] = useState(false);
+  const [togglingV4User, setTogglingV4User] = useState<string | null>(null);
+  const [localV4Enabled, setLocalV4Enabled] = useState<boolean>(() => isV4SpritesEnabled());
+
+  const myNormalizedUsername = username.trim().toLowerCase();
+  const v4TestersSet = new Set(
+    (dashboard?.v4SpritesTesters ?? []).map((u) => u.trim().toLowerCase())
+  );
+
+  const handleToggleV4SpritesForAccount = async (
+    targetNorm: string,
+    displayName: string,
+    nextEnabled: boolean
+  ) => {
+    const cleanTarget = targetNorm.trim().toLowerCase();
+    if (!cleanTarget) return;
+    setTogglingV4User(cleanTarget);
+    try {
+      const session = await loadAccountSession();
+      const res = await toggleAccountV4SpritesRemote({
+        session,
+        targetNormalizedUsername: cleanTarget,
+        enabled: nextEnabled,
+        serverUrl: settings.customBackendUrl,
+      });
+      if (!res.ok) {
+        onToast(
+          t(
+            `Error al cambiar SVGs v4 (${res.error ?? 'error'})`,
+            `Failed to toggle v4 SVGs (${res.error ?? 'error'})`
+          )
+        );
+        return;
+      }
+      const nextList = res.testers ?? [];
+      setDashboard((prev) => (prev ? { ...prev, v4SpritesTesters: nextList } : prev));
+      if (cleanTarget === myNormalizedUsername) {
+        setV4SpritesEnabled(nextEnabled);
+        setLocalV4Enabled(nextEnabled);
+      }
+      onToast(
+        nextEnabled
+          ? t(
+              `SVGs v4 activados para @${displayName}`,
+              `v4 SVGs enabled for @${displayName}`
+            )
+          : t(
+              `SVGs v4 desactivados para @${displayName} (vuelve a iconos actuales)`,
+              `v4 SVGs disabled for @${displayName} (reverted to standard icons)`
+            )
+      );
+    } finally {
+      setTogglingV4User(null);
+    }
+  };
 
   const allowed = isDeveloperAccount(username);
   const apiBase = (settings.customBackendUrl?.trim() || DEFAULT_TRADESYNC_SERVER_URL).replace(
@@ -655,6 +715,64 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     {t('Sin estado en caché todavía.', 'No cached status yet.')}
                   </div>
                 )}
+              </div>
+
+              {/* Temporary Admin-Only v4 Bespoke SVG Preview Controls (strictly @Blitzex) */}
+              <div className="soft-card rounded-3xl p-4 space-y-2.5 border border-fuchsia-500/30">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5 min-w-0">
+                    <Eye className="w-3.5 h-3.5 text-fuchsia-400 shrink-0" />
+                    <span className="truncate">
+                      {t('Prueba SVGs propios v4 (temporal)', 'v4 Custom SVGs test (temporary)')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={togglingV4User === myNormalizedUsername}
+                    onClick={() => {
+                      const activeNow = dashboard
+                        ? v4TestersSet.has(myNormalizedUsername)
+                        : localV4Enabled;
+                      void handleToggleV4SpritesForAccount(
+                        myNormalizedUsername,
+                        username,
+                        !activeNow
+                      );
+                    }}
+                    className={`shrink-0 px-3 py-1 rounded-full text-[10.5px] font-black border transition active:scale-95 ${
+                      (dashboard ? v4TestersSet.has(myNormalizedUsername) : localV4Enabled)
+                        ? 'bg-fuchsia-500/20 border-fuchsia-500/50 text-fuchsia-400'
+                        : 'bg-zinc-100 border-zinc-200 text-zinc-600'
+                    }`}
+                  >
+                    {togglingV4User === myNormalizedUsername
+                      ? '...'
+                      : (dashboard ? v4TestersSet.has(myNormalizedUsername) : localV4Enabled)
+                        ? t('Activado en mi cuenta', 'ON on my account')
+                        : t('Desactivado en mi cuenta', 'OFF on my account')}
+                  </button>
+                </div>
+                <p className="text-[11px] text-zinc-500 leading-snug">
+                  {t(
+                    'Solo visible en Modo Desarrollador. Al activarlo en tu cuenta o en otra cuenta desde «Cuentas», esa app pasa a mostrar los SVGs propios v4; al desmarcarlo vuelve a los sprites actuales.',
+                    'Visible only in Developer Mode. Toggling it for your account or another account in Accounts switches that user live between v4 bespoke SVGs and standard sprites.'
+                  )}
+                </p>
+                <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                  <span className="font-bold text-zinc-600">
+                    {t(
+                      `Cuentas en test v4: ${v4TestersSet.size}`,
+                      `Accounts in v4 test: ${v4TestersSet.size}`
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateSection?.('accounts')}
+                    className="px-2.5 py-1 rounded-full bg-fuchsia-500/15 text-fuchsia-400 font-bold"
+                  >
+                    {t('Gestionar cuentas →', 'Manage accounts →')}
+                  </button>
+                </div>
               </div>
 
               {/* Opt-in Developer Diagnostic Export (strictly @Blitzex, explicit 1-tap upload & delete) */}
@@ -1155,36 +1273,61 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 border border-zinc-200/80 text-[10px] font-bold text-zinc-700">
-                    {acc.devicePlatform === 'web' ? (
-                      <Monitor className="w-3 h-3 text-sky-500" />
-                    ) : (
-                      <Smartphone
-                        className={`w-3 h-3 ${
-                          acc.devicePlatform === 'ios'
-                            ? 'text-indigo-400'
-                            : acc.devicePlatform === 'android'
-                              ? 'text-emerald-500'
-                              : 'text-zinc-400'
-                        }`}
-                      />
-                    )}
-                    {(acc.deviceLabel ? acc.deviceLabel.replace(/\uFFFD/g, '·') : '') ||
-                      t('Dispositivo sin reportar aún', 'Device not reported yet')}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
-                      acc.appVersion
-                        ? 'bg-indigo-500/12 border-indigo-500/30 text-indigo-400'
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 border border-zinc-200/80 text-[10px] font-bold text-zinc-700">
+                      {acc.devicePlatform === 'web' ? (
+                        <Monitor className="w-3 h-3 text-sky-500" />
+                      ) : (
+                        <Smartphone
+                          className={`w-3 h-3 ${
+                            acc.devicePlatform === 'ios'
+                              ? 'text-indigo-400'
+                              : acc.devicePlatform === 'android'
+                                ? 'text-emerald-500'
+                                : 'text-zinc-400'
+                          }`}
+                        />
+                      )}
+                      {(acc.deviceLabel ? acc.deviceLabel.replace(/\uFFFD/g, '·') : '') ||
+                        t('Dispositivo sin reportar aún', 'Device not reported yet')}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+                        acc.appVersion
+                          ? 'bg-indigo-500/12 border-indigo-500/30 text-indigo-400'
+                          : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
+                      }`}
+                    >
+                      <Tag className="w-2.5 h-2.5" />
+                      {acc.appVersion
+                        ? `v${acc.appVersion}`
+                        : t('Versión anterior', 'Older version')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={togglingV4User === acc.normalizedUsername}
+                    onClick={() =>
+                      void handleToggleV4SpritesForAccount(
+                        acc.normalizedUsername,
+                        acc.username,
+                        !v4TestersSet.has(acc.normalizedUsername)
+                      )
+                    }
+                    className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition active:scale-95 flex items-center gap-1 ${
+                      v4TestersSet.has(acc.normalizedUsername)
+                        ? 'bg-fuchsia-500/20 border-fuchsia-500/50 text-fuchsia-400'
                         : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
                     }`}
                   >
-                    <Tag className="w-2.5 h-2.5" />
-                    {acc.appVersion
-                      ? `v${acc.appVersion}`
-                      : t('Versión anterior', 'Older version')}
-                  </span>
+                    <Eye className="w-2.5 h-2.5 shrink-0" />
+                    {togglingV4User === acc.normalizedUsername
+                      ? '...'
+                      : v4TestersSet.has(acc.normalizedUsername)
+                        ? t('SVGs v4: ON', 'v4 SVGs: ON')
+                        : t('SVGs v4: OFF', 'v4 SVGs: OFF')}
+                  </button>
                 </div>
                 <div className="text-[10.5px] text-zinc-500 flex flex-wrap gap-x-3 gap-y-0.5">
                   <span>

@@ -3,14 +3,11 @@ import {
   Search,
   Plus,
   X,
-  CheckCircle2,
-  Circle,
   GitBranch,
   Trash2,
   ClipboardPaste,
   ChevronDown,
   ChevronUp,
-  Crown,
   ArrowUpDown,
   Layers,
   Globe,
@@ -59,13 +56,12 @@ import {
   isNoteForRegion,
   type DexRegionalClassification,
 } from '../data/pokemonForms';
-import {
-  getSpeciesUnavailableReason,
-  getUnavailableBadgeLabel,
-} from '../data/availabilityCatalog';
+import { getSpeciesUnavailableReason } from '../data/availabilityCatalog';
 import { subscribeDataCatalogUpdates } from '../services/dataCatalogService';
 import { useI18n } from '../i18n/useI18n';
 import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
+import { DexSpeciesCard } from './DexSpeciesCard';
+import { DexGenerationAccordion } from './DexGenerationAccordion';
 
 export interface RegionVisualTheme {
   /** Vivid gradient for progress bar, indicator dot, and 2px card top accent */
@@ -1110,130 +1106,52 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
     const unavailableReason = getSpeciesUnavailableReason(p.id, category);
 
     return (
-      <div
+      <DexSpeciesCard
         key={cardKey}
-        style={
-          isWanted
-            ? { borderColor: genTheme.borderColor }
-            : undefined
+        dexId={p.id}
+        visualRegion={visualRegion}
+        highlighted={isWanted}
+        checked={!isWanted}
+        spriteUrl={spriteUrl}
+        fallbackSpriteUrl={fallbackUrl}
+        title={getLocalizedSpeciesName(p, lang)}
+        imgAlt={
+          regionalContext
+            ? `${getLocalizedSpeciesName(p, lang)} (${localizeRegionName(regionalContext, lang)})`
+            : getLocalizedSpeciesName(p, lang)
         }
-        className={`rounded-xl overflow-hidden border transition flex flex-col ${
-          isWanted
-            ? 'bg-white shadow-xs'
-            : 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
-        }`}
-      >
-        {/* Visible 3px generation game-color gradient accent line */}
-        {isWanted && (
-          <div className="h-[3px] w-full shrink-0" style={{ background: genTheme.barGradient }} />
-        )}
-
-        {/* Pokémon HOME colored top strip: ● N.° 0001 + status */}
-        <div
-          style={
-            isWanted
-              ? { background: genTheme.stripGradient, borderBottomColor: genTheme.borderColor }
-              : undefined
-          }
-          className={`px-2 py-1 flex items-center justify-between gap-1 text-[10px] font-extrabold ${
-            isWanted ? 'text-zinc-900 border-b' : 'bg-zinc-200/70 text-zinc-500'
-          }`}
-        >
-          <span className="font-mono flex items-center gap-1 min-w-0 truncate">
-            <span
-              style={isWanted ? { background: genTheme.barGradient } : undefined}
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                isWanted ? '' : 'bg-emerald-500'
-              }`}
-            />
-            <span className="truncate">
-              {t('N.°', 'No.')} {formatHomeNumber(p.id)}
-            </span>
-          </span>
-          <span className="flex items-center gap-0.5 shrink-0">
-            {isWanted ? (
-              <Circle className="w-2.5 h-2.5 shrink-0 opacity-60" />
-            ) : (
-              <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
-            )}
-          </span>
-        </div>
-
-        {/* Compact Pokémon HOME Sprite Body (tighter padding, zero sprite overlap) */}
-        <button
-          type="button"
-          disabled={readOnly}
-          onClick={() => togglePokemon(p, options)}
-          className="relative px-1 pt-1 pb-1 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
-        >
-          {localizedGeoHint && (
-            <span
-              title={t(
-                `Exclusivo regional: ${localizedGeoHint}`,
-                `Regional exclusive: ${localizedGeoHint}`
-              )}
-              aria-label={`Regional: ${localizedGeoHint}`}
-              className="absolute top-1 right-1 w-4 h-4 rounded-full bg-sky-500/15 border border-sky-500/30 flex items-center justify-center pointer-events-none"
-            >
-              <Globe className="w-2.5 h-2.5 text-sky-400 shrink-0" />
-            </span>
-          )}
-          <img
-            src={spriteUrl}
-            alt={
-              regionalContext
-                ? `${getLocalizedSpeciesName(p, lang)} (${localizeRegionName(regionalContext, lang)})`
-                : getLocalizedSpeciesName(p, lang)
-            }
-            loading="lazy"
-            decoding="async"
-            className={`w-[74px] h-[74px] object-contain${unavailableReason ? ' grayscale opacity-55' : ''}`}
-            onError={(e) => {
-              const el = e.currentTarget;
-              if (el.src !== fallbackUrl) el.src = fallbackUrl;
-            }}
-          />
-          <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-0.5 px-0.5">
-            {getLocalizedSpeciesName(p, lang)}
-          </div>
-          {unavailableReason && (
-            <div
-              title={
-                unavailableReason === 'unreleased'
-                  ? t('Aún no activo en Pokémon GO', 'Not yet released in Pokémon GO')
-                  : t('Shiny aún no activo en Pokémon GO', 'Shiny not yet released in Pokémon GO')
-              }
-              className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full"
-            >
-              {getUnavailableBadgeLabel(unavailableReason, lang)}
-            </div>
-          )}
-          {localSpawnLabel && (
-            <div className="mt-0.5 px-1.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[9px] font-bold truncate max-w-full">
-              {localSpawnLabel}
-            </div>
-          )}
-          {localGlobalLabel && (
-            <div className="mt-0.5 px-1 text-zinc-500 text-[8.5px] font-semibold truncate max-w-full">
-              + {localGlobalLabel}
-            </div>
-          )}
-          {!regionalContext &&
-            (options?.inNativeGen || statusFilter === 'obtained') &&
-            isBaseObtainedOnlyAltMissing && (
-              <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[9px] font-mono font-semibold truncate max-w-full">
-                {t('solo', 'only')} //
-                {cls?.missingAlternateRegions[0]
-                  ? localizeRegionName(cls.missingAlternateRegions[0], lang).toLowerCase()
-                  : ''}
+        localizedGeoHint={localizedGeoHint}
+        unavailableReason={unavailableReason}
+        readOnly={readOnly}
+        onPress={() => togglePokemon(p, options)}
+        lang={lang}
+        extraBadges={
+          <>
+            {localSpawnLabel && (
+              <div className="mt-0.5 px-1.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[9px] font-bold truncate max-w-full">
+                {localSpawnLabel}
               </div>
             )}
-        </button>
-
-        {/* Clearly tappable Form / Note pill bar (replaces tiny corner icon without covering sprite) */}
-        {(!readOnly || visibleNotes.length > 0) && (
-          <div className="px-1.5 pb-1.5 pt-0.5 flex flex-wrap items-center justify-center gap-1">
-            {visibleNotes.length > 0 ? (
+            {localGlobalLabel && (
+              <div className="mt-0.5 px-1 text-zinc-500 text-[8.5px] font-semibold truncate max-w-full">
+                + {localGlobalLabel}
+              </div>
+            )}
+            {!regionalContext &&
+              (options?.inNativeGen || statusFilter === 'obtained') &&
+              isBaseObtainedOnlyAltMissing && (
+                <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[9px] font-mono font-semibold truncate max-w-full">
+                  {t('solo', 'only')} //
+                  {cls?.missingAlternateRegions[0]
+                    ? localizeRegionName(cls.missingAlternateRegions[0], lang).toLowerCase()
+                    : ''}
+                </div>
+              )}
+          </>
+        }
+        footer={
+          !readOnly || visibleNotes.length > 0 ? (
+            visibleNotes.length > 0 ? (
               <button
                 type="button"
                 disabled={readOnly}
@@ -1243,7 +1161,7 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                   setCustomNoteInput('');
                 }}
                 style={{ background: genTheme.pillBg, color: genTheme.pillText }}
-                className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate border border-current/20 hover:brightness-110 active:scale-95 transition text-center"
+                className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate whitespace-nowrap border border-current/20 hover:brightness-110 active:scale-95 transition text-center"
                 title={t('Editar formas y notas', 'Edit forms and notes')}
               >
                 {visibleNotes.slice(0, 2).map((n) => `//${localizeNoteTag(n, lang)}`).join(' ')}
@@ -1258,17 +1176,17 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
                     setEditingDex(p.id);
                     setCustomNoteInput('');
                   }}
-                  className="w-full px-2 py-0.5 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-900 text-[9px] font-bold flex items-center justify-center gap-0.5 active:scale-95 transition"
+                  className="w-full px-2 py-0.5 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-900 text-[9px] font-bold flex items-center justify-center gap-0.5 whitespace-nowrap truncate active:scale-95 transition"
                   title={t('Añadir forma o nota', 'Add form or note')}
                 >
                   <Plus className="w-2.5 h-2.5 shrink-0" />
                   <span>{t('Forma', 'Form')}</span>
                 </button>
               )
-            )}
-          </div>
-        )}
-      </div>
+            )
+          ) : undefined
+        }
+      />
     );
   };
 
@@ -1539,111 +1457,36 @@ export const PokedexGrid: React.FC<PokedexGridProps> = React.memo(({
             </div>
           )}
 
-          {/* TAB 1: GENERACIONES (2-Line Never-Truncated Accordions with Subtle Game-Version Gradients!) */}
+          {/* TAB 1: GENERACIONES (Shared DexGenerationAccordion with Subtle Game-Version Gradients) */}
           {homeTab === 'generaciones' && (
             <div className="space-y-2.5">
               {generationSections.map((sec) => {
                 const isSearching = search.trim().length > 0;
                 if (isSearching && sec.items.length === 0) return null;
                 const isOpen = isSearching ? sec.items.length > 0 : Boolean(expandedGens[sec.id]);
-                const genTheme = REGION_VISUAL_THEMES[sec.primaryRegion];
 
                 return (
-                  <div
+                  <DexGenerationAccordion
                     key={sec.id}
-                    style={{
-                      borderColor: genTheme.borderColor,
-                      backgroundImage: genTheme.accordionWash,
-                    }}
-                    className="soft-card rounded-2xl overflow-hidden border"
+                    title={localizeGenTitle(sec, lang)}
+                    primaryRegion={sec.primaryRegion}
+                    rangeLabel={sec.rangeLabel}
+                    obtained={sec.obtained}
+                    total={sec.total}
+                    missing={sec.missing}
+                    regionalMissing={sec.regionalMissing}
+                    complete={sec.complete}
+                    isOpen={isOpen}
+                    onToggle={() => toggleGeneration(sec.id)}
+                    hasItems={sec.items.length > 0}
                   >
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => toggleGeneration(sec.id)}
-                      className="w-full px-3.5 py-3 text-left transition active:scale-[0.99] space-y-1.5"
-                    >
-                      {/* Row 1: Full Generation Title (never squashed) + obtained/total + chevron */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="w-3 h-3 rounded-full shrink-0 shadow-xs"
-                            style={{ background: genTheme.barGradient }}
-                          />
-                          <span className="text-[13px] font-extrabold text-zinc-900 leading-tight">
-                            {localizeGenTitle(sec, lang)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0 font-mono text-xs font-bold">
-                          <span className="text-zinc-900">{sec.obtained}</span>
-                          <span className="text-zinc-500">/{sec.total}</span>
-                          {isOpen ? (
-                            <ChevronUp className="w-4 h-4 text-zinc-500" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4 text-zinc-500" />
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Row 2: Dex range on left + Missing / Regional / Crown badges on right */}
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-mono text-zinc-500 pl-5">
-                          {sec.rangeLabel}
-                        </span>
-                        <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] font-bold">
-                          {sec.complete && (
-                            <span className="inline-flex items-center gap-1 text-amber-400">
-                              <Crown className="w-3.5 h-3.5" />
-                              {sec.regionalMissing === 0 && t('Completa', 'Complete')}
-                            </span>
-                          )}
-                          {sec.missing > 0 && (
-                            <span
-                              style={{ background: genTheme.pillBg, color: genTheme.pillText }}
-                              className="px-2 py-0.5 rounded-full"
-                            >
-                              {t(`${sec.missing} faltan`, `${sec.missing} missing`)}
-                            </span>
-                          )}
-                          {sec.regionalMissing > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
-                              +{sec.regionalMissing} reg.
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Row 3: Subtle Game-Version Gradient Progress Bar */}
-                      <div className="h-1.5 w-full rounded-full bg-zinc-200/70 overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{ width: `${sec.pct}%`, background: genTheme.barGradient }}
-                        />
-                      </div>
-                    </button>
-
-                    {isOpen && (
-                      <div className="px-2.5 pb-3 pt-1 border-t border-zinc-200/60">
-                        {sec.items.length > 0 ? (
-                          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                            {sec.items.map((item) =>
-                              renderSpeciesCard(item.species, {
-                                inNativeGen: !item.regionalContext,
-                                regionalContext: item.regionalContext,
-                              })
-                            )}
-                          </div>
-                        ) : (
-                          <div className="py-4 text-center text-[11px] text-zinc-500">
-                            {t(
-                              'Sin Pokémon en esta generación con el filtro actual.',
-                              'No Pokémon in this generation match the current filter.'
-                            )}
-                          </div>
-                        )}
-                      </div>
+                    {sec.items.map((item) =>
+                      renderSpeciesCard(item.species, {
+                        inNativeGen: !item.regionalContext,
+                        regionalContext: item.regionalContext,
+                      })
                     )}
-                  </div>
+                  </DexGenerationAccordion>
                 );
               })}
             </div>

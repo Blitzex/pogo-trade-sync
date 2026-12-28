@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#382 Kyogre Primigenio">
+  <defs>
+    <radialGradient id="m_382_primal_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#1e283f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1e283f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_382_primal_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <path d="M164,264 L48,208 L92,332 L184,318 Z" fill="#3b66d2" stroke="#0f172a" stroke-width="10"/><path d="M348,264 L464,208 L420,332 L328,318 Z" fill="#3b66d2" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="276" rx="128" ry="88" fill="#3b66d2" stroke="#0f172a" stroke-width="10"/>
+    <path d="M190,262 Q256,204 322,262" fill="none" stroke="#27a4d6" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="256" cy="244" r="22" fill="none" stroke="#fbfcfc" stroke-width="8"/>
+    <circle cx="220" cy="242" r="13" fill="#fbf7b8"/><circle cx="292" cy="242" r="13" fill="#fbf7b8"/>
+  </g>
+  
+</svg>

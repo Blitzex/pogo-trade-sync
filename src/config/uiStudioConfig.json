@@ -38,7 +38,8 @@
   },
   "menus": {
     "home": [
-      { "id": "dexHub", "title": "Pokédex y Código", "subtitle": "", "icon": "Grid", "pastel": "sky", "visible": true },
+      { "id": "dexHub", "title": "Códigos de búsqueda", "subtitle": "", "icon": "Grid", "pastel": "sky", "visible": true },
+      { "id": "collectionsHub", "title": "Colecciones", "subtitle": "MegaDex, GigaDex, Shundos y 0%", "icon": "Sparkles", "pastel": "fuchsia", "visible": true },
       { "id": "evalHub", "title": "Valoración, PvP y XXL", "subtitle": "Escáner IV, PvP, XXL y Raids", "icon": "Gauge", "pastel": "indigo", "visible": true },
       { "id": "friendsHub", "title": "Amistad e Intercambios", "subtitle": "XP, Intercambios, Vivillon y Postales", "icon": "Users", "pastel": "emerald", "visible": true },
       { "id": "eventsHub", "title": "Eventos y Competición", "subtitle": "", "icon": "Flame", "pastel": "violet", "visible": true },
@@ -46,14 +47,17 @@
     ],
     "dexHub": [
       { "id": "pokedex", "title": "Pokédex", "subtitle": "", "icon": "Grid", "pastel": "sky", "visible": true },
-      { "id": "forms", "title": "Formas", "subtitle": "Sincronizado con Pokédex", "icon": "Layers", "pastel": "amber", "visible": true },
       { "id": "vivillon", "title": "Vivillon", "subtitle": "", "icon": "Bug", "pastel": "emerald", "visible": true },
-      { "id": "unown", "title": "Unown", "subtitle": "", "icon": "HelpCircle", "pastel": "violet", "visible": true },
       { "id": "costumes", "title": "Disfraces", "subtitle": "", "icon": "Shirt", "pastel": "rose", "visible": true },
-      { "id": "shundos", "title": "Shundos (100% ★)", "subtitle": "", "icon": "Sparkles", "pastel": "amber", "visible": true },
-      { "id": "nundos", "title": "Nundos (0%)", "subtitle": "", "icon": "Award", "pastel": "rose", "visible": true },
+      { "id": "unown", "title": "Unown", "subtitle": "", "icon": "HelpCircle", "pastel": "violet", "visible": true },
       { "id": "bagCleaner", "title": "Limpiar Inventario", "subtitle": "Transferir Pokémon seguros", "icon": "Sparkles", "pastel": "emerald", "visible": true },
       { "id": "tags", "title": "Filtros", "subtitle": "", "icon": "SlidersHorizontal", "pastel": "teal", "visible": true }
+    ],
+    "collectionsHub": [
+      { "id": "megaDex", "title": "MegaDex", "subtitle": "", "icon": "Flame", "pastel": "fuchsia", "visible": true },
+      { "id": "gigaDex", "title": "GigaDex", "subtitle": "", "icon": "Sparkles", "pastel": "rose", "visible": true },
+      { "id": "shundos", "title": "Shundos (100% ★)", "subtitle": "", "icon": "Sparkles", "pastel": "amber", "visible": true },
+      { "id": "nundos", "title": "Nundos (0%)", "subtitle": "", "icon": "Award", "pastel": "rose", "visible": true }
     ],
     "evalHub": [
       { "id": "iv", "title": "Evaluador IV", "subtitle": "Botón flotante y mote", "icon": "Gauge", "pastel": "blue", "visible": true },

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, X, CheckCircle2, Circle, Globe } from 'lucide-react';
+import { CheckCircle2, Circle, Globe } from 'lucide-react';
 import {
   POKEMON_FORM_GROUPS,
   getFormVariantFallbackUrl,
@@ -9,6 +9,7 @@ import {
 } from '../data/pokemonForms';
 import { getFormLocationHint, getSpeciesLocationHint } from '../data/regionalLocations';
 import {
+  POKEDEX_BY_ID,
   formatDexNumber,
   getLocalizedSpeciesNameById,
   getPokemonSpriteUrl,
@@ -26,6 +27,9 @@ import {
   translateFormVariantLabel as translateFormVariantLabelShared,
   translateRegionalLocationText,
 } from '../i18n/dynamicTranslator';
+import { DexFilterBar } from './DexFilterBar';
+import { DexSpeciesCard } from './DexSpeciesCard';
+import { ModalSheet } from './ModalSheet';
 
 interface FormsPanelProps {
   category: FilterCategory;
@@ -446,87 +450,62 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
 
   return (
     <div className="space-y-2.5">
-      {/* Exact Pokémon HOME Search + Filter Bar */}
-      <div className="rounded-2xl overflow-hidden border border-zinc-200/80 shadow-sm">
-        <div className="team-btn px-3 py-2 flex items-center gap-2">
-          <Search className="w-4 h-4 shrink-0 opacity-90" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t(
-              'Buscar forma, Pokémon o lugar...',
-              'Search form, Pokémon or location...'
-            )}
-            className="flex-1 bg-transparent text-xs font-semibold placeholder:opacity-75 focus:outline-none min-w-0"
-          />
-          {search && (
-            <button type="button" onClick={() => setSearch('')} className="p-0.5">
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {(
-            [
-              ['missing', t(`Faltan (${formTotals.missing})`, `Missing (${formTotals.missing})`)],
-              ['all', t(`Todas (${formTotals.total})`, `All (${formTotals.total})`)],
-              ['obtained', t(`Tengo (${formTotals.obtained})`, `Have (${formTotals.obtained})`)],
-            ] as const
-          ).map(([st, label]) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
-                statusFilter === st
-                  ? 'team-pill-active'
-                  : 'bg-zinc-100 border-transparent text-zinc-500'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          {(
-            [
-              ['regional', t('Regionales', 'Regionals')],
-              ['form', t('Multiforma', 'Multi-form')],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setKindFilter((cur) => (cur === k ? 'all' : k))}
-              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
-                kindFilter === k
-                  ? 'team-pill-active'
-                  : 'bg-zinc-100 border-transparent text-zinc-500'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          {GLOBAL_REGIONAL_EXCEPTIONS.map((token) => {
-            const active = activeBuiltIns.has(normalizeToken(token));
-            return (
+      <DexFilterBar<'missing' | 'all' | 'obtained'>
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={t(
+          'Buscar forma, Pokémon o lugar...',
+          'Search form, Pokémon or location...'
+        )}
+        filterPills={[
+          { key: 'missing', label: t(`Faltan (${formTotals.missing})`, `Missing (${formTotals.missing})`) },
+          { key: 'all', label: t(`Todas (${formTotals.total})`, `All (${formTotals.total})`) },
+          { key: 'obtained', label: t(`Tengo (${formTotals.obtained})`, `Have (${formTotals.obtained})`) },
+        ]}
+        activeFilter={statusFilter}
+        onFilterChange={setStatusFilter}
+        extraFilterPills={
+          <>
+            {(
+              [
+                ['regional', t('Regionales', 'Regionals')],
+                ['form', t('Multiforma', 'Multi-form')],
+              ] as const
+            ).map(([k, label]) => (
               <button
-                key={token}
+                key={k}
                 type="button"
-                disabled={readOnly}
-                onClick={() => toggleGlobalRegionExclusion(token)}
-                className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-mono font-bold border transition ${
-                  active ? 'team-btn border-transparent' : 'bg-zinc-100 border-transparent text-zinc-500'
+                onClick={() => setKindFilter((cur) => (cur === k ? 'all' : k))}
+                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                  kindFilter === k
+                    ? 'team-pill-active'
+                    : 'bg-zinc-100 border-transparent text-zinc-500'
                 }`}
               >
-                {token}
+                {label}
               </button>
-            );
-          })}
-        </div>
-      </div>
+            ))}
+            {GLOBAL_REGIONAL_EXCEPTIONS.map((token) => {
+              const active = activeBuiltIns.has(normalizeToken(token));
+              return (
+                <button
+                  key={token}
+                  type="button"
+                  disabled={readOnly}
+                  onClick={() => toggleGlobalRegionExclusion(token)}
+                  className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-mono font-bold border transition ${
+                    active ? 'team-btn border-transparent' : 'bg-zinc-100 border-transparent text-zinc-500'
+                  }`}
+                >
+                  {token}
+                </button>
+              );
+            })}
+          </>
+        }
+      />
 
-      {/* Exact Pokémon HOME 3-Column Square Cards */}
+      {/* Unified Pokémon HOME 3-Column Cards */}
       {filteredGroups.length === 0 ? (
         <div className="soft-card rounded-3xl p-6 text-center text-xs text-zinc-500">
           {t(
@@ -570,72 +549,36 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
               lang,
               group.pokemonName
             );
+            const visualRegion = POKEDEX_BY_ID.get(group.dexId)?.region ?? 'Kanto';
+            const groupUnavailableReason = getSpeciesUnavailableReason(group.dexId, category);
+
             return (
-              <button
+              <DexSpeciesCard
                 key={group.dexId}
-                type="button"
-                aria-label={t(`Desplegar ${displaySpeciesName}`, `Open ${displaySpeciesName}`)}
-                onClick={() => setSelectedDex(group.dexId)}
-                className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
-                  allDone
-                    ? 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
-                    : 'bg-white border-zinc-200/90 shadow-xs'
-                }`}
-              >
-                <div
-                  className={`w-full px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
-                    !allDone ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
-                  }`}
-                >
-                  <span className="font-mono">
-                    {t('N.°', 'No.')} {formatHomeNumber(group.dexId)}
-                  </span>
-                  {allDone ? (
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                dexId={group.dexId}
+                visualRegion={visualRegion}
+                highlighted={!allDone}
+                checked={allDone}
+                headerRight={
+                  allDone ? (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
                   ) : (
-                    <span className="font-mono">
+                    <span className="font-mono text-[10px]">
                       {obtainedInGroup}/{fullGroup.variants.length}
                     </span>
-                  )}
-                </div>
-
-                <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
-                  {(() => {
-                    const groupUnavailableReason = getSpeciesUnavailableReason(group.dexId, category);
-                    return (
-                      <>
-                        <img
-                          src={cardSprite}
-                          alt={displaySpeciesName}
-                          loading="lazy"
-                          className={`w-20 h-20 object-contain${
-                            groupUnavailableReason ? ' grayscale opacity-55' : ''
-                          }`}
-                          onError={(e) => {
-                            const el = e.currentTarget;
-                            if (el.src !== cardFallback) el.src = cardFallback;
-                          }}
-                        />
-                        <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
-                          {displaySpeciesName}
-                        </div>
-                        {groupUnavailableReason && (
-                          <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
-                            {getUnavailableBadgeLabel(groupUnavailableReason, lang)}
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
-                  {regionLabels.length > 0 ? (
-                    <div className="text-[9px] font-semibold team-text truncate w-full">
-                      {regionLabels.join(' · ')}
-                    </div>
-                  ) : localizedLocHint ? (
-                    <div className="text-[9px] text-zinc-500 truncate w-full">{localizedLocHint}</div>
-                  ) : null}
-                </div>
-              </button>
+                  )
+                }
+                ariaLabel={t(`Desplegar ${displaySpeciesName}`, `Open ${displaySpeciesName}`)}
+                spriteUrl={cardSprite}
+                fallbackSpriteUrl={cardFallback}
+                title={displaySpeciesName}
+                subtitle={regionLabels.length > 0 ? regionLabels.join(' · ') : localizedLocHint}
+                subtitleClassName={regionLabels.length > 0 ? 'team-text' : undefined}
+                localizedGeoHint={localizedLocHint}
+                unavailableReason={groupUnavailableReason}
+                onPress={() => setSelectedDex(group.dexId)}
+                lang={lang}
+              />
             );
           })}
         </div>
@@ -643,42 +586,21 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
 
       {/* Modal Sheet for Variants */}
       {activeGroup && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
-          onClick={() => setSelectedDex(null)}
+        <ModalSheet
+          onClose={() => setSelectedDex(null)}
+          leadingVisual={
+            <img
+              src={getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')}
+              alt={getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
+              className="w-10 h-10 object-contain shrink-0"
+            />
+          }
+          title={`${t('N.°', 'No.')} ${formatHomeNumber(activeGroup.dexId)} ${getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}`}
+          subtitle={t(
+            'Toca cada forma para marcarla como obtenida',
+            'Tap each form to mark it as obtained'
+          )}
         >
-          <div
-            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-white border border-zinc-200 rounded-3xl p-5 space-y-3 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <img
-                  src={getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')}
-                  alt={getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
-                  className="w-10 h-10 object-contain"
-                />
-                <div>
-                  <h3 className="text-sm font-extrabold text-zinc-900">
-                    {t('N.°', 'No.')} {formatHomeNumber(activeGroup.dexId)}{' '}
-                    {getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
-                  </h3>
-                  <p className="text-[11px] text-zinc-500">
-                    {t(
-                      'Toca cada forma para marcarla como obtenida',
-                      'Tap each form to mark it as obtained'
-                    )}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedDex(null)}
-                className="p-2 rounded-full bg-zinc-100 text-zinc-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
             <div className="grid grid-cols-3 gap-2">
               {activeGroup.variants.map((variant) => {
@@ -803,8 +725,7 @@ export const FormsPanel: React.FC<FormsPanelProps> = ({
                 );
               })}
             </div>
-          </div>
-        </div>
+        </ModalSheet>
       )}
     </div>
   );

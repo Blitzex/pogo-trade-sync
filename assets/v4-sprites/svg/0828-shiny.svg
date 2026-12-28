@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#828 Thievul Shiny">
+  <defs>
+    <radialGradient id="p0828_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3830" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3830" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0828_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <path d="M306,368 C416,386 448,266 386,184 C346,236 336,296 306,326 Z" fill="#a2988e" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="196,144 166,64 236,122" fill="#a2988e" stroke="#0f172a" stroke-width="9"/><polygon points="316,144 346,64 276,122" fill="#a2988e" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="256,226 184,396 328,396" fill="#a2988e" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="222,256 290,256 256,348" fill="#c7bcb0"/>
+    <polygon points="256,118 318,176 284,242 228,242 194,176" fill="#a2988e" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M192,216 Q226,196 256,216 Q286,196 320,216 Q296,242 256,226 Q216,242 192,216 Z" fill="#133e74" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="220,174 246,184 226,192" fill="#a2988e"/><polygon points="292,174 266,184 286,192" fill="#a2988e"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

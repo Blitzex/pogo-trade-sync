@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#426 Drifblim - Disfraz de Halloween 2021">
+  <defs>
+    <radialGradient id="c_c_426_halloween_2021_noevolve_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#37303f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#37303f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_426_halloween_2021_noevolve_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <path d="M186,326 L166,416 M236,336 L226,422 M276,336 L286,422 M326,326 L346,416" stroke="#796391" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="256" cy="226" rx="126" ry="108" fill="#796391" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="116" r="42" fill="#e8eaeb" stroke="#0f172a" stroke-width="8"/>
+    <line x1="216" y1="204" x2="296" y2="268" stroke="#fefb4d" stroke-width="20"/><line x1="296" y1="204" x2="216" y2="268" stroke="#fefb4d" stroke-width="20"/>
+    <circle cx="196" cy="224" r="12" fill="#fe5177"/><circle cx="316" cy="224" r="12" fill="#fe5177"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

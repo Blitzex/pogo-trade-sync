@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#266 Silcoon">
+  <defs>
+    <radialGradient id="p0266_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#303f30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303f30" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0266_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
+    <ellipse cx="256" cy="264" rx="116" ry="126" fill="#f8faf8" stroke="#0f172a" stroke-width="10"/>
+    <path d="M156,226 Q256,196 356,226 M148,296 Q256,336 364,296" fill="none" stroke="#cfd3d3" stroke-width="10"/>
+    <rect x="196" y="236" width="120" height="44" rx="18" fill="#0f172a"/>
+    <circle cx="228" cy="258" r="12" fill="#fe4b71"/><circle cx="284" cy="258" r="12" fill="#fe4b71"/>
+  </g>
+  
+</svg>

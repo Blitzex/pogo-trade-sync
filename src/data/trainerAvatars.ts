@@ -124,9 +124,18 @@ export function getUnownInitialKey(username?: string): string | null {
   return null;
 }
 
+import {
+  getV4TrainerAvatarUrl,
+  getV4UnownSpriteUrl,
+  isV4SpritesEnabled,
+} from '../services/v4SpritesFlagService';
+
 export function getUnownAvatarUrl(username?: string): string | null {
   const key = getUnownInitialKey(username);
   if (!key) return null;
+  if (isV4SpritesEnabled()) {
+    return getV4UnownSpriteUrl(key, false);
+  }
   return `${getAssetBasePrefix()}avatars/unown/${key}.png`;
 }
 
@@ -134,6 +143,9 @@ export function getTrainerSpriteUrl(avatarId: string): string | null {
   const normalized = avatarId.startsWith('trainer:') ? avatarId : `trainer:${avatarId}`;
   const found = TRAINER_AVATAR_BY_ID.get(normalized);
   if (!found) return null;
+  if (isV4SpritesEnabled()) {
+    return getV4TrainerAvatarUrl(found.id);
+  }
   return `${getAssetBasePrefix()}avatars/trainers/${found.file}`;
 }
 
@@ -167,7 +179,9 @@ export function resolveTrainerAvatar(
     };
   }
   return {
-    url: `${getAssetBasePrefix()}avatars/unown/${key}.png`,
+    url: isV4SpritesEnabled()
+      ? getV4UnownSpriteUrl(key, false)
+      : `${getAssetBasePrefix()}avatars/unown/${key}.png`,
     isUnown: true,
     isGenericPerson: false,
     label: `Unown ${key === 'question' ? '?' : key === 'exclamation' ? '!' : key.toUpperCase()}`,

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#889 Zamazenta (Guerrero Avezado)">
+  <defs>
+    <radialGradient id="f_f_889_guerrero_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f1f23" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f1f23" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_889_guerrero_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="116,162 256,112 396,162 374,316 256,374 138,316" fill="#00308c" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="146,184 256,144 366,184 348,296 256,342 164,296" fill="none" stroke="#e6455c" stroke-width="10" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="336" rx="92" ry="66" fill="#b93647" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="198,162 178,94 234,146" fill="#b93647" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="314,162 334,94 278,146" fill="#b93647" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="204" r="62" fill="#b93647" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="228" cy="200" r="12" fill="#e6455c"/><circle cx="284" cy="200" r="12" fill="#e6455c"/>
+  </g>
+  
+</svg>

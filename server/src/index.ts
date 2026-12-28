@@ -3266,6 +3266,24 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
           createdAt: r.created_at,
         }));
 
+        const v4Row = await env.DB.prepare(
+          "SELECT manifest_json FROM catalog_state WHERE id = 'v4_sprites_testers'"
+        ).first<{ manifest_json: string }>();
+        let v4Testers: string[] = [];
+        if (v4Row?.manifest_json) {
+          try {
+            const parsedV4 = JSON.parse(v4Row.manifest_json) as { testers?: unknown };
+            if (Array.isArray(parsedV4.testers)) {
+              v4Testers = parsedV4.testers
+                .filter((x): x is string => typeof x === 'string')
+                .map((x) => x.trim().toLowerCase());
+            }
+          } catch {
+            v4Testers = [];
+          }
+        }
+        const v4SpritesEnabled = v4Testers.includes(caller.normalizedUsername.trim().toLowerCase());
+
         return jsonResponse(
           {
             ok: true,
@@ -3273,6 +3291,7 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
             friends,
             incomingRequests,
             outgoingRequests,
+            v4SpritesEnabled,
           },
           200,
           { 'Cache-Control': 'no-store' }
@@ -4616,6 +4635,20 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
                 }),
               },
               bugs,
+              v4SpritesTesters: await (async () => {
+                const row = await env.DB.prepare(
+                  "SELECT manifest_json FROM catalog_state WHERE id = 'v4_sprites_testers'"
+                ).first<{ manifest_json: string }>();
+                if (!row?.manifest_json) return [] as string[];
+                try {
+                  const p = JSON.parse(row.manifest_json) as { testers?: unknown };
+                  return Array.isArray(p.testers)
+                    ? p.testers.filter((x): x is string => typeof x === 'string')
+                    : [];
+                } catch {
+                  return [] as string[];
+                }
+              })(),
             },
             200,
             { 'Cache-Control': 'no-store' }
@@ -4704,6 +4737,49 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         if (path === '/api/v1/dev/catalog/sync' && request.method === 'POST') {
           const summary = await syncLiveCatalogFromUpstream(env);
           return jsonResponse(summary);
+        }
+
+        // Temporary admin-only v4 SVG per-account preview toggle (strictly @Blitzex)
+        if (path === '/api/v1/dev/v4-sprites/toggle' && request.method === 'POST') {
+          let body: { normalizedUsername?: string; enabled?: boolean } | null = null;
+          try {
+            body = (await request.json()) as { normalizedUsername?: string; enabled?: boolean };
+          } catch {
+            body = null;
+          }
+          const target = String(body?.normalizedUsername || '').trim().toLowerCase();
+          if (!target || target.length > 64) {
+            return jsonResponse({ error: 'invalid_username' }, 400);
+          }
+          const enabled = Boolean(body?.enabled);
+          const row = await env.DB.prepare(
+            "SELECT manifest_json FROM catalog_state WHERE id = 'v4_sprites_testers'"
+          ).first<{ manifest_json: string }>();
+          let current: string[] = [];
+          if (row?.manifest_json) {
+            try {
+              const p = JSON.parse(row.manifest_json) as { testers?: unknown };
+              if (Array.isArray(p.testers)) {
+                current = p.testers
+                  .filter((x): x is string => typeof x === 'string')
+                  .map((x) => x.trim().toLowerCase());
+              }
+            } catch {
+              current = [];
+            }
+          }
+          const nextSet = new Set(current);
+          if (enabled) nextSet.add(target);
+          else nextSet.delete(target);
+          const nextList = Array.from(nextSet).sort();
+          await env.DB.prepare(
+            `INSERT INTO catalog_state (id, manifest_json, updated_at)
+             VALUES ('v4_sprites_testers', ?, ?)
+             ON CONFLICT(id) DO UPDATE SET manifest_json = excluded.manifest_json, updated_at = excluded.updated_at`
+          )
+            .bind(JSON.stringify({ testers: nextList }), Date.now())
+            .run();
+          return jsonResponse({ ok: true, testers: nextList }, 200, { 'Cache-Control': 'no-store' });
         }
 
         // Opt-in temporary developer diagnostic snapshot (strictly @Blitzex only, deletable in 1 tap)

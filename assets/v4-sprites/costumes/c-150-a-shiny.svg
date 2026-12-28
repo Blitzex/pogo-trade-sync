@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#150 Mewtwo - Mewtwo Acorazado (Película) Shiny">
+  <defs>
+    <radialGradient id="c_c_150_a_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3f30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3f30" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_150_a_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M284,344 C378,348 416,262 384,186 C366,144 334,162 346,196" fill="none" stroke="#414141" stroke-width="32" stroke-linecap="round"/>
+    <path d="M256,146 C312,158 312,216 282,232" fill="none" stroke="#d7d7d7" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="256" cy="324" rx="58" ry="68" fill="#414141" stroke="#0f172a" stroke-width="9"/>
+    <path d="M214,226 L298,226 L282,296 L230,296 Z" fill="#fbfbfa" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="216,136 202,88 238,126" fill="#fbfbfa" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="296,136 310,88 274,126" fill="#fbfbfa" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="166" rx="52" ry="46" fill="#fbfbfa" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="218,162 248,172 222,180" fill="#414141" stroke="#0f172a" stroke-width="4"/><polygon points="294,162 264,172 290,180" fill="#414141" stroke="#0f172a" stroke-width="4"/>
+    <g opacity="0.9"><path d="M192,262 L236,274 L208,292 M320,262 L276,274 L304,292" fill="none" stroke="#0f172a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M226,332 L256,346 L286,332" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/><circle cx="256" cy="264" r="206" fill="none" stroke="#a855f7" stroke-width="5" stroke-dasharray="14 10" opacity="0.72"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

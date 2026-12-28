@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#142 Mega Aerodactyl">
+  <defs>
+    <radialGradient id="m_142_mega_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#37303f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#37303f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_142_mega_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <polygon points="196,236 48,104 92,296 198,284" fill="#cebbe6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="316,236 464,104 420,296 314,284" fill="#cebbe6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="222,246 84,128 118,282 204,296" fill="#cebbe6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><polygon points="290,246 428,128 394,282 308,296" fill="#cebbe6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><ellipse cx="256" cy="294" rx="58" ry="74" fill="#a394b6" stroke="#0f172a" stroke-width="9"/><polygon points="196,154 166,94 236,136 276,136 346,94 316,154 256,236" fill="#a394b6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><polygon points="216,162 246,174 222,184" fill="#facc15" stroke="#0f172a" stroke-width="4"/><polygon points="296,162 266,174 290,184" fill="#facc15" stroke="#0f172a" stroke-width="4"/><polygon points="228,204 242,224 256,204 270,224 284,204" fill="#e57d76" stroke="#0f172a" stroke-width="4"/></g>
+  </g>
+  
+</svg>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { User } from 'lucide-react';
 import { resolveTrainerAvatar } from '../data/trainerAvatars';
+import { isV4SpritesEnabled } from '../services/v4SpritesFlagService';
 import { useI18n } from '../i18n/useI18n';
 import type { TrainerTeam } from '../types/appTypes';
 
@@ -76,7 +77,7 @@ export const TrainerAvatar: React.FC<TrainerAvatarProps> = ({
           src={resolved.url}
           alt={altText}
           loading="lazy"
-          style={resolved.isUnown ? undefined : { imageRendering: 'pixelated' }}
+          style={resolved.isUnown || isV4SpritesEnabled() ? undefined : { imageRendering: 'pixelated' }}
           className={
             resolved.isUnown
               ? 'w-full h-full object-contain scale-[1.35] select-none pointer-events-none'

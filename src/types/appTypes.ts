@@ -1,6 +1,7 @@
 import type { CostumeItem, CostumeStatus } from '../data/costumes';
 import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
 import type { IvRenameRules } from '../engine/ivRenameEngine';
+import type { MegaLevel } from '../data/megaGigaDex';
 
 export type TrainerTeam = 'valor' | 'mystic' | 'instinct';
 export type ThemeMode = 'dark' | 'light'; // 'dark' = Lujo Ball, 'light' = Pokéball
@@ -74,6 +75,8 @@ export interface CategoryState {
   customCostumes: CostumeItem[];
   unownObtained?: Record<string, boolean>;
   formsObtained?: Record<string, boolean>;
+  megaObtained?: Record<string, boolean>;
+  gigaObtained?: Record<string, boolean>;
   updatedAt: number;
   lastChangeNote?: string;
 }
@@ -176,6 +179,8 @@ export interface MemberSnapshot {
   nundos?: number[];
   /** Optional form/regional tags per 0% Nundo dexId */
   nundoForms?: Record<number, string[]>;
+  /** Optional Mega Evolution levels (0-4) per megaId */
+  megaLevels?: Record<string, MegaLevel>;
   /** Optional list of Pokémon offered for trade (used by TradeMatchEngine) */
   offers?: TradeOfferEntry[];
   /** Room-wide metadata broadcast by creator/members */
@@ -365,6 +370,7 @@ export interface PersistedAppState {
   directFriends?: DirectFriendEntry[];
   myHundo: CategoryState;
   myShiny: CategoryState;
+  myMegaLevels?: Record<string, MegaLevel>;
   myShundos?: number[];
   myShundoForms?: Record<number, string[]>;
   myNundos?: number[];
@@ -397,6 +403,7 @@ export interface AccountBackupPayload {
   profile: TrainerProfile;
   hundo: CategoryState;
   shiny: CategoryState;
+  megaLevels?: Record<string, MegaLevel>;
   shundos?: number[];
   shundoForms?: Record<number, string[]>;
   nundos?: number[];

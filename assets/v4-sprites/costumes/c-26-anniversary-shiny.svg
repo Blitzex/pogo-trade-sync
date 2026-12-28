@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#026 Raichu - Gorro de fiesta Shiny">
   <defs>
     <radialGradient id="c_c_26_anniversary_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#402014" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#402014" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f2c20" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2c20" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#c_c_26_anniversary_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.97) translate(-256 -264)">
-    <path d="M324,352 Q408,342 396,244" fill="none" stroke="#7c2d12" stroke-width="10" stroke-linecap="round"/>
-    <polygon points="396,244 364,196 436,162 414,224 440,238" fill="#fde047" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <path d="M196,162 C136,120 144,76 186,96 C204,104 198,130 226,144" fill="#7c2d12" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <path d="M316,162 C376,120 368,76 326,96 C308,104 314,130 286,144" fill="#7c2d12" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="316" rx="84" ry="90" fill="#ea580c" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="326" rx="54" ry="62" fill="#fde68a"/>
-    <circle cx="256" cy="198" r="66" fill="#ea580c" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="204" cy="222" r="17" fill="#fde047" stroke="#0f172a" stroke-width="4"/><circle cx="308" cy="222" r="17" fill="#fde047" stroke="#0f172a" stroke-width="4"/>
+    <path d="M324,352 Q408,342 396,244" fill="none" stroke="#82561b" stroke-width="10" stroke-linecap="round"/>
+    <polygon points="396,244 364,196 436,162 414,224 440,238" fill="#c7a879" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M196,162 C136,120 144,76 186,96 C204,104 198,130 226,144" fill="#82561b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M316,162 C376,120 368,76 326,96 C308,104 314,130 286,144" fill="#82561b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="316" rx="84" ry="90" fill="#db7d45" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="326" rx="54" ry="62" fill="#e4ca98"/>
+    <circle cx="256" cy="198" r="66" fill="#db7d45" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="204" cy="222" r="17" fill="#c7a879" stroke="#0f172a" stroke-width="4"/><circle cx="308" cy="222" r="17" fill="#c7a879" stroke="#0f172a" stroke-width="4"/>
     <circle cx="228" cy="192" r="12" fill="#0f172a"/><circle cx="284" cy="192" r="12" fill="#0f172a"/>
     <circle cx="224" cy="187" r="4" fill="#fff"/><circle cx="280" cy="187" r="4" fill="#fff"/>
     <g><polygon points="212,138 256,52 300,138" fill="#22c55e" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="110" x2="286" y2="110" stroke="#fef08a" stroke-width="8"/><circle cx="256" cy="50" r="13" fill="#fef08a" stroke="#0f172a" stroke-width="5"/></g>

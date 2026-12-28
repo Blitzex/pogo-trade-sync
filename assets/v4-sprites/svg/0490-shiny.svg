@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#490 Manaphy Shiny">
+  <defs>
+    <radialGradient id="p0490_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2c3f3e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2c3f3e" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0490_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
+    <path d="M232,146 C182,82 126,90 112,136 M280,146 C330,82 386,90 400,136" fill="none" stroke="#73c8c4" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="112" cy="136" r="18" fill="#73c8c4" stroke="#0f172a" stroke-width="7"/><circle cx="400" cy="136" r="18" fill="#73c8c4" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="164" cy="304" rx="46" ry="20" transform="rotate(-34 164 304)" fill="#73c8c4" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="348" cy="304" rx="46" ry="20" transform="rotate(34 348 304)" fill="#73c8c4" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="256" cy="322" rx="68" ry="78" fill="#73c8c4" stroke="#0f172a" stroke-width="10"/>
+    <path d="M204,268 Q256,294 308,268" fill="none" stroke="#90faf0" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="256" cy="316" r="24" fill="#f7e384" stroke="#0f172a" stroke-width="6"/>
+    <path d="M256,124 L234,154 A66,64 0 1,0 278,154 Z" fill="#73c8c4" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="226" cy="198" r="16" fill="#73c8c4" stroke="#0f172a" stroke-width="4"/><circle cx="286" cy="198" r="16" fill="#73c8c4" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="224" cy="176" r="6" fill="#90faf0"/><circle cx="288" cy="176" r="6" fill="#90faf0"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

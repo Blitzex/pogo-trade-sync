@@ -140,7 +140,12 @@ export function applyLivePokedexPatch(
   return changes;
 }
 
+import { getV4BaseSpriteUrl, isV4SpritesEnabled } from '../services/v4SpritesFlagService';
+
 export function getPokemonSpriteUrl(dexId: number, shiny = false): string {
+  if (isV4SpritesEnabled()) {
+    return getV4BaseSpriteUrl(dexId, shiny);
+  }
   return shiny
     ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${dexId}.png`
     : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dexId}.png`;

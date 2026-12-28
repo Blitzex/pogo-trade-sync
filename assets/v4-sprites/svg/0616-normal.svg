@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#616 Shelmet">
+  <defs>
+    <radialGradient id="p0616_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3930" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3930" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0616_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <path d="M116,296 C96,156 226,84 344,126 C426,156 436,276 376,346 L146,356 Z" fill="#dfd3c2" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M316,168 C374,176 388,248 342,276 C306,296 278,262 302,226" fill="none" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/>
+    <rect x="128" y="216" width="136" height="82" rx="34" fill="#5ea945" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="176" cy="276" rx="44" ry="20" fill="#fa657d" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="164" cy="242" r="11" fill="#facc15" stroke="#0f172a" stroke-width="4"/><circle cx="218" cy="242" r="11" fill="#facc15" stroke="#0f172a" stroke-width="4"/>
+  </g>
+  
+</svg>

@@ -121,6 +121,8 @@ export function migrateCategoryState(
     customCostumes: Array.isArray(raw.customCostumes) ? raw.customCostumes : [],
     unownObtained: raw.unownObtained ?? {},
     formsObtained: raw.formsObtained ?? {},
+    megaObtained: raw.megaObtained ?? {},
+    gigaObtained: raw.gigaObtained ?? {},
     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : Date.now(),
     lastChangeNote: raw.lastChangeNote,
   };
@@ -187,6 +189,7 @@ export function createInitialAppState(): PersistedAppState {
     myShundoForms: {},
     myNundos: [],
     myNundoForms: {},
+    myMegaLevels: {},
     myOffers: [],
     luckyTrades: [],
     dailyTradeSession: undefined,
@@ -347,6 +350,8 @@ export function migratePersistedState(parsed: Partial<PersistedAppState>): Persi
     myNundos: Array.isArray(parsed.myNundos) ? parsed.myNundos : [],
     myNundoForms:
       parsed.myNundoForms && typeof parsed.myNundoForms === 'object' ? parsed.myNundoForms : {},
+    myMegaLevels:
+      parsed.myMegaLevels && typeof parsed.myMegaLevels === 'object' ? parsed.myMegaLevels : {},
     myOffers: Array.isArray(parsed.myOffers) ? parsed.myOffers : [],
     luckyTrades: Array.isArray(parsed.luckyTrades) ? parsed.luckyTrades : [],
     dailyTradeSession: parsed.dailyTradeSession,
@@ -424,6 +429,7 @@ export function buildBackupPayload(state: PersistedAppState): AccountBackupPaylo
     shundoForms: state.myShundoForms ?? {},
     nundos: state.myNundos ?? [],
     nundoForms: state.myNundoForms ?? {},
+    megaLevels: state.myMegaLevels ?? {},
     offers: state.myOffers ?? [],
     luckyTrades: state.luckyTrades ?? [],
     showcaseCandidates: state.showcaseCandidates ?? [],

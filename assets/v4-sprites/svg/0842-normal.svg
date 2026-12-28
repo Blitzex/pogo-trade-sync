@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#842 Appletun">
+  <defs>
+    <radialGradient id="p0842_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#263f2e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#263f2e" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0842_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <ellipse cx="268" cy="264" rx="132" ry="96" fill="#9d223f" stroke="#0f172a" stroke-width="10"/>
+    <line x1="168" y1="216" x2="368" y2="296" stroke="#0f172a" stroke-width="8"/><line x1="168" y1="296" x2="368" y2="216" stroke="#0f172a" stroke-width="8"/>
+    <line x1="216" y1="184" x2="316" y2="334" stroke="#0f172a" stroke-width="8"/><line x1="316" y1="184" x2="216" y2="334" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="268" cy="342" rx="116" ry="48" fill="#387b4e" stroke="#0f172a" stroke-width="10"/>
+    <rect x="176" y="364" width="38" height="48" rx="14" fill="#387b4e" stroke="#0f172a" stroke-width="8"/><rect x="322" y="364" width="38" height="48" rx="14" fill="#387b4e" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="152" cy="276" r="56" fill="#387b4e" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="116" cy="242" rx="34" ry="52" transform="rotate(24 116 242)" fill="#fcb867" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="188" cy="242" rx="34" ry="52" transform="rotate(-24 188 242)" fill="#fcb867" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="152" cy="288" r="10" fill="#1e293b"/>
+  </g>
+  
+</svg>

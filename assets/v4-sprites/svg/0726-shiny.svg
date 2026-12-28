@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#726 Torracat Shiny">
+  <defs>
+    <radialGradient id="p0726_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f251b" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f251b" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0726_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
+    <path d="M342,316 C428,306 436,216 382,172" fill="none" stroke="#c4532b" stroke-width="24" stroke-linecap="round"/>
+    <polygon points="382,172 356,142 406,138 396,184" fill="#fd7a43" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="268" cy="316" rx="108" ry="64" fill="#c4532b" stroke="#0f172a" stroke-width="10"/>
+    <path d="M226,264 L244,306 M276,258 L286,306 M324,268 L314,308" stroke="#fd7a43" stroke-width="14" stroke-linecap="round"/>
+    <rect x="176" y="346" width="34" height="68" rx="14" fill="#c4532b" stroke="#0f172a" stroke-width="9"/><rect x="306" y="346" width="34" height="68" rx="14" fill="#c4532b" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="154,154 134,82 198,132" fill="#c4532b" stroke="#0f172a" stroke-width="9"/><polygon points="274,154 294,82 230,132" fill="#c4532b" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="214" cy="192" r="64" fill="#c4532b" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="214" cy="264" r="26" fill="#faef5c" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="214" cy="264" r="10" fill="#c4532b"/>
+    <polygon points="180,182 206,194 184,204" fill="#faef5c" stroke="#0f172a" stroke-width="4"/><polygon points="248,182 222,194 244,204" fill="#faef5c" stroke="#0f172a" stroke-width="4"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

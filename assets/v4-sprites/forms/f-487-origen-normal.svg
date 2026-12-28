@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#487 Giratina (Forma Origen)">
+  <defs>
+    <radialGradient id="f_f_487_origen_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#291e2e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#291e2e" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_487_origen_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M188,216 L68,116 M176,276 L58,246 M196,336 L88,376" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+    <path d="M324,216 L444,116 M336,276 L454,246 M316,336 L424,376" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="68" cy="116" r="16" fill="#dc2626"/><circle cx="444" cy="116" r="16" fill="#dc2626"/>
+    <circle cx="58" cy="246" r="16" fill="#dc2626"/><circle cx="454" cy="246" r="16" fill="#dc2626"/>
+    <path d="M256,176 C196,236 316,296 256,406" fill="none" stroke="#cbd5e1" stroke-width="64" stroke-linecap="round"/>
+    <path d="M226,236 L286,236 M226,284 L286,284 M226,332 L286,332" stroke="#facc15" stroke-width="16" stroke-linecap="round"/>
+    <polygon points="196,156 256,88 316,156 286,204 226,204" fill="#facc15" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="232" cy="162" r="11" fill="#dc2626"/><circle cx="280" cy="162" r="11" fill="#dc2626"/>
+  </g>
+  
+</svg>

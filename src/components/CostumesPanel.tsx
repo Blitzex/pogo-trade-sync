@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Plus, X, Trash2, CheckCircle2, Circle, Sparkles } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Circle, Sparkles } from 'lucide-react';
 import {
   DEFAULT_COSTUMES,
   getCostumeIconUrl,
@@ -25,6 +25,9 @@ import {
   translateCostumeName as translateCostumeNameShared,
   translateEventText,
 } from '../i18n/dynamicTranslator';
+import { DexFilterBar } from './DexFilterBar';
+import { DexSpeciesCard } from './DexSpeciesCard';
+import { ModalSheet } from './ModalSheet';
 
 interface CostumesPanelProps {
   category: FilterCategory;
@@ -383,68 +386,39 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
 
   return (
     <div className="space-y-2.5">
-      {/* Unified High-Contrast Search + Filter Bar (Faltan | Sin registrar | Todos | Tengo) */}
-      <div className="rounded-2xl overflow-hidden border luxury-accent-border shadow-sm bg-white">
-        <div className="px-3 py-2 flex items-center gap-2 border-b border-zinc-200/80 bg-zinc-50">
-          <Search className="w-4 h-4 shrink-0 text-rose-500" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t(
-              `Buscar disfraz (${category === 'hundo' ? '100%' : 'Shinies'})...`,
-              `Search costume (${category === 'hundo' ? '100%' : 'Shinies'})...`
+      <DexFilterBar<'missing' | 'unregistered' | 'all' | 'obtained'>
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={t(
+          `Buscar disfraz (${category === 'hundo' ? '100%' : 'Shinies'})...`,
+          `Search costume (${category === 'hundo' ? '100%' : 'Shinies'})...`
+        )}
+        extraRightControl={
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[10px] font-bold text-zinc-500">
+              {totalSpeciesCount} {t('especies', 'species')}
+            </span>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => setShowAdd((v) => !v)}
+                title={t('Añadir disfraz personalizado', 'Add custom costume')}
+                className="w-6 h-6 rounded-full bg-zinc-200 text-zinc-900 flex items-center justify-center shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
             )}
-            className="flex-1 bg-transparent text-xs font-semibold text-zinc-900 placeholder:text-zinc-500 focus:outline-none min-w-0"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="p-0.5 rounded-full bg-zinc-200 text-zinc-700"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-          <span className="text-[10px] font-bold text-zinc-500 shrink-0">
-            {totalSpeciesCount} {t('especies', 'species')}
-          </span>
-          {!readOnly && (
-            <button
-              type="button"
-              onClick={() => setShowAdd((v) => !v)}
-              title={t('Añadir disfraz personalizado', 'Add custom costume')}
-              className="w-6 h-6 rounded-full bg-zinc-200 text-zinc-900 flex items-center justify-center shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="bg-white px-2.5 py-2 flex items-center flex-wrap gap-1.5">
-          {(
-            [
-              ['missing', t(`Faltan (${counts.missing})`, `Missing (${counts.missing})`)],
-              ['unregistered', t(`Sin registrar (${counts.unregistered})`, `Unregistered (${counts.unregistered})`)],
-              ['all', t(`Todos (${allCostumes.length})`, `All (${allCostumes.length})`)],
-              ['obtained', t(`Tengo (${counts.obtained})`, `Have (${counts.obtained})`)],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilterMode(key)}
-              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
-                filterMode === key
-                  ? 'team-pill-active'
-                  : 'bg-zinc-100 border-transparent text-zinc-500'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+          </div>
+        }
+        filterPills={[
+          { key: 'missing', label: t(`Faltan (${counts.missing})`, `Missing (${counts.missing})`) },
+          { key: 'unregistered', label: t(`Sin registrar (${counts.unregistered})`, `Unregistered (${counts.unregistered})`) },
+          { key: 'all', label: t(`Todos (${allCostumes.length})`, `All (${allCostumes.length})`) },
+          { key: 'obtained', label: t(`Tengo (${counts.obtained})`, `Have (${counts.obtained})`) },
+        ]}
+        activeFilter={filterMode}
+        onFilterChange={setFilterMode}
+      />
 
       {showAdd && !readOnly && (
         <form onSubmit={handleCreateCustom} className="soft-card rounded-2xl p-3 space-y-2">
@@ -508,77 +482,44 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                   getPokemonSpriteUrl(group.dexId, category === 'shiny')
                 : getPokemonSpriteUrl(group.dexId, category === 'shiny');
             const fallbackUrl = getPokemonSpriteUrl(group.dexId, category === 'shiny');
+            const visualRegion = POKEDEX_BY_ID.get(group.dexId)?.region ?? 'Kanto';
+            const groupUnavailableReason =
+              group.items.length > 0 &&
+              group.items.every((it) => getCostumeUnavailableReason(it, category) !== null)
+                ? getCostumeUnavailableReason(group.items[0], category)
+                : null;
+            const subtitleText =
+              group.unregisteredCount > 0
+                ? t(`${group.unregisteredCount} sin reg.`, `${group.unregisteredCount} unreg.`)
+                : group.items.length === 1
+                  ? translateCostumeName(group.items[0].costumeName, lang)
+                  : group.missingCount > 0
+                    ? t(`Faltan ${group.missingCount}`, `${group.missingCount} missing`)
+                    : t('Completo', 'Complete');
 
             return (
-              <button
+              <DexSpeciesCard
                 key={group.dexId}
-                type="button"
-                aria-label={t(`Desplegar ${group.pokemonName}`, `Open ${displaySpeciesName}`)}
-                onClick={() => setSelectedDex(group.dexId)}
-                className={`rounded-xl overflow-hidden border transition flex flex-col active:scale-95 ${
-                  allDone
-                    ? 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
-                    : 'bg-white border-zinc-200/90 shadow-xs'
-                }`}
-              >
-                <div
-                  className={`w-full px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
-                    !allDone ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
-                  }`}
-                >
-                  <span className="font-mono">
-                    {t('N.°', 'No.')} {formatHomeNumber(group.dexId)}
-                  </span>
-                  {allDone ? (
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                dexId={group.dexId}
+                visualRegion={visualRegion}
+                highlighted={!allDone}
+                checked={allDone}
+                headerRight={
+                  allDone ? (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
                   ) : (
-                    <span className="font-mono">{group.items.length}</span>
-                  )}
-                </div>
-
-                <div className="w-full px-1.5 pt-2 pb-1.5 flex flex-col items-center text-center">
-                  {(() => {
-                    const groupUnavailableReason =
-                      group.items.length > 0 &&
-                      group.items.every((it) => getCostumeUnavailableReason(it, category) !== null)
-                        ? getCostumeUnavailableReason(group.items[0], category)
-                        : null;
-                    return (
-                      <>
-                        <img
-                          src={previewUrl}
-                          alt={displaySpeciesName}
-                          loading="lazy"
-                          onError={(e) => {
-                            const el = e.currentTarget;
-                            if (el.src !== fallbackUrl) el.src = fallbackUrl;
-                          }}
-                          className={`w-20 h-20 object-contain${
-                            groupUnavailableReason ? ' grayscale opacity-55' : ''
-                          }`}
-                        />
-                        <div className="text-[11px] font-bold truncate w-full text-zinc-900 mt-1">
-                          {displaySpeciesName}
-                        </div>
-                        {groupUnavailableReason && (
-                          <div className="mt-0.5 px-1.5 rounded-full bg-zinc-200/90 text-zinc-600 text-[8.5px] font-bold truncate max-w-full">
-                            {getUnavailableBadgeLabel(groupUnavailableReason, lang)}
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
-                  <div className="text-[9px] text-zinc-500 truncate w-full">
-                    {group.unregisteredCount > 0
-                      ? t(`${group.unregisteredCount} sin reg.`, `${group.unregisteredCount} unreg.`)
-                      : group.items.length === 1
-                        ? translateCostumeName(group.items[0].costumeName, lang)
-                        : group.missingCount > 0
-                          ? t(`Faltan ${group.missingCount}`, `${group.missingCount} missing`)
-                          : t('Completo', 'Complete')}
-                  </div>
-                </div>
-              </button>
+                    <span className="font-mono text-[10px]">{group.items.length}</span>
+                  )
+                }
+                ariaLabel={t(`Desplegar ${group.pokemonName}`, `Open ${displaySpeciesName}`)}
+                spriteUrl={previewUrl}
+                fallbackSpriteUrl={fallbackUrl}
+                title={displaySpeciesName}
+                subtitle={subtitleText}
+                unavailableReason={groupUnavailableReason}
+                onPress={() => setSelectedDex(group.dexId)}
+                lang={lang}
+              />
             );
           })}
         </div>
@@ -586,43 +527,18 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
 
       {/* Modal Sheet for Selected Species Costumes */}
       {activeGroup && (
-        <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
-          onClick={() => setSelectedDex(null)}
+        <ModalSheet
+          onClose={() => setSelectedDex(null)}
+          leadingVisual={
+            <img
+              src={getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')}
+              alt={getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
+              className="w-10 h-10 object-contain shrink-0"
+            />
+          }
+          title={`${t('N.°', 'No.')} ${formatHomeNumber(activeGroup.dexId)} ${getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}`}
+          subtitle={`${activeGroup.items.length} ${activeGroup.items.length === 1 ? t('disfraz', 'costume') : t('disfraces', 'costumes')} · ${category === 'hundo' ? '100%' : 'Shinies'}`}
         >
-          <div
-            className="w-full max-w-lg max-h-[82vh] overflow-y-auto bg-white border luxury-accent-border rounded-3xl p-4 space-y-3 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <img
-                  src={getPokemonSpriteUrl(activeGroup.dexId, category === 'shiny')}
-                  alt={getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
-                  className="w-10 h-10 object-contain"
-                />
-                <div>
-                  <h3 className="text-sm font-extrabold text-zinc-900">
-                    {t('N.°', 'No.')} {formatHomeNumber(activeGroup.dexId)}{' '}
-                    {getLocalizedSpeciesNameById(activeGroup.dexId, lang, activeGroup.pokemonName)}
-                  </h3>
-                  <p className="text-[11px] text-zinc-500">
-                    {activeGroup.items.length}{' '}
-                    {activeGroup.items.length === 1
-                      ? t('disfraz', 'costume')
-                      : t('disfraces', 'costumes')}{' '}
-                    · {category === 'hundo' ? '100%' : 'Shinies'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedDex(null)}
-                className="p-2 rounded-full bg-zinc-200 text-zinc-900"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
             <div className="grid grid-cols-3 gap-2">
               {activeGroup.items.map((item) => {
@@ -732,8 +648,7 @@ export const CostumesPanel: React.FC<CostumesPanelProps> = ({
                 );
               })}
             </div>
-          </div>
-        </div>
+        </ModalSheet>
       )}
     </div>
   );

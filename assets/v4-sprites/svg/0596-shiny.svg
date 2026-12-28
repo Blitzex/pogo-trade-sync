@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#596 Galvantula Shiny">
+  <defs>
+    <radialGradient id="p0596_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3b27" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3b27" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0596_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <path d="M184,242 L96,174 L64,256 M184,296 L84,296 L64,376" fill="none" stroke="#105478" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M328,242 L416,174 L448,256 M328,296 L428,296 L448,376" fill="none" stroke="#105478" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="204" rx="88" ry="68" fill="#105478" stroke="#0f172a" stroke-width="10"/>
+    <path d="M188,184 L324,184 M196,222 L316,222" stroke="#fde37a" stroke-width="18"/>
+    <ellipse cx="256" cy="296" rx="84" ry="66" fill="#fde37a" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="212,346 226,386 244,352" fill="#0f4157" stroke="#0f172a" stroke-width="6"/><polygon points="300,346 286,386 268,352" fill="#0f4157" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="222" cy="286" r="15" fill="#0f4157" stroke="#0f172a" stroke-width="4"/><circle cx="290" cy="286" r="15" fill="#0f4157" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="244" cy="306" r="9" fill="#0f4157"/><circle cx="268" cy="306" r="9" fill="#0f4157"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

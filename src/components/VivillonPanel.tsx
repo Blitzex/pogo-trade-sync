@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Circle, Edit3, Search, X } from 'lucide-react';
+import { Edit3 } from 'lucide-react';
 import {
   VIVILLON_PATTERNS,
   getVivillonLocalizedName,
@@ -12,6 +12,8 @@ import {
 import { getPokemonSpriteUrl } from '../data/pokedex';
 import type { FilterCategory, FilterConfig } from '../engine/pogoFilterEngine';
 import { useI18n } from '../i18n/useI18n';
+import { DexFilterBar } from './DexFilterBar';
+import { DexSpeciesCard } from './DexSpeciesCard';
 
 interface VivillonPanelProps {
   category?: FilterCategory;
@@ -147,49 +149,22 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
 
   return (
     <div className="space-y-2.5">
-      {/* Exact Pokémon HOME Search + Filter Bar */}
-      <div className="rounded-2xl overflow-hidden border border-zinc-200/80 shadow-sm">
-        <div className="team-btn px-3 py-2 flex items-center gap-2">
-          <Search className="w-4 h-4 shrink-0 opacity-90" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t(
-              'Buscar motivo Vivillon o país...',
-              'Search Vivillon pattern or country...'
-            )}
-            className="flex-1 bg-transparent text-xs font-semibold placeholder:opacity-75 focus:outline-none min-w-0"
-          />
-          {search && (
-            <button type="button" onClick={() => setSearch('')} className="p-0.5">
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="bg-white px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {(
-            [
-              ['missing', t(`Faltan (${VIVILLON_PATTERNS.length - excludedCount})`, `Missing (${VIVILLON_PATTERNS.length - excludedCount})`)],
-              ['all', t(`Todos (${VIVILLON_PATTERNS.length})`, `All (${VIVILLON_PATTERNS.length})`)],
-              ['obtained', t(`Tengo (${excludedCount})`, `Have (${excludedCount})`)],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilterMode(key)}
-              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
-                filterMode === key
-                  ? 'team-pill-active'
-                  : 'bg-zinc-100 border-transparent text-zinc-500'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          {!readOnly && (
+      <DexFilterBar<'missing' | 'all' | 'obtained'>
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={t(
+          'Buscar motivo Vivillon o país...',
+          'Search Vivillon pattern or country...'
+        )}
+        filterPills={[
+          { key: 'missing', label: t(`Faltan (${VIVILLON_PATTERNS.length - excludedCount})`, `Missing (${VIVILLON_PATTERNS.length - excludedCount})`) },
+          { key: 'all', label: t(`Todos (${VIVILLON_PATTERNS.length})`, `All (${VIVILLON_PATTERNS.length})`) },
+          { key: 'obtained', label: t(`Tengo (${excludedCount})`, `Have (${excludedCount})`) },
+        ]}
+        activeFilter={filterMode}
+        onFilterChange={setFilterMode}
+        extraFilterPills={
+          !readOnly ? (
             <button
               type="button"
               onClick={toggleScatterbugDex}
@@ -201,11 +176,11 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
             >
               {hasScatterbugFamily ? '664–666 ✓' : '+ 664–666'}
             </button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
-      {/* Exact Pokémon HOME 3-Column Square Cards */}
+      {/* Unified Pokémon HOME 3-Column Cards */}
       {visiblePatterns.length === 0 ? (
         <div className="soft-card rounded-3xl p-6 text-center text-xs text-zinc-500">
           {t(
@@ -224,88 +199,54 @@ export const VivillonPanel: React.FC<VivillonPanelProps> = ({
             const shownTag = activeTag ? resolveDisplayedTag(p, activeTag) : '';
 
             return (
-              <div
+              <DexSpeciesCard
                 key={p.id}
-                className={`rounded-xl overflow-hidden border transition flex flex-col ${
-                  isObtained
-                    ? 'bg-zinc-100/75 border-zinc-200/60 opacity-60'
-                    : 'bg-white border-zinc-200/90 shadow-xs'
-                }`}
-              >
-                <div
-                  className={`px-2 py-1 flex items-center justify-between text-[10px] font-extrabold ${
-                    !isObtained ? 'team-pill-active border-b' : 'bg-zinc-200/70 text-zinc-500'
-                  }`}
-                >
-                  <span className="font-mono truncate">
-                    {isObtained ? `!${shownTag}` : `${t('N.°', 'No.')} 0666`}
-                  </span>
-                  {isObtained ? (
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
-                  ) : (
-                    <Circle className="w-3 h-3 shrink-0" />
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={readOnly}
-                  onClick={() => togglePattern(p)}
-                  className="px-1.5 pt-2 pb-1.5 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
-                >
-                  <img
-                    src={getVivillonSpriteUrl(p, category === 'shiny')}
-                    alt={`Vivillon ${displayName}`}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-20 h-20 object-contain"
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      const fallback = getPokemonSpriteUrl(666, category === 'shiny');
-                      if (el.src !== fallback) el.src = fallback;
-                    }}
-                  />
-                  <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-1">
-                    {displayName}
-                  </div>
-                  <div className="text-[9px] text-zinc-500 line-clamp-1 w-full">
-                    {displayRegion}
-                  </div>
-                </button>
-
-                {isObtained && !readOnly && !isEditing && (
-                  <button
-                    type="button"
-                    title={t('Editar etiqueta', 'Edit tag')}
-                    onClick={() => {
-                      setEditingTagId(p.id);
-                      setCustomTagText(shownTag);
-                    }}
-                    className="mx-1.5 mb-1.5 py-0.5 rounded-full bg-zinc-100 text-[9px] font-semibold text-zinc-600 flex items-center justify-center gap-1"
-                  >
-                    <Edit3 className="w-2.5 h-2.5" />
-                    !{shownTag}
-                  </button>
-                )}
-
-                {isEditing && !readOnly && (
-                  <div className="mx-1.5 mb-1.5 flex gap-1">
-                    <input
-                      type="text"
-                      value={customTagText}
-                      onChange={(e) => setCustomTagText(e.target.value)}
-                      className="min-w-0 flex-1 px-2 py-0.5 rounded-full bg-zinc-100 text-[10px] font-mono"
-                    />
+                dexId={666}
+                visualRegion="Kalos"
+                highlighted={!isObtained}
+                checked={isObtained}
+                headerLabel={isObtained ? `!${shownTag}` : undefined}
+                spriteUrl={getVivillonSpriteUrl(p, category === 'shiny')}
+                fallbackSpriteUrl={getPokemonSpriteUrl(666, category === 'shiny')}
+                imgAlt={`Vivillon ${displayName}`}
+                title={displayName}
+                subtitle={displayRegion}
+                readOnly={readOnly}
+                onPress={() => togglePattern(p)}
+                lang={lang}
+                footer={
+                  isEditing && !readOnly ? (
+                    <div className="flex gap-1">
+                      <input
+                        type="text"
+                        value={customTagText}
+                        onChange={(e) => setCustomTagText(e.target.value)}
+                        className="min-w-0 flex-1 px-2 py-0.5 rounded-full bg-zinc-100 text-[10px] font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => saveCustomTag(p)}
+                        className="px-2 py-0.5 rounded-full team-btn text-[10px] font-bold"
+                      >
+                        OK
+                      </button>
+                    </div>
+                  ) : isObtained && !readOnly ? (
                     <button
                       type="button"
-                      onClick={() => saveCustomTag(p)}
-                      className="px-2 py-0.5 rounded-full team-btn text-[10px] font-bold"
+                      title={t('Editar etiqueta', 'Edit tag')}
+                      onClick={() => {
+                        setEditingTagId(p.id);
+                        setCustomTagText(shownTag);
+                      }}
+                      className="w-full py-0.5 rounded-full bg-zinc-100 text-[9px] font-semibold text-zinc-600 flex items-center justify-center gap-1 whitespace-nowrap truncate"
                     >
-                      OK
+                      <Edit3 className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">!{shownTag}</span>
                     </button>
-                  </div>
-                )}
-              </div>
+                  ) : undefined
+                }
+              />
             );
           })}
         </div>

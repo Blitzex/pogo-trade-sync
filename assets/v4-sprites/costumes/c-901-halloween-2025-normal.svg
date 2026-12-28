@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#901 Ursaluna - Disfraz de Halloween 2025">
+  <defs>
+    <radialGradient id="c_c_901_halloween_2025_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2d27" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2d27" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_901_halloween_2025_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <ellipse cx="256" cy="306" rx="126" ry="96" fill="#7d4b3c" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="196" r="76" fill="#7d4b3c" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="162" r="22" fill="#fad28b" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="224" cy="202" r="12" fill="#fee661"/><circle cx="288" cy="202" r="12" fill="#fee661"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

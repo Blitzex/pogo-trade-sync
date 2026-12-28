@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#671 Florges (Flor Naranja)">
+  <defs>
+    <radialGradient id="f_f_671_naranja_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3d2216" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d2216" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_671_naranja_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <path d="M206,276 C146,346 196,422 336,418 C296,368 326,316 306,276 Z" fill="#22c55e" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="136" cy="212" r="46" fill="#f97316" stroke="#0f172a" stroke-width="8"/><circle cx="376" cy="212" r="46" fill="#f97316" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="176" cy="268" r="46" fill="#f97316" stroke="#0f172a" stroke-width="8"/><circle cx="336" cy="268" r="46" fill="#f97316" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="176" cy="146" r="44" fill="#f97316" stroke="#0f172a" stroke-width="8"/><circle cx="336" cy="146" r="44" fill="#f97316" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="284" r="46" fill="#f97316" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="216,126 176,72 238,112" fill="#f8fafc" stroke="#0f172a" stroke-width="7"/>
+    <polygon points="296,126 336,72 274,112" fill="#f8fafc" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="256" cy="176" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="234" cy="174" r="10" fill="#1e293b"/><circle cx="278" cy="174" r="10" fill="#1e293b"/>
+  </g>
+  
+</svg>

@@ -44,12 +44,12 @@ export const TUTORIAL_MENU_GROUPS: readonly TutorialMenuGroupDef[] = [
   },
   {
     id: 'codigo',
-    title: 'Pokédex y Código',
-    enTitle: 'Pokédex & Search Code',
-    jaTitle: 'ポケモン図鑑＆検索コード',
-    subtitle: 'Pokédex, Formas, Unown, Vivillon, Disfraces, Shundos, 0% e Inventario',
-    enSubtitle: 'Pokédex, Forms, Unown, Vivillon, Costumes, Shundos, 0%, and Storage',
-    jaSubtitle: '図鑑・フォルム・アンノーン・ビビヨン・衣装・色違い100%・0%・ボックス整理',
+    title: 'Código de búsqueda y Colecciones',
+    enTitle: 'Search Code & Collections',
+    jaTitle: '検索コード＆コレクション',
+    subtitle: 'Pokédex, Vivillon, Disfraces, Unown, Inventario, MegaDex, GigaDex, Shundos y 0%',
+    enSubtitle: 'Pokédex, Vivillon, Costumes, Unown, Storage, MegaDex, GigaDex, Shundos & 0%',
+    jaSubtitle: '図鑑・ビビヨン・衣装・アンノーン・ボックス整理・メガ・キョダイ・色100%・0%',
   },
   {
     id: 'valoracion',
@@ -241,9 +241,9 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
   {
     sectionId: 'pokedex',
     menuGroup: 'codigo',
-    title: 'Pokédex y Código',
-    enTitle: 'Pokédex & Search Code',
-    jaTitle: 'ポケモン図鑑＆検索コード',
+    title: 'Código de búsqueda',
+    enTitle: 'Search Code',
+    jaTitle: '検索コード',
     version: '3.5.1',
     steps: [
       {

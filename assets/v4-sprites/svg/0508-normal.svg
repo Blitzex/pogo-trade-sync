@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#508 Stoutland">
+  <defs>
+    <radialGradient id="p0508_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3d30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3d30" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0508_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <ellipse cx="256" cy="312" rx="122" ry="88" fill="#134077" stroke="#0f172a" stroke-width="10"/>
+    <path d="M214,136 C214,68 298,68 298,136 Z" fill="#fef6c1" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="182" r="74" fill="#a5611b" stroke="#0f172a" stroke-width="10"/>
+    <path d="M174,196 C94,236 86,356 146,396 C192,384 226,316 256,256 C286,316 320,384 366,396 C426,356 418,236 338,196 Q256,232 174,196 Z" fill="#fef6c1" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="224" cy="174" r="11" fill="#1e293b"/><circle cx="288" cy="174" r="11" fill="#1e293b"/>
+  </g>
+  
+</svg>

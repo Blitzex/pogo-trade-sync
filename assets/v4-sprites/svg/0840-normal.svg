@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#840 Applin">
+  <defs>
+    <radialGradient id="p0840_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f1f23" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f1f23" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0840_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <path d="M236,162 L212,96 M276,162 L300,96" stroke="#cffb8b" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="212" cy="94" r="22" fill="#bc905e" stroke="#0f172a" stroke-width="7"/><circle cx="212" cy="94" r="9" fill="#1e293b"/>
+    <circle cx="300" cy="94" r="22" fill="#bc905e" stroke="#0f172a" stroke-width="7"/><circle cx="300" cy="94" r="9" fill="#1e293b"/>
+    <ellipse cx="332" cy="144" rx="44" ry="20" transform="rotate(-22 332 144)" fill="#cffb8b" stroke="#0f172a" stroke-width="8"/>
+    <path d="M256,164 C172,144 128,218 148,306 C164,376 222,404 256,386 C290,404 348,376 364,306 C384,218 340,144 256,164 Z" fill="#b53746" stroke="#0f172a" stroke-width="10"/>
+    <path d="M276,386 Q326,418 358,386" fill="none" stroke="#cffb8b" stroke-width="18" stroke-linecap="round"/>
+    <ellipse cx="204" cy="236" rx="18" ry="34" transform="rotate(-14 204 236)" fill="#fff" opacity="0.35"/>
+  </g>
+  
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#361 Snorunt">
+  <defs>
+    <radialGradient id="p0361_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3a2a" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3a2a" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0361_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <polygon points="256,88 146,376 366,376" fill="#fde088" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="184,296 328,296 348,348 164,348" fill="#fa7d4a"/>
+    <circle cx="256" cy="242" r="54" fill="#515e67" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="232" cy="236" r="11" fill="#2db4e6"/><circle cx="280" cy="236" r="11" fill="#2db4e6"/>
+    <rect x="226" y="264" width="60" height="16" rx="6" fill="#fff"/>
+  </g>
+  
+</svg>

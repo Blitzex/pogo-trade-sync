@@ -1,6 +1,7 @@
 import type { AppLanguage } from '../types/appTypes';
 import { getAppLanguage } from '../i18n/es';
 import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
+import { getV4VivillonSpriteUrl, isV4SpritesEnabled } from '../services/v4SpritesFlagService';
 
 export interface VivillonPattern {
   id: string;
@@ -20,6 +21,9 @@ const VIVILLON_POGO_BASE =
 
 /** Returns the official Pokémon GO 256x256 sprite URL for any of the 20 Vivillon patterns (normal or shiny). */
 export function getVivillonSpriteUrl(pattern: VivillonPattern, shiny = false): string {
+  if (isV4SpritesEnabled()) {
+    return getV4VivillonSpriteUrl(pattern.id, shiny);
+  }
   const file = `pm666.f${pattern.iconSlug}${shiny ? '.s' : ''}.icon.png`;
   return `${VIVILLON_POGO_BASE}${encodeURIComponent(file)}`;
 }

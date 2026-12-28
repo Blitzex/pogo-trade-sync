@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#082 Magneton">
+  <defs>
+    <radialGradient id="p0082_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#303a3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303a3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0082_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <circle cx="256" cy="174" r="60" fill="#e3e7e9" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="174" r="28" fill="#fff" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="256" cy="174" r="10" fill="#0f172a"/>
+    <circle cx="176" cy="304" r="60" fill="#e3e7e9" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="176" cy="304" r="28" fill="#fff" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="176" cy="304" r="10" fill="#0f172a"/>
+    <circle cx="336" cy="304" r="60" fill="#e3e7e9" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="336" cy="304" r="28" fill="#fff" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="336" cy="304" r="10" fill="#0f172a"/>
+    <rect x="112" y="148" width="26" height="44" rx="6" fill="#fe454e" stroke="#0f172a" stroke-width="6"/>
+    <rect x="374" y="148" width="26" height="44" rx="6" fill="#00cffe" stroke="#0f172a" stroke-width="6"/>
+    <rect x="92" y="286" width="26" height="44" rx="6" fill="#00cffe" stroke="#0f172a" stroke-width="6"/>
+    <rect x="394" y="286" width="26" height="44" rx="6" fill="#fe454e" stroke="#0f172a" stroke-width="6"/>
+  </g>
+  
+</svg>

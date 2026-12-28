@@ -22,10 +22,15 @@ interface RawCostume {
   s?: string;
 }
 
+import { getV4CostumeSpriteUrl, isV4SpritesEnabled } from '../services/v4SpritesFlagService';
+
 const POGO_ASSETS_BASE =
   'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets/';
 
 export function getCostumeIconUrl(item: CostumeItem, shiny = false): string | null {
+  if (isV4SpritesEnabled() && !item.isCustom) {
+    return getV4CostumeSpriteUrl(item.id, shiny);
+  }
   const file = shiny ? (item.shinyIconFile ?? item.iconFile) : item.iconFile;
   return file ? `${POGO_ASSETS_BASE}${encodeURIComponent(file)}` : null;
 }

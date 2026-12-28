@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.7.0 (MegaDex, GigaDex, Colecciones, Diseño unificado y Modo de pruebas v4)
+- **Nuevos menús principales `Códigos de búsqueda` y `Colecciones`:** Inicio organizado en 2 columnas (`Códigos de búsqueda` con Pokédex, Vivillon, Disfraces, Unown, Limpiar Inventario y Filtros; `Colecciones` con **MegaDex**, **GigaDex**, **Shundos** y **Nundos**).
+- **MegaDex (99 entradas) y GigaDex (34 entradas):** catálogo completo actualizado con todas las Megaevoluciones (clásicas, Primigenios y *Leyendas Z-A* / *Mega Dimension*), seguimiento de **Nivel Mega 0–4 (incl. Nv.4 Super)**, sincronización con amigos, copias de seguridad y disponibilidad en Pokémon GO.
+- **Unificación visual total (componentes compartidos):** tarjetas Pokémon HOME (`DexSpeciesCard`), acordeones de generación (`DexGenerationAccordion`), barras de filtros (`DexFilterBar`) y modales (`ModalSheet`) compartidos en todos los paneles de Pokédex y Colecciones — corrige el icono de regional y alturas desalineadas en Vitrinas de una sola vez.
+- **Pruebas temporales de SVGs propios v4 (exclusivo desarrollador):** selector por cuenta en Modo Desarrollador para activar o desactivar la vista previa de SVGs v4 sin afectar al resto de usuarios.
+
 ### v3.6.0 (Fusión inteligente de duplicados OCR y descarga OTA fluida)
 - **Fusión segura de duplicados OCR en 1 toque (*XP y Huevo Suerte*):** detecta y une automáticamente perfiles partidos por símbolos confundidos por OCR (`O↔0`, `l↔1`, `i↔j`, `W↔VW`, letra repetida o nicks largos cortados en la postal) conservando corazones y motivo de Vivillon, sin mezclar nunca cuentas distintas con diferente progreso o número final.
 - **Descarga OTA más rápida y fluida en Android:** búfer de lectura y escritura de `64 KB` (`BufferedInputStream`/`BufferedOutputStream` + `Accept-Encoding: identity`) y barra de progreso continua de **1 % en 1 %**.

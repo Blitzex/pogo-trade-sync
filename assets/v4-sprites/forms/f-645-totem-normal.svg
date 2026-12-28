@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#645 Landorus (Forma Tótem)">
+  <defs>
+    <radialGradient id="f_f_645_totem_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3d2416" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d2416" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_645_totem_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="174,156 136,84 218,136" fill="#f97316" stroke="#0f172a" stroke-width="8"/><polygon points="338,156 376,84 294,136" fill="#f97316" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="256" cy="316" rx="116" ry="74" fill="#f97316" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="196" r="68" fill="#f97316" stroke="#0f172a" stroke-width="10"/>
+    <path d="M184,222 Q256,264 328,222" fill="none" stroke="#f8fafc" stroke-width="20" stroke-linecap="round"/>
+    <circle cx="226" cy="192" r="12" fill="#facc15"/><circle cx="286" cy="192" r="12" fill="#facc15"/>
+  </g>
+  
+</svg>

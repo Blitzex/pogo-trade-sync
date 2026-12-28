@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#715 Noivern - Disfraz de Halloween 2025 Shiny">
+  <defs>
+    <radialGradient id="c_c_715_halloween_2025_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2e3f32" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2e3f32" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_715_halloween_2025_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="184,264 46,118 68,264 114,252 96,356 204,312" fill="#97efa9" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="328,264 466,118 444,264 398,252 416,356 308,312" fill="#97efa9" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="154,248 82,172 104,262" fill="#7a625f"/><polygon points="358,248 430,172 408,262" fill="#7a625f"/>
+    <polygon points="196,158 118,64 218,126" fill="#7a625f" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="316,158 394,64 294,126" fill="#7a625f" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="156" cy="112" r="24" fill="#5f966a" stroke="#0f172a" stroke-width="6"/><circle cx="356" cy="112" r="24" fill="#5f966a" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="256" cy="322" rx="68" ry="86" fill="#97efa9" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="242" rx="82" ry="38" fill="#5f966a" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="204,176 256,126 308,176 284,226 228,226" fill="#7a625f" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="218,174 246,186 222,194" fill="#594790"/><polygon points="294,174 266,186 290,194" fill="#594790"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

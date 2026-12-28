@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#066 Machop Shiny">
+  <defs>
+    <radialGradient id="p0066_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3030" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3030" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0066_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <polygon points="222,126 232,84 246,124" fill="#eb7f7b" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="244,122 256,74 268,122" fill="#eb7f7b" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="266,124 280,84 290,126" fill="#eb7f7b" stroke="#0f172a" stroke-width="6"/>
+    <rect x="192" y="242" width="128" height="126" rx="46" fill="#ffffff" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="184" r="58" fill="#ffffff" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="232" cy="184" rx="12" ry="15" fill="#eb7f7b" stroke="#0f172a" stroke-width="4"/><ellipse cx="280" cy="184" rx="12" ry="15" fill="#eb7f7b" stroke="#0f172a" stroke-width="4"/>
+    <rect x="136" y="252" width="44" height="84" rx="20" fill="#ffffff" stroke="#0f172a" stroke-width="8"/>
+    <rect x="332" y="252" width="44" height="84" rx="20" fill="#ffffff" stroke="#0f172a" stroke-width="8"/>
+    <rect x="200" y="352" width="42" height="54" rx="14" fill="#929266" stroke="#0f172a" stroke-width="8"/>
+    <rect x="270" y="352" width="42" height="54" rx="14" fill="#929266" stroke="#0f172a" stroke-width="8"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

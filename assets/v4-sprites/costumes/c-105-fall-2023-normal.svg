@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#105 Marowak - Semana de la Moda 2023">
+  <defs>
+    <radialGradient id="c_c_105_fall_2023_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3425" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3425" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_105_fall_2023_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <line x1="116" y1="212" x2="396" y2="212" stroke="#fafcfb" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="116" cy="212" r="14" fill="#fafcfb" stroke="#0f172a" stroke-width="5"/><circle cx="396" cy="212" r="14" fill="#fafcfb" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="256" cy="314" rx="74" ry="82" fill="#d4a05d" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="324" rx="44" ry="52" fill="#f6e2be"/>
+    <path d="M180,186 C180,116 332,116 332,186 L312,250 L200,250 Z" fill="#fafcfb" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="206,184 244,198 214,212" fill="#1e293b"/><polygon points="306,184 268,198 298,212" fill="#1e293b"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

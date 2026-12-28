@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#545 Scolipede Shiny">
+  <defs>
+    <radialGradient id="p0545_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f1e1f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f1e1f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0545_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M214,146 L156,64 M298,146 L356,64" stroke="#d83c3f" stroke-width="18" stroke-linecap="round"/>
+    <path d="M168,316 L104,264 M344,316 L408,264" stroke="#d83c3f" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="256" cy="316" rx="112" ry="84" fill="#d83c3f" stroke="#0f172a" stroke-width="10"/>
+    <rect x="196" y="196" width="120" height="96" rx="34" fill="#d83c3f" stroke="#0f172a" stroke-width="10"/>
+    <rect x="188" y="236" width="136" height="24" rx="10" fill="#3e534a"/><rect x="172" y="296" width="168" height="24" rx="10" fill="#3e534a"/>
+    <circle cx="256" cy="166" r="56" fill="#d83c3f" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="212,158 242,172 216,180" fill="#fc5155"/><polygon points="300,158 270,172 296,180" fill="#fc5155"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

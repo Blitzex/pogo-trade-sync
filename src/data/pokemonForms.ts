@@ -1,5 +1,6 @@
 // Auto-generated catalog of all 28 Unown letters + Regional & Multi-Form Pokémon with official PoGO & PokéAPI sprites
 import { getPokemonSpriteUrl, type RegionName } from './pokedex';
+import { getV4FormSpriteUrl, isV4SpritesEnabled } from '../services/v4SpritesFlagService';
 import { normalizeToken } from './vivillon';
 import { translateFormVariantLabel } from '../i18n/dynamicTranslator';
 import type { AppLanguage } from '../types/appTypes';
@@ -156,6 +157,9 @@ export function getFormVariantSpriteUrl(
   dexId: number,
   shiny = false
 ): string {
+  if (isV4SpritesEnabled()) {
+    return getV4FormSpriteUrl(variant.id, shiny);
+  }
   const pogoUrl = getFormAssetUrl(variant.iconFile, variant.shinyIconFile, shiny);
   if (pogoUrl) return pogoUrl;
   return getPokeApiFormSpriteUrl(variant.id, shiny) ?? getPokemonSpriteUrl(dexId, shiny);

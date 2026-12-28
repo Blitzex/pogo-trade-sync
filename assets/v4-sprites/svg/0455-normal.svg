@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#455 Carnivine">
+  <defs>
+    <radialGradient id="p0455_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#343f26" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#343f26" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0455_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <path d="M168,284 Q96,264 108,336 M344,284 Q416,264 404,336" fill="none" stroke="#a1d35e" stroke-width="20" stroke-linecap="round"/>
+    <circle cx="256" cy="226" r="102" fill="#a1d35e" stroke="#0f172a" stroke-width="10"/>
+    <path d="M168,226 Q256,316 344,226 Q256,196 168,226 Z" fill="#e13c5e" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="222" cy="182" r="12" fill="#d4a51e"/><circle cx="290" cy="182" r="12" fill="#d4a51e"/>
+  </g>
+  
+</svg>

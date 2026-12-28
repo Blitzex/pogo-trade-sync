@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#093 Haunter">
+  <defs>
+    <radialGradient id="p0093_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#332e3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#332e3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0093_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.96) translate(-256 -264)">
+    <polygon points="118,294 148,254 166,286 144,324" fill="#7666a3" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="394,294 364,254 346,286 368,324" fill="#7666a3" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="160,136 220,164 256,112 292,164 352,136 334,242 256,374 178,242" fill="#7666a3" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="200,204 248,236 204,244" fill="#faf6fb" stroke="#0f172a" stroke-width="5"/><polygon points="312,204 264,236 308,244" fill="#faf6fb" stroke="#0f172a" stroke-width="5"/>
+    <path d="M198,274 L218,298 L236,280 L256,304 L276,280 L294,298 L314,274" fill="none" stroke="#f68c8a" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+  
+</svg>

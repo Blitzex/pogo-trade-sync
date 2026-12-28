@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#982 Dudunsparce">
+  <defs>
+    <radialGradient id="p0982_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3c25" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3c25" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0982_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <circle cx="316" cy="306" r="56" fill="#e3d460" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="216" cy="276" r="78" fill="#e3d460" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="216" cy="226" rx="52" ry="22" fill="#21ced0"/>
+    <circle cx="188" cy="268" r="11" fill="#1e293b"/><circle cx="242" cy="268" r="11" fill="#1e293b"/>
+  </g>
+  
+</svg>

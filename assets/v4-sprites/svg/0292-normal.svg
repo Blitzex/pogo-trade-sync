@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#292 Shedinja">
+  <defs>
+    <radialGradient id="p0292_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f382c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f382c" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0292_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.96) translate(-256 -264)">
+    <ellipse cx="256" cy="96" rx="58" ry="18" fill="none" stroke="#e6e7ea" stroke-width="12"/>
+    <polygon points="204,242 96,174 126,296 204,306" fill="#d6b37e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="308,242 416,174 386,296 308,306" fill="#d6b37e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="276" rx="74" ry="104" fill="#d6b37e" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="208,236 246,248 214,256" fill="#1e293b"/><polygon points="304,236 266,248 298,256" fill="#1e293b"/>
+  </g>
+  
+</svg>

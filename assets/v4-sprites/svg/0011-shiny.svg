@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#011 Metapod Shiny">
   <defs>
     <radialGradient id="p0011_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3b2216" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3b2216" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f271a" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f271a" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0011_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
-    <polygon points="282,88 354,196 324,386 184,394 156,282 224,202" fill="#ea580c" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="282,88 318,210 292,386 242,386 262,216" fill="#9a3412" opacity="0.65"/>
-    <polygon points="184,316 254,284 328,314 254,344" fill="#fdba74" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="282,88 354,196 324,386 184,394 156,282 224,202" fill="#f4712d" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="282,88 318,210 292,386 242,386 262,216" fill="#ba5e20" opacity="0.65"/>
+    <polygon points="184,316 254,284 328,314 254,344" fill="#fe8638" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
     <polygon points="196,238 242,254 202,268" fill="#ffffff" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
     <circle cx="216" cy="254" r="5" fill="#0f172a"/>
   </g>

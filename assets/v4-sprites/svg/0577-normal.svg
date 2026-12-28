@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#577 Solosis">
+  <defs>
+    <radialGradient id="p0577_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#353f2a" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#353f2a" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0577_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <circle cx="256" cy="256" r="118" fill="#92bb64" stroke="#0f172a" stroke-width="10" opacity="0.9"/>
+    <circle cx="256" cy="264" r="68" fill="#c0de8a" stroke="#0f172a" stroke-width="8"/>
+    <path d="M236,192 Q256,158 282,188" fill="none" stroke="#978d59" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="232" cy="256" rx="10" ry="14" fill="#1e293b"/><ellipse cx="280" cy="256" rx="10" ry="14" fill="#1e293b"/>
+    <polygon points="246,284 256,296 266,284 256,274" fill="#ef4444" stroke="#0f172a" stroke-width="4"/>
+  </g>
+  
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#265 Wurmple - Gorro de fiesta">
+  <defs>
+    <radialGradient id="c_c_265_jan_2020_noevolve_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2027" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2027" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_265_jan_2020_noevolve_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <circle cx="344" cy="336" r="38" fill="#fe4f76" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="296" cy="326" r="44" fill="#fe4f76" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="242" cy="306" r="48" fill="#fe4f76" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="196" cy="266" r="52" fill="#fe4f76" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="184,218 164,162 212,204" fill="#e7cc7d" stroke="#0f172a" stroke-width="7"/>
+    <polygon points="366,316 416,284 384,344" fill="#e7cc7d" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="176" cy="256" r="14" fill="#e7cc7d" stroke="#0f172a" stroke-width="4"/><circle cx="176" cy="256" r="5" fill="#1e293b"/>
+    <g><polygon points="212,138 256,52 300,138" fill="#3b82f6" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="110" x2="286" y2="110" stroke="#bae6fd" stroke-width="8"/><circle cx="256" cy="50" r="13" fill="#bae6fd" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

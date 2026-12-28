@@ -78,7 +78,7 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.getByText(/Código Pokémon GO \(5 Pokémon\)/i)).toBeInTheDocument();
 
     // Go to Vivillon via "Pokédex y Código" core hub -> Vivillon and mark Floral as obtained
-    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Códigos de búsqueda/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Vivillon/i }));
     const floralBtn = await screen.findByRole('button', { name: /Floral/i });
     fireEvent.click(floralBtn);
@@ -144,12 +144,12 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.queryByRole('button', { name: /Bolsa y Tienda/i })).not.toBeInTheDocument();
 
     // Limpiar Inventario lives inside Pokédex y Código
-    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Códigos de búsqueda/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Limpiar Inventario/i }));
     expect(await screen.findByText(/Limpiar Inventario Pokémon/i)).toBeInTheDocument();
 
     // Back returns to Pokédex y Código hub
-    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Códigos de búsqueda/i }));
 
     // Open Pokédex -> Nacional shows regional Alola Raichu sprite (10100.png) & Tengo counts 1024 (only Chikorita base is missing!)
     fireEvent.click(await screen.findByRole('button', { name: /^Pokédex/i }));
@@ -191,19 +191,19 @@ describe('PoGO Trade Sync — Full Mobile UI Flow', () => {
     expect(screen.getByAltText('Chikorita')).toBeInTheDocument();
 
     // Back -> Unown: "Faltan" pill comes FIRST and defaults to missing items
-    fireEvent.click(screen.getByRole('button', { name: /Volver a Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Volver a Códigos de búsqueda/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Unown/i }));
     const unownFaltanBtn = await screen.findByRole('button', { name: /Faltan \(28\)/i });
     expect(unownFaltanBtn.className).toContain('team-pill-active');
 
     // Vivillon uses real official sprites instead of emoji
-    fireEvent.click(screen.getByRole('button', { name: /Volver a Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Volver a Códigos de búsqueda/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Vivillon/i }));
     const floralImg = (await screen.findByAltText('Vivillon Floral')) as HTMLImageElement;
     expect(floralImg.src).toContain('pm666.fMEADOW.icon.png');
 
     // Return to Home -> Cajas Tienda starts completely empty (zero default box counts!)
-    fireEvent.click(screen.getByRole('button', { name: /Volver a Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Volver a Códigos de búsqueda/i }));
     fireEvent.click(screen.getAllByRole('button', { name: /Inicio/i })[0]);
     fireEvent.click(await screen.findByRole('button', { name: /Cajas Tienda/i }));
     expect(await screen.findByText(/Añade objetos y precio/i)).toBeInTheDocument();

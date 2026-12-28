@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#132 Ditto - Primavera 2026 (Estilo B)">
+  <defs>
+    <radialGradient id="c_c_132_spring_2026_b_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#36303f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#36303f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_132_spring_2026_b_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <path d="M126,356 C96,318 124,256 154,232 C142,184 190,152 232,174 C264,132 332,148 336,204 C382,216 408,284 378,344 C354,394 156,396 126,356 Z" fill="#d1b7fe" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="218" cy="248" r="8" fill="#1e293b"/><circle cx="294" cy="248" r="8" fill="#1e293b"/>
+    <path d="M214,274 Q256,304 298,274" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round"/>
+    <g><polygon points="256,126 204,96 204,154" fill="#ec4899" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#ec4899" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#fbcfe8" stroke="#0f172a" stroke-width="6"/></g>
+  </g>
+  
+</svg>

@@ -40,7 +40,7 @@ import type { ThemeMode } from '../types/appTypes';
 import { getAppLanguage } from '../i18n/es';
 import rawStudioConfig from './uiStudioConfig.json';
 
-export type StudioHubId = 'home' | 'dexHub' | 'evalHub' | 'eventsHub' | 'friendsHub';
+export type StudioHubId = 'home' | 'dexHub' | 'collectionsHub' | 'evalHub' | 'eventsHub' | 'friendsHub';
 
 export type StudioPastelKey =
   | 'sky'
@@ -49,6 +49,7 @@ export type StudioPastelKey =
   | 'cyan'
   | 'emerald'
   | 'violet'
+  | 'fuchsia'
   | 'rose'
   | 'teal'
   | 'blue';
@@ -184,6 +185,7 @@ export const STUDIO_PASTEL_CLASS: Record<StudioPastelKey, string> = {
   cyan: 'bg-cyan-100 text-cyan-700',
   emerald: 'bg-emerald-100 text-emerald-700',
   violet: 'bg-violet-100 text-violet-700',
+  fuchsia: 'bg-fuchsia-100 text-fuchsia-700',
   rose: 'bg-rose-100 text-rose-700',
   teal: 'bg-teal-100 text-teal-700',
   blue: 'bg-blue-100 text-blue-700',

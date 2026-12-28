@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import {
@@ -76,6 +76,10 @@ import {
 import { getBackendProvider, setActiveBackendSettings } from './services/backend/BackendRegistry';
 import { maybeFlushDiagnosticTelemetry } from './services/telemetryService';
 import {
+  setV4SpritesEnabled,
+  subscribeV4SpritesFlag,
+} from './services/v4SpritesFlagService';
+import {
   consumeOverlayDeepLink,
   syncOverlayQuickData,
 } from './services/floatingOverlayService';
@@ -129,6 +133,7 @@ import type {
   TrainerProfile,
 } from './types/appTypes';
 import { DEFAULT_COSTUMES, type CostumeItem, type CostumeStatus } from './data/costumes';
+import { GIGA_DEX_CATALOG, MEGA_DEX_CATALOG } from './data/megaGigaDex';
 import type { InitialListChoice } from './components/LoginScreen';
 const LoginScreen = lazy(() =>
   import('./components/LoginScreen').then((m) => ({ default: m.LoginScreen }))
@@ -168,6 +173,12 @@ const TagsAndFiltersPanel = lazy(() =>
 );
 const UnownPanel = lazy(() =>
   import('./components/UnownPanel').then((m) => ({ default: m.UnownPanel }))
+);
+const MegaDexPanel = lazy(() =>
+  import('./components/MegaDexPanel').then((m) => ({ default: m.MegaDexPanel }))
+);
+const GigaDexPanel = lazy(() =>
+  import('./components/GigaDexPanel').then((m) => ({ default: m.GigaDexPanel }))
 );
 const CustomMenuPanel = lazy(() =>
   import('./components/CustomMenuPanel').then((m) => ({ default: m.CustomMenuPanel }))
@@ -309,10 +320,13 @@ import { getFriendPresenceInfo } from './sync/presenceHelper';
 type BuiltinSubTab =
   | 'home'
   | 'dexHub'
+  | 'collectionsHub'
   | 'evalHub'
   | 'eventsHub'
   | 'friendsHub'
   | 'pokedex'
+  | 'megaDex'
+  | 'gigaDex'
   | 'vivillon'
   | 'unown'
   | 'forms'
@@ -347,11 +361,14 @@ type SubTab = BuiltinSubTab | `custom:${string}`;
 
 const SECTION_TITLES: Record<BuiltinSubTab, string> = {
   home: APP_INFO.appName,
-  dexHub: 'Pokédex y Código',
+  dexHub: 'Códigos de búsqueda',
+  collectionsHub: 'Colecciones',
   evalHub: 'Valoración, PvP y XXL',
   eventsHub: 'Eventos y Competición',
   friendsHub: 'Amistad e Intercambios',
   pokedex: 'Pokédex',
+  megaDex: 'MegaDex',
+  gigaDex: 'GigaDex',
   vivillon: 'Vivillon',
   unown: 'Unown',
   forms: 'Formas',
@@ -385,11 +402,14 @@ const SECTION_TITLES: Record<BuiltinSubTab, string> = {
 
 const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
   home: APP_INFO.appName,
-  dexHub: 'Pokédex & Code',
+  dexHub: 'Search Codes',
+  collectionsHub: 'Collections',
   evalHub: 'IV, PvP & XXL',
   eventsHub: 'Events & Competition',
   friendsHub: 'Friends & Trades',
   pokedex: 'Pokédex',
+  megaDex: 'MegaDex',
+  gigaDex: 'GigaDex',
   vivillon: 'Vivillon',
   unown: 'Unown',
   forms: 'Forms',
@@ -423,11 +443,14 @@ const SECTION_TITLES_EN: Record<BuiltinSubTab, string> = {
 
 const SECTION_TITLES_JA: Record<BuiltinSubTab, string> = {
   home: APP_INFO.appName,
-  dexHub: '図鑑と検索コード',
+  dexHub: '検索コード',
+  collectionsHub: 'コレクション',
   evalHub: '個体値・PvP・XXL',
   eventsHub: 'イベントと大会',
   friendsHub: 'フレンドと交換',
   pokedex: 'ポケモン図鑑',
+  megaDex: 'メガ図鑑',
+  gigaDex: 'キョダイ図鑑',
   vivillon: 'ビビヨン',
   unown: 'アンノーン',
   forms: 'すがた違い',
@@ -479,8 +502,10 @@ const PARENT_HUB: Partial<Record<BuiltinSubTab, BuiltinSubTab>> = {
   costumes: 'dexHub',
   tags: 'dexHub',
   bagCleaner: 'dexHub',
-  shundos: 'dexHub',
-  nundos: 'dexHub',
+  megaDex: 'collectionsHub',
+  gigaDex: 'collectionsHub',
+  shundos: 'collectionsHub',
+  nundos: 'collectionsHub',
   iv: 'evalHub',
   pvp: 'evalHub',
   xxl: 'evalHub',
@@ -528,6 +553,8 @@ const SUBTAB_TO_TUTORIAL_ID: Partial<Record<BuiltinSubTab, string>> = {
   eventsHub: 'events_hub',
   friendsHub: 'friends_hub',
   pokedex: 'pokedex',
+  megaDex: 'mega_dex',
+  gigaDex: 'giga_dex',
   forms: 'forms',
   vivillon: 'vivillon',
   unown: 'unown',
@@ -607,6 +634,9 @@ export default function App() {
   const [updateStatusMsg, setUpdateStatusMsg] = useState<string | null>(null);
   const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<string | null>(null);
   const [importModalTrigger, setImportModalTrigger] = useState(0);
+  const [v4SpritesTick, setV4SpritesTick] = useState(0);
+
+  useEffect(() => subscribeV4SpritesFlag(() => setV4SpritesTick((n) => n + 1)), []);
   const [pendingUnknownReview, setPendingUnknownReview] = useState<{
     targetCategory: FilterCategory;
     baseConfig: FilterConfig;
@@ -1175,6 +1205,7 @@ export default function App() {
       shundoForms: s.myShundoForms ?? {},
       nundos: s.myNundos ?? [],
       nundoForms: s.myNundoForms ?? {},
+      megaLevels: s.myMegaLevels ?? {},
       offers: s.myOffers ?? [],
       competition: s.competition,
       updatedAt: Math.max(
@@ -1232,6 +1263,10 @@ export default function App() {
 
       setConnectionState('live');
       setConnectionMessage(tr('Sincronizado en vivo', 'Synced live', curLang));
+
+      if (typeof res.v4SpritesEnabled === 'boolean') {
+        setV4SpritesEnabled(res.v4SpritesEnabled);
+      }
 
       if (res.myFriendCode) {
         setMyFriendCode(res.myFriendCode);
@@ -1761,6 +1796,7 @@ export default function App() {
         myShundoForms: payload.shundoForms ?? prev.myShundoForms ?? {},
         myNundos: payload.nundos ?? prev.myNundos ?? [],
         myNundoForms: payload.nundoForms ?? prev.myNundoForms ?? {},
+        myMegaLevels: payload.megaLevels ?? prev.myMegaLevels ?? {},
         myOffers: payload.offers ?? prev.myOffers ?? [],
         luckyTrades: payload.luckyTrades ?? prev.luckyTrades ?? [],
         showcaseCandidates: payload.showcaseCandidates ?? prev.showcaseCandidates ?? [],
@@ -2224,6 +2260,9 @@ export default function App() {
 
   const isToolTab =
     subTab.startsWith('custom:') ||
+    subTab === 'collectionsHub' ||
+    subTab === 'megaDex' ||
+    subTab === 'gigaDex' ||
     subTab === 'evalHub' ||
     subTab === 'eventsHub' ||
     subTab === 'friendsHub' ||
@@ -2246,13 +2285,16 @@ export default function App() {
     subTab === 'devHub' ||
     Boolean(DEV_SUBTAB_TO_SECTION[subTab as BuiltinSubTab]);
   const isHome = subTab === 'home';
+  const showCategoryHeaderBar =
+    !isHome && (!isToolTab || subTab === 'megaDex' || subTab === 'gigaDex');
   const backTarget: BuiltinSubTab = getParentHub(subTab);
   const SHORT_BACK_LABELS: Partial<Record<BuiltinSubTab, string>> = {
-    home: t('Inicio', 'Home'),
-    dexHub: t('Código', 'Code'),
-    evalHub: t('Valorar', 'Eval'),
-    eventsHub: t('Eventos', 'Events'),
-    friendsHub: t('Amistad', 'Friends'),
+    home: t('Inicio', 'Home', 'ホーム'),
+    dexHub: t('Código', 'Code', 'コード'),
+    collectionsHub: t('Colecciones', 'Collections', 'コレクション'),
+    evalHub: t('Valorar', 'Eval', '評価'),
+    eventsHub: t('Eventos', 'Events', 'イベント'),
+    friendsHub: t('Amistad', 'Friends', 'フレンド'),
     devHub: 'Dev',
   };
   const backLabel = SHORT_BACK_LABELS[backTarget] ?? getSectionTitle(backTarget, appLang);
@@ -2314,10 +2356,25 @@ export default function App() {
   const homeCoreCards = resolveStudioMenuCards('home', [
     {
       key: 'dexHub',
-      title: ui.sections.dexHub,
-      subtitle: ui.sections.dexHubSub(activeCategoryState.filter.dexEntries.length),
+      title: t('Códigos de búsqueda', 'Search Codes', '検索コード'),
+      subtitle: t(
+        `${activeCategoryState.filter.dexEntries.length} en lista · Pokédex, Vivillon y Disfraces`,
+        `${activeCategoryState.filter.dexEntries.length} in list · Pokédex, Vivillon & Costumes`,
+        `${activeCategoryState.filter.dexEntries.length}件 · 図鑑・ビビヨン・衣装`
+      ),
       icon: Grid,
       pastel: 'bg-sky-100 text-sky-700',
+    },
+    {
+      key: 'collectionsHub',
+      title: t('Colecciones', 'Collections', 'コレクション'),
+      subtitle: t(
+        'MegaDex, GigaDex, Shundos y 0%',
+        'MegaDex, GigaDex, Shundos & 0%',
+        'メガ・キョダイ・色100%・0%'
+      ),
+      icon: Sparkles,
+      pastel: 'bg-fuchsia-100 text-fuchsia-700',
     },
     {
       key: 'evalHub',
@@ -2412,8 +2469,8 @@ export default function App() {
     },
   ];
 
-  // Sub-menu cards inside "Pokédex y Código" (ordered & customizable via TradeSync PG Studio)
-  const dexHubCards = resolveStudioMenuCards('dexHub', [
+  // Sub-menu cards inside "Pokédex y Código" split cleanly into Search Code (3x2) + Collections (2x2)
+  const dexCodeCards = resolveStudioMenuCards('dexHub', [
     {
       key: 'pokedex',
       title: t('Pokédex', 'Pokédex', 'ポケモン図鑑'),
@@ -2423,13 +2480,6 @@ export default function App() {
       ),
       icon: Grid,
       pastel: 'bg-sky-100 text-sky-700',
-    },
-    {
-      key: 'forms',
-      title: t('Formas', 'Forms'),
-      subtitle: t('Sincronizado con Pokédex', 'Synced with Pokédex'),
-      icon: Layers,
-      pastel: 'bg-amber-100 text-amber-700',
     },
     {
       key: 'vivillon',
@@ -2442,6 +2492,13 @@ export default function App() {
       pastel: 'bg-emerald-100 text-emerald-700',
     },
     {
+      key: 'costumes',
+      title: t('Disfraces', 'Costumes'),
+      subtitle: t(`${DEFAULT_COSTUMES.length} eventos`, `${DEFAULT_COSTUMES.length} events`),
+      icon: Shirt,
+      pastel: 'bg-rose-100 text-rose-700',
+    },
+    {
       key: 'unown',
       title: t('Unown', 'Unown', 'アンノーン'),
       subtitle: t(
@@ -2450,30 +2507,6 @@ export default function App() {
       ),
       icon: HelpCircle,
       pastel: 'bg-violet-100 text-violet-700',
-    },
-    {
-      key: 'costumes',
-      title: t('Disfraces', 'Costumes'),
-      subtitle: t(`${DEFAULT_COSTUMES.length} eventos`, `${DEFAULT_COSTUMES.length} events`),
-      icon: Shirt,
-      pastel: 'bg-rose-100 text-rose-700',
-    },
-    {
-      key: 'shundos',
-      title: t('Shundos (100% ★)', 'Shundos (100% ★)', '色違い100% (★)'),
-      subtitle: t(`${shundoCount} en vitrina`, `${shundoCount} in showcase`),
-      icon: Sparkles,
-      pastel: 'bg-amber-100 text-amber-700',
-    },
-    {
-      key: 'nundos',
-      title: t('Nundos (0%)', 'Nundos (0%)', '個体値0%'),
-      subtitle:
-        nundoCount > 0
-          ? t(`${nundoCount} en colección`, `${nundoCount} collected`)
-          : t('Opcional · 0/0/0', 'Optional · 0/0/0'),
-      icon: Award,
-      pastel: 'bg-rose-100 text-rose-700',
     },
     {
       key: 'bagCleaner',
@@ -2493,6 +2526,99 @@ export default function App() {
       pastel: 'bg-teal-100 text-teal-700',
     },
   ]);
+
+  const dexCollectionCards = resolveStudioMenuCards('collectionsHub', [
+    {
+      key: 'megaDex',
+      title: t('MegaDex', 'MegaDex', 'メガ図鑑'),
+      subtitle: t(
+        `${Object.values(activeCategoryState.megaObtained ?? {}).filter(Boolean).length}/${MEGA_DEX_CATALOG.length} Megas`,
+        `${Object.values(activeCategoryState.megaObtained ?? {}).filter(Boolean).length}/${MEGA_DEX_CATALOG.length} Megas`,
+        `${Object.values(activeCategoryState.megaObtained ?? {}).filter(Boolean).length}/${MEGA_DEX_CATALOG.length} メガ`
+      ),
+      icon: Flame,
+      pastel: 'bg-fuchsia-100 text-fuchsia-700',
+    },
+    {
+      key: 'gigaDex',
+      title: t('GigaDex', 'GigaDex', 'キョダイ図鑑'),
+      subtitle: t(
+        `${Object.values(activeCategoryState.gigaObtained ?? {}).filter(Boolean).length}/${GIGA_DEX_CATALOG.length} Gigamax`,
+        `${Object.values(activeCategoryState.gigaObtained ?? {}).filter(Boolean).length}/${GIGA_DEX_CATALOG.length} Gigantamax`,
+        `${Object.values(activeCategoryState.gigaObtained ?? {}).filter(Boolean).length}/${GIGA_DEX_CATALOG.length} キョダイ`
+      ),
+      icon: Sparkles,
+      pastel: 'bg-rose-100 text-rose-700',
+    },
+    {
+      key: 'shundos',
+      title: t('Shundos (100% ★)', 'Shundos (100% ★)', '色違い100% (★)'),
+      subtitle: t(`${shundoCount} en vitrina`, `${shundoCount} in showcase`),
+      icon: Sparkles,
+      pastel: 'bg-amber-100 text-amber-700',
+    },
+    {
+      key: 'nundos',
+      title: t('Nundos (0%)', 'Nundos (0%)', '個体値0%'),
+      subtitle:
+        nundoCount > 0
+          ? t(`${nundoCount} en colección`, `${nundoCount} collected`)
+          : t('Opcional · 0/0/0', 'Optional · 0/0/0'),
+      icon: Award,
+      pastel: 'bg-rose-100 text-rose-700',
+    },
+  ]);
+
+  const renderHubCardsGrid = (
+    cards: ReadonlyArray<{
+      key: string;
+      title: string;
+      subtitle: string;
+      icon: ComponentType<{ className?: string }>;
+      pastel: string;
+    }>
+  ) => (
+    <div className={`grid ${hubGridColsClass} gap-3`}>
+      {cards.map((card) => {
+        const Icon = card.icon;
+        const cardKey = card.key as SubTab;
+        const isPinned = pinnedShortcuts.includes(cardKey);
+        return (
+          <div
+            key={card.key}
+            className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
+          >
+            <button
+              type="button"
+              onClick={() => setSubTab(cardKey)}
+              className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
+            >
+              <div
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
+              >
+                <Icon className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
+                <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
+              </div>
+            </button>
+            <button
+              type="button"
+              aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
+              onClick={() => togglePinnedShortcut(cardKey)}
+              title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
+              className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
+                isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
+              }`}
+            >
+              <Pin className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
 
   const evalHubCards = resolveStudioMenuCards('evalHub', [
     {
@@ -2598,6 +2724,7 @@ export default function App() {
 
   return (
     <div
+      data-v4-tick={v4SpritesTick}
       className={`min-h-screen overflow-x-clip text-zinc-900 ${isToolTab ? 'pb-28' : 'pb-44'}`}
     >
       {/* Clean Lujo Ball / Pokéball Top Bar (decluttered: 3 breathing controls max) */}
@@ -2696,8 +2823,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* Sub-page compact context bar (ONLY inside collection sections, NOT on Home/IV/XXL) */}
-        {!isHome && !isToolTab && (
+        {/* Sub-page compact context bar (inside code sections + MegaDex/GigaDex, NOT on Home/IV/XXL) */}
+        {showCategoryHeaderBar && (
           <div className="max-w-2xl mx-auto px-4 pb-2.5 flex items-center justify-between gap-2">
             <div className="inline-flex p-0.5 rounded-full bg-zinc-200/80 shrink-0">
               <button
@@ -3533,7 +3660,7 @@ export default function App() {
           </div>
         )}
 
-        {!isHome && !isToolTab && viewingRemote && (
+        {showCategoryHeaderBar && viewingRemote && (
           <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2 text-emerald-900">
             <span className="truncate">
               {t('Viendo lista de ', 'Viewing ')}
@@ -3546,184 +3673,20 @@ export default function App() {
           </div>
         )}
 
-        {/* Sub-menu: Pokédex y Código (context switch already lives in the sticky header bar above) */}
-        {subTab === 'dexHub' && (
-          <div className="space-y-4">
-            <div className={`grid ${hubGridColsClass} gap-3`}>
-              {dexHubCards.map((card) => {
-                const Icon = card.icon;
-                const cardKey = card.key as SubTab;
-                const isPinned = pinnedShortcuts.includes(cardKey);
-                return (
-                  <div
-                    key={card.key}
-                    className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSubTab(cardKey)}
-                      className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
-                    >
-                      <div
-                        className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
-                        <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
-                      onClick={() => togglePinnedShortcut(cardKey)}
-                      title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
-                      className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
-                        isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
-                      }`}
-                    >
-                      <Pin className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+        {/* Sub-menu: Código de búsqueda (3x2) */}
+        {subTab === 'dexHub' && renderHubCardsGrid(dexCodeCards)}
 
-          </div>
-        )}
+        {/* Sub-menu: Colecciones (2x2) */}
+        {subTab === 'collectionsHub' && renderHubCardsGrid(dexCollectionCards)}
 
         {/* Sub-menu: Valoración IV y Combate */}
-        {subTab === 'evalHub' && (
-          <div className={`grid ${hubGridColsClass} gap-3`}>
-            {evalHubCards.map((card) => {
-              const Icon = card.icon;
-              const cardKey = card.key as SubTab;
-              const isPinned = pinnedShortcuts.includes(cardKey);
-              return (
-                <div
-                  key={card.key}
-                  className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSubTab(cardKey)}
-                    className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
-                  >
-                    <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
-                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
-                    onClick={() => togglePinnedShortcut(cardKey)}
-                    title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
-                    className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
-                      isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
-                    }`}
-                  >
-                    <Pin className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {subTab === 'evalHub' && renderHubCardsGrid(evalHubCards)}
 
         {/* Sub-menu: Eventos y Competición */}
-        {subTab === 'eventsHub' && (
-          <div className={`grid ${hubGridColsClass} gap-3`}>
-            {eventsHubCards.map((card) => {
-              const Icon = card.icon;
-              const cardKey = card.key as SubTab;
-              const isPinned = pinnedShortcuts.includes(cardKey);
-              return (
-                <div
-                  key={card.key}
-                  className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSubTab(cardKey)}
-                    className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
-                  >
-                    <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
-                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
-                    onClick={() => togglePinnedShortcut(cardKey)}
-                    title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
-                    className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
-                      isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
-                    }`}
-                  >
-                    <Pin className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {subTab === 'eventsHub' && renderHubCardsGrid(eventsHubCards)}
 
         {/* Sub-menu: Amistades y Experiencia */}
-        {subTab === 'friendsHub' && (
-          <div className={`grid ${hubGridColsClass} gap-3`}>
-            {friendsHubCards.map((card) => {
-              const Icon = card.icon;
-              const cardKey = card.key as SubTab;
-              const isPinned = pinnedShortcuts.includes(cardKey);
-              return (
-                <div
-                  key={card.key}
-                  className="relative soft-card rounded-3xl hover:border-zinc-300 transition"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSubTab(cardKey)}
-                    className={`w-full text-left flex flex-col active:scale-[0.98] transition ${hubCardPadClass}`}
-                  >
-                    <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${card.pastel}`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-extrabold text-zinc-900 pr-5">{card.title}</div>
-                      <div className="text-[11px] text-zinc-500 mt-0.5">{card.subtitle}</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
-                    onClick={() => togglePinnedShortcut(cardKey)}
-                    title={isPinned ? strings.navigation.unpinAction : strings.navigation.pinAction}
-                    className={`absolute top-3 right-3 p-1.5 rounded-full transition ${
-                      isPinned ? 'team-pill-active' : 'text-zinc-400 hover:text-zinc-700'
-                    }`}
-                  >
-                    <Pin className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {subTab === 'friendsHub' && renderHubCardsGrid(friendsHubCards)}
 
         {/* Sub-menu: Desarrollador (strictly visible ONLY to Blitzex, structured identically to Pokédex y Código) */}
         {subTab === 'devHub' && isDevUser && (
@@ -3832,6 +3795,85 @@ export default function App() {
               config={activeCategoryState.filter}
               readOnly={isReadOnly}
               onChange={updateActiveFilter}
+            />
+          </Suspense>
+        )}
+
+        {subTab === 'megaDex' && (
+          <Suspense fallback={null}>
+            <MegaDexPanel
+              category={category}
+              obtained={activeCategoryState.megaObtained ?? {}}
+              megaLevels={viewingRemote ? viewingRemote.megaLevels ?? {} : state.myMegaLevels ?? {}}
+              readOnly={isReadOnly}
+              onToggleObtained={(megaId, label, nextObtained) => {
+                if (isReadOnly) return;
+                pushUpdate(
+                  (prev) => {
+                    const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+                    return {
+                      ...prev,
+                      [key]: {
+                        ...prev[key],
+                        megaObtained: {
+                          ...(prev[key].megaObtained ?? {}),
+                          [megaId]: nextObtained,
+                        },
+                        updatedAt: Date.now(),
+                        lastChangeNote: `${label} ${nextObtained ? 'obtenida' : 'marcada como pendiente'}`,
+                      },
+                    };
+                  },
+                  `${label} (${category === 'hundo' ? '100%' : 'Shiny'}): ${nextObtained ? 'Ya la tengo' : 'Me falta'}`,
+                  category
+                );
+              }}
+              onChangeMegaLevel={(megaId, label, nextLevel) => {
+                if (isReadOnly) return;
+                pushUpdate(
+                  (prev) => ({
+                    ...prev,
+                    myMegaLevels: {
+                      ...(prev.myMegaLevels ?? {}),
+                      [megaId]: nextLevel,
+                    },
+                  }),
+                  `${label}: Nivel Mega ${nextLevel}`,
+                  category
+                );
+              }}
+            />
+          </Suspense>
+        )}
+
+        {subTab === 'gigaDex' && (
+          <Suspense fallback={null}>
+            <GigaDexPanel
+              category={category}
+              obtained={activeCategoryState.gigaObtained ?? {}}
+              readOnly={isReadOnly}
+              onToggleObtained={(gigaId, label, nextObtained) => {
+                if (isReadOnly) return;
+                pushUpdate(
+                  (prev) => {
+                    const key = category === 'hundo' ? 'myHundo' : 'myShiny';
+                    return {
+                      ...prev,
+                      [key]: {
+                        ...prev[key],
+                        gigaObtained: {
+                          ...(prev[key].gigaObtained ?? {}),
+                          [gigaId]: nextObtained,
+                        },
+                        updatedAt: Date.now(),
+                        lastChangeNote: `${label} ${nextObtained ? 'obtenido' : 'marcado como pendiente'}`,
+                      },
+                    };
+                  },
+                  `${label} (${category === 'hundo' ? '100%' : 'Shiny'}): ${nextObtained ? 'Ya lo tengo' : 'Me falta'}`,
+                  category
+                );
+              }}
             />
           </Suspense>
         )}
@@ -4449,12 +4491,13 @@ export default function App() {
               {[
                 { label: ui.home, icon: Home, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('home') },
                 { label: t('Pokédex', 'Pokédex', '図鑑'), icon: Grid, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('pokedex') },
+                { label: t('MegaDex', 'MegaDex', 'メガ図鑑'), icon: Flame, bg: 'bg-fuchsia-100 text-fuchsia-700', onClick: () => setSubTab('megaDex') },
+                { label: t('GigaDex', 'GigaDex', 'キョダイ'), icon: Sparkles, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('gigaDex') },
                 { label: t('Shundos ★', 'Shundos ★', '色100% ★'), icon: Sparkles, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('shundos') },
                 { label: t('Nundos 0%', 'Nundos 0%', '個体値0%'), icon: Award, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('nundos') },
                 { label: t('Vivillon', 'Vivillon', 'ビビヨン'), icon: Bug, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('vivillon') },
-                { label: t('Unown', 'Unown', 'アンノーン'), icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
-                { label: t('Formas', 'Forms'), icon: Layers, bg: 'bg-amber-100 text-amber-700', onClick: () => setSubTab('forms') },
                 { label: t('Disfraces', 'Costumes'), icon: Shirt, bg: 'bg-rose-100 text-rose-700', onClick: () => setSubTab('costumes') },
+                { label: t('Unown', 'Unown', 'アンノーン'), icon: HelpCircle, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('unown') },
                 { label: t('Intercambios', 'Trades'), icon: ArrowLeftRight, bg: 'bg-sky-100 text-sky-700', onClick: () => setSubTab('tradeMatch') },
                 { label: t('Eventos', 'Events'), icon: Calendar, bg: 'bg-violet-100 text-violet-700', onClick: () => setSubTab('events') },
                 { label: t('Inventario', 'Bag Clean'), icon: Sparkles, bg: 'bg-emerald-100 text-emerald-700', onClick: () => setSubTab('bagCleaner') },
@@ -4643,10 +4686,13 @@ export default function App() {
               const SHORTCUT_META: Record<BuiltinSubTab, { label: string; icon: typeof Home }> = {
                 home: { label: getSectionTitle('home', appLang), icon: Home },
                 dexHub: { label: getSectionTitle('dexHub', appLang), icon: Grid },
+                collectionsHub: { label: getSectionTitle('collectionsHub', appLang), icon: Sparkles },
                 evalHub: { label: getSectionTitle('evalHub', appLang), icon: Gauge },
                 eventsHub: { label: getSectionTitle('eventsHub', appLang), icon: Flame },
                 friendsHub: { label: getSectionTitle('friendsHub', appLang), icon: Users },
                 pokedex: { label: getSectionTitle('pokedex', appLang), icon: Grid },
+                megaDex: { label: getSectionTitle('megaDex', appLang), icon: Flame },
+                gigaDex: { label: getSectionTitle('gigaDex', appLang), icon: Sparkles },
                 vivillon: { label: getSectionTitle('vivillon', appLang), icon: Bug },
                 unown: { label: getSectionTitle('unown', appLang), icon: HelpCircle },
                 forms: { label: getSectionTitle('forms', appLang), icon: Layers },

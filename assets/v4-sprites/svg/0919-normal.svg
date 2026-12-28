@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#919 Nymble">
+  <defs>
+    <radialGradient id="p0919_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#30363f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#30363f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0919_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <path d="M296,284 L388,162 L416,368 L342,356" fill="none" stroke="#60718d" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M204,204 L148,128 M236,196 L216,118" stroke="#455266" stroke-width="12" stroke-linecap="round"/>
+    <ellipse cx="246" cy="296" rx="94" ry="62" fill="#455266" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="176" cy="242" r="54" fill="#455266" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="156" cy="234" rx="18" ry="24" fill="#f8bf00" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="156" cy="234" r="7" fill="#1e293b"/>
+  </g>
+  
+</svg>

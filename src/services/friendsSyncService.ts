@@ -40,6 +40,8 @@ export interface FriendsStateResponse {
   friends: ServerFriendRecord[];
   incomingRequests?: IncomingFriendRequest[];
   outgoingRequests?: OutgoingFriendRequest[];
+  /** Temporary admin-controlled v4 bespoke SVG preview flag for this account */
+  v4SpritesEnabled?: boolean;
 }
 
 function isTestEnv(): boolean {

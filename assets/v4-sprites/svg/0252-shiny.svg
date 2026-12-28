@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#252 Treecko Shiny">
+  <defs>
+    <radialGradient id="p0252_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2424" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2424" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0252_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <path d="M312,334 Q404,316 394,218 L348,256 Z" fill="#a8403d" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="246" cy="316" rx="60" ry="74" fill="#fc6464" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="246" cy="322" rx="34" ry="52" fill="#c6af8c"/>
+    <ellipse cx="246" cy="186" rx="68" ry="54" fill="#fc6464" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="218" cy="176" r="18" fill="#f8cf42" stroke="#0f172a" stroke-width="5"/><circle cx="274" cy="176" r="18" fill="#f8cf42" stroke="#0f172a" stroke-width="5"/>
+    <rect x="216" y="164" width="5" height="24" fill="#0f172a"/><rect x="272" y="164" width="5" height="24" fill="#0f172a"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

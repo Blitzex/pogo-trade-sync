@@ -1,13 +1,13 @@
 {
-  "versionName": "3.6.0",
-  "versionCode": 49,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.6.0/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Descarga OTA rápida con buffer de 64 KB y progreso 1 % a 1 %, fusión segura en 1 toque de duplicados OCR en Amistad XP, limpieza global de reglas Vivillon (60 entradas verificadas) y revisión completa del japonés al 100 % sin fugas en español en toda la app.",
+  "versionName": "3.7.0",
+  "versionCode": 50,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.7.0/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Nuevos menús principales Códigos de búsqueda y Colecciones, MegaDex (99 entradas + Nivel Mega 4 Super), GigaDex (34 entradas), diseño unificado en todas las tarjetas y paneles de Pokédex/Vitrinas, y modo temporal de prueba de SVGs propios v4 controlado desde Modo Desarrollador.",
   "highlights": [
-    "Actualización OTA mucho más rápida: descarga Android con buffer de 64 KB sin compresión redundante y barra fluida del 1 % al 100 %",
-    "Fusión segura de duplicados OCR en Amistad XP: agrupa en 1 toque lecturas por símbolos parecidos (O/0, I/l/1) conservando corazones y Vivillon, sin tocar cuentas distintas",
-    "Base global de Vivillon depurada (60 reglas limpias y 2 dudas marcadas para revisar)",
-    "Japonés revisado al 100 % (0 fugas en español): 24 paneles, 345 formas, 177 disfraces, 72 ubicaciones regionales, eventos en vivo, misiones, política de privacidad y notificaciones"
+    "Menú principal reorganizado en 2 columnas: Códigos de búsqueda (Pokédex, Vivillon, Disfraces, Unown, Limpiar Inventario y Filtros) y Colecciones (MegaDex, GigaDex, Shundos y Nundos)",
+    "MegaDex completo con las 99 Megaevoluciones y Primigenios (incluidas Leyendas Z-A y Mega Dimension) + seguimiento de Nivel Mega 0–4 (Nv.4 Super)",
+    "GigaDex completo con las 34 formas Gigamax y Eternamax, disponibilidad en Pokémon GO y sincronización con amigos",
+    "Unificación visual total en toda la app: tarjetas, acordeones, filtros y modales compartidos (icono regional y alturas corregidos de raíz en todas las vitrinas)"
   ],
-  "publishedAt": "2026-12-27T18:13:00Z"
+  "publishedAt": "2026-12-28T12:00:00Z"
 }

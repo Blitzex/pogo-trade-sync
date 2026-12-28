@@ -123,7 +123,7 @@ describe('Comprehensive Error Handling, Edge Cases & Back Navigation', () => {
     expect(win.__pogoHandleBack!()).toBe(false);
 
     // Navigate Home -> Pokédex y Código hub -> Pokédex -> Quick Menu
-    fireEvent.click(screen.getByRole('button', { name: /Pokédex y Código/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Códigos de búsqueda/i }));
     await dismissTutorialIfOpen();
     fireEvent.click(await screen.findByRole('button', { name: /^Pokédex/i }));
     await waitFor(() => expect(screen.getByText('Generaciones')).toBeInTheDocument());

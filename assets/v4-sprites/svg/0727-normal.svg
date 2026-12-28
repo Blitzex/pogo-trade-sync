@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#727 Incineroar">
+  <defs>
+    <radialGradient id="p0727_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f1c1c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f1c1c" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0727_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="164,226 76,176 96,268 176,274" fill="#cf3032" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="348,226 436,176 416,268 336,274" fill="#cf3032" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="88" cy="186" r="34" fill="#393634" stroke="#0f172a" stroke-width="9"/><circle cx="424" cy="186" r="34" fill="#393634" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="164,218 348,218 318,374 194,374" fill="#393634" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="196,218 316,218 296,312 216,312" fill="#cf3032"/>
+    <path d="M174,316 L196,292 L222,316 L256,284 L290,316 L316,292 L338,316 L328,354 L184,354 Z" fill="#f8a53a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <circle cx="256" cy="332" r="18" fill="#facc15" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="194,144 174,76 232,126" fill="#cf3032" stroke="#0f172a" stroke-width="8"/><polygon points="318,144 338,76 280,126" fill="#cf3032" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="166" r="58" fill="#cf3032" stroke="#0f172a" stroke-width="10"/>
+    <path d="M196,176 L152,166 L196,196 M316,176 L360,166 L316,196" fill="#393634" stroke="#0f172a" stroke-width="7"/>
+    <polygon points="222,158 248,170 226,178" fill="#fd494b"/><polygon points="290,158 264,170 286,178" fill="#fd494b"/>
+    <rect x="204" y="372" width="38" height="48" rx="14" fill="#393634" stroke="#0f172a" stroke-width="8"/><rect x="270" y="372" width="38" height="48" rx="14" fill="#393634" stroke="#0f172a" stroke-width="8"/>
+  </g>
+  
+</svg>

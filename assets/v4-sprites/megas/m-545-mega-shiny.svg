@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#545 Mega Scolipede Shiny">
+  <defs>
+    <radialGradient id="m_545_mega_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f1c1d" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f1c1d" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_545_mega_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <path d="M196,174 Q112,86 84,186 Q132,208 188,214 Z" fill="#00bfaa" stroke="#0f172a" stroke-width="8"/>
+    <path d="M316,174 Q400,86 428,186 Q380,208 324,214 Z" fill="#00bfaa" stroke="#0f172a" stroke-width="8"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><path d="M214,146 L156,64 M298,146 L356,64" stroke="#af282d" stroke-width="18" stroke-linecap="round"/><path d="M168,316 L104,264 M344,316 L408,264" stroke="#af282d" stroke-width="16" stroke-linecap="round"/><ellipse cx="256" cy="316" rx="112" ry="84" fill="#af282d" stroke="#0f172a" stroke-width="10"/><rect x="196" y="196" width="120" height="96" rx="34" fill="#af282d" stroke="#0f172a" stroke-width="10"/><rect x="188" y="236" width="136" height="24" rx="10" fill="#00bfaa"/><rect x="172" y="296" width="168" height="24" rx="10" fill="#00bfaa"/><circle cx="256" cy="166" r="56" fill="#af282d" stroke="#0f172a" stroke-width="10"/><polygon points="212,158 242,172 216,180" fill="#655773"/><polygon points="300,158 270,172 296,180" fill="#655773"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

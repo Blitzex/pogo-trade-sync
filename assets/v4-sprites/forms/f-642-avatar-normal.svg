@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#642 Thundurus (Forma Avatar)">
+  <defs>
+    <radialGradient id="f_f_642_avatar_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#162c45" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#162c45" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_642_avatar_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M186,348 C82,336 74,204 136,162" fill="none" stroke="#a855f7" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="96" cy="276" r="20" fill="#a855f7" stroke="#0f172a" stroke-width="6"/><circle cx="122" cy="176" r="20" fill="#a855f7" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="192" cy="362" r="48" fill="#f8fafc" stroke="#0f172a" stroke-width="8"/><circle cx="256" cy="374" r="56" fill="#f8fafc" stroke="#0f172a" stroke-width="8"/><circle cx="320" cy="362" r="48" fill="#f8fafc" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="256" cy="272" rx="88" ry="74" fill="#38bdf8" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="218" cy="274" r="16" fill="#a855f7"/><circle cx="294" cy="274" r="16" fill="#a855f7"/>
+    <polygon points="242,126 256,58 270,126" fill="#a855f7" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <circle cx="256" cy="168" r="54" fill="#38bdf8" stroke="#0f172a" stroke-width="10"/>
+    <polyline points="178,196 208,180 232,204 256,188 280,204 304,180 334,196" fill="none" stroke="#f8fafc" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="234" cy="160" r="10" fill="#facc15"/><circle cx="278" cy="160" r="10" fill="#facc15"/>
+  </g>
+  
+</svg>

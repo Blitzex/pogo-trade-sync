@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#172 Pichu - Gorro de fiesta (Clásico 2)">
+  <defs>
+    <radialGradient id="c_c_172_costume_2_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3c1e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3c1e" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_172_costume_2_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.88) translate(-256 -264)">
+    <polygon points="204,174 114,82 184,188 232,148" fill="#dfc334" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="308,174 398,82 328,188 280,148" fill="#dfc334" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="152,114 202,158 184,176" fill="#f9e545"/><polygon points="360,114 310,158 328,176" fill="#f9e545"/>
+    <ellipse cx="256" cy="316" rx="58" ry="64" fill="#f9e545" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="216,256 296,256 276,286 256,274 236,286" fill="#dfc334"/>
+    <circle cx="256" cy="204" r="64" fill="#f9e545" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="206" cy="224" r="14" fill="#df8793"/><circle cx="306" cy="224" r="14" fill="#df8793"/>
+    <circle cx="230" cy="198" r="11" fill="#0f172a"/><circle cx="282" cy="198" r="11" fill="#0f172a"/>
+    <circle cx="227" cy="194" r="3.5" fill="#fff"/><circle cx="279" cy="194" r="3.5" fill="#fff"/>
+    <g><polygon points="212,138 256,52 300,138" fill="#6366f1" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="110" x2="286" y2="110" stroke="#e0e7ff" stroke-width="8"/><circle cx="256" cy="50" r="13" fill="#e0e7ff" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

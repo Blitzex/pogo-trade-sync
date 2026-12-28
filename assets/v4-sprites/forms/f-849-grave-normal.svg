@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#849 Toxtricity (Forma Grave)">
+  <defs>
+    <radialGradient id="f_f_849_grave_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#1b2242" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1b2242" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_849_grave_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="222,148 206,74 246,118 256,58 274,118 312,82 290,148" fill="#38bdf8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="184,264 96,216 126,304 196,308" fill="#7e22ce" stroke="#0f172a" stroke-width="9"/><polygon points="328,264 416,216 386,304 316,308" fill="#7e22ce" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="256,218 336,274 312,406 200,406 176,274" fill="#7e22ce" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <rect x="206" y="254" width="100" height="86" rx="14" fill="#38bdf8" stroke="#0f172a" stroke-width="8"/>
+    <line x1="206" y1="278" x2="306" y2="278" stroke="#0f172a" stroke-width="7"/><line x1="206" y1="302" x2="306" y2="302" stroke="#0f172a" stroke-width="7"/><line x1="206" y1="324" x2="306" y2="324" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="256" cy="176" r="56" fill="#7e22ce" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="218,168 248,180 224,188" fill="#f8fafc"/><polygon points="294,168 264,180 288,188" fill="#f8fafc"/>
+  </g>
+  
+</svg>

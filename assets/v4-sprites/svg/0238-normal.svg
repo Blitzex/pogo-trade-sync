@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#238 Smoochum">
+  <defs>
+    <radialGradient id="p0238_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f293b" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f293b" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0238_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.88) translate(-256 -264)">
+    <path d="M184,186 C184,88 328,88 328,186 Z" fill="#fdfa50" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="316" rx="64" ry="68" fill="#cb6ab6" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="204" r="60" fill="#cb6ab6" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="230" cy="198" r="14" fill="#fff" stroke="#0f172a" stroke-width="4"/><circle cx="282" cy="198" r="14" fill="#fff" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="232" cy="198" r="5" fill="#1e293b"/><circle cx="280" cy="198" r="5" fill="#1e293b"/>
+  </g>
+  
+</svg>

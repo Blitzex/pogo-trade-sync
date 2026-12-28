@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#540 Sewaddle">
+  <defs>
+    <radialGradient id="p0540_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2d3f19" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2d3f19" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0540_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <ellipse cx="298" cy="316" rx="88" ry="52" fill="#fde77b" stroke="#0f172a" stroke-width="10"/>
+    <path d="M138,248 C138,148 278,128 298,218 C278,288 184,296 138,248 Z" fill="#65a81b" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="204" cy="224" r="50" fill="#fde77b" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="176" cy="242" r="14" fill="#d38c46"/><circle cx="232" cy="242" r="14" fill="#d38c46"/>
+    <circle cx="188" cy="214" r="10" fill="#1e293b"/><circle cx="220" cy="214" r="10" fill="#1e293b"/>
+  </g>
+  
+</svg>

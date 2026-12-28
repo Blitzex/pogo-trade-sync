@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#302 Mega Sableye">
+  <defs>
+    <radialGradient id="m_302_mega_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2d1f3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2d1f3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_302_mega_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <polygon points="256,104 386,216 334,404 178,404 126,216" fill="#ec1355" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="256,128 342,216 306,368 206,368 170,216" fill="#fe78a0" opacity="0.55"/>
+    <circle cx="256" cy="186" r="54" fill="#6532a7" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="222,176 244,186 222,196" fill="#8d47e5"/><polygon points="290,176 268,186 290,196" fill="#8d47e5"/>
+  </g>
+  
+</svg>

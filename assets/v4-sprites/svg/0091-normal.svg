@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#091 Cloyster">
+  <defs>
+    <radialGradient id="p0091_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#31303f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#31303f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0091_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <polygon points="256,74 234,144 278,144" fill="#8c8abb" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="148,142 184,186 154,218" fill="#8c8abb" stroke="#0f172a" stroke-width="7"/><polygon points="364,142 328,186 358,218" fill="#8c8abb" stroke="#0f172a" stroke-width="7"/>
+    <polygon points="134,316 182,294 166,348" fill="#8c8abb" stroke="#0f172a" stroke-width="7"/><polygon points="378,316 330,294 346,348" fill="#8c8abb" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="256" cy="258" rx="116" ry="126" fill="#8c8abb" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="258" rx="78" ry="102" fill="#cfd1fe" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="256" cy="258" r="58" fill="#5f6880" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="222,242 248,252 226,262" fill="#cfd1fe"/><polygon points="290,242 264,252 286,262" fill="#cfd1fe"/>
+    <path d="M232,286 Q256,302 280,286" fill="none" stroke="#cfd1fe" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  
+</svg>

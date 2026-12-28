@@ -29,18 +29,24 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+import importlib
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_ROOT = REPO_ROOT / "assets" / "v4-sprites"
 SVG_DIR = OUT_ROOT / "svg"
 FORMS_DIR = OUT_ROOT / "forms"
 COSTUMES_DIR = OUT_ROOT / "costumes"
+MEGAS_DIR = OUT_ROOT / "megas"
+GIGAMAX_DIR = OUT_ROOT / "gigamax"
+SPECIAL_DIR = OUT_ROOT / "special"
+TRAINERS_DIR = OUT_ROOT / "trainers"
 MANIFEST_PATH = OUT_ROOT / "manifest.json"
 
 FORMS_TS = REPO_ROOT / "src" / "data" / "pokemonForms.ts"
 COSTUMES_TS = REPO_ROOT / "src" / "data" / "costumes.ts"
+VIVILLON_TS = REPO_ROOT / "src" / "data" / "vivillon.ts"
 
 # Palette tuple: (bg_aura, primary_body, secondary_color, accent_color, eye_or_detail_color)
 # Every species uses >= 3 distinct authentic colors (+ matching shiny swap).
@@ -870,6 +876,69 @@ def build_species_body_svg(dex: int, uid: str, c1: str, c2: str, c3: str, eye: s
     return s
 
 
+# Dynamically load modular batch packs from scripts/v4_batches/batch_*.py
+_EXTRA_BODY_BUILDERS: List[Tuple[int, int, Callable[[int, str, str, str, str], List[str]]]] = []
+
+
+def _load_modular_batches() -> None:
+    batches_dir = Path(__file__).resolve().parent / "v4_batches"
+    if not batches_dir.is_dir():
+        return
+    import sys
+    scripts_dir = str(Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    for py in sorted(batches_dir.glob("batch_*.py")):
+        m = re.match(r"batch_(\d+)_(\d+)$", py.stem)
+        if not m:
+            continue
+        lo, hi = int(m.group(1)), int(m.group(2))
+        mod = importlib.import_module(f"v4_batches.{py.stem}")
+        for attr_name in dir(mod):
+            if attr_name.startswith("SPECIES_BATCH_"):
+                SPECIES_BATCH_1.update(getattr(mod, attr_name))
+            elif attr_name.startswith("REGIONAL_OVERRIDES_"):
+                REGIONAL_FORM_OVERRIDES.update(getattr(mod, attr_name))
+            elif attr_name.startswith("build_body_"):
+                _EXTRA_BODY_BUILDERS.append((lo, hi, getattr(mod, attr_name)))
+
+
+_load_modular_batches()
+
+
+def build_species_body_svg_all(dex: int, uid: str, c1: str, c2: str, c3: str, eye: str) -> List[str]:
+    if dex <= 50:
+        return build_species_body_svg(dex, uid, c1, c2, c3, eye)
+    for lo, hi, fn in _EXTRA_BODY_BUILDERS:
+        if lo <= dex <= hi:
+            return fn(dex, c1, c2, c3, eye)
+    return []
+
+
+def _load_pokeapi_id_maps() -> Tuple[Dict[str, int], Dict[str, int]]:
+    form_map: Dict[str, int] = {}
+    mega_giga_map: Dict[str, int] = {}
+    if FORMS_TS.exists():
+        txt = FORMS_TS.read_text(encoding="utf-8")
+        for m in re.finditer(r"'(f-[^']+)'\s*:\s*'(\d+)'", txt):
+            form_map[m.group(1)] = int(m.group(2))
+    mg_ts = REPO_ROOT / "src" / "data" / "megaGigaDex.ts"
+    if mg_ts.exists():
+        txt = mg_ts.read_text(encoding="utf-8")
+        for m in re.finditer(r"id:\s*'([mg]-[^']+)'[^}]*?pokeApiSpriteId:\s*(\d+)", txt):
+            mega_giga_map[m.group(1)] = int(m.group(2))
+    return form_map, mega_giga_map
+
+
+_FORM_POKEAPI_IDS, _MEGA_GIGA_POKEAPI_IDS = _load_pokeapi_id_maps()
+
+try:
+    from v4_batches.authentic_palette_resolver import resolve_authentic_pair as _resolve_authentic_pair
+except Exception:
+    def _resolve_authentic_pair(pokeapi_id, fallback_np, fallback_sp):
+        return fallback_np, fallback_sp
+
+
 def render_svg(
     dex: int,
     spec: dict,
@@ -878,14 +947,38 @@ def render_svg(
     label_text: str,
     palette_override: Optional[Tuple[str, str, str, str, str]] = None,
     extra_overlay_svg: str = "",
+    form_id: Optional[str] = None,
 ) -> str:
-    pal = palette_override if palette_override else (spec["sp"] if shiny else spec["np"])
+    if palette_override is not None:
+        # Preserve explicit bespoke palettes for Vivillon, Alcremie, Magearna Original (Ultra Ball shiny), Unown
+        if form_id and form_id in _FORM_POKEAPI_IDS and not form_id.startswith(("f-666-", "f-869-", "f-801-", "f-201-")):
+            ov_full = REGIONAL_FORM_OVERRIDES.get(form_id, {})
+            np_fb = ov_full.get("np", spec["np"])
+            sp_fb = ov_full.get("sp", spec["sp"])
+            np_auth, sp_auth = _resolve_authentic_pair(_FORM_POKEAPI_IDS[form_id], np_fb, sp_fb)
+            pal = sp_auth if shiny else np_auth
+        else:
+            pal = palette_override
+    else:
+        if form_id and form_id in _FORM_POKEAPI_IDS and not form_id.startswith(("f-666-", "f-869-", "f-801-", "f-201-")):
+            np_auth, sp_auth = _resolve_authentic_pair(_FORM_POKEAPI_IDS[form_id], spec["np"], spec["sp"])
+        else:
+            np_auth, sp_auth = _resolve_authentic_pair(dex, spec["np"], spec["sp"])
+        pal = sp_auth if shiny else np_auth
     bg, c1, c2, c3, eye = pal
     sc = spec["sc"]
 
-    shapes = build_species_body_svg(dex, uid, c1, c2, c3, eye)
-    if extra_overlay_svg:
-        shapes.append(extra_overlay_svg)
+    shapes = None
+    if form_id:
+        try:
+            from v4_batches.form_silhouettes import build_form_silhouette
+            shapes = build_form_silhouette(form_id, c1, c2, c3, eye, shiny=shiny)
+        except Exception:
+            shapes = None
+    if shapes is None:
+        shapes = build_species_body_svg_all(dex, uid, c1, c2, c3, eye)
+        if extra_overlay_svg:
+            shapes.append(extra_overlay_svg)
 
     sparkle = (
         '<g fill="#fde047" opacity="0.92">'
@@ -928,10 +1021,71 @@ def load_forms_in_range(start: int, end: int) -> List[dict]:
         dex = int(g["d"])
         if not (start <= dex <= end):
             continue
+        native_region = (
+            "kanto" if dex <= 151 else
+            "johto" if dex <= 251 else
+            "hoenn" if dex <= 386 else
+            "sinnoh" if dex <= 493 else
+            "teselia" if dex <= 649 else
+            "kalos" if dex <= 721 else
+            "alola" if dex <= 809 else
+            "galar" if dex <= 905 else
+            "paldea"
+        )
         for v in g["v"]:
-            if v.get("r") == "kanto" or v["id"].endswith("-kanto"):
+            if v.get("r") == native_region or v["id"].endswith(f"-{native_region}"):
                 continue
             out.append({"dexId": dex, "pokemonName": g["p"], "formId": v["id"], "label": v["l"]})
+
+    # Include all 28 Unown letters (#201)
+    if start <= 201 <= end:
+        mu = re.search(r"const RAW_UNOWN = (\[.*?\]);", src, re.S)
+        if mu:
+            for u in json.loads(mu.group(1)):
+                out.append({
+                    "dexId": 201,
+                    "pokemonName": "Unown",
+                    "formId": f"f-201-{u['id']}",
+                    "label": f"Unown {u['label']}",
+                })
+
+    # Include all 20 Vivillon patterns (#666)
+    if start <= 666 <= end and VIVILLON_TS.exists():
+        vsrc = VIVILLON_TS.read_text(encoding="utf-8")
+        for pid, pname in re.findall(r"id:\s*'([^']+)'[^\}]{0,120}name:\s*'([^']+)'", vsrc):
+            out.append({
+                "dexId": 666,
+                "pokemonName": "Vivillon",
+                "formId": f"f-666-{pid}",
+                "label": pname,
+            })
+
+    # Include Magearna (#801) forms
+    if start <= 801 <= end:
+        out.append({"dexId": 801, "pokemonName": "Magearna", "formId": "f-801-normal", "label": "Forma Normal"})
+        out.append({"dexId": 801, "pokemonName": "Magearna", "formId": "f-801-vetusto", "label": "Color Vetusto"})
+
+    # Include all 63 Alcremie (#869) Cream x Sweet combinations
+    if start <= 869 <= end:
+        creams = [
+            ("vainilla", "Crema Vainilla"), ("rosa", "Crema Rosa"), ("te", "Crema Té"),
+            ("menta", "Crema Menta"), ("limon", "Crema Limón"), ("salada", "Crema Salada"),
+            ("mezcla-rosa", "Mezcla Rosa"), ("mezcla-caramelo", "Mezcla Caramelo"),
+            ("tres-sabores", "Mezcla Tres Sabores"),
+        ]
+        sweets = [
+            ("fresa", "Fresa"), ("baya", "Baya"), ("corazon", "Corazón"),
+            ("estrella", "Estrella"), ("trebol", "Trébol"), ("flor", "Flor"), ("lazo", "Lazo"),
+        ]
+        for cs, cl in creams:
+            for ss, sl in sweets:
+                out.append({
+                    "dexId": 869,
+                    "pokemonName": "Alcremie",
+                    "formId": f"f-869-{cs}-{ss}",
+                    "label": f"{cl} ({sl})",
+                })
+
     return out
 
 
@@ -963,10 +1117,18 @@ def main() -> int:
     SVG_DIR.mkdir(parents=True, exist_ok=True)
     FORMS_DIR.mkdir(parents=True, exist_ok=True)
     COSTUMES_DIR.mkdir(parents=True, exist_ok=True)
+    MEGAS_DIR.mkdir(parents=True, exist_ok=True)
+    GIGAMAX_DIR.mkdir(parents=True, exist_ok=True)
+    SPECIAL_DIR.mkdir(parents=True, exist_ok=True)
+    TRAINERS_DIR.mkdir(parents=True, exist_ok=True)
 
     base_entries: List[dict] = []
     form_entries: List[dict] = []
     costume_entries: List[dict] = []
+    mega_entries: List[dict] = []
+    gigamax_entries: List[dict] = []
+    special_entries: List[dict] = []
+    trainer_entries: List[dict] = []
     total_files = 0
 
     for dex in range(args.start, args.end + 1):
@@ -1015,6 +1177,7 @@ def main() -> int:
                 label_text=f"#{dex:03d} {f['pokemonName']} ({f['label']}){' Shiny' if shiny else ''}",
                 palette_override=pal,
                 extra_overlay_svg=ov.get("extra_svg", ""),
+                form_id=fid,
             )
             ET.fromstring(svg)
             (FORMS_DIR / f"{fid}-{variant}.svg").write_text(svg, encoding="utf-8")
@@ -1063,8 +1226,83 @@ def main() -> int:
             }
         )
 
+    # Generate Mega Evolutions, Primal Reversions, Gigantamax & Special Battle Forms
+    try:
+        from v4_batches.special_forms_mega_gmax import (
+            MEGA_FORMS, GIGAMAX_FORMS, SPECIAL_FORMS,
+            build_mega_body, build_gigamax_body, build_special_body,
+        )
+        for catalog, target_dir, rel_dir, out_list, builder in (
+            (MEGA_FORMS, MEGAS_DIR, "megas", mega_entries, build_mega_body),
+            (GIGAMAX_FORMS, GIGAMAX_DIR, "gigamax", gigamax_entries, build_gigamax_body),
+            (SPECIAL_FORMS, SPECIAL_DIR, "special", special_entries, build_special_body),
+        ):
+            for sid, (dex, label, npal, spal, arch) in catalog.items():
+                if not (args.start <= dex <= args.end):
+                    continue
+                pid_for_pal = _MEGA_GIGA_POKEAPI_IDS.get(sid)
+                if pid_for_pal and sid != "m-801-mega-vetusto":
+                    np_auth, sp_auth = _resolve_authentic_pair(pid_for_pal, npal, spal)
+                else:
+                    np_auth, sp_auth = npal, spal
+                for shiny in (False, True):
+                    variant = "shiny" if shiny else "normal"
+                    bg, c1, c2, c3, eye = sp_auth if shiny else np_auth
+                    uid = f"{sid.replace('-', '_')}_{'s' if shiny else 'n'}"
+                    base_shapes = build_species_body_svg_all(dex, uid, c1, c2, c3, eye)
+                    shapes = builder(arch, c1, c2, c3, eye, sid=sid, dex=dex, base_shapes=base_shapes)
+                    sparkle = (
+                        '<g fill="#fde047" opacity="0.92">'
+                        '<polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/>'
+                        '<polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/>'
+                        '</g>'
+                        if shiny
+                        else ""
+                    )
+                    safe_aria = f"#{dex:03d} {label}{' Shiny' if shiny else ''}".replace('"', "'").replace("&", "y")
+                    body_svg = "\n    ".join(shapes)
+                    svg = (
+                        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" '
+                        f'role="img" aria-label="{safe_aria}">\n'
+                        f'  <defs>\n'
+                        f'    <radialGradient id="{uid}_bg" cx="50%" cy="42%" r="55%">\n'
+                        f'      <stop offset="0%" stop-color="{bg}" stop-opacity="0.95"/>\n'
+                        f'      <stop offset="100%" stop-color="{bg}" stop-opacity="0.0"/>\n'
+                        f'    </radialGradient>\n'
+                        f'  </defs>\n'
+                        f'  <circle cx="256" cy="264" r="220" fill="url(#{uid}_bg)"/>\n'
+                        f'  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>\n'
+                        f'  <g>\n    {body_svg}\n  </g>\n'
+                        f'  {sparkle}\n'
+                        f'</svg>\n'
+                    )
+                    ET.fromstring(svg)
+                    (target_dir / f"{sid}-{variant}.svg").write_text(svg, encoding="utf-8")
+                    total_files += 1
+                out_list.append({
+                    "dexId": dex,
+                    "formId": sid,
+                    "name": label,
+                    "normal": f"{rel_dir}/{sid}-normal.svg",
+                    "shiny": f"{rel_dir}/{sid}-shiny.svg",
+                })
+    except Exception as exc:
+        print(f"[v4-sprites] Warning loading mega/gmax pack: {exc}")
+
+    # Generate all 57 original copyright-free Trainer Avatar SVGs
+    try:
+        from v4_batches.trainer_avatars_v4 import TRAINER_AVATAR_SPECS, render_trainer_svg
+        for slug in sorted(TRAINER_AVATAR_SPECS):
+            svg = render_trainer_svg(slug)
+            ET.fromstring(svg)
+            (TRAINERS_DIR / f"{slug}.svg").write_text(svg, encoding="utf-8")
+            total_files += 1
+            trainer_entries.append({"id": f"trainer:{slug}", "slug": slug, "file": f"trainers/{slug}.svg"})
+    except Exception as exc:
+        print(f"[v4-sprites] Warning loading trainer avatars pack: {exc}")
+
     manifest = {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "artStyle": "bespoke_geometric_v2_3plus_colors",
         "targetRelease": "4.0.0",
         "appliedToApp": False,
@@ -1073,18 +1311,28 @@ def main() -> int:
         "totalTargetSpecies": 1025,
         "completedFormsCount": len(form_entries),
         "completedCostumesAndClonesCount": len(costume_entries),
+        "completedMegasAndPrimalsCount": len(mega_entries),
+        "completedGigamaxCount": len(gigamax_entries),
+        "completedSpecialBattleFormsCount": len(special_entries),
+        "completedTrainerAvatarsCount": len(trainer_entries),
         "totalSvgFiles": total_files,
         "nextStartDexId": args.end + 1,
         "base": base_entries,
         "forms": form_entries,
         "costumes": costume_entries,
+        "megas": mega_entries,
+        "gigamax": gigamax_entries,
+        "special": special_entries,
+        "trainers": trainer_entries,
     }
     MANIFEST_PATH.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     print(
-        f"[v4-sprites] OK (v2 bespoke) — {len(base_entries)} base species, {len(form_entries)} regional forms, "
-        f"{len(costume_entries)} costumes/clones ({total_files} validated SVGs total)."
+        f"[v4-sprites] OK (v2 bespoke) — {len(base_entries)} base species, {len(form_entries)} forms, "
+        f"{len(costume_entries)} costumes/clones, {len(mega_entries)} megas/primals, "
+        f"{len(gigamax_entries)} gigamax, {len(special_entries)} special battle forms, "
+        f"{len(trainer_entries)} trainer avatars ({total_files} validated SVGs total)."
     )
     return 0
 

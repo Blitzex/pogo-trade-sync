@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#307 Meditite">
+  <defs>
+    <radialGradient id="p0307_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#14343f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#14343f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0307_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <ellipse cx="256" cy="356" rx="92" ry="42" fill="#fcfbfe" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="296" rx="54" ry="56" fill="#00a8e3" stroke="#0f172a" stroke-width="9"/>
+    <path d="M188,196 C188,108 256,84 256,84 C256,84 324,108 324,196 C324,238 292,256 256,256 C220,256 188,238 188,196 Z" fill="#fcfbfe" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="212" r="44" fill="#00a8e3" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="234" cy="212" r="9" fill="#1e293b"/><circle cx="278" cy="212" r="9" fill="#1e293b"/>
+  </g>
+  
+</svg>

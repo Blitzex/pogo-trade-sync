@@ -4,16 +4,12 @@ import {
   Sparkles,
   X,
   CheckCircle2,
-  Circle,
   Plus,
-  ChevronDown,
-  ChevronUp,
   ArrowUpDown,
   Layers,
   Copy,
   Check,
   Award,
-  Globe,
 } from 'lucide-react';
 import {
   POKEDEX,
@@ -37,6 +33,10 @@ import {
   GENERATIONS,
   REGION_VISUAL_THEMES,
 } from '../../components/PokedexGrid';
+import { DexSpeciesCard } from '../../components/DexSpeciesCard';
+import { DexGenerationAccordion } from '../../components/DexGenerationAccordion';
+import { ModalSheet } from '../../components/ModalSheet';
+import { getSpeciesUnavailableReason } from '../../data/availabilityCatalog';
 import { copyTextToClipboard } from '../../services/storageService';
 import { useI18n } from '../../i18n/useI18n';
 import {
@@ -523,96 +523,27 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
       const hasAvailableCostumes = (COSTUMES_BY_DEX.get(p.id)?.length ?? 0) > 0;
       const rawGeoHint = getSpeciesLocationHint(p.id);
       const geoHint = rawGeoHint ? translateRegionalLocationText(rawGeoHint, lang) : undefined;
+      const unavailableReason = getSpeciesUnavailableReason(p.id, isShundo ? 'shiny' : 'hundo');
 
       return (
-        <div
+        <DexSpeciesCard
           key={cardKey}
-          style={
-            has
-              ? { borderColor: isShundo ? 'rgba(245, 158, 11, 0.72)' : genTheme.borderColor }
-              : { borderColor: 'var(--app-border-subtle)' }
-          }
-          className={`rounded-xl overflow-hidden border transition flex flex-col ${
-            has
-              ? 'bg-white shadow-xs'
-              : 'bg-zinc-100/75 opacity-65'
-          }`}
-        >
-          {/* Visible 3px generation game-color accent bar */}
-          <div
-            className="h-[3px] w-full shrink-0"
-            style={{
-              background: genTheme.barGradient,
-              opacity: has ? 1 : 0.35,
-            }}
-          />
-
-          {/* Top strip: ● N.° 0001 + clean compact check icon (zero overlap/clipping) */}
-          <div
-            style={
-              has
-                ? { background: genTheme.stripGradient, borderBottomColor: genTheme.borderColor }
-                : undefined
-            }
-            className={`px-2 py-1 flex items-center justify-between gap-1 text-[10px] font-extrabold ${
-              has ? 'text-zinc-900 border-b' : 'bg-zinc-200/70 text-zinc-500'
-            }`}
-          >
-            <span className="font-mono flex items-center gap-1 whitespace-nowrap">
-              <span
-                style={{ background: genTheme.barGradient }}
-                className="w-2 h-2 rounded-full shrink-0"
-              />
-              {t('N.°', 'No.')} {formatHomeNumber(p.id)}
-            </span>
-            <span className="flex items-center gap-0.5 shrink-0">
-              {geoHint && (
-                <span
-                  title={t(`Exclusivo regional: ${geoHint}`, `Regional exclusive: ${geoHint}`)}
-                  aria-label={t(`Regional: ${geoHint}`, `Regional: ${geoHint}`)}
-                >
-                  <Globe className="w-2.5 h-2.5 text-sky-600 shrink-0" />
-                </span>
-              )}
-              {has ? (
-                <CheckCircle2
-                  className={`w-3.5 h-3.5 shrink-0 ${
-                    isShundo ? 'text-amber-500' : 'text-rose-500'
-                  }`}
-                />
-              ) : (
-                <Circle className="w-3 h-3 shrink-0 opacity-45" />
-              )}
-            </span>
-          </div>
-
-          {/* Sprite body */}
-          <button
-            type="button"
-            disabled={readOnly}
-            onClick={() => toggleOwned(p, regionalContext)}
-            className="px-1 pt-1 pb-1 flex-1 flex flex-col items-center justify-center text-center active:scale-95 transition"
-          >
-            <img
-              src={spriteUrl}
-              alt={getLocalizedSpeciesName(p, lang)}
-              loading="lazy"
-              decoding="async"
-              className="w-[72px] h-[72px] object-contain"
-              onError={(e) => {
-                const el = e.currentTarget;
-                if (el.src !== fallbackUrl) el.src = fallbackUrl;
-              }}
-            />
-            <div className="text-[11px] font-bold text-zinc-900 truncate w-full mt-0.5 px-0.5">
-              {getLocalizedSpeciesName(p, lang)}
-            </div>
-          </button>
-
-          {/* Unified tappable + Forma / active form tags bar */}
-          {(!readOnly || displayNotes.length > 0) && (
-            <div className="px-1.5 pb-1.5 pt-0.5 flex flex-wrap items-center justify-center gap-1">
-              {displayNotes.length > 0 ? (
+          dexId={p.id}
+          visualRegion={cardRegion}
+          highlighted={has}
+          checked={has}
+          checkedIconClassName={isShundo ? 'text-amber-500' : 'text-rose-500'}
+          spriteUrl={spriteUrl}
+          fallbackSpriteUrl={fallbackUrl}
+          title={getLocalizedSpeciesName(p, lang)}
+          localizedGeoHint={geoHint}
+          unavailableReason={unavailableReason}
+          readOnly={readOnly}
+          onPress={() => toggleOwned(p, regionalContext)}
+          lang={lang}
+          footer={
+            !readOnly || displayNotes.length > 0 ? (
+              displayNotes.length > 0 ? (
                 <button
                   type="button"
                   disabled={readOnly}
@@ -621,7 +552,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                     setCustomNoteInput('');
                   }}
                   style={{ background: genTheme.pillBg, color: genTheme.pillText }}
-                  className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate border border-current/25 hover:brightness-110 active:scale-95 transition text-center"
+                  className="w-full px-2 py-0.5 rounded-full text-[9px] font-mono font-bold truncate whitespace-nowrap border border-current/25 hover:brightness-110 active:scale-95 transition text-center"
                 >
                   {displayNotes.slice(0, 2).map((n) => formatNoteBadge(n)).join(' ')}
                   {displayNotes.length > 2 ? ` +${displayNotes.length - 2}` : ''}
@@ -634,20 +565,20 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                       setEditingDex(p.id);
                       setCustomNoteInput('');
                     }}
-                    className="w-full px-2 py-0.5 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-900 text-[9px] font-bold flex items-center justify-center gap-0.5 active:scale-95 transition"
+                    className="w-full px-1.5 py-0.5 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-900 text-[8.5px] font-bold flex items-center justify-center gap-0.5 whitespace-nowrap truncate active:scale-95 transition"
                   >
                     <Plus className="w-2.5 h-2.5 shrink-0" />
-                    <span>
+                    <span className="truncate">
                       {hasAvailableCostumes
                         ? t('Forma / Disfraz', 'Form / Costume')
                         : t('Forma', 'Form')}
                     </span>
                   </button>
                 )
-              )}
-            </div>
-          )}
-        </div>
+              )
+            ) : undefined
+          }
+        />
       );
     };
 
@@ -817,95 +748,41 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           </div>
         </div>
 
-        {/* TAB 1: GENERACIONES (Regional-aware collapsible game-color accordions — identical logic to Pokédex) */}
+        {/* TAB 1: GENERACIONES (Shared DexGenerationAccordion — identical logic to Pokédex) */}
         {activeTab === 'generaciones' && (
           <div className="space-y-2.5">
             {generationSections.map((gen) => {
-              const genTheme = REGION_VISUAL_THEMES[gen.primaryRegion];
               const q = normalizeToken(search);
               const isOpen = Boolean(expandedGens[gen.id]) || Boolean(q);
-
               if (q && gen.items.length === 0) return null;
 
               return (
-                <div
+                <DexGenerationAccordion
                   key={gen.id}
-                  style={{
-                    borderColor: genTheme.borderColor,
-                    background: genTheme.accordionWash,
-                  }}
-                  className="soft-card rounded-2xl overflow-hidden border"
-                >
-                  <div className="h-[3px] w-full" style={{ background: genTheme.barGradient }} />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedGens((prev) => ({ ...prev, [gen.id]: !prev[gen.id] }))
-                    }
-                    className="w-full px-3 py-2.5 text-left space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ background: genTheme.barGradient }}
-                        />
-                        <span className="text-xs font-extrabold text-zinc-900 truncate">
-                          {formatGenTitle(gen)}
-                        </span>
-                        <span className="text-[10px] font-mono text-zinc-500 shrink-0">
-                          {gen.rangeLabel}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {gen.ownedRegional > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-zinc-200/80 text-zinc-800 text-[9px] font-bold">
-                            +{gen.ownedRegional} reg.
-                          </span>
-                        )}
-                        <span
-                          style={{ background: genTheme.pillBg, color: genTheme.pillText }}
-                          className="px-2 py-0.5 rounded-full text-[10px] font-black"
-                        >
-                          {gen.ownedNative}/{gen.total}
-                        </span>
-                        {isOpen ? (
-                          <ChevronUp className="w-4 h-4 text-zinc-500" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-zinc-500" />
-                        )}
-                      </div>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-zinc-200/70 overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{ width: `${gen.pct}%`, background: genTheme.barGradient }}
-                      />
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div className="px-2.5 pb-2.5 pt-1">
-                      {gen.items.length === 0 ? (
-                        <div className="py-4 text-center text-[11px] text-zinc-500">
-                          {t(
-                            'Ningún Pokémon en esta generación con el filtro actual.',
-                            'No Pokémon in this generation match the current filter.'
-                          )}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                          {gen.items.map((item) =>
-                            renderCard(item.species, {
-                              regionalContext: item.regionalContext,
-                              inNativeGen: !item.regionalContext,
-                            })
-                          )}
-                        </div>
-                      )}
-                    </div>
+                  title={formatGenTitle(gen)}
+                  primaryRegion={gen.primaryRegion}
+                  rangeLabel={gen.rangeLabel}
+                  obtained={gen.ownedNative}
+                  total={gen.total}
+                  showMissingPill={false}
+                  regionalMissing={gen.ownedRegional}
+                  isOpen={isOpen}
+                  onToggle={() =>
+                    setExpandedGens((prev) => ({ ...prev, [gen.id]: !prev[gen.id] }))
+                  }
+                  hasItems={gen.items.length > 0}
+                  emptyMessage={t(
+                    'Ningún Pokémon en esta generación con el filtro actual.',
+                    'No Pokémon in this generation match the current filter.'
                   )}
-                </div>
+                >
+                  {gen.items.map((item) =>
+                    renderCard(item.species, {
+                      regionalContext: item.regionalContext,
+                      inNativeGen: !item.regionalContext,
+                    })
+                  )}
+                </DexGenerationAccordion>
               );
             })}
           </div>
@@ -970,49 +847,28 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
           </>
         )}
 
-        {/* Form & Regional Tag Modal (identical UX to Pokédex) */}
+        {/* Form & Regional Tag Modal (Shared ModalSheet) */}
         {editingSpecies && (
-          <div
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
-            onClick={() => setEditingDex(null)}
+          <ModalSheet
+            maxWidthClass="max-w-md"
+            onClose={() => setEditingDex(null)}
+            leadingVisual={
+              <img
+                src={
+                  editingTags.length > 0
+                    ? resolveShowcaseSpriteUrl(editingSpecies.id, editingTags, isShundo)
+                    : getPokemonSpriteUrl(editingSpecies.id, isShundo)
+                }
+                alt={getLocalizedSpeciesName(editingSpecies, lang)}
+                className="w-12 h-12 object-contain shrink-0"
+              />
+            }
+            title={`${t('N.°', 'No.')} ${formatHomeNumber(editingSpecies.id)} ${getLocalizedSpeciesName(editingSpecies, lang)}`}
+            subtitle={t(
+              `Formas y etiquetas en ${isShundo ? 'Shundos (100% ★)' : 'Nundos (0%)'}`,
+              `Forms & tags in ${isShundo ? 'Shundos (100% ★)' : 'Nundos (0%)'}`
+            )}
           >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-white border luxury-accent-border rounded-3xl p-4 space-y-3 shadow-2xl"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <img
-                    src={
-                      editingTags.length > 0
-                        ? resolveShowcaseSpriteUrl(editingSpecies.id, editingTags, isShundo)
-                        : getPokemonSpriteUrl(editingSpecies.id, isShundo)
-                    }
-                    alt={getLocalizedSpeciesName(editingSpecies, lang)}
-                    className="w-12 h-12 object-contain shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-sm font-black text-zinc-900 truncate">
-                      {t('N.°', 'No.')} {formatHomeNumber(editingSpecies.id)}{' '}
-                      {getLocalizedSpeciesName(editingSpecies, lang)}
-                    </div>
-                    <div className="text-[11px] text-zinc-500">
-                      {t(
-                        `Formas y etiquetas en ${isShundo ? 'Shundos (100% ★)' : 'Nundos (0%)'}`,
-                        `Forms & tags in ${isShundo ? 'Shundos (100% ★)' : 'Nundos (0%)'}`
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label={t('Cerrar', 'Close')}
-                  onClick={() => setEditingDex(null)}
-                  className="p-2 rounded-full bg-zinc-200 text-zinc-900"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
 
               <button
                 type="button"
@@ -1172,8 +1028,7 @@ export const CollectionDexPanel: React.FC<CollectionDexPanelProps> = React.memo(
                   </button>
                 </form>
               )}
-            </div>
-          </div>
+          </ModalSheet>
         )}
       </div>
     );

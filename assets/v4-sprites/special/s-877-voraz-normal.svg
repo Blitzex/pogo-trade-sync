@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#877 Morpeko Voraz">
+  <defs>
+    <radialGradient id="s_877_voraz_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2b1a40" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2b1a40" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#s_877_voraz_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <g transform="translate(256,268) scale(0.88) translate(-256,-256)"><ellipse cx="256" cy="276" rx="108" ry="102" fill="#7e22ce" stroke="#0f172a" stroke-width="10"/><path d="M256,174 A108,102 0 0,1 256,378 Z" fill="#1e293b"/><circle cx="204" cy="264" r="16" fill="#ef4444"/><circle cx="308" cy="264" r="16" fill="#ef4444"/><circle cx="222" cy="236" r="12" fill="#dc2626"/><circle cx="290" cy="236" r="12" fill="#dc2626"/></g>
+    <polygon points="154,186 196,216 164,256" fill="#ef4444"/><polygon points="358,186 316,216 348,256" fill="#ef4444"/>
+  </g>
+  
+</svg>

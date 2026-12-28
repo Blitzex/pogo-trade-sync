@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#094 Gengar - Disfraz Fiesta / Sushi">
+  <defs>
+    <radialGradient id="c_c_94_fall_2022_noevolve_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#322d3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#322d3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_94_fall_2022_noevolve_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="164,198 134,88 222,148" fill="#5a4d7e" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="348,198 378,88 290,148" fill="#5a4d7e" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="222,148 240,104 256,144 272,104 290,148" fill="#5a4d7e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="276" rx="116" ry="110" fill="#5a4d7e" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="184,218 248,252 192,262" fill="#fe645e" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="328,218 264,252 320,262" fill="#fe645e" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M180,294 Q256,356 332,294 Q256,314 180,294 Z" fill="#e8e7e8" stroke="#0f172a" stroke-width="7"/>
+    <line x1="216" y1="304" x2="216" y2="328" stroke="#0f172a" stroke-width="5"/><line x1="256" y1="308" x2="256" y2="336" stroke="#0f172a" stroke-width="5"/><line x1="296" y1="304" x2="296" y2="328" stroke="#0f172a" stroke-width="5"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

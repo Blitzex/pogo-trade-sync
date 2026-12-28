@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#760 Bewear - Disfraz Wild Area 2025 Shiny">
+  <defs>
+    <radialGradient id="c_c_760_wildarea_2025_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f271c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f271c" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_760_wildarea_2025_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <ellipse cx="116" cy="242" rx="42" ry="88" transform="rotate(28 116 242)" fill="#4c4d4a" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="396" cy="242" rx="42" ry="88" transform="rotate(-28 396 242)" fill="#4c4d4a" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="176" cy="126" r="34" fill="#fc783d" stroke="#0f172a" stroke-width="9"/><circle cx="336" cy="126" r="34" fill="#fc783d" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="322" rx="104" ry="96" fill="#4c4d4a" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="186" r="76" fill="#fc783d" stroke="#0f172a" stroke-width="10"/>
+    <path d="M188,156 Q256,126 324,156 L324,182 Q256,156 188,182 Z" fill="#fbfafb" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="256" cy="218" rx="44" ry="28" fill="#fbfafb"/>
+    <circle cx="226" cy="196" r="11" fill="#1e293b"/><circle cx="286" cy="196" r="11" fill="#1e293b"/>
+    <g><path d="M190,140 C190,82 322,82 322,140 Z" fill="#6366f1" stroke="#0f172a" stroke-width="7"/><path d="M180,140 L338,140 C338,156 180,156 180,140 Z" fill="#e0e7ff" stroke="#0f172a" stroke-width="6"/><circle cx="256" cy="112" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="4"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#718 Zygarde 10%">
+  <defs>
+    <radialGradient id="s_718_10_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#1a3820" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1a3820" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#s_718_10_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <path d="M162,254 L352,254 L374,384 L326,384 L316,314 L196,314 L186,384 L138,384 Z" fill="#1e293b" stroke="#0f172a" stroke-width="10"/>
+    <path d="M214,234 L368,186 L346,236 Z" fill="#4ade80" stroke="#0f172a" stroke-width="7"/>
+    <polygon points="122,196 174,136 226,184 206,246 132,236" fill="#1e293b" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="164" cy="196" r="11" fill="#4ade80"/>
+  </g>
+  
+</svg>

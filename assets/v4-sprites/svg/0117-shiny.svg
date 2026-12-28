@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#117 Seadra Shiny">
+  <defs>
+    <radialGradient id="p0117_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#30333f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#30333f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0117_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.97) translate(-256 -264)">
+    <polygon points="294,148 364,116 338,176 382,196 322,226 374,268 304,284" fill="#6572a0" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M256,368 C256,416 190,414 190,372 C190,344 226,344 232,370" fill="none" stroke="#8492c2" stroke-width="28" stroke-linecap="round"/>
+    <ellipse cx="256" cy="292" rx="58" ry="74" fill="#8492c2" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="232" cy="296" rx="30" ry="54" fill="#db7f7c" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="256" cy="178" r="58" fill="#8492c2" stroke="#0f172a" stroke-width="9"/>
+    <rect x="138" y="172" width="70" height="24" rx="10" fill="#8492c2" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="222,162 256,176 232,188" fill="#db7f7c" stroke="#0f172a" stroke-width="4"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

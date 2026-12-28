@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#846 Arrokuda">
+  <defs>
+    <radialGradient id="p0846_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3730" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3730" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0846_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <polygon points="336,256 426,196 404,256 426,316" fill="#d1cb89" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M94,256 Q204,186 356,246 L356,266 Q204,326 94,256 Z" fill="#756250" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M126,264 Q226,304 336,266 L336,256 L126,256 Z" fill="#fafae7"/>
+    <circle cx="176" cy="242" r="16" fill="#cf4f22" stroke="#0f172a" stroke-width="5"/><circle cx="176" cy="242" r="6" fill="#0f172a"/>
+  </g>
+  
+</svg>

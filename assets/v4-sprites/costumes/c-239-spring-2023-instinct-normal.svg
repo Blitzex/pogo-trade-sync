@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#239 Elekid - Brazalete de Spark (Instinto)">
+  <defs>
+    <radialGradient id="c_c_239_spring_2023_instinct_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3914" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3914" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_239_spring_2023_instinct_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.89) translate(-256 -264)">
+    <rect x="208" y="88" width="22" height="72" rx="8" fill="#46524b" stroke="#0f172a" stroke-width="6"/>
+    <rect x="282" y="88" width="22" height="72" rx="8" fill="#46524b" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="256" cy="276" rx="96" ry="104" fill="#f8d300" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="222,262 288,262 246,306 286,306 226,356 248,314 218,314" fill="#46524b"/>
+    <polygon points="208,214 244,226 216,236" fill="#0f172a"/><polygon points="304,214 268,226 296,236" fill="#0f172a"/>
+    <g><polygon points="256,126 204,96 204,154" fill="#a855f7" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#a855f7" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#f9a8d4" stroke="#0f172a" stroke-width="6"/></g>
+  </g>
+  
+</svg>

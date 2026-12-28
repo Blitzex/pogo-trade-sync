@@ -1,37 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#038 Ninetales (Alola)">
   <defs>
     <radialGradient id="f_f_38_alola_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#172940" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#172940" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#303b3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303b3f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#f_f_38_alola_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(-56 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(-56 256 304)" fill="#38bdf8"/>
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(-42 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(-42 256 304)" fill="#38bdf8"/>
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(-28 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(-28 256 304)" fill="#38bdf8"/>
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(-14 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(-14 256 304)" fill="#38bdf8"/>
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(0 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(0 256 304)" fill="#38bdf8"/>
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(14 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(14 256 304)" fill="#38bdf8"/>
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(28 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(28 256 304)" fill="#38bdf8"/>
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(42 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(42 256 304)" fill="#38bdf8"/>
-    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(56 256 304)" fill="#e0f2fe" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="256,82 240,136 272,136" transform="rotate(56 256 304)" fill="#38bdf8"/>
-    <polygon points="200,300 256,246 312,300 292,398 220,398" fill="#e0f2fe" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="204,186 174,114 238,162" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="308,186 338,114 274,162" fill="#e0f2fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="236,158 256,96 286,158" fill="#93c5fd" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <polygon points="206,194 256,156 306,194 282,258 230,258" fill="#e0f2fe" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="218,200 246,210 226,218" fill="#0284c7"/><polygon points="294,200 266,210 286,218" fill="#0284c7"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(-56 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(-56 256 304)" fill="#027cb6"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(-42 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(-42 256 304)" fill="#027cb6"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(-28 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(-28 256 304)" fill="#027cb6"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(-14 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(-14 256 304)" fill="#027cb6"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(0 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(0 256 304)" fill="#027cb6"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(14 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(14 256 304)" fill="#027cb6"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(28 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(28 256 304)" fill="#027cb6"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(42 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(42 256 304)" fill="#027cb6"/>
+    <polygon points="256,82 232,164 256,304 280,164" transform="rotate(56 256 304)" fill="#cfe4eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,82 240,136 272,136" transform="rotate(56 256 304)" fill="#027cb6"/>
+    <polygon points="200,300 256,246 312,300 292,398 220,398" fill="#cfe4eb" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="204,186 174,114 238,162" fill="#cfe4eb" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="308,186 338,114 274,162" fill="#cfe4eb" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="236,158 256,96 286,158" fill="#a6cad6" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="206,194 256,156 306,194 282,258 230,258" fill="#cfe4eb" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="218,200 246,210 226,218" fill="#027cb6"/><polygon points="294,200 266,210 286,218" fill="#027cb6"/>
     <polygon points="256,64 266,86 288,92 266,98 256,120 246,98 224,92 246,86" fill="#bae6fd" opacity="0.9"/>
   </g>
   

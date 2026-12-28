@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#468 Togekiss - Corona de flores (Primavera) Shiny">
+  <defs>
+    <radialGradient id="c_c_468_april_2020_noevolve_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3c3f30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3c3f30" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_468_april_2020_noevolve_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M256,196 C126,112 58,216 118,284 C168,316 216,326 256,326 C296,326 344,316 394,284 C454,216 386,112 256,196 Z" fill="#f5f8e8" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="196,264 218,296 174,296" fill="#4085cb"/><polygon points="316,264 338,296 294,296" fill="#c34e3d"/>
+    <polygon points="222,158 236,112 250,158" fill="#4085cb" stroke="#0f172a" stroke-width="6"/><polygon points="262,158 276,112 290,158" fill="#c34e3d" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="232" cy="222" r="10" fill="#1e293b"/><circle cx="280" cy="222" r="10" fill="#1e293b"/>
+    <g><polygon points="196,144 210,88 238,122 256,78 274,122 302,88 316,144" fill="#ccfbf1" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><circle cx="256" cy="122" r="9" fill="#14b8a6" stroke="#0f172a" stroke-width="4"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

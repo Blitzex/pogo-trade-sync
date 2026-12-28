@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#025 Pikachu Rockera">
+  <defs>
+    <radialGradient id="s_025_rockera_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3a3214" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3a3214" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#s_025_rockera_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <g transform="translate(256,268) scale(0.88) translate(-256,-256)"><polygon points="318,324 390,274 364,250 430,178 344,216 366,242 306,296" fill="#facc15" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/><polygon points="204,164 148,72 238,142" fill="#facc15" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/><polygon points="308,164 364,72 274,142" fill="#facc15" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/><polygon points="148,72 174,104 196,92" fill="#0f172a"/><polygon points="364,72 338,104 316,92" fill="#0f172a"/><ellipse cx="256" cy="316" rx="76" ry="86" fill="#facc15" stroke="#0f172a" stroke-width="9"/><rect x="216" y="294" width="80" height="14" rx="7" fill="#1e293b" opacity="0.85"/><circle cx="256" cy="198" r="68" fill="#facc15" stroke="#0f172a" stroke-width="9"/><circle cx="204" cy="222" r="17" fill="#dc2626" stroke="#0f172a" stroke-width="4"/><circle cx="308" cy="222" r="17" fill="#dc2626" stroke="#0f172a" stroke-width="4"/><circle cx="228" cy="192" r="12" fill="#38bdf8"/><circle cx="284" cy="192" r="12" fill="#38bdf8"/><circle cx="224" cy="187" r="4" fill="#fff"/><circle cx="280" cy="187" r="4" fill="#fff"/><path d="M242,218 Q256,230 270,218" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/></g>
+    <polygon points="134,196 196,236 144,296" fill="#dc2626" stroke="#0f172a" stroke-width="7"/>
+  </g>
+  
+</svg>

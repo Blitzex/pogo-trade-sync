@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#052 Meowth (Alola)">
+  <defs>
+    <radialGradient id="f_f_52_alola_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2d373f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2d373f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_52_alola_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <path d="M312,356 Q392,340 380,260 Q372,228 342,246" fill="none" stroke="#cad4e9" stroke-width="18" stroke-linecap="round"/>
+    <ellipse cx="256" cy="322" rx="64" ry="74" fill="#4a667d" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="184,186 154,98 228,150" fill="#cad4e9" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="328,186 358,98 284,150" fill="#cad4e9" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="204" rx="76" ry="66" fill="#4a667d" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="146" rx="16" ry="26" fill="#fee249" stroke="#0f172a" stroke-width="6"/>
+    <line x1="256" y1="132" x2="256" y2="160" stroke="#0f172a" stroke-width="4"/>
+    <path d="M174,196 L124,184 M174,216 L124,222 M338,196 L388,184 M338,216 L388,222" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="224" cy="206" rx="14" ry="18" fill="#fff" stroke="#0f172a" stroke-width="5"/><ellipse cx="288" cy="206" rx="14" ry="18" fill="#fff" stroke="#0f172a" stroke-width="5"/>
+    <rect x="221" y="196" width="6" height="20" rx="3" fill="#1e293b"/><rect x="285" y="196" width="6" height="20" rx="3" fill="#1e293b"/>
+    <path d="M238,236 Q256,248 274,236" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  
+</svg>
