@@ -16,6 +16,7 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { useI18n, type I18nHookValue } from '../../i18n/useI18n';
+import { getSpeciesFormTagSpriteUrl } from '../../data/pokemonForms';
 import type { ActiveTutorialResolution } from './tutorialEngine';
 import {
   getLocalizedSectionTutorial,
@@ -63,7 +64,7 @@ function renderGenericDemo(
           </div>
           <div className="p-1.5 flex flex-col items-center">
             <img
-              src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10100.png"
+              src={getSpeciesFormTagSpriteUrl(26, 'alola', false)}
               alt={t('Raichu de Alola', 'Alolan Raichu')}
               className="w-14 h-14 object-contain"
             />

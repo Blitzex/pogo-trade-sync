@@ -257,6 +257,36 @@ public final class ShowcaseCalculator {
     }
 
     /**
+     * Returns true if this species has ANY regional or alternate form variants (including regional
+     * forms with different types like Alolan Ninetales/Exeggutor, Galarian Weezing/Rapidash, etc.).
+     */
+    public static boolean hasAnyFormVariants(int dexId) {
+        List<SpeciesSize> variants = BY_DEX_VARIANTS.get(dexId);
+        return variants != null && !variants.isEmpty();
+    }
+
+    /**
+     * Returns ALL selectable form options (base form + every regional/alternate variant) for the
+     * quick XXL overlay selector so users can manually toggle regional forms even when the Team Leader
+     * covers the type badges during Appraisal or when the game language differs.
+     */
+    public static List<SpeciesSize> getAllFormSelectorOptions(int dexId) {
+        List<SpeciesSize> out = new ArrayList<>();
+        SpeciesSize base = BY_DEX.get(dexId);
+        List<SpeciesSize> variants = BY_DEX_VARIANTS.get(dexId);
+        if (variants == null || variants.isEmpty()) {
+            if (base != null) out.add(base);
+            return out;
+        }
+        boolean explicitAllForms = (dexId == 710 || dexId == 711 || dexId == 745);
+        if (!explicitAllForms && base != null) {
+            out.add(base);
+        }
+        out.addAll(variants);
+        return out;
+    }
+
+    /**
      * Returns the full list of selectable form options for the quick XXL overlay selector,
      * including the base form first when variants only enumerate alternate forms (e.g. Dialga -> [Dialga, Dialga Origen],
      * Kyurem -> [Kyurem, Kyurem Negro, Kyurem Blanco]).

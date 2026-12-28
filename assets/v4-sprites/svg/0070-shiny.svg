@@ -8,9 +8,9 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0070_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
-    <path d="M256,94 Q282,66 306,96" fill="none" stroke="#c6ed61" stroke-width="10" stroke-linecap="round"/>
-    <ellipse cx="152" cy="242" rx="58" ry="26" transform="rotate(-28 152 242)" fill="#c6ed61" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="360" cy="242" rx="58" ry="26" transform="rotate(28 360 242)" fill="#c6ed61" stroke="#0f172a" stroke-width="8"/>
+    <path d="M256,94 Q282,66 306,96" fill="none" stroke="#98cc47" stroke-width="10" stroke-linecap="round"/>
+    <ellipse cx="152" cy="242" rx="58" ry="26" transform="rotate(-28 152 242)" fill="#98cc47" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="360" cy="242" rx="58" ry="26" transform="rotate(28 360 242)" fill="#98cc47" stroke="#0f172a" stroke-width="8"/>
     <path d="M174,234 C174,116 338,116 338,234 L352,326 L160,326 Z" fill="#f3fc71" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <ellipse cx="256" cy="326" rx="98" ry="34" fill="#dcb8cd" stroke="#0f172a" stroke-width="8"/>
     <ellipse cx="256" cy="326" rx="70" ry="18" fill="#0f172a"/>

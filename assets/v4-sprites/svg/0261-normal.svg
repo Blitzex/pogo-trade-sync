@@ -14,7 +14,7 @@
     <circle cx="256" cy="196" r="62" fill="#3e4e5c" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="256" cy="214" rx="52" ry="34" fill="#27323b"/>
     <polygon points="218,188 246,198 222,206" fill="#fefe53"/><polygon points="294,188 266,198 290,206" fill="#fefe53"/>
-    <circle cx="256" cy="222" r="9" fill="#9ea5a9"/>
+    <circle cx="256" cy="222" r="9" fill="#fefe53"/>
   </g>
   
 </svg>

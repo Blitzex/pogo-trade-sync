@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#154 Mega Meganium">
   <defs>
     <radialGradient id="m_154_mega_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#363f2c" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#363f2c" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#203f24" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#203f24" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#m_154_mega_n_bg)"/>
@@ -12,7 +12,7 @@
     <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
     <polygon points="256,74 176,164 336,164" fill="#e67da3" stroke="#0f172a" stroke-width="8"/>
     <polygon points="104,224 196,174 176,274" fill="#fde44d" stroke="#0f172a" stroke-width="7"/><polygon points="408,224 316,174 336,274" fill="#fde44d" stroke="#0f172a" stroke-width="7"/>
-    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><path d="M234,116 Q216,74 188,82 M278,116 Q296,74 324,82" fill="none" stroke="#fde44d" stroke-width="9" stroke-linecap="round"/><ellipse cx="256" cy="322" rx="94" ry="74" fill="#a5d179" stroke="#0f172a" stroke-width="9"/><ellipse cx="256" cy="252" rx="124" ry="44" fill="#e67da3" stroke="#0f172a" stroke-width="9"/><ellipse cx="256" cy="252" rx="66" ry="22" fill="#fde44d" stroke="#0f172a" stroke-width="6"/><rect x="220" y="164" width="72" height="84" rx="32" fill="#a5d179" stroke="#0f172a" stroke-width="9"/><ellipse cx="256" cy="154" rx="54" ry="44" fill="#a5d179" stroke="#0f172a" stroke-width="9"/><circle cx="234" cy="150" r="10" fill="#e64949"/><circle cx="278" cy="150" r="10" fill="#e64949"/><rect x="184" y="366" width="38" height="44" rx="12" fill="#a5d179" stroke="#0f172a" stroke-width="8"/><rect x="290" y="366" width="38" height="44" rx="12" fill="#a5d179" stroke="#0f172a" stroke-width="8"/></g>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><path d="M234,116 Q216,74 188,82 M278,116 Q296,74 324,82" fill="none" stroke="#fde44d" stroke-width="9" stroke-linecap="round"/><ellipse cx="256" cy="322" rx="94" ry="74" fill="#2e903b" stroke="#0f172a" stroke-width="9"/><ellipse cx="256" cy="252" rx="124" ry="44" fill="#e67da3" stroke="#0f172a" stroke-width="9"/><ellipse cx="256" cy="252" rx="66" ry="22" fill="#fde44d" stroke="#0f172a" stroke-width="6"/><rect x="220" y="164" width="72" height="84" rx="32" fill="#2e903b" stroke="#0f172a" stroke-width="9"/><ellipse cx="256" cy="154" rx="54" ry="44" fill="#2e903b" stroke="#0f172a" stroke-width="9"/><circle cx="234" cy="150" r="10" fill="#e64949"/><circle cx="278" cy="150" r="10" fill="#e64949"/><rect x="184" y="366" width="38" height="44" rx="12" fill="#2e903b" stroke="#0f172a" stroke-width="8"/><rect x="290" y="366" width="38" height="44" rx="12" fill="#2e903b" stroke="#0f172a" stroke-width="8"/></g>
   </g>
   
 </svg>

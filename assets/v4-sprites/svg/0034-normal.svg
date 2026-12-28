@@ -8,12 +8,12 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0034_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <polygon points="256,64 234,162 278,162" fill="#cdcfd3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="256,64 234,162 278,162" fill="#f9fcfd" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="186,182 118,108 224,158" fill="#b688bc" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="326,182 394,108 288,158" fill="#b688bc" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="182,170 144,128 208,160" fill="#16aab6"/><polygon points="330,170 368,128 304,160" fill="#16aab6"/>
     <polygon points="152,256 256,222 360,256 340,406 172,406" fill="#b688bc" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="196,266 256,252 316,266 300,392 212,392" fill="#cdcfd3" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="196,266 256,252 316,266 300,392 212,392" fill="#f9fcfd" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
     <line x1="202" y1="304" x2="310" y2="304" stroke="#0f172a" stroke-width="6"/><line x1="208" y1="344" x2="304" y2="344" stroke="#0f172a" stroke-width="6"/>
     <polygon points="194,174 256,138 318,174 304,244 208,244" fill="#b688bc" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="212,188 244,198 232,212 212,206" fill="#8c6291"/><polygon points="300,188 268,198 280,212 300,206" fill="#8c6291"/>

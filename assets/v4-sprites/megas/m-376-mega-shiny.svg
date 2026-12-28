@@ -10,8 +10,8 @@
   <g>
     <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
     <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
-    <polygon points="154,236 52,148 118,308" fill="#a9abb4" stroke="#0f172a" stroke-width="8"/><polygon points="358,236 460,148 394,308" fill="#a9abb4" stroke="#0f172a" stroke-width="8"/>
-    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><rect x="86" y="232" width="64" height="126" rx="22" fill="#caccd5" stroke="#0f172a" stroke-width="9"/><rect x="362" y="232" width="64" height="126" rx="22" fill="#caccd5" stroke="#0f172a" stroke-width="9"/><ellipse cx="256" cy="256" rx="134" ry="102" fill="#caccd5" stroke="#0f172a" stroke-width="10"/><path d="M188,196 L324,316 M324,196 L188,316" stroke="#fbf154" stroke-width="28" stroke-linecap="round"/><polygon points="196,242 236,256 204,266" fill="#a9abb4"/><polygon points="316,242 276,256 308,266" fill="#a9abb4"/></g>
+    <polygon points="154,236 52,148 118,308" fill="#54e3fe" stroke="#0f172a" stroke-width="8"/><polygon points="358,236 460,148 394,308" fill="#54e3fe" stroke="#0f172a" stroke-width="8"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><rect x="86" y="232" width="64" height="126" rx="22" fill="#caccd5" stroke="#0f172a" stroke-width="9"/><rect x="362" y="232" width="64" height="126" rx="22" fill="#caccd5" stroke="#0f172a" stroke-width="9"/><ellipse cx="256" cy="256" rx="134" ry="102" fill="#caccd5" stroke="#0f172a" stroke-width="10"/><path d="M188,196 L324,316 M324,196 L188,316" stroke="#fbf154" stroke-width="28" stroke-linecap="round"/><polygon points="196,242 236,256 204,266" fill="#54e3fe"/><polygon points="316,242 276,256 308,266" fill="#54e3fe"/></g>
     <polygon points="256,88 272,134 256,154 240,134" fill="#fbf154" stroke="#0f172a" stroke-width="5"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

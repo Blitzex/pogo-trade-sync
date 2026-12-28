@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#790 Cosmoem">
   <defs>
     <radialGradient id="p0790_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3c2a" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3c2a" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3d2a" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3d2a" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0790_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
-    <polygon points="164,164 84,84 196,136" fill="#c9b96a" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="348,164 428,84 316,136" fill="#c9b96a" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="164,348 84,428 196,376" fill="#c9b96a" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="348,348 428,428 316,376" fill="#c9b96a" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <circle cx="256" cy="256" r="116" fill="#c9b96a" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="164,164 84,84 196,136" fill="#ecde80" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="348,164 428,84 316,136" fill="#ecde80" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="164,348 84,428 196,376" fill="#ecde80" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="348,348 428,428 316,376" fill="#ecde80" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="256" r="116" fill="#ecde80" stroke="#0f172a" stroke-width="10"/>
     <polygon points="256,158 344,256 256,354 168,256" fill="#4c5dea" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="256,196 306,256 256,316 206,256" fill="#b97aed" stroke="#0f172a" stroke-width="6"/>
     <rect x="224" y="246" width="22" height="16" rx="4" fill="#fefe9f"/><rect x="266" y="246" width="22" height="16" rx="4" fill="#fefe9f"/>

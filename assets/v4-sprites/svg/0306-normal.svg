@@ -10,10 +10,10 @@
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <polygon points="204,136 168,68 238,126" fill="#cfd2d1" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="308,136 344,68 274,126" fill="#cfd2d1" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="306" rx="112" ry="96" fill="#5d6266" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="306" rx="112" ry="96" fill="#e37d76" stroke="#0f172a" stroke-width="10"/>
     <polygon points="174,242 338,242 314,356 198,356" fill="#cfd2d1" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="184,148 328,148 312,232 200,232" fill="#cfd2d1" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="208,176 246,188 214,198" fill="#fbfcfc"/><polygon points="304,176 266,188 298,198" fill="#fbfcfc"/>
+    <polygon points="208,176 246,188 214,198" fill="#5d6266"/><polygon points="304,176 266,188 298,198" fill="#5d6266"/>
   </g>
   
 </svg>

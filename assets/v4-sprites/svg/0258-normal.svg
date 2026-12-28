@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#258 Mudkip">
   <defs>
     <radialGradient id="p0258_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#14343f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#14343f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#1d333f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1d333f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0258_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <polygon points="236,136 256,64 276,136" fill="#06bbfd" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="236,136 256,64 276,136" fill="#38a5e3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="184,218 122,196 146,226 122,256 184,242" fill="#fb9107" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="328,218 390,196 366,226 390,256 328,242" fill="#fb9107" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="322" rx="76" ry="68" fill="#06bbfd" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="322" rx="76" ry="68" fill="#38a5e3" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="256" cy="336" rx="52" ry="42" fill="#aae1fe"/>
-    <circle cx="256" cy="204" r="68" fill="#06bbfd" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="204" r="68" fill="#38a5e3" stroke="#0f172a" stroke-width="9"/>
     <circle cx="226" cy="196" r="11" fill="#1e293b"/><circle cx="286" cy="196" r="11" fill="#1e293b"/>
     <circle cx="223" cy="192" r="4" fill="#fff"/><circle cx="283" cy="192" r="4" fill="#fff"/>
   </g>

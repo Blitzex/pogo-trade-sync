@@ -8,8 +8,8 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0527_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
-    <polygon points="174,256 76,174 114,296 184,284" fill="#91cad6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="338,256 436,174 398,296 328,284" fill="#91cad6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="174,256 76,174 114,296 184,284" fill="#74a3ac" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="338,256 436,174 398,296 328,284" fill="#74a3ac" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <circle cx="256" cy="256" r="102" fill="#a8eaf7" stroke="#0f172a" stroke-width="10"/>
     <polygon points="236,162 256,126 276,162" fill="#a8eaf7" stroke="#0f172a" stroke-width="7"/>
     <path d="M256,286 L218,248 A20,20 0 0,1 256,232 A20,20 0 0,1 294,248 Z" fill="#ffbce0" stroke="#0f172a" stroke-width="6"/>

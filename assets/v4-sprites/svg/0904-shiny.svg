@@ -11,7 +11,7 @@
     <polygon points="256,64 226,158 286,158" fill="#7c73fa" stroke="#0f172a" stroke-width="8"/>
     <polygon points="74,256 168,226 168,286" fill="#7c73fa" stroke="#0f172a" stroke-width="8"/><polygon points="438,256 344,226 344,286" fill="#7c73fa" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="264" r="108" fill="#adb3bd" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="222" cy="242" r="16" fill="#bfc1b3"/><circle cx="290" cy="242" r="16" fill="#bfc1b3"/>
+    <circle cx="222" cy="242" r="16" fill="#8281c0"/><circle cx="290" cy="242" r="16" fill="#8281c0"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

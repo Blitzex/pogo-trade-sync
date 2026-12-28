@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#341 Corphish Shiny">
   <defs>
     <radialGradient id="p0341_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2a30" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2a30" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f2e32" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2e32" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0341_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
-    <circle cx="132" cy="212" r="42" fill="#ca6c88" stroke="#0f172a" stroke-width="9"/><circle cx="380" cy="212" r="42" fill="#ca6c88" stroke="#0f172a" stroke-width="9"/>
-    <polygon points="222,162 232,96 256,144 280,96 290,162" fill="#ca6c88" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="284" rx="92" ry="96" fill="#ca6c88" stroke="#0f172a" stroke-width="10"/>
-    <ellipse cx="256" cy="316" rx="64" ry="52" fill="#bb7585"/>
+    <circle cx="132" cy="212" r="42" fill="#bb7585" stroke="#0f172a" stroke-width="9"/><circle cx="380" cy="212" r="42" fill="#bb7585" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="222,162 232,96 256,144 280,96 290,162" fill="#bb7585" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="284" rx="92" ry="96" fill="#bb7585" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="316" rx="64" ry="52" fill="#ca6c88"/>
     <circle cx="222" cy="242" r="14" fill="#fff" stroke="#0f172a" stroke-width="5"/><circle cx="290" cy="242" r="14" fill="#fff" stroke="#0f172a" stroke-width="5"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

@@ -12,8 +12,8 @@
     <polygon points="214,132 226,76 256,108 286,76 298,132" fill="#43cc98" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <circle cx="256" cy="236" r="118" fill="#43cc98" stroke="#0f172a" stroke-width="10"/>
     <path d="M138,268 C166,226 226,236 256,264 C286,236 346,226 374,268 C346,318 286,312 256,288 C226,312 166,318 138,268 Z" fill="#f8fefe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <circle cx="216" cy="202" r="18" fill="#d9e8fa" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="202" r="18" fill="#d9e8fa" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="216" cy="202" r="8" fill="#48e99e"/><circle cx="296" cy="202" r="8" fill="#48e99e"/>
+    <circle cx="216" cy="202" r="18" fill="#48e99e" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="202" r="18" fill="#48e99e" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="216" cy="202" r="8" fill="#43e7c1"/><circle cx="296" cy="202" r="8" fill="#43e7c1"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

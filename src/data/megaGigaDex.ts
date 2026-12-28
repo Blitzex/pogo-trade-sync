@@ -15,6 +15,17 @@ import {
 
 export type MegaLevel = 0 | 1 | 2 | 3 | 4;
 
+export interface MegaFormVariant {
+  /** Stable form ID aligned 1:1 with assets/v4-sprites/megas/ (e.g. 'm-678-mega-m') */
+  id: string;
+  /** Spanish form label (localized via getMegaFormDisplayLabel) */
+  label: string;
+  /** Short badge tag (e.g. '♂', '♀', 'Vetusto', 'Curvada') */
+  shortTag: string;
+  /** Verified PokéAPI sprite ID */
+  pokeApiSpriteId: number | null;
+}
+
 export interface MegaEntry {
   /** Stable ID aligned 1:1 with assets/v4-sprites/megas/ (e.g. 'm-006-mega-x') */
   id: string;
@@ -27,6 +38,18 @@ export interface MegaEntry {
   /** Whether this Mega/Primal is currently released in Pokémon GO (verified Dec 2026) */
   releasedInPogo: boolean;
   region: RegionName;
+  /** Optional form variants grouped inside this single Mega card (e.g. Meowstic ♂/♀, Magearna, Tatsugiri) */
+  forms?: readonly MegaFormVariant[];
+}
+
+export interface GigaFormVariant {
+  /** Stable form ID aligned 1:1 with assets/v4-sprites/gigamax/ (e.g. 'g-892-gmax-brusco') */
+  id: string;
+  /** Spanish form label */
+  label: string;
+  /** Short badge tag (e.g. 'Brusco', 'Fluido') */
+  shortTag: string;
+  pokeApiSpriteId: number | null;
 }
 
 export interface GigaEntry {
@@ -38,6 +61,8 @@ export interface GigaEntry {
   releasedInPogo: boolean;
   shinyReleasedInPogo?: boolean;
   region: RegionName;
+  /** Optional form variants grouped inside this single Gigantamax card (e.g. Urshifu) */
+  forms?: readonly GigaFormVariant[];
 }
 
 const POKEAPI_SPRITE_BASE =
@@ -48,11 +73,12 @@ function regionOf(dexId: number): RegionName {
 }
 
 /**
- * Complete catalog of all 93 official Mega Evolutions (+ 4 form variants + 2 Primal Reversions = 99 entries),
+ * Complete catalog of all 93 distinct official Mega Evolutions + 2 Primal Reversions (95 cards,
+ * covering all 99 form variants via grouped `forms` for Meowstic ♂/♀, Magearna, and Tatsugiri),
  * verified against PokéAPI (IDs 10033-10090 & 10278-10326) and Pokémon GO 2026 rollout.
  */
 export const MEGA_DEX_CATALOG: readonly MegaEntry[] = [
-  // Gen 1 · Kanto (20)
+  // Gen 1 · Kanto (21)
   { id: 'm-003-mega', dexId: 3, pokeApiSpriteId: 10033, releasedInPogo: true, region: regionOf(3) },
   { id: 'm-006-mega-x', dexId: 6, variantSuffix: 'X', pokeApiSpriteId: 10034, releasedInPogo: true, region: regionOf(6) },
   { id: 'm-006-mega-y', dexId: 6, variantSuffix: 'Y', pokeApiSpriteId: 10035, releasedInPogo: true, region: regionOf(6) },
@@ -61,7 +87,7 @@ export const MEGA_DEX_CATALOG: readonly MegaEntry[] = [
   { id: 'm-018-mega', dexId: 18, pokeApiSpriteId: 10073, releasedInPogo: true, region: regionOf(18) },
   { id: 'm-026-mega-x', dexId: 26, variantSuffix: 'X', pokeApiSpriteId: 10304, releasedInPogo: true, region: regionOf(26) },
   { id: 'm-026-mega-y', dexId: 26, variantSuffix: 'Y', pokeApiSpriteId: 10305, releasedInPogo: true, region: regionOf(26) },
-  { id: 'm-036-mega', dexId: 36, pokeApiSpriteId: 10278, releasedInPogo: false, region: regionOf(36) },
+  { id: 'm-036-mega', dexId: 36, pokeApiSpriteId: 10278, releasedInPogo: true, region: regionOf(36) },
   { id: 'm-065-mega', dexId: 65, pokeApiSpriteId: 10037, releasedInPogo: true, region: regionOf(65) },
   { id: 'm-071-mega', dexId: 71, pokeApiSpriteId: 10279, releasedInPogo: true, region: regionOf(71) },
   { id: 'm-080-mega', dexId: 80, pokeApiSpriteId: 10071, releasedInPogo: true, region: regionOf(80) },
@@ -110,7 +136,7 @@ export const MEGA_DEX_CATALOG: readonly MegaEntry[] = [
   { id: 'm-383-primal', dexId: 383, isPrimal: true, pokeApiSpriteId: 10078, releasedInPogo: true, region: regionOf(383) },
   { id: 'm-384-mega', dexId: 384, pokeApiSpriteId: 10079, releasedInPogo: true, region: regionOf(384) },
   // Gen 4 · Sinnoh (11)
-  { id: 'm-398-mega', dexId: 398, pokeApiSpriteId: 10308, releasedInPogo: false, region: regionOf(398) },
+  { id: 'm-398-mega', dexId: 398, pokeApiSpriteId: 10308, releasedInPogo: true, region: regionOf(398) },
   { id: 'm-428-mega', dexId: 428, pokeApiSpriteId: 10088, releasedInPogo: true, region: regionOf(428) },
   { id: 'm-445-mega', dexId: 445, pokeApiSpriteId: 10058, releasedInPogo: true, region: regionOf(445) },
   { id: 'm-445-mega-z', dexId: 445, variantSuffix: 'Z', pokeApiSpriteId: 10309, releasedInPogo: false, region: regionOf(445) },
@@ -130,40 +156,68 @@ export const MEGA_DEX_CATALOG: readonly MegaEntry[] = [
   { id: 'm-604-mega', dexId: 604, pokeApiSpriteId: 10290, releasedInPogo: false, region: regionOf(604) },
   { id: 'm-609-mega', dexId: 609, pokeApiSpriteId: 10291, releasedInPogo: true, region: regionOf(609) },
   { id: 'm-623-mega', dexId: 623, pokeApiSpriteId: 10313, releasedInPogo: false, region: regionOf(623) },
-  // Gen 6 · Kalos (13)
+  // Gen 6 · Kalos (12 cards, Meowstic ♂/♀ grouped inside forms)
   { id: 'm-652-mega', dexId: 652, pokeApiSpriteId: 10292, releasedInPogo: true, region: regionOf(652) },
   { id: 'm-655-mega', dexId: 655, pokeApiSpriteId: 10293, releasedInPogo: true, region: regionOf(655) },
   { id: 'm-658-mega', dexId: 658, pokeApiSpriteId: 10294, releasedInPogo: true, region: regionOf(658) },
   { id: 'm-668-mega', dexId: 668, pokeApiSpriteId: 10295, releasedInPogo: false, region: regionOf(668) },
   { id: 'm-670-mega', dexId: 670, variantSuffix: 'Eterna', pokeApiSpriteId: 10296, releasedInPogo: false, region: regionOf(670) },
-  { id: 'm-678-mega-m', dexId: 678, variantSuffix: '♂', pokeApiSpriteId: 10314, releasedInPogo: false, region: regionOf(678) },
-  { id: 'm-678-mega-f', dexId: 678, variantSuffix: '♀', pokeApiSpriteId: 10326, releasedInPogo: false, region: regionOf(678) },
+  {
+    id: 'm-678-mega',
+    dexId: 678,
+    pokeApiSpriteId: 10314,
+    releasedInPogo: false,
+    region: regionOf(678),
+    forms: [
+      { id: 'm-678-mega-m', label: 'Macho (♂)', shortTag: '♂', pokeApiSpriteId: 10314 },
+      { id: 'm-678-mega-f', label: 'Hembra (♀)', shortTag: '♀', pokeApiSpriteId: 10326 },
+    ],
+  },
   { id: 'm-687-mega', dexId: 687, pokeApiSpriteId: 10297, releasedInPogo: true, region: regionOf(687) },
   { id: 'm-689-mega', dexId: 689, pokeApiSpriteId: 10298, releasedInPogo: false, region: regionOf(689) },
   { id: 'm-691-mega', dexId: 691, pokeApiSpriteId: 10299, releasedInPogo: false, region: regionOf(691) },
   { id: 'm-701-mega', dexId: 701, pokeApiSpriteId: 10300, releasedInPogo: false, region: regionOf(701) },
   { id: 'm-718-mega', dexId: 718, pokeApiSpriteId: 10301, releasedInPogo: false, region: regionOf(718) },
   { id: 'm-719-mega', dexId: 719, pokeApiSpriteId: 10075, releasedInPogo: true, region: regionOf(719) },
-  // Gen 7 · Alola (6)
+  // Gen 7 · Alola (5 cards, Magearna Normal/Vetusto grouped inside forms)
   { id: 'm-740-mega', dexId: 740, pokeApiSpriteId: 10315, releasedInPogo: false, region: regionOf(740) },
   { id: 'm-768-mega', dexId: 768, pokeApiSpriteId: 10316, releasedInPogo: false, region: regionOf(768) },
   { id: 'm-780-mega', dexId: 780, pokeApiSpriteId: 10302, releasedInPogo: false, region: regionOf(780) },
-  { id: 'm-801-mega', dexId: 801, pokeApiSpriteId: 10317, releasedInPogo: false, region: regionOf(801) },
-  { id: 'm-801-mega-vetusto', dexId: 801, variantSuffix: 'Vetusto', pokeApiSpriteId: 10318, releasedInPogo: false, region: regionOf(801) },
+  {
+    id: 'm-801-mega',
+    dexId: 801,
+    pokeApiSpriteId: 10317,
+    releasedInPogo: false,
+    region: regionOf(801),
+    forms: [
+      { id: 'm-801-mega', label: 'Forma Normal', shortTag: 'Normal', pokeApiSpriteId: 10317 },
+      { id: 'm-801-mega-vetusto', label: 'Color Vetusto', shortTag: 'Vetusto', pokeApiSpriteId: 10318 },
+    ],
+  },
   { id: 'm-807-mega', dexId: 807, pokeApiSpriteId: 10319, releasedInPogo: false, region: regionOf(807) },
   // Gen 8 · Galar (1)
   { id: 'm-870-mega', dexId: 870, pokeApiSpriteId: 10303, releasedInPogo: true, region: regionOf(870) },
-  // Gen 9 · Paldea (6)
+  // Gen 9 · Paldea (4 cards, Tatsugiri Curvada/Lánguida/Recta grouped inside forms)
   { id: 'm-952-mega', dexId: 952, pokeApiSpriteId: 10320, releasedInPogo: false, region: regionOf(952) },
   { id: 'm-970-mega', dexId: 970, pokeApiSpriteId: 10321, releasedInPogo: false, region: regionOf(970) },
-  { id: 'm-978-mega-curvada', dexId: 978, variantSuffix: 'Curvada', pokeApiSpriteId: 10322, releasedInPogo: false, region: regionOf(978) },
-  { id: 'm-978-mega-languida', dexId: 978, variantSuffix: 'Lánguida', pokeApiSpriteId: 10323, releasedInPogo: false, region: regionOf(978) },
-  { id: 'm-978-mega-recta', dexId: 978, variantSuffix: 'Recta', pokeApiSpriteId: 10324, releasedInPogo: false, region: regionOf(978) },
+  {
+    id: 'm-978-mega',
+    dexId: 978,
+    pokeApiSpriteId: 10322,
+    releasedInPogo: false,
+    region: regionOf(978),
+    forms: [
+      { id: 'm-978-mega-curvada', label: 'Forma Curvada', shortTag: 'Curvada', pokeApiSpriteId: 10322 },
+      { id: 'm-978-mega-languida', label: 'Forma Lánguida', shortTag: 'Lánguida', pokeApiSpriteId: 10323 },
+      { id: 'm-978-mega-recta', label: 'Forma Recta', shortTag: 'Recta', pokeApiSpriteId: 10324 },
+    ],
+  },
   { id: 'm-998-mega', dexId: 998, pokeApiSpriteId: 10325, releasedInPogo: false, region: regionOf(998) },
 ];
 
 /**
- * Complete catalog of all 33 official Gigantamax forms + Eternatus Eternamax (34 entries).
+ * Complete catalog of all 32 official Gigantamax species + Eternatus Eternamax (33 cards,
+ * covering all 34 forms via grouped `forms` for Urshifu Single/Rapid Strike).
  */
 export const GIGA_DEX_CATALOG: readonly GigaEntry[] = [
   // Kanto
@@ -202,11 +256,38 @@ export const GIGA_DEX_CATALOG: readonly GigaEntry[] = [
   { id: 'g-879-gmax', dexId: 879, pokeApiSpriteId: 10224, releasedInPogo: false, shinyReleasedInPogo: false, region: regionOf(879) },
   { id: 'g-884-gmax', dexId: 884, pokeApiSpriteId: 10225, releasedInPogo: true, shinyReleasedInPogo: true, region: regionOf(884) },
   { id: 'g-890-eternamax', dexId: 890, styleTag: 'eternamax', pokeApiSpriteId: 10190, releasedInPogo: false, shinyReleasedInPogo: false, region: regionOf(890) },
-  { id: 'g-892-gmax-brusco', dexId: 892, styleTag: 'brusco', pokeApiSpriteId: 10226, releasedInPogo: false, shinyReleasedInPogo: false, region: regionOf(892) },
-  { id: 'g-892-gmax-fluido', dexId: 892, styleTag: 'fluido', pokeApiSpriteId: 10227, releasedInPogo: false, shinyReleasedInPogo: false, region: regionOf(892) },
+  {
+    id: 'g-892-gmax',
+    dexId: 892,
+    pokeApiSpriteId: 10226,
+    releasedInPogo: false,
+    shinyReleasedInPogo: false,
+    region: regionOf(892),
+    forms: [
+      { id: 'g-892-gmax-brusco', label: 'Estilo Brusco', shortTag: 'Brusco', pokeApiSpriteId: 10226 },
+      { id: 'g-892-gmax-fluido', label: 'Estilo Fluido', shortTag: 'Fluido', pokeApiSpriteId: 10227 },
+    ],
+  },
 ];
 
+export function getMegaFormSpriteUrl(
+  form: MegaFormVariant,
+  dexId: number,
+  shiny = false
+): string {
+  if (isV4SpritesEnabled()) {
+    return getV4MegaSpriteUrl(form.id, shiny);
+  }
+  if (!form.pokeApiSpriteId) return getPokemonSpriteUrl(dexId, shiny);
+  return shiny
+    ? `${POKEAPI_SPRITE_BASE}shiny/${form.pokeApiSpriteId}.png`
+    : `${POKEAPI_SPRITE_BASE}${form.pokeApiSpriteId}.png`;
+}
+
 export function getMegaSpriteUrl(entry: MegaEntry, shiny = false): string {
+  if (entry.forms && entry.forms.length > 0) {
+    return getMegaFormSpriteUrl(entry.forms[0], entry.dexId, shiny);
+  }
   if (isV4SpritesEnabled()) {
     return getV4MegaSpriteUrl(entry.id, shiny);
   }
@@ -216,7 +297,24 @@ export function getMegaSpriteUrl(entry: MegaEntry, shiny = false): string {
     : `${POKEAPI_SPRITE_BASE}${entry.pokeApiSpriteId}.png`;
 }
 
+export function getGigaFormSpriteUrl(
+  form: GigaFormVariant,
+  dexId: number,
+  shiny = false
+): string {
+  if (isV4SpritesEnabled()) {
+    return getV4GigaSpriteUrl(form.id, shiny);
+  }
+  if (!form.pokeApiSpriteId) return getPokemonSpriteUrl(dexId, shiny);
+  return shiny
+    ? `${POKEAPI_SPRITE_BASE}shiny/${form.pokeApiSpriteId}.png`
+    : `${POKEAPI_SPRITE_BASE}${form.pokeApiSpriteId}.png`;
+}
+
 export function getGigaSpriteUrl(entry: GigaEntry, shiny = false): string {
+  if (entry.forms && entry.forms.length > 0) {
+    return getGigaFormSpriteUrl(entry.forms[0], entry.dexId, shiny);
+  }
   if (isV4SpritesEnabled()) {
     return getV4GigaSpriteUrl(entry.id, shiny);
   }
@@ -224,6 +322,90 @@ export function getGigaSpriteUrl(entry: GigaEntry, shiny = false): string {
   return shiny
     ? `${POKEAPI_SPRITE_BASE}shiny/${entry.pokeApiSpriteId}.png`
     : `${POKEAPI_SPRITE_BASE}${entry.pokeApiSpriteId}.png`;
+}
+
+export function getMegaFormDisplayLabel(labelEs: string, lang: AppLanguage): string {
+  if (lang === 'es') return labelEs;
+  const map: Record<string, { en: string; ja: string }> = {
+    'Macho (♂)': { en: 'Male (♂)', ja: 'オス (♂)' },
+    'Hembra (♀)': { en: 'Female (♀)', ja: 'メス (♀)' },
+    'Forma Normal': { en: 'Standard Form', ja: '通常フォルム' },
+    'Color Vetusto': { en: 'Original Color', ja: '500ねんまえのいろ' },
+    'Forma Curvada': { en: 'Curly Form', ja: 'そったすがた' },
+    'Forma Lánguida': { en: 'Droopy Form', ja: 'たれたすがた' },
+    'Forma Recta': { en: 'Stretchy Form', ja: 'のびたすがた' },
+    'Estilo Brusco': { en: 'Single Strike Style', ja: 'いちげきのかた' },
+    'Estilo Fluido': { en: 'Rapid Strike Style', ja: 'れんげきのかた' },
+  };
+  const found = map[labelEs];
+  if (!found) return labelEs;
+  return lang === 'ja' ? found.ja : found.en;
+}
+
+export function isMegaEntryObtained(
+  entry: MegaEntry,
+  obtained: Record<string, boolean>
+): boolean {
+  if (entry.forms && entry.forms.length > 0) {
+    return entry.forms.some((f) => Boolean(obtained[f.id])) || Boolean(obtained[entry.id]);
+  }
+  return Boolean(obtained[entry.id]);
+}
+
+export function getObtainedMegaFormCount(
+  entry: MegaEntry,
+  obtained: Record<string, boolean>
+): number {
+  if (!entry.forms || entry.forms.length === 0) return obtained[entry.id] ? 1 : 0;
+  return entry.forms.filter((f) => Boolean(obtained[f.id])).length;
+}
+
+export function getEffectiveMegaLevel(
+  entry: MegaEntry,
+  megaLevels: Record<string, MegaLevel>
+): MegaLevel {
+  let maxLv: MegaLevel = megaLevels[entry.id] ?? 0;
+  if (entry.forms) {
+    for (const f of entry.forms) {
+      const lv = megaLevels[f.id] ?? 0;
+      if (lv > maxLv) maxLv = lv;
+    }
+  }
+  return maxLv;
+}
+
+export function countObtainedMegaEntries(obtained: Record<string, boolean>): number {
+  let count = 0;
+  for (const m of MEGA_DEX_CATALOG) {
+    if (isMegaEntryObtained(m, obtained)) count++;
+  }
+  return count;
+}
+
+export function isGigaEntryObtained(
+  entry: GigaEntry,
+  obtained: Record<string, boolean>
+): boolean {
+  if (entry.forms && entry.forms.length > 0) {
+    return entry.forms.some((f) => Boolean(obtained[f.id])) || Boolean(obtained[entry.id]);
+  }
+  return Boolean(obtained[entry.id]);
+}
+
+export function getObtainedGigaFormCount(
+  entry: GigaEntry,
+  obtained: Record<string, boolean>
+): number {
+  if (!entry.forms || entry.forms.length === 0) return obtained[entry.id] ? 1 : 0;
+  return entry.forms.filter((f) => Boolean(obtained[f.id])).length;
+}
+
+export function countObtainedGigaEntries(obtained: Record<string, boolean>): number {
+  let count = 0;
+  for (const g of GIGA_DEX_CATALOG) {
+    if (isGigaEntryObtained(g, obtained)) count++;
+  }
+  return count;
 }
 
 export function getMegaDisplayName(entry: MegaEntry, lang: AppLanguage): string {

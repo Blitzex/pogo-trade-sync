@@ -15,7 +15,7 @@
     <circle cx="256" cy="186" r="64" fill="#a59899" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="256" cy="136" rx="52" ry="26" fill="#3f312f" stroke="#0f172a" stroke-width="8"/>
     <rect x="202" y="378" width="30" height="42" rx="10" fill="#a59899" stroke="#0f172a" stroke-width="8"/><rect x="280" y="378" width="30" height="42" rx="10" fill="#a59899" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="228" cy="186" rx="13" ry="9" fill="#7d8891"/><ellipse cx="284" cy="186" rx="13" ry="9" fill="#7d8891"/>
+    <ellipse cx="228" cy="186" rx="13" ry="9" fill="#704b4e"/><ellipse cx="284" cy="186" rx="13" ry="9" fill="#704b4e"/>
     <g><path d="M196,136 Q252,58 318,124 L298,140 Z" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="190" y="128" width="128" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><circle cx="322" cy="124" r="14" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

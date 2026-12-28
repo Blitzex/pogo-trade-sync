@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#922 Pawmo">
   <defs>
     <radialGradient id="p0922_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3724" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3724" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3421" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3421" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0922_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
-    <circle cx="176" cy="148" r="34" fill="#fece65" stroke="#0f172a" stroke-width="9"/><circle cx="336" cy="148" r="34" fill="#fece65" stroke="#0f172a" stroke-width="9"/>
-    <polygon points="234,132 256,82 278,132" fill="#fece65" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="316" rx="76" ry="86" fill="#fece65" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="176" cy="148" r="34" fill="#e1aa4f" stroke="#0f172a" stroke-width="9"/><circle cx="336" cy="148" r="34" fill="#e1aa4f" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="234,132 256,82 278,132" fill="#e1aa4f" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="316" rx="76" ry="86" fill="#e1aa4f" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="256" cy="326" rx="44" ry="52" fill="#e7d4a3"/>
     <circle cx="182" cy="284" r="28" fill="#e7d4a3" stroke="#0f172a" stroke-width="8"/><circle cx="330" cy="284" r="28" fill="#e7d4a3" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="256" cy="192" r="62" fill="#fece65" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="212" cy="206" r="15" fill="#e1aa4f"/><circle cx="300" cy="206" r="15" fill="#e1aa4f"/>
+    <circle cx="256" cy="192" r="62" fill="#e1aa4f" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="212" cy="206" r="15" fill="#fece65"/><circle cx="300" cy="206" r="15" fill="#fece65"/>
     <circle cx="232" cy="186" r="10" fill="#1e293b"/><circle cx="280" cy="186" r="10" fill="#1e293b"/>
   </g>
   

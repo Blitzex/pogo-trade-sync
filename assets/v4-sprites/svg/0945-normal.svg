@@ -14,7 +14,7 @@
     <ellipse cx="256" cy="322" rx="74" ry="74" fill="#4c6972" stroke="#0f172a" stroke-width="10"/>
     <path d="M188,284 Q256,242 324,284 L306,336 L206,336 Z" fill="#88d0a9" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="192" r="64" fill="#4c6972" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="224" cy="188" r="22" fill="#3b3b4c" stroke="#0f172a" stroke-width="6"/><circle cx="288" cy="188" r="22" fill="#3b3b4c" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="224" cy="188" r="22" fill="#fa3690" stroke="#0f172a" stroke-width="6"/><circle cx="288" cy="188" r="22" fill="#fa3690" stroke="#0f172a" stroke-width="6"/>
     <circle cx="224" cy="188" r="8" fill="#0f172a"/><circle cx="288" cy="188" r="8" fill="#0f172a"/>
     <path d="M186,326 L104,264" stroke="#4c6972" stroke-width="16" stroke-linecap="round"/>
     <circle cx="96" cy="256" r="18" fill="#fa3690" stroke="#0f172a" stroke-width="6"/>

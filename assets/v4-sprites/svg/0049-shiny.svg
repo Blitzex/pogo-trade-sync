@@ -16,7 +16,7 @@
     <polygon points="222,164 234,114 256,144 278,114 290,164" fill="#5e88b8" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <ellipse cx="256" cy="272" rx="46" ry="86" fill="#79acdd" stroke="#0f172a" stroke-width="9"/>
     <line x1="214" y1="292" x2="298" y2="292" stroke="#496b9b" stroke-width="9"/><line x1="220" y1="322" x2="292" y2="322" stroke="#496b9b" stroke-width="9"/>
-    <circle cx="236" cy="212" r="14" fill="#c1e1ef" stroke="#0f172a" stroke-width="5"/><circle cx="276" cy="212" r="14" fill="#c1e1ef" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="236" cy="212" r="14" fill="#9caac6" stroke="#0f172a" stroke-width="5"/><circle cx="276" cy="212" r="14" fill="#9caac6" stroke="#0f172a" stroke-width="5"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

@@ -14,7 +14,7 @@
     <polygon points="108,212 162,296 196,244" fill="#b62a2c" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="404,212 350,296 316,244" fill="#b62a2c" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <ellipse cx="256" cy="296" rx="92" ry="96" fill="#d1c47f" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="316" rx="58" ry="62" fill="#fcf5a3"/>
+    <ellipse cx="256" cy="316" rx="58" ry="62" fill="#cdc09c"/>
     <polygon points="184,322 128,370 166,380 202,346" fill="#ffffff" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="328,322 384,370 346,380 310,346" fill="#ffffff" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="212,244 244,256 220,268" fill="#1e293b"/><polygon points="300,244 268,256 292,268" fill="#1e293b"/>

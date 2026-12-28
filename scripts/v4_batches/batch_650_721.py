@@ -318,20 +318,21 @@ def build_body_650_721(dex: int, c1: str, c2: str, c3: str, eye: str) -> List[st
             f'<circle cx="222" cy="242" r="18" fill="#fff" stroke="{S}" stroke-width="5"/><circle cx="290" cy="242" r="18" fill="#fff" stroke="{S}" stroke-width="5"/>',
             f'<circle cx="222" cy="242" r="7" fill="{eye}"/><circle cx="290" cy="242" r="7" fill="{eye}"/>',
         ]
-    elif dex == 666:  # Vivillon: stained-glass pixel-mosaic butterfly + 4 large patterned wings + slender dark body + antennae
+    elif dex == 666:  # Vivillon: stained-glass pixel-mosaic butterfly + 4 large patterned wings + gray (Normal) / white (Shiny) body + antennae
         s += [
-            f'<path d="M242,246 C168,86 48,96 58,216 C64,264 148,278 242,268 Z" fill="{c2}" stroke="{S}" stroke-width="10"/>',
-            f'<path d="M270,246 C344,86 464,96 454,216 C448,264 364,278 270,268 Z" fill="{c2}" stroke="{S}" stroke-width="10"/>',
+            f'<path d="M242,246 C168,86 48,96 58,216 C64,264 148,278 242,268 Z" fill="{c1}" stroke="{S}" stroke-width="10"/>',
+            f'<path d="M270,246 C344,86 464,96 454,216 C448,264 364,278 270,268 Z" fill="{c1}" stroke="{S}" stroke-width="10"/>',
             f'<path d="M242,272 C164,274 88,332 118,396 C158,418 226,368 246,316 Z" fill="{c2}" stroke="{S}" stroke-width="9"/>',
             f'<path d="M270,272 C348,274 424,332 394,396 C354,418 286,368 266,316 Z" fill="{c2}" stroke="{S}" stroke-width="9"/>',
-            f'<rect x="108" y="158" width="38" height="38" fill="{c3}" stroke="{S}" stroke-width="5"/>',
-            f'<rect x="366" y="158" width="38" height="38" fill="{c3}" stroke="{S}" stroke-width="5"/>',
-            f'<rect x="148" y="316" width="32" height="32" fill="{eye}" stroke="{S}" stroke-width="5"/>',
-            f'<rect x="332" y="316" width="32" height="32" fill="{eye}" stroke="{S}" stroke-width="5"/>',
+            f'<rect x="108" y="158" width="38" height="38" fill="{c2}" stroke="{S}" stroke-width="5"/>',
+            f'<rect x="366" y="158" width="38" height="38" fill="{c2}" stroke="{S}" stroke-width="5"/>',
+            f'<rect x="148" y="316" width="32" height="32" fill="#f8fafc" stroke="{S}" stroke-width="5"/>',
+            f'<rect x="332" y="316" width="32" height="32" fill="#f8fafc" stroke="{S}" stroke-width="5"/>',
             f'<path d="M242,166 Q206,104 186,116 M270,166 Q306,104 326,116" fill="none" stroke="{S}" stroke-width="8" stroke-linecap="round"/>',
-            f'<ellipse cx="256" cy="276" rx="28" ry="86" fill="{c1}" stroke="{S}" stroke-width="9"/>',
-            f'<circle cx="256" cy="186" r="34" fill="{c1}" stroke="{S}" stroke-width="9"/>',
-            f'<circle cx="242" cy="182" r="9" fill="#fff"/><circle cx="270" cy="182" r="9" fill="#fff"/>',
+            # Authentic body: gray in Normal (c3=#616364), pale/white in Shiny (c3=#f8fafc)
+            f'<ellipse cx="256" cy="276" rx="28" ry="86" fill="{c3}" stroke="{S}" stroke-width="9"/>',
+            f'<circle cx="256" cy="186" r="34" fill="{c3}" stroke="{S}" stroke-width="9"/>',
+            f'<circle cx="242" cy="182" r="9" fill="{eye}"/><circle cx="270" cy="182" r="9" fill="{eye}"/>',
         ]
     elif dex == 667:  # Litleo: adorable sitting dark-brown lion cub + spiked red flame mohawk tuft + tan snout & paws
         s += [

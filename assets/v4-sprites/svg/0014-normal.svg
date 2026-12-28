@@ -11,8 +11,8 @@
     <polygon points="256,88 336,158 344,296 256,408 168,296 176,158" fill="#e6d000" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="192,224 256,262 320,224 304,364 256,396 208,364" fill="#c1a800" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="256,226 232,272 256,348 280,272" fill="#fef900" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="200,180 242,196 208,208" fill="#e6d000" stroke="#0f172a" stroke-width="5"/>
-    <polygon points="312,180 270,196 304,208" fill="#e6d000" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="200,180 242,196 208,208" fill="#d1b932" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="312,180 270,196 304,208" fill="#d1b932" stroke="#0f172a" stroke-width="5"/>
   </g>
   
 </svg>

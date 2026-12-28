@@ -13,7 +13,7 @@
     <ellipse cx="142" cy="296" rx="34" ry="20" fill="#e5e7e9" stroke="#0f172a" stroke-width="8"/>
     <ellipse cx="370" cy="296" rx="34" ry="20" fill="#e5e7e9" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="272" r="108" fill="#e5e7e9" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="176" r="18" fill="#b5bbbf" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="256" cy="176" r="18" fill="#50303c" stroke="#0f172a" stroke-width="6"/>
     <circle cx="192" cy="264" r="16" fill="#f4a7da"/><circle cx="320" cy="264" r="16" fill="#f4a7da"/>
     <circle cx="218" cy="242" r="11" fill="#1e293b"/><circle cx="294" cy="242" r="11" fill="#1e293b"/>
     <path d="M214,296 Q256,336 298,296 Z" fill="#f4a7da" stroke="#0f172a" stroke-width="6"/>

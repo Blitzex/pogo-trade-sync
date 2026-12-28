@@ -12,7 +12,7 @@
     <circle cx="212" cy="144" r="18" fill="#fefc00" stroke="#0f172a" stroke-width="7"/><circle cx="300" cy="144" r="18" fill="#fefc00" stroke="#0f172a" stroke-width="7"/>
     <circle cx="256" cy="236" r="96" fill="#fefc00" stroke="#0f172a" stroke-width="10"/>
     <path d="M168,266 Q256,326 344,266 A96,96 0 0,1 168,266 Z" fill="#feb952" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="222" cy="216" r="13" fill="#fefefe" stroke="#0f172a" stroke-width="4"/><circle cx="290" cy="216" r="13" fill="#fefefe" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="222" cy="216" r="13" fill="#e9d301" stroke="#0f172a" stroke-width="4"/><circle cx="290" cy="216" r="13" fill="#e9d301" stroke="#0f172a" stroke-width="4"/>
   </g>
   
 </svg>

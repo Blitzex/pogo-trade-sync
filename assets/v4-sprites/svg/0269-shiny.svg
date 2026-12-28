@@ -13,7 +13,7 @@
     <circle cx="152" cy="204" r="26" fill="#e57673" stroke="#0f172a" stroke-width="5"/><circle cx="360" cy="204" r="26" fill="#e57673" stroke="#0f172a" stroke-width="5"/>
     <ellipse cx="256" cy="276" rx="34" ry="82" fill="#c08cad" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="184" r="36" fill="#c08cad" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="240" cy="180" r="12" fill="#fdfa97"/><circle cx="272" cy="180" r="12" fill="#fdfa97"/>
+    <circle cx="240" cy="180" r="12" fill="#dabe71"/><circle cx="272" cy="180" r="12" fill="#dabe71"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

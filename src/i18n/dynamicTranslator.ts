@@ -375,12 +375,98 @@ export function translateRegionalLocationText(raw: string, lang?: AppLanguage): 
 }
 
 /**
- * Translates dynamic Spanish event names, section titles, mission tasks, item rewards,
- * bonuses, and form/costume display names to natural English when `lang === 'en'`.
+ * Translates raw English event text (live LeekDuck bonuses, research tasks, headers,
+ * or event titles) into natural Spanish when `lang === 'es'`.
+ */
+function translateEnglishEventTextToSpanish(raw: string): string {
+  return raw
+    // Event headers & sections
+    .replace(/^Wild Encounters$/i, 'Encuentros salvajes')
+    .replace(/^Featured Raids$/i, 'Incursiones destacadas')
+    .replace(/^Raid Bosses$/i, 'Jefes de incursión')
+    .replace(/^Mega Raids$/i, 'Megaincursiones')
+    .replace(/^Shadow Raids$/i, 'Incursiones Oscuras')
+    .replace(/^Field Research$/i, 'Investigación de campo')
+    .replace(/^Timed Research$/i, 'Investigación temporal')
+    .replace(/^Special Research$/i, 'Investigación especial')
+    .replace(/^Collection Challenge$/i, 'Desafío de colección')
+    .replace(/^Max Battles$/i, 'Combates Max')
+    .replace(/^Eggs$/i, 'Huevos')
+    .replace(/^Raids$/i, 'Incursiones')
+    // Common live LeekDuck bonuses
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*XP from Raid Battles\b/gi, '$1× PX en Incursiones')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*XP for catching Pok[eé]mon\b/gi, '$1× PX por captura')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Stardust from Raid Battles\b/gi, '$1× Polvos Estelares en Incursiones')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Stardust for catching Pok[eé]mon\b/gi, '$1× Polvos Estelares por captura')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Catch Stardust\b/gi, '$1× Polvos Estelares por captura')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Catch XP\b/gi, '$1× PX por captura')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Catch Candy\b/gi, '$1× Caramelos por captura')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Transfer Candy\b/gi, '$1× Caramelos por transferencia')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Hatch Stardust\b/gi, '$1× Polvos Estelares por eclosión')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Hatch XP\b/gi, '$1× PX por eclosión')
+    .replace(/\b(\d+(?:\.\d+)?)[×x]\s*Hatch Candy\b/gi, '$1× Caramelos por eclosión')
+    .replace(/\b1\/2\s*Hatch Distance(?:\s*when Eggs are placed in Incubators during the event)?\b/gi, '1/2 distancia de eclosión al incubar Huevos')
+    .replace(/\b1\/4\s*Hatch Distance(?:\s*when Eggs are placed in Incubators during the event)?\b/gi, '1/4 distancia de eclosión al incubar Huevos')
+    .replace(/\bOne additional free Raid Pass per day from spinning Gym Photo Discs\b/gi, '1 pase de incursión gratuito adicional al día en Gimnasios')
+    .replace(/\bIncreased chance to encounter Shiny (.+?) from Field Research and Timed Research\b/gi, 'Mayor probabilidad de encontrar a $1 variocolor en Investigaciones de campo y temporales')
+    .replace(/\bIncreased chance to encounter Shiny (.+?) in Raid Battles\b/gi, 'Mayor probabilidad de encontrar a $1 variocolor en Incursiones')
+    .replace(/\bIncreased chance to encounter Shiny (.+?)\b/gi, 'Mayor probabilidad de encontrar a $1 variocolor')
+    .replace(/\b(\d+)-hour Lure Modules?\b/gi, 'Módulos Cebo de $1 horas')
+    .replace(/\b(\d+)-hour Incense\b/gi, 'Incienso de $1 horas')
+    .replace(/\bAdditional Special Trade\b/gi, 'Intercambio especial adicional')
+    .replace(/\bHalf Stardust cost for trades\b/gi, '1/2 coste de Polvos Estelares en intercambios')
+    .replace(/\bNew Year'?s\s+(\d{4})\b/gi, 'Año Nuevo $1')
+    .replace(/\bWinter Holiday\b/gi, 'Fiestas de Invierno')
+    // Common live LeekDuck research tasks
+    .replace(/\bCatch (\d+) Pok[eé]mon\b/gi, 'Captura $1 Pokémon')
+    .replace(/\bCatch a Pok[eé]mon\b/gi, 'Captura un Pokémon')
+    .replace(/\bSpin (\d+) Pok[eé]Stops or Gyms\b/gi, 'Gira $1 Poképaradas o Gimnasios')
+    .replace(/\bSpin (\d+) Pok[eé]Stops\b/gi, 'Gira $1 Poképaradas')
+    .replace(/\bWin (\d+) raids?\b/gi, 'Gana $1 incursiones')
+    .replace(/\bWin a raid\b/gi, 'Gana una incursión')
+    .replace(/\bBattle in (\d+) raids?\b/gi, 'Combate en $1 incursiones')
+    .replace(/\bBattle in a raid\b/gi, 'Combate en una incursión')
+    .replace(/\bPower up Pok[eé]mon (\d+) times?\b/gi, 'Da más poder a un Pokémon $1 veces')
+    .replace(/\bHatch (\d+) Eggs?\b/gi, 'Eclosiona $1 Huevos')
+    .replace(/\bHatch an Egg\b/gi, 'Eclosiona un Huevo')
+    .replace(/\bSend (\d+) Gifts?(?: to friends)?\b/gi, 'Envía $1 regalos')
+    .replace(/\bOpen (\d+) Gifts?\b/gi, 'Abre $1 regalos')
+    .replace(/\bExplore (\d+(?:\.\d+)?)\s*km\b/gi, 'Explora $1 km')
+    .replace(/\bEvolve (\d+) Pok[eé]mon\b/gi, 'Evoluciona $1 Pokémon')
+    .replace(/\bEvolve a Pok[eé]mon\b/gi, 'Evoluciona un Pokémon')
+    .replace(/\bTrade a Pok[eé]mon\b/gi, 'Intercambia un Pokémon')
+    .replace(/\bMake (\d+) Nice Throws?\b/gi, 'Haz $1 lanzamientos buenos')
+    .replace(/\bMake (\d+) Great Throws?\b/gi, 'Haz $1 grandes lanzamientos')
+    .replace(/\bMake (\d+) Excellent Throws?\b/gi, 'Haz $1 lanzamientos excelentes')
+    .replace(/\bMake (\d+) Curveball Throws?\b/gi, 'Haz $1 lanzamientos curvos')
+    .replace(/\bEarn (\d+) Cand(?:y|ies) walking with your buddy\b/gi, 'Consigue $1 caramelos caminando con tu compañero')
+    .replace(/\bTake a snapshot of a wild Pok[eé]mon\b/gi, 'Saca una instantánea de un Pokémon salvaje')
+    .replace(/\bDefeat (\d+) Team GO Rocket Grunts?\b/gi, 'Derrota a $1 Reclutas del Team GO Rocket')
+    .replace(/\bStardust\b/gi, 'Polvos Estelares')
+    .replace(/\bRare Candy XL\b/gi, 'Caramelo Raro ++')
+    .replace(/\bRare Candy\b/gi, 'Caramelo Raro')
+    .replace(/\bGolden Razz Berry\b/gi, 'Baya Frambu Dorada')
+    .replace(/\bSilver Pinap Berry\b/gi, 'Baya Pinia Plateada')
+    .replace(/\bPinap Berry\b/gi, 'Baya Pinia')
+    .replace(/\bRazz Berry\b/gi, 'Baya Frambu')
+    .replace(/\bSuper Incubator\b/gi, 'Superincubadora')
+    .replace(/\bIncubator\b/gi, 'Incubadora')
+    .replace(/\bStar Piece\b/gi, 'Trozo Estrella')
+    .replace(/\bLucky Egg\b/gi, 'Huevo Suerte')
+    .replace(/\bPremium Battle Pass\b/gi, 'Pase de combate prémium')
+    .replace(/\bRemote Raid Pass\b/gi, 'Pase de incursión remota')
+    .replace(/\bFast TM\b/gi, 'MT de ataque rápido')
+    .replace(/\bCharged TM\b/gi, 'MT de ataque cargado');
+}
+
+/**
+ * Translates dynamic event names, section titles, mission tasks, item rewards,
+ * bonuses, and form/costume display names across ES, EN, and JA.
  */
 export function translateEventText(raw: string, lang?: AppLanguage): string {
   const effective = lang ?? getAppLanguage();
-  if (!raw || effective === 'es') return raw;
+  if (!raw) return raw;
+  if (effective === 'es') return translateEnglishEventTextToSpanish(raw);
   if (effective === 'ja') {
     let outJa = raw
       // Exact event titles & live rotations
@@ -1375,4 +1461,298 @@ export function translateFormVariantLabel(raw: string, lang: AppLanguage): strin
     .replace(/\bPa'u Style\b/gi, 'ふらふらスタイル')
     .replace(/\bSensu Style\b/gi, 'まいまいスタイル')
     .replace(/\bForme?\b/g, 'フォルム');
+}
+
+const EVENT_SPAWN_MODIFIER_MAP: ReadonlyArray<{
+  pattern: RegExp;
+  es: string;
+  en: string;
+  ja: string;
+}> = [
+  // New Year / Party / Holiday / Winter costumes (most specific first)
+  { pattern: /\bparty\s+top\s+hat\b/i, es: 'Chistera de fiesta', en: 'Party Top Hat', ja: 'パーティーシルクハット' },
+  { pattern: /\bnew\s+year'?s?\s+top\s+hat\b/i, es: 'Chistera de Año Nuevo', en: "New Year's Top Hat", ja: 'お正月シルクハット' },
+  { pattern: /\bnew\s+year'?s?\s+hat\b/i, es: 'Gorro de Año Nuevo', en: "New Year's Hat", ja: 'お正月帽子' },
+  { pattern: /\bnew\s+year'?s?\s+(?:outfit|attire|costume)\b/i, es: 'Atuendo de Año Nuevo', en: "New Year's Outfit", ja: 'お正月衣装' },
+  { pattern: /\bnew\s+year'?s?\s+glasses\b/i, es: 'Gafas de Año Nuevo', en: "New Year's Glasses", ja: 'お正月メガネ' },
+  { pattern: /\b(20\d{2})\s+glasses\b/i, es: 'Gafas Año Nuevo', en: 'New Year Glasses', ja: 'お正月メガネ' },
+  { pattern: /\bholiday\s+(?:attire|outfit|costume)\b/i, es: 'Atuendo festivo', en: 'Holiday Attire', ja: 'ホリデー衣装' },
+  { pattern: /\bwinter\s+(?:attire|outfit|costume|holiday)\b/i, es: 'Atuendo invernal', en: 'Winter Attire', ja: 'ウィンター衣装' },
+  { pattern: /\bholiday\s+ribbon\b/i, es: 'Lazo festivo', en: 'Holiday Ribbon', ja: 'ホリデーリボン' },
+  { pattern: /\bfestive\s+ribbon\b/i, es: 'Lazo festivo', en: 'Festive Ribbon', ja: 'ホリデーリボン' },
+  { pattern: /\bholiday\s+hat\b/i, es: 'Gorro navideño', en: 'Holiday Hat', ja: 'ホリデー帽子' },
+  { pattern: /\bfestive\s+hat\b/i, es: 'Gorro festivo', en: 'Festive Hat', ja: 'ホリデー帽子' },
+  { pattern: /\bsanta\s+hat\b/i, es: 'Gorro de Papá Noel', en: 'Santa Hat', ja: 'サンタ帽子' },
+  { pattern: /\bwinter\s+beanie\b/i, es: 'Gorro de invierno', en: 'Winter Beanie', ja: 'ニット帽' },
+  { pattern: /\bparty\s+hat\b/i, es: 'Gorro de fiesta', en: 'Party Hat', ja: 'パーティーハット' },
+  { pattern: /\bcake\s+hat\b/i, es: 'Sombrero tarta', en: 'Cake Hat', ja: 'ケーキ帽子' },
+  { pattern: /\btop\s+hat\b/i, es: 'Chistera', en: 'Top Hat', ja: 'シルクハット' },
+  { pattern: /\bwitch\s+hat\b/i, es: 'Sombrero de bruja', en: 'Witch Hat', ja: '魔女帽子' },
+  { pattern: /\bwizard\s+hat\b/i, es: 'Sombrero de mago', en: 'Wizard Hat', ja: '魔法使い帽子' },
+  { pattern: /\bhalloween\s+(?:costume|outfit|mischief)\b/i, es: 'Disfraz de Halloween', en: 'Halloween Costume', ja: 'ハロウィン衣装' },
+  { pattern: /\bflower\s+crown\b/i, es: 'Corona de flores', en: 'Flower Crown', ja: '花飾り' },
+  { pattern: /\bcherry\s+blossoms?\b/i, es: 'Flores de cerezo', en: 'Cherry Blossoms', ja: '桜' },
+  { pattern: /\bsun\s+crown\b/i, es: 'Corona de Sol', en: 'Sun Crown', ja: '太陽の王冠' },
+  { pattern: /\bmoon\s+crown\b/i, es: 'Corona de Luna', en: 'Moon Crown', ja: '月の王冠' },
+  { pattern: /\bcrown\b/i, es: 'Corona', en: 'Crown', ja: '王冠' },
+  { pattern: /\bsunglasses\b/i, es: 'Gafas de sol', en: 'Sunglasses', ja: 'サングラス' },
+  { pattern: /\b(?:glasses|goggles)\b/i, es: 'Gafas', en: 'Glasses', ja: 'メガネ' },
+  { pattern: /\bshaymin\s+scarf\b/i, es: 'Bufanda de Shaymin', en: 'Shaymin Scarf', ja: 'シェイミスカーフ' },
+  { pattern: /\bholiday\s+scarf\b/i, es: 'Bufanda festiva', en: 'Holiday Scarf', ja: 'ホリデースカーフ' },
+  { pattern: /\bscarf\b/i, es: 'Bufanda', en: 'Scarf', ja: 'スカーフ' },
+  { pattern: /\bbow\s+tie\b/i, es: 'Pajarita', en: 'Bow Tie', ja: '蝶ネクタイ' },
+  { pattern: /\bribbon\b/i, es: 'Lazo', en: 'Ribbon', ja: 'リボン' },
+  { pattern: /\bbow\b/i, es: 'Lazo', en: 'Bow', ja: 'リボン' },
+  { pattern: /\bcowboy\s+hat\b/i, es: 'Sombrero vaquero', en: 'Cowboy Hat', ja: 'カウボーイハット' },
+  { pattern: /\bexplorer\s+hat\b/i, es: 'Sombrero de explorador', en: 'Explorer Hat', ja: '探検帽子' },
+  { pattern: /\bsafari\s+hat\b/i, es: 'Sombrero Safari', en: 'Safari Hat', ja: 'サファリハット' },
+  { pattern: /\bdetective(?:\s+hat)?\b/i, es: 'Detective', en: 'Detective', ja: '名探偵' },
+  { pattern: /\bcaptain(?:'?s)?(?:\s+hat)?\b/i, es: 'Capitán', en: 'Captain', ja: 'キャプテン' },
+  { pattern: /\bstraw\s+hat\b/i, es: 'Sombrero de paja', en: 'Straw Hat', ja: '麦わら帽子' },
+  { pattern: /\bnightcap\b/i, es: 'Gorro de dormir', en: 'Nightcap', ja: 'ナイトキャップ' },
+  { pattern: /\bfashion(?:able|\s+week)?\b/i, es: 'Semana de la Moda', en: 'Fashion Week', ja: 'ファッションウィーク' },
+  { pattern: /\bpop\s+star\b/i, es: 'Estrella del Pop', en: 'Pop Star', ja: 'アイドル' },
+  { pattern: /\brock\s+star\b/i, es: 'Estrella del Rock', en: 'Rock Star', ja: 'ハードロック' },
+  { pattern: /\bflying\b/i, es: 'Volador', en: 'Flying', ja: 'そらをとぶ' },
+  { pattern: /\bscuba\b/i, es: 'Buzo', en: 'Scuba', ja: 'スキューバ' },
+  { pattern: /\barmored\b/i, es: 'Acorazado', en: 'Armored', ja: 'アーマード' },
+  { pattern: /\bclone\b/i, es: 'Clon', en: 'Clone', ja: 'コピー' },
+  { pattern: /\b(?:costumed?|event\s+costume)\b/i, es: 'Disfraz de evento', en: 'Costume', ja: 'イベント衣装' },
+  // Alternate battle / form descriptors
+  { pattern: /\borigin\s+forme?\b/i, es: 'Forma Origen', en: 'Origin Forme', ja: 'オリジンフォルム' },
+  { pattern: /\baltered\s+forme?\b/i, es: 'Forma Modificada', en: 'Altered Forme', ja: 'アナザーフォルム' },
+  { pattern: /\btherian\s+forme?\b/i, es: 'Forma Tótem', en: 'Therian Forme', ja: 'れいじゅうフォルム' },
+  { pattern: /\bincarnate\s+forme?\b/i, es: 'Forma Avatar', en: 'Incarnate Forme', ja: 'けしんフォルム' },
+  { pattern: /\battack\s+forme?\b/i, es: 'Forma Ataque', en: 'Attack Forme', ja: 'アタックフォルム' },
+  { pattern: /\bdefense\s+forme?\b/i, es: 'Forma Defensa', en: 'Defense Forme', ja: 'ディフェンスフォルム' },
+  { pattern: /\bspeed\s+forme?\b/i, es: 'Forma Velocidad', en: 'Speed Forme', ja: 'スピードフォルム' },
+  { pattern: /\bsky\s+forme?\b/i, es: 'Forma Cielo', en: 'Sky Forme', ja: 'スカイフォルム' },
+  { pattern: /\bland\s+forme?\b/i, es: 'Forma Tierra', en: 'Land Forme', ja: 'ランドフォルム' },
+  { pattern: /\bdusk\s+mane\b/i, es: 'Melena Crepuscular', en: 'Dusk Mane', ja: 'たそがれのたてがみ' },
+  { pattern: /\bdawn\s+wings\b/i, es: 'Alas del Alba', en: 'Dawn Wings', ja: 'あかつきのつばさ' },
+  { pattern: /\bdusk\s+form\b/i, es: 'Forma Crepuscular', en: 'Dusk Form', ja: 'たそがれのすがた' },
+  { pattern: /\bcrowned\s+sword\b/i, es: 'Espada Suprema', en: 'Crowned Sword', ja: 'けんのおう' },
+  { pattern: /\bcrowned\s+shield\b/i, es: 'Escudo Supremo', en: 'Crowned Shield', ja: 'たてのおう' },
+  { pattern: /\bsingle\s+strike\b/i, es: 'Estilo Brusco', en: 'Single Strike', ja: 'いちげきのかた' },
+  { pattern: /\brapid\s+strike\b/i, es: 'Estilo Fluido', en: 'Rapid Strike', ja: 'れんげきのかた' },
+  { pattern: /\bapex\s+shadow\b/i, es: 'Oscuro Apex', en: 'Apex Shadow', ja: 'シャドウAPEX' },
+  { pattern: /\bshadow\b/i, es: 'Oscuro', en: 'Shadow', ja: 'シャドウ' },
+  { pattern: /\bdynamax\b/i, es: 'Dinamax', en: 'Dynamax', ja: 'ダイマックス' },
+  { pattern: /\bgigantamax\b/i, es: 'Gigamax', en: 'Gigantamax', ja: 'キョダイマックス' },
+];
+
+/**
+ * Translates live LeekDuck / catalog event spawn labels (e.g. "Party Top Hat Pikachu",
+ * "Ribbon Jigglypuff", "New Years Hat Hoothoot", "Alolan Vulpix", "Tangrowth (Atuendo invernal)")
+ * into clean, natural Spanish, English, or Japanese.
+ */
+export function translateEventSpawnName(
+  rawName: string,
+  lang: AppLanguage,
+  baseSpeciesName: string,
+  localizedSpeciesName: string
+): string {
+  const raw = rawName.trim();
+  if (!raw) return localizedSpeciesName;
+  if (!baseSpeciesName) return translateEventText(raw, lang);
+
+  const esc = baseSpeciesName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const speciesRe = new RegExp(`\\b${esc}\\b`, 'i');
+
+  if (raw.toLowerCase() === baseSpeciesName.toLowerCase()) {
+    return localizedSpeciesName;
+  }
+
+  const megaMatch = raw.match(new RegExp(`^(Mega|Primal)\\s+${esc}(?:\\s+([XYZ]))?$`, 'i'));
+  if (megaMatch) {
+    const isPrimal = megaMatch[1].toLowerCase() === 'primal';
+    const suf = megaMatch[2] ? ` ${megaMatch[2].toUpperCase()}` : '';
+    if (isPrimal) {
+      if (lang === 'ja') return `ゲンシ${localizedSpeciesName}`;
+      if (lang === 'en') return `Primal ${localizedSpeciesName}`;
+      return `${localizedSpeciesName} Primigenio`;
+    }
+    if (lang === 'ja') return `メガ${localizedSpeciesName}${suf}`;
+    return `Mega ${localizedSpeciesName}${suf}`;
+  }
+
+  const alreadySpanishRegional = new RegExp(`^${esc}\\s+de\\s+(Alola|Galar|Hisui|Paldea)`, 'i').test(raw);
+  const alreadyParentheticalEs =
+    new RegExp(`^${esc}\\s*\\(`, 'i').test(raw) &&
+    !EVENT_SPAWN_MODIFIER_MAP.some((m) => m.pattern.test(raw));
+  if (alreadySpanishRegional || alreadyParentheticalEs) {
+    if (lang === 'es') return raw;
+    if (lang === 'en') return translateEventText(raw, 'en');
+    const regMatch = raw.match(new RegExp(`^${esc}\\s+de\\s+(Alola|Galar|Hisui|Paldea)(.*)$`, 'i'));
+    if (regMatch) {
+      const regJa: Record<string, string> = {
+        alola: 'アローラ',
+        galar: 'ガラル',
+        hisui: 'ヒスイ',
+        paldea: 'パルデア',
+      };
+      const rest = regMatch[2].trim();
+      return rest
+        ? `${regJa[regMatch[1].toLowerCase()] ?? ''}${localizedSpeciesName}${translateEventText(rest, 'ja')}`
+        : `${regJa[regMatch[1].toLowerCase()] ?? ''}${localizedSpeciesName}`;
+    }
+    const translated = translateEventText(raw, 'ja');
+    return translated.replace(speciesRe, localizedSpeciesName);
+  }
+
+  let remainder = raw;
+  let regional: 'alola' | 'galar' | 'hisui' | 'paldea' | null = null;
+  if (/\balolan\b/i.test(remainder)) {
+    regional = 'alola';
+    remainder = remainder.replace(/\balolan\b/gi, '');
+  } else if (/\bgalarian\b/i.test(remainder)) {
+    regional = 'galar';
+    remainder = remainder.replace(/\bgalarian\b/gi, '');
+  } else if (/\bhisuian\b/i.test(remainder)) {
+    regional = 'hisui';
+    remainder = remainder.replace(/\bhisuian\b/gi, '');
+  } else if (/\bpaldean\b/i.test(remainder)) {
+    regional = 'paldea';
+    remainder = remainder.replace(/\bpaldean\b/gi, '');
+  }
+
+  const hasSpecies = speciesRe.test(remainder);
+  if (hasSpecies) {
+    remainder = remainder
+      .replace(speciesRe, ' ')
+      .replace(/\b(?:wearing|with|in)\s+(?:a|an|the)?\b/gi, ' ')
+      .replace(/[()[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const matchedModifiers: { es: string; en: string; ja: string }[] = [];
+  if (hasSpecies && remainder) {
+    let working = remainder;
+    for (const mod of EVENT_SPAWN_MODIFIER_MAP) {
+      if (mod.pattern.test(working)) {
+        matchedModifiers.push({ es: mod.es, en: mod.en, ja: mod.ja });
+        working = working.replace(mod.pattern, ' ').replace(/\s+/g, ' ').trim();
+      }
+    }
+  }
+
+  if (regional || matchedModifiers.length > 0) {
+    const regNames = {
+      alola: { es: 'de Alola', en: 'Alolan', ja: 'アローラ' },
+      galar: { es: 'de Galar', en: 'Galarian', ja: 'ガラル' },
+      hisui: { es: 'de Hisui', en: 'Hisuian', ja: 'ヒスイ' },
+      paldea: { es: 'de Paldea', en: 'Paldean', ja: 'パルデア' },
+    };
+
+    if (lang === 'es') {
+      const speciesPart = regional
+        ? `${localizedSpeciesName} ${regNames[regional].es}`
+        : localizedSpeciesName;
+      if (matchedModifiers.length === 0) return speciesPart;
+      return `${speciesPart} (${matchedModifiers.map((m) => m.es).join(', ')})`;
+    }
+    if (lang === 'ja') {
+      const speciesPart = regional
+        ? `${regNames[regional].ja}${localizedSpeciesName}`
+        : localizedSpeciesName;
+      if (matchedModifiers.length === 0) return speciesPart;
+      return `${speciesPart}（${matchedModifiers.map((m) => m.ja).join('・')}）`;
+    }
+    const speciesPart = regional
+      ? `${regNames[regional].en} ${localizedSpeciesName}`
+      : localizedSpeciesName;
+    if (matchedModifiers.length === 0) return speciesPart;
+    return `${speciesPart} (${matchedModifiers.map((m) => m.en).join(', ')})`;
+  }
+
+  const fallback = translateEventText(raw, lang);
+  if (lang === 'ja') {
+    return fallback.replace(speciesRe, localizedSpeciesName);
+  }
+  return fallback;
+}
+
+/**
+ * Unified combat/regional form variant translator (ES / EN / JA) shared by
+ * ShowcasePanel, PvpEvaluatorPanel, and RaidCheatsheetPanel.
+ * Translates BOTH the species name (when `baseSpeciesName` & `localizedSpeciesName` are supplied)
+ * AND the form descriptor so Japanese never leaks Western species names like "Ninetales アローラのすがた".
+ */
+export function translateCombatFormLabel(
+  label: string,
+  lang: AppLanguage,
+  baseSpeciesName?: string,
+  localizedSpeciesName?: string
+): string {
+  if (!label || lang === 'es') return label;
+
+  if (lang === 'en') {
+    return translateEventText(label, 'en')
+      .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
+      .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
+      .replace(/^(.+?)\s+de Paldea\s*\(Acuática\)$/i, 'Paldean $1 (Aqua)')
+      .replace(/^Mewtwo Acorazado$/i, 'Armored Mewtwo')
+      .replace(/^Deoxys Ataque$/i, 'Deoxys Attack')
+      .replace(/^Deoxys Defensa$/i, 'Deoxys Defense')
+      .replace(/^Deoxys Velocidad$/i, 'Deoxys Speed')
+      .replace(/\bOrigen$/i, 'Origin')
+      .replace(/^Shaymin Cielo$/i, 'Shaymin Sky')
+      .replace(/\bTótem$/i, 'Therian')
+      .replace(/^Kyurem Negro$/i, 'Black Kyurem')
+      .replace(/^Kyurem Blanco$/i, 'White Kyurem')
+      .replace(/\bExtragrande$/i, 'Super')
+      .replace(/\bPequeño$/i, 'Small')
+      .replace(/\bGrande$/i, 'Large')
+      .replace(/^(Pumpkaboo|Gourgeist)\s+Normal$/i, '$1 Average')
+      .replace(/^Hoopa Desatado$/i, 'Hoopa Unbound')
+      .replace(/^Lycanroc Diurno$/i, 'Lycanroc Midday')
+      .replace(/^Lycanroc Nocturno$/i, 'Lycanroc Midnight')
+      .replace(/^Lycanroc Crepuscular$/i, 'Lycanroc Dusk')
+      .replace(/^Necrozma Melena Crepuscular$/i, 'Dusk Mane Necrozma')
+      .replace(/^Necrozma Alas del Alba$/i, 'Dawn Wings Necrozma')
+      .replace(/^Zacian Espada Suprema$/i, 'Crowned Sword Zacian')
+      .replace(/^Zamazenta Escudo Supremo$/i, 'Crowned Shield Zamazenta')
+      .replace(/^Basculegion Hembra$/i, 'Basculegion Female')
+      .replace(/\bOscuro\b/gi, 'Shadow')
+      .replace(/\bOscura\b/gi, 'Shadow');
+  }
+
+  // Japanese (ja): localize species name + form suffix cleanly
+  let out = label;
+  if (baseSpeciesName && localizedSpeciesName) {
+    const esc = baseSpeciesName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(`^${esc}(?=\\s|$)`, 'i'), localizedSpeciesName);
+  }
+  return out
+    .replace(/\s+de Paldea\s*\(Combate\)$/i, '（パルデア・コンバット種）')
+    .replace(/\s+de Paldea\s*\(Ardiente\)$/i, '（パルデア・ブレイズ種）')
+    .replace(/\s+de Paldea\s*\(Acuática\)$/i, '（パルデア・ウォーター種）')
+    .replace(/\s+de Alola$/i, '（アローラのすがた）')
+    .replace(/\s+de Galar$/i, '（ガラルのすがた）')
+    .replace(/\s+de Hisui$/i, '（ヒスイのすがた）')
+    .replace(/\s+de Paldea$/i, '（パルデアのすがた）')
+    .replace(/\s+Acorazado$/i, '（アーマード）')
+    .replace(/\s+Ataque$/i, '（アタックフォルム）')
+    .replace(/\s+Defensa$/i, '（ディフェンスフォルム）')
+    .replace(/\s+Velocidad$/i, '（スピードフォルム）')
+    .replace(/\s+Origen$/i, '（オリジンフォルム）')
+    .replace(/\s+Cielo$/i, '（スカイフォルム）')
+    .replace(/\s+Tótem$/i, '（れいじゅうフォルム）')
+    .replace(/\s+Negro$/i, '（ブラック）')
+    .replace(/\s+Blanco$/i, '（ホワイト）')
+    .replace(/\s+Extragrande$/i, '（とくだいサイズ）')
+    .replace(/\s+Pequeño$/i, '（ちいさいサイズ）')
+    .replace(/\s+Grande$/i, '（おおきいサイズ）')
+    .replace(/\s+Normal$/i, '（ふつうのサイズ）')
+    .replace(/\s+Desatado$/i, '（ときはなたれしすがた）')
+    .replace(/\s+Diurno$/i, '（まひるのすがた）')
+    .replace(/\s+Nocturno$/i, '（まよなかのすがた）')
+    .replace(/\s+Crepuscular$/i, '（たそがれのすがた）')
+    .replace(/\s+Melena Crepuscular$/i, '（たそがれのたてがみ）')
+    .replace(/\s+Alas del Alba$/i, '（あかつきのつばさ）')
+    .replace(/\s+Espada Suprema$/i, '（けんのおう）')
+    .replace(/\s+Escudo Supremo$/i, '（たてのおう）')
+    .replace(/\s+Hembra$/i, '（メスのすがた）')
+    .replace(/\bOscur[oa]\b/gi, 'シャドウ');
 }

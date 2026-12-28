@@ -12,10 +12,10 @@
     <rect x="192" y="352" width="36" height="62" rx="12" fill="#edeff1" stroke="#0f172a" stroke-width="8"/>
     <rect x="284" y="352" width="36" height="62" rx="12" fill="#edeff1" stroke="#0f172a" stroke-width="8"/>
     <ellipse cx="256" cy="322" rx="84" ry="64" fill="#edeff1" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="256,296 276,322 256,348 236,322" fill="#bab484" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="256,296 276,322 256,348 236,322" fill="#e5e0b0" stroke="#0f172a" stroke-width="6"/>
     <rect x="234" y="216" width="44" height="68" rx="18" fill="#edeff1" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="192" r="56" fill="#edeff1" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="232" cy="188" r="12" fill="#bab484" stroke="#0f172a" stroke-width="4"/><circle cx="280" cy="188" r="12" fill="#bab484" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="232" cy="188" r="12" fill="#e5e0b0" stroke="#0f172a" stroke-width="4"/><circle cx="280" cy="188" r="12" fill="#e5e0b0" stroke="#0f172a" stroke-width="4"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

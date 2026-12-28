@@ -10,7 +10,7 @@
   <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
     <path d="M168,146 C168,74 344,74 344,146" fill="none" stroke="#b7d6a1" stroke-width="24" stroke-linecap="round"/>
     <path d="M164,162 L348,162 L378,386 L134,386 Z" fill="#b7d6a1" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <rect x="176" y="216" width="160" height="24" fill="#7a9e6f"/><rect x="166" y="296" width="180" height="24" fill="#7a9e6f"/>
+    <rect x="176" y="216" width="160" height="24" fill="#5c7d58"/><rect x="166" y="296" width="180" height="24" fill="#5c7d58"/>
     <circle cx="216" cy="264" r="18" fill="#eb714d" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="264" r="18" fill="#eb714d" stroke="#0f172a" stroke-width="5"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

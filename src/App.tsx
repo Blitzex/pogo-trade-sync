@@ -133,7 +133,12 @@ import type {
   TrainerProfile,
 } from './types/appTypes';
 import { DEFAULT_COSTUMES, type CostumeItem, type CostumeStatus } from './data/costumes';
-import { GIGA_DEX_CATALOG, MEGA_DEX_CATALOG } from './data/megaGigaDex';
+import {
+  GIGA_DEX_CATALOG,
+  MEGA_DEX_CATALOG,
+  countObtainedGigaEntries,
+  countObtainedMegaEntries,
+} from './data/megaGigaDex';
 import type { InitialListChoice } from './components/LoginScreen';
 const LoginScreen = lazy(() =>
   import('./components/LoginScreen').then((m) => ({ default: m.LoginScreen }))
@@ -549,6 +554,7 @@ function getParentHub(tab: SubTab): BuiltinSubTab {
 const SUBTAB_TO_TUTORIAL_ID: Partial<Record<BuiltinSubTab, string>> = {
   home: 'home',
   dexHub: 'dex_hub',
+  collectionsHub: 'collections_hub',
   evalHub: 'eval_hub',
   eventsHub: 'events_hub',
   friendsHub: 'friends_hub',
@@ -2532,9 +2538,9 @@ export default function App() {
       key: 'megaDex',
       title: t('MegaDex', 'MegaDex', 'メガ図鑑'),
       subtitle: t(
-        `${Object.values(activeCategoryState.megaObtained ?? {}).filter(Boolean).length}/${MEGA_DEX_CATALOG.length} Megas`,
-        `${Object.values(activeCategoryState.megaObtained ?? {}).filter(Boolean).length}/${MEGA_DEX_CATALOG.length} Megas`,
-        `${Object.values(activeCategoryState.megaObtained ?? {}).filter(Boolean).length}/${MEGA_DEX_CATALOG.length} メガ`
+        `${countObtainedMegaEntries(activeCategoryState.megaObtained ?? {})}/${MEGA_DEX_CATALOG.length} Megas`,
+        `${countObtainedMegaEntries(activeCategoryState.megaObtained ?? {})}/${MEGA_DEX_CATALOG.length} Megas`,
+        `${countObtainedMegaEntries(activeCategoryState.megaObtained ?? {})}/${MEGA_DEX_CATALOG.length} メガ`
       ),
       icon: Flame,
       pastel: 'bg-fuchsia-100 text-fuchsia-700',
@@ -2543,9 +2549,9 @@ export default function App() {
       key: 'gigaDex',
       title: t('GigaDex', 'GigaDex', 'キョダイ図鑑'),
       subtitle: t(
-        `${Object.values(activeCategoryState.gigaObtained ?? {}).filter(Boolean).length}/${GIGA_DEX_CATALOG.length} Gigamax`,
-        `${Object.values(activeCategoryState.gigaObtained ?? {}).filter(Boolean).length}/${GIGA_DEX_CATALOG.length} Gigantamax`,
-        `${Object.values(activeCategoryState.gigaObtained ?? {}).filter(Boolean).length}/${GIGA_DEX_CATALOG.length} キョダイ`
+        `${countObtainedGigaEntries(activeCategoryState.gigaObtained ?? {})}/${GIGA_DEX_CATALOG.length} Gigamax`,
+        `${countObtainedGigaEntries(activeCategoryState.gigaObtained ?? {})}/${GIGA_DEX_CATALOG.length} Gigantamax`,
+        `${countObtainedGigaEntries(activeCategoryState.gigaObtained ?? {})}/${GIGA_DEX_CATALOG.length} キョダイ`
       ),
       icon: Sparkles,
       pastel: 'bg-rose-100 text-rose-700',

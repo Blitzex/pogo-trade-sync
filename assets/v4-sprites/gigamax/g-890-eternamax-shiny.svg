@@ -14,7 +14,7 @@
     <circle cx="356" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
     <path d="M126,386 L156,162 M196,396 L216,126 M266,396 L276,126 M336,396 L356,162 M386,386 L416,226" stroke="#7e4b6a" stroke-width="32" stroke-linecap="round"/>
     <circle cx="256" cy="296" r="78" fill="#f478a7" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="296" r="36" fill="#570537"/>
+    <circle cx="256" cy="296" r="36" fill="#c02049"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

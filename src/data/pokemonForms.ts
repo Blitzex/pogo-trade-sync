@@ -171,6 +171,9 @@ export function getFormVariantFallbackUrl(
   dexId: number,
   shiny = false
 ): string {
+  if (isV4SpritesEnabled()) {
+    return getPokemonSpriteUrl(dexId, shiny);
+  }
   return getPokeApiFormSpriteUrl(variant.id, shiny) ?? getPokemonSpriteUrl(dexId, shiny);
 }
 
@@ -348,6 +351,9 @@ export function getSpeciesFormTagSpriteUrl(dexId: number, tag: string, shiny = f
   if (!group) return getPokemonSpriteUrl(dexId, shiny);
   const variant = matchVariantForTag(group, tag);
   if (!variant) return getPokemonSpriteUrl(dexId, shiny);
+  if (isV4SpritesEnabled()) {
+    return getV4FormSpriteUrl(variant.id, shiny);
+  }
   const pokeApiUrl = getPokeApiFormSpriteUrl(variant.id, shiny);
   if (pokeApiUrl) return pokeApiUrl;
   const pogoUrl = getFormAssetUrl(variant.iconFile, variant.shinyIconFile, shiny);
@@ -373,6 +379,9 @@ export function getSpeciesSpriteForNotes(
   for (const note of notes) {
     const variant = matchVariantForTag(group, note);
     if (!variant) continue;
+    if (isV4SpritesEnabled()) {
+      return getV4FormSpriteUrl(variant.id, shiny);
+    }
     const pokeApiUrl = getPokeApiFormSpriteUrl(variant.id, shiny);
     if (pokeApiUrl) return pokeApiUrl;
     const pogoUrl = getFormAssetUrl(variant.iconFile, variant.shinyIconFile, shiny);

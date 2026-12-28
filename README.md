@@ -4,6 +4,12 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.7.1 (MegaDex/GigaDex con `+ Forma`, Eventos en español con diseño unificado, Escáner doble UI + Japonés y Pulido visual)
+- **MegaDex y GigaDex refinados:** **Mega Clefable** y **Mega Staraptor** marcados como activos en Pokémon GO (**Mega Froslass** pendiente para su evento de enero) y variantes de forma agrupadas en una sola entrada con **`+ Forma`** (Mega Meowstic ♂/♀, Mega Magearna Normal/Vetusto, Mega Tatsugiri Curvada/Lánguida/Recta y Urshifu Gigamax Brusco/Fluido).
+- **Planificador de Eventos en español y diseño unificado:** traducción automática al español y japonés de disfraces, bonus y tareas de eventos en vivo, y tarjetas adaptadas al diseño común por generación con cabecera alineada.
+- **Escáner XXL/IV compatible con ambas interfaces de Pokémon GO (clásica + nueva) y japonés:** soporte simultáneo para la nueva UI con ubicación arriba, patrones OCR en japonés, selector de forma regional en el flotante Android y vista previa real de sprite + tipos al cambiar de forma regional en XXL, PvP y Raids.
+- **Traducción japonesa y pulido general:** nombres japoneses completos para los 57 avatares de entrenador y formas regionales, corrección del corte de texto en el modal de Novedades, tutoriales delta actualizados (incluidos MegaDex y GigaDex) y ajustes de cobertura/colores en los SVGs v4 de prueba (Thundurus, Landorus y Vivillon).
+
 ### v3.7.0 (MegaDex, GigaDex, Colecciones, Diseño unificado y Modo de pruebas v4)
 - **Nuevos menús principales `Códigos de búsqueda` y `Colecciones`:** Inicio organizado en 2 columnas (`Códigos de búsqueda` con Pokédex, Vivillon, Disfraces, Unown, Limpiar Inventario y Filtros; `Colecciones` con **MegaDex**, **GigaDex**, **Shundos** y **Nundos**).
 - **MegaDex (99 entradas) y GigaDex (34 entradas):** catálogo completo actualizado con todas las Megaevoluciones (clásicas, Primigenios y *Leyendas Z-A* / *Mega Dimension*), seguimiento de **Nivel Mega 0–4 (incl. Nv.4 Super)**, sincronización con amigos, copias de seguridad y disponibilidad en Pokémon GO.

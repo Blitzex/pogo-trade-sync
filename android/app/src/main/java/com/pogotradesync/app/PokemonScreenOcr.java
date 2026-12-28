@@ -236,10 +236,27 @@ public final class PokemonScreenOcr {
         Pattern.compile("\\b(?:este|esta|tu)([\\p{L}]{4,22}?)(?:fue|es|ha|era)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern SPEECH_SPECIES_EN =
         Pattern.compile("\\b(?:this|your)\\s+([\\p{L}0-9\\-.'’♂♀]+(?:\\s+[\\p{L}0-9\\-.'’]+)?)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SPEECH_SPECIES_JA =
+        Pattern.compile("この([ァ-ヶーヴ・♂♀A-Za-z0-9]{2,16}?)(?:を|は|の)");
+    private static final Pattern CANDY_JA_PATTERN =
+        Pattern.compile("([ァ-ヶーヴ・♂♀A-Za-z0-9]{2,16})のアメ");
+    private static final Pattern LOCATION_DATE_LINE =
+        Pattern.compile("^\\d{4}[/.-]\\d{1,2}[/.-]\\d{1,2}$|^\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}$");
     private static final Pattern LEADER_GREETING_PATTERN =
         Pattern.compile("(?:¡?hola,|vamos a echar un vistazo|let['’]s take a look|check out your)", Pattern.CASE_INSENSITIVE);
     private static final Pattern APPRAISAL_HINT_PATTERN =
-        Pattern.compile("\\b(?:capturado|atrapado|eclosion|intercambi|caught|hatched|traded|alrededor|encuentro)\\b", Pattern.CASE_INSENSITIVE);
+        Pattern.compile("(?:\\b(?:capturado|atrapado|eclosion|intercambi|caught|hatched|traded|alrededor|encuentro)\\b|捕まえた|タマゴ|交換|今まで見たことない)", Pattern.CASE_INSENSITIVE);
+
+    private static boolean containsJapanese(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if ((c >= 0x3040 && c <= 0x30FF) || (c >= 0x4E00 && c <= 0x9FFF)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private static TextRecognizer recognizer;
 
@@ -285,21 +302,52 @@ public final class PokemonScreenOcr {
 
     /**
      * Extracts canonical English type IDs ("dark", "normal", "ice", "fairy", etc.)
-     * from Pokémon GO's visible type label line (e.g. "SINIESTRO / NORMAL", "HIELO / HADA", "FUEGO").
+     * from Pokémon GO's visible type label line in ES, EN, or JA
+     * (e.g. "SINIESTRO / NORMAL", "HIELO / HADA", "こおり / フェアリー", "FUEGO").
      */
     public static List<String> extractTypesFromLine(String line) {
         List<String> out = new ArrayList<>();
         if (line == null || line.trim().isEmpty()) return out;
-        String[] parts = line.split("[/|,•·\\s]+");
+        String[] parts = line.split("[/／|,、•·\\s]+");
         for (String rawPart : parts) {
-            String tok = ShowcaseCalculator.normalize(rawPart);
-            if (tok.isEmpty()) continue;
-            String mapped = mapTypeToken(tok);
+            String trimmedPart = rawPart.trim();
+            if (trimmedPart.isEmpty()) continue;
+            String mapped = mapJapaneseTypeToken(trimmedPart);
+            if (mapped == null) {
+                String tok = ShowcaseCalculator.normalize(trimmedPart);
+                if (!tok.isEmpty()) {
+                    mapped = mapTypeToken(tok);
+                }
+            }
             if (mapped != null && !out.contains(mapped)) {
                 out.add(mapped);
             }
         }
         return out;
+    }
+
+    private static String mapJapaneseTypeToken(String raw) {
+        switch (raw) {
+            case "ノーマル": return "normal";
+            case "ほのお": return "fire";
+            case "みず": return "water";
+            case "でんき": return "electric";
+            case "くさ": return "grass";
+            case "こおり": return "ice";
+            case "かくとう": return "fighting";
+            case "どく": return "poison";
+            case "じめん": return "ground";
+            case "ひこう": return "flying";
+            case "エスパー": return "psychic";
+            case "むし": return "bug";
+            case "いわ": return "rock";
+            case "ゴースト": return "ghost";
+            case "ドラゴン": return "dragon";
+            case "あく": return "dark";
+            case "はがね": return "steel";
+            case "フェアリー": return "fairy";
+            default: return null;
+        }
     }
 
     private static String mapTypeToken(String norm) {
@@ -396,10 +444,11 @@ public final class PokemonScreenOcr {
                 cpLineCount++;
             }
 
-            // Detect leader IV card labels (even if bars failed to scan or are mid-animation)
+            // Detect leader IV card labels (ES, EN, JA — even if bars failed to scan or are mid-animation)
             if (yFrac >= 0.44f && yFrac <= 0.94f && xFrac <= 0.56f
                 && (upper.equals("ATAQUE") || upper.equals("DEFENSA") || upper.equals("DEFERRSA")
-                    || upper.equals("ATTACK") || upper.equals("DEFENSE"))) {
+                    || upper.equals("ATTACK") || upper.equals("DEFENSE")
+                    || trimmed.equals("こうげき") || trimmed.equals("ぼうぎょ"))) {
                 sawAppraisalLabel = true;
             }
 
@@ -412,9 +461,9 @@ public final class PokemonScreenOcr {
             }
 
             // Detect Pokémon GO's XXL / XL / XS / XXS pill badges in the stats section
-            // Badges sit on the left (weight column, x < 0.42) or right (height column, x > 0.58),
-            // and never contain digits (prevents nicknames like "XXL 1072" from matching).
-            if (yFrac >= 0.30f && yFrac <= 0.76f) {
+            // Dual-UI safe: yFrac 0.30..0.82 covers BOTH classic UI and new UI (location banner up + 1-3 tag rows).
+            // Never matches digits (prevents nicknames like "XXL 1072" or "XXL2.07m" from false-matching).
+            if (yFrac >= 0.30f && yFrac <= 0.82f) {
                 boolean inStatColumn = (box == null) || (xFrac < 0.42f || xFrac > 0.58f);
                 boolean hasDigits = upper.matches(".*\\d.*");
                 if (inStatColumn && !hasDigits) {
@@ -426,12 +475,13 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Detect Pokémon GO type labels in the center column of the stats band (e.g. "SINIESTRO / NORMAL")
-            if (yFrac >= 0.42f && yFrac <= 0.72f && xFrac >= 0.22f && xFrac <= 0.78f) {
+            // Detect Pokémon GO type labels in the center column of the stats band (e.g. "SINIESTRO / NORMAL", "こおり / フェアリー")
+            // Dual-UI safe: yFrac 0.42..0.78 covers both classic UI and new UI with multiple tag rows.
+            if (yFrac >= 0.42f && yFrac <= 0.78f && xFrac >= 0.22f && xFrac <= 0.78f) {
                 List<String> lineTypes = extractTypesFromLine(trimmed);
                 if (!lineTypes.isEmpty()) {
                     // Only accept pure type lines (avoid matching attack names or random sentences)
-                    String[] words = trimmed.split("[/|,•·\\s]+");
+                    String[] words = trimmed.split("[/／|,、•·\\s]+");
                     if (words.length <= 3 && lineTypes.size() >= Math.max(1, words.length - 1)) {
                         for (String t : lineTypes) {
                             if (!detectedTypes.contains(t) && detectedTypes.size() < 2) {
@@ -449,18 +499,19 @@ public final class PokemonScreenOcr {
 
             // Detect Weather Boost text/badge near encounter CP or summary attacks
             if (upper.contains("BONUS POR TIEMPO") || upper.contains("WEATHER BOOST")
-                || upper.contains("POTENCIADO POR EL CLIMA")) {
+                || upper.contains("POTENCIADO POR EL CLIMA") || trimmed.contains("天候ブースト")) {
                 weatherBoostDetected = true;
             }
 
-            // Track whether the EVOLUCIONAR / EVOLVE button is visible (prevents misclassifying a base Pokémon like Pumpkaboo as final evolution Gourgeist)
-            if (yFrac >= 0.56f && yFrac <= 0.90f
-                && (upper.contains("EVOLUCION") || upper.equals("EVOLVE") || upper.startsWith("EVOLVE "))) {
+            // Track whether the EVOLUCIONAR / EVOLVE / 進化 button is visible (dual-UI safe: yFrac 0.56..0.97)
+            if (yFrac >= 0.56f && yFrac <= 0.97f
+                && (upper.contains("EVOLUCION") || upper.equals("EVOLVE") || upper.startsWith("EVOLVE ")
+                    || trimmed.equals("進化"))) {
                 sawEvolveButton = true;
             }
 
-            // Detect Weight (kg) strictly in the left stats column, including sub-1 kg weights (Minior Core, Gastly, Kartana)
-            if (foundWeight == null && !weightOccluded && yFrac > 0.30f && yFrac < 0.78f && (box == null || xFrac <= 0.54f)) {
+            // Detect Weight (kg) strictly in the left stats column (dual-UI safe: yFrac 0.30..0.82)
+            if (foundWeight == null && !weightOccluded && yFrac > 0.30f && yFrac < 0.82f && (box == null || xFrac <= 0.54f)) {
                 Matcher ldw = LEADING_DOT_WEIGHT.matcher(trimmed);
                 if (ldw.find()) {
                     String numToken = "0" + normalizeOcrDigits(ldw.group(1));
@@ -485,8 +536,8 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Detect Height (m) strictly in the right stats column (prevents stray move/button numbers like "2.00m" overriding real height)
-            if (foundHeight == null && !heightOccluded && yFrac > 0.30f && yFrac < 0.78f && (box == null || xFrac >= 0.46f)) {
+            // Detect Height (m) strictly in the right stats column (dual-UI safe: yFrac 0.30..0.82)
+            if (foundHeight == null && !heightOccluded && yFrac > 0.30f && yFrac < 0.82f && (box == null || xFrac >= 0.46f)) {
                 Matcher dm = LEADING_DOT_HEIGHT.matcher(trimmed);
                 Matcher hm = HEIGHT_PATTERN.matcher(trimmed);
                 if (dm.find() && !hm.find()) {
@@ -509,9 +560,23 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Track "CARAMELOS <SPECIES>" / "CANDY <SPECIES>" in the candy band (y 0.54..0.76) as a LAST-RESORT
-            // family hint for nicknamed Pokémon — NEVER confuse it with the leader appraisal speech bubble!
-            if (yFrac >= 0.54f && yFrac <= 0.76f) {
+            // Ignore catch/trade location date lines (e.g. "2025/11/16", "2019/04/04") in the new UI location banner
+            if (LOCATION_DATE_LINE.matcher(trimmed).matches()) {
+                continue;
+            }
+
+            // Track "CARAMELOS <SPECIES>" / "<SPECIES> CANDY" / "<SPECIES>のアメ" as a LAST-RESORT family hint.
+            // Dual-UI safe: yFrac 0.54..0.90 covers BOTH classic UI (0.58..0.74) AND new UI where the catch
+            // location banner moved above Stardust/Candy (pushing Candy down to 0.74..0.88).
+            if (yFrac >= 0.54f && yFrac <= 0.90f) {
+                Matcher jaCandy = CANDY_JA_PATTERN.matcher(trimmed);
+                if (jaCandy.find()) {
+                    sawCandyLabel = true;
+                    if (candyBaseSpecies == null) {
+                        candyBaseSpecies = ShowcaseCalculator.matchOcrNameLine(jaCandy.group(1));
+                    }
+                    continue;
+                }
                 if (upper.contains("CARAMELO") || upper.contains("CANDY")) {
                     sawCandyLabel = true;
                     String stripped = upper
@@ -539,14 +604,17 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Bottom appraisal speech bubble ("Este Bewear fue capturado...", "Tu Bewear es...", "This Litwick was caught...")
-            // Supports both short 1-line bubbles (~0.88) and tall 5-7+ line single-message bubbles (~0.70+)!
+            // Bottom appraisal speech bubble ("Este Bewear fue capturado...", "This Litwick was caught...", "このキュウコンを捕まえた...")
+            // Supports both short 1-line bubbles (~0.88), tall 5-7+ line bubbles (~0.70+), and Japanese lines without spaces.
             boolean isSummaryUiLine = upper.contains("MÁS PODER") || upper.contains("POLVO")
                 || upper.contains("ESTELAR") || upper.contains("CARAMELO")
                 || upper.contains("GIMNASIO") || upper.contains("NUEVO ATAQUE")
-                || upper.contains("POWER UP") || upper.contains("STARDUST");
+                || upper.contains("POWER UP") || upper.contains("STARDUST")
+                || trimmed.contains("ほしのすな") || trimmed.contains("のアメ")
+                || trimmed.contains("ジム&レイド") || trimmed.contains("トレーナーバトル");
             if (speechSpecies == null && !isSummaryUiLine
-                && ((yFrac >= 0.70f && trimmed.contains(" ") && trimmed.length() >= 12)
+                && ((yFrac >= 0.70f && ((trimmed.contains(" ") && trimmed.length() >= 12)
+                        || (containsJapanese(trimmed) && trimmed.length() >= 8)))
                     || (yFrac >= 0.55f && APPRAISAL_HINT_PATTERN.matcher(trimmed).find()))) {
                 if (APPRAISAL_HINT_PATTERN.matcher(trimmed).find()) {
                     sawAppraisalLabel = true;
@@ -558,7 +626,7 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Ignore obvious UI labels & leader greetings (prevents trainer name in "¡Hola, X!" from matching a species like Blitzle)
+            // Ignore obvious UI labels & leader greetings (ES, EN, JA)
             if (LEADER_GREETING_PATTERN.matcher(trimmed).find()
                 || upper.contains("PESO") || upper.contains("ALTURA") || upper.contains("WEIGHT")
                 || upper.contains("HEIGHT") || upper.contains("POLVO")
@@ -577,7 +645,13 @@ public final class PokemonScreenOcr {
                 || upper.contains("HA APARE") || upper.contains("POKÉMON OSCURO")
                 || upper.startsWith("PC") || upper.startsWith("CP")
                 || upper.equals("PS") || upper.equals("HP")
-                || upper.equals("XXL") || upper.equals("XXS")) {
+                || upper.equals("XXL") || upper.equals("XXS")
+                || trimmed.equals("重さ") || trimmed.equals("高さ")
+                || trimmed.equals("最長") || trimmed.equals("最重")
+                || trimmed.equals("強化") || trimmed.equals("進化")
+                || trimmed.equals("こうげき") || trimmed.equals("ぼうぎょ")
+                || trimmed.contains("ほしのすな") || trimmed.contains("ジム&レイド")
+                || trimmed.contains("トレーナーバトル")) {
                 continue;
             }
 
@@ -756,6 +830,12 @@ public final class PokemonScreenOcr {
         Matcher mEn = SPEECH_SPECIES_EN.matcher(line);
         while (mEn.find()) {
             String candidate = mEn.group(1);
+            ShowcaseCalculator.SpeciesSize found = matchFirstTokensInCatalog(candidate, allSpecies, byLenDesc, byNorm);
+            if (found != null) return found;
+        }
+        Matcher mJa = SPEECH_SPECIES_JA.matcher(line);
+        while (mJa.find()) {
+            String candidate = mJa.group(1);
             ShowcaseCalculator.SpeciesSize found = matchFirstTokensInCatalog(candidate, allSpecies, byLenDesc, byNorm);
             if (found != null) return found;
         }

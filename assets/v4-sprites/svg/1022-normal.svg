@@ -8,13 +8,13 @@
   <circle cx="256" cy="264" r="220" fill="url(#p1022_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <path d="M188,164 C92,164 66,86 128,68 M324,164 C420,164 446,86 384,68" fill="none" stroke="#d36019" stroke-width="26" stroke-linecap="round"/>
-    <rect x="148" y="346" width="54" height="68" rx="14" fill="#febb37" stroke="#0f172a" stroke-width="9"/>
-    <rect x="310" y="346" width="54" height="68" rx="14" fill="#febb37" stroke="#0f172a" stroke-width="9"/>
+    <path d="M188,164 C92,164 66,86 128,68 M324,164 C420,164 446,86 384,68" fill="none" stroke="#febb37" stroke-width="26" stroke-linecap="round"/>
+    <rect x="148" y="346" width="54" height="68" rx="14" fill="#d36019" stroke="#0f172a" stroke-width="9"/>
+    <rect x="310" y="346" width="54" height="68" rx="14" fill="#d36019" stroke="#0f172a" stroke-width="9"/>
     <rect x="128" y="218" width="256" height="148" rx="44" fill="#cecece" stroke="#0f172a" stroke-width="10"/>
-    <rect x="184" y="138" width="144" height="106" rx="26" fill="#febb37" stroke="#0f172a" stroke-width="10"/>
+    <rect x="184" y="138" width="144" height="106" rx="26" fill="#d36019" stroke="#0f172a" stroke-width="10"/>
     <rect x="202" y="166" width="108" height="30" rx="10" fill="#0f172a"/>
-    <circle cx="228" cy="181" r="10" fill="#a4a4a4"/><circle cx="284" cy="181" r="10" fill="#a4a4a4"/>
+    <circle cx="228" cy="181" r="10" fill="#e2a00f"/><circle cx="284" cy="181" r="10" fill="#e2a00f"/>
   </g>
   
 </svg>

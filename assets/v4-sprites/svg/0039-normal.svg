@@ -13,8 +13,8 @@
     <polygon points="182,184 160,138 214,168" fill="#4a1d3a"/><polygon points="330,184 352,138 298,168" fill="#4a1d3a"/>
     <circle cx="256" cy="274" r="112" fill="#deaeb6" stroke="#0f172a" stroke-width="9"/>
     <path d="M226,174 C226,120 296,122 292,172 C288,204 250,202 254,174" fill="#deaeb6" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
-    <circle cx="212" cy="264" r="32" fill="#f7cbd5" stroke="#0f172a" stroke-width="6"/>
-    <circle cx="300" cy="264" r="32" fill="#f7cbd5" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="212" cy="264" r="32" fill="#fcfbfb" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="300" cy="264" r="32" fill="#fcfbfb" stroke="#0f172a" stroke-width="6"/>
     <circle cx="214" cy="264" r="22" fill="#007a88"/><circle cx="298" cy="264" r="22" fill="#007a88"/>
     <circle cx="214" cy="268" r="12" fill="#007a88"/><circle cx="298" cy="268" r="12" fill="#007a88"/>
     <circle cx="206" cy="254" r="8" fill="#fff"/><circle cx="290" cy="254" r="8" fill="#fff"/>

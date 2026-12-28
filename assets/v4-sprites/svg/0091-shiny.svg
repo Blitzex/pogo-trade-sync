@@ -14,8 +14,8 @@
     <ellipse cx="256" cy="258" rx="116" ry="126" fill="#435e95" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="256" cy="258" rx="78" ry="102" fill="#6892dc" stroke="#0f172a" stroke-width="7"/>
     <circle cx="256" cy="258" r="58" fill="#63687a" stroke="#0f172a" stroke-width="8"/>
-    <polygon points="222,242 248,252 226,262" fill="#6892dc"/><polygon points="290,242 264,252 286,262" fill="#6892dc"/>
-    <path d="M232,286 Q256,302 280,286" fill="none" stroke="#6892dc" stroke-width="6" stroke-linecap="round"/>
+    <polygon points="222,242 248,252 226,262" fill="#e8eefc"/><polygon points="290,242 264,252 286,262" fill="#e8eefc"/>
+    <path d="M232,286 Q256,302 280,286" fill="none" stroke="#e8eefc" stroke-width="6" stroke-linecap="round"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

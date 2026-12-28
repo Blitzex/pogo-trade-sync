@@ -16,7 +16,7 @@
     <path d="M178,282 Q246,326 314,282 L304,316 Q246,348 188,316 Z" fill="#78e1eb" stroke="#0f172a" stroke-width="7"/>
     <polygon points="212,126 246,72 280,126" fill="#78e1eb" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <circle cx="246" cy="168" r="54" fill="#e8e7e8" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="222" cy="166" r="11" fill="#bcd1ea"/><circle cx="270" cy="166" r="11" fill="#bcd1ea"/>
+    <circle cx="222" cy="166" r="11" fill="#8aa4c0"/><circle cx="270" cy="166" r="11" fill="#8aa4c0"/>
     <circle cx="246" cy="184" r="10" fill="#78e1eb"/>
   </g>
   

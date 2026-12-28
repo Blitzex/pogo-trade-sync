@@ -20,7 +20,7 @@
     <ellipse cx="256" cy="116" rx="22" ry="48" transform="rotate(270 256 204)" fill="#fefe9d" stroke="#0f172a" stroke-width="6"/>
     <ellipse cx="256" cy="116" rx="22" ry="48" transform="rotate(300 256 204)" fill="#fefe9d" stroke="#0f172a" stroke-width="6"/>
     <ellipse cx="256" cy="116" rx="22" ry="48" transform="rotate(330 256 204)" fill="#fefe9d" stroke="#0f172a" stroke-width="6"/>
-    <ellipse cx="256" cy="336" rx="68" ry="68" fill="#b4ba5d" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="336" rx="68" ry="68" fill="#939d4c" stroke="#0f172a" stroke-width="9"/>
     <circle cx="256" cy="204" r="68" fill="#fefe9d" stroke="#0f172a" stroke-width="9"/>
     <circle cx="232" cy="196" r="10" fill="#1e293b"/><circle cx="280" cy="196" r="10" fill="#1e293b"/>
     <path d="M226,226 Q256,252 286,226" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>

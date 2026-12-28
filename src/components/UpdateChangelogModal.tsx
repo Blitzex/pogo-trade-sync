@@ -123,13 +123,38 @@ function localizeChangelogLabel(esLabel: string, lang?: AppLanguage): string {
   }
 }
 
+function splitTopLevelPlus(input: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === '(' || ch === '[') depth++;
+    else if ((ch === ')' || ch === ']') && depth > 0) depth--;
+    else if (
+      depth === 0 &&
+      ch === '+' &&
+      i > 0 &&
+      i + 1 < input.length &&
+      /\s/.test(input[i - 1]) &&
+      /\s/.test(input[i + 1])
+    ) {
+      parts.push(input.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  const tail = input.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
 export function parseChangelogItems(raw: string, lang?: AppLanguage): ChangelogItem[] {
   const cleaned = raw.trim();
   if (!cleaned) return [];
 
   const lines = cleaned.includes('\n')
     ? cleaned.split(/\r?\n+/)
-    : cleaned.split(/\s+\+\s+/);
+    : splitTopLevelPlus(cleaned);
 
   // If explicit bullet lines exist, prefer ONLY bullet lines so intro summary paragraphs don't duplicate them
   const bulletLines = lines.filter((line) => /^\s*(?:[-*•]|\d+[.)])\s+/.test(line));

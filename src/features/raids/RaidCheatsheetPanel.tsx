@@ -8,9 +8,14 @@ import {
   getLocalizedSpeciesNameById,
 } from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
+import { getSpeciesFormTagSpriteUrl } from '../../data/pokemonForms';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
-import { translateEventText, translateFormVariantLabel, translatePokemonTypeName } from '../../i18n/dynamicTranslator';
+import {
+  translateCombatFormLabel,
+  translateEventText,
+  translatePokemonTypeName,
+} from '../../i18n/dynamicTranslator';
 import { useI18n } from '../../i18n/useI18n';
 import { TYPE_LABELS_ES, analyzeRaidBoss } from './raidEngine';
 import {
@@ -20,37 +25,18 @@ import {
 
 const POPULAR_BOSSES = [150, 384, 383, 382, 483, 484, 487, 645, 646, 800, 888];
 
-function translateBossOrFormLabel(label: string, lang: 'es' | 'en' | 'ja'): string {
-  if (lang === 'es' || !label) return label;
-  if (lang === 'ja') return translateFormVariantLabel(label, 'ja');
-  return translateEventText(label, 'en')
-    .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
-    .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
-    .replace(/^(.+?)\s+de Paldea\s*\(Acuática\)$/i, 'Paldean $1 (Aqua)')
-    .replace(/^Mewtwo Acorazado$/i, 'Armored Mewtwo')
-    .replace(/^Deoxys Ataque$/i, 'Deoxys Attack')
-    .replace(/^Deoxys Defensa$/i, 'Deoxys Defense')
-    .replace(/^Deoxys Velocidad$/i, 'Deoxys Speed')
-    .replace(/\bOrigen$/i, 'Origin')
-    .replace(/^Shaymin Cielo$/i, 'Shaymin Sky')
-    .replace(/\bTótem$/i, 'Therian')
-    .replace(/^Kyurem Negro$/i, 'Black Kyurem')
-    .replace(/^Kyurem Blanco$/i, 'White Kyurem')
-    .replace(/\bExtragrande$/i, 'Super')
-    .replace(/\bPequeño$/i, 'Small')
-    .replace(/\bGrande$/i, 'Large')
-    .replace(/^(Pumpkaboo|Gourgeist)\s+Normal$/i, '$1 Average')
-    .replace(/^Hoopa Desatado$/i, 'Hoopa Unbound')
-    .replace(/^Lycanroc Diurno$/i, 'Lycanroc Midday')
-    .replace(/^Lycanroc Nocturno$/i, 'Lycanroc Midnight')
-    .replace(/^Lycanroc Crepuscular$/i, 'Lycanroc Dusk')
-    .replace(/^Necrozma Melena Crepuscular$/i, 'Dusk Mane Necrozma')
-    .replace(/^Necrozma Alas del Alba$/i, 'Dawn Wings Necrozma')
-    .replace(/^Zacian Espada Suprema$/i, 'Crowned Sword Zacian')
-    .replace(/^Zamazenta Escudo Supremo$/i, 'Crowned Shield Zamazenta')
-    .replace(/^Basculegion Hembra$/i, 'Basculegion Female')
-    .replace(/\bOscuro\b/gi, 'Shadow')
-    .replace(/\bOscura\b/gi, 'Shadow');
+function translateBossOrFormLabel(
+  label: string,
+  lang: 'es' | 'en' | 'ja',
+  dexId?: number
+): string {
+  const sp = dexId != null ? POKEDEX_BY_ID.get(dexId) : undefined;
+  return translateCombatFormLabel(
+    label,
+    lang,
+    sp?.name,
+    sp ? getLocalizedSpeciesName(sp, lang) : undefined
+  );
 }
 
 function translateBossTier(tier: string, lang: 'es' | 'en' | 'ja'): string {
@@ -224,12 +210,21 @@ export const RaidCheatsheetPanel: React.FC = () => {
             <CreatureAvatar
               dexId={analysis.dexId}
               name={getLocalizedSpeciesNameById(analysis.dexId, lang, analysis.name)}
+              customSrc={
+                formId
+                  ? getSpeciesFormTagSpriteUrl(analysis.dexId, formId.replace(/_/g, '-'), false)
+                  : undefined
+              }
               size="lg"
             />
             <div className="min-w-0 flex-1">
               <div className="text-base font-black text-zinc-900 truncate">
                 #{formatDexNumber(analysis.dexId)}{' '}
-                {getLocalizedSpeciesNameById(analysis.dexId, lang, analysis.name)}
+                {(() => {
+                  const activeFv = formVariants.find((v) => v.formId === formId);
+                  if (activeFv) return translateBossOrFormLabel(activeFv.label, lang, analysis.dexId);
+                  return getLocalizedSpeciesNameById(analysis.dexId, lang, analysis.name);
+                })()}
               </div>
               <div className="flex flex-wrap gap-1 mt-1">
                 {analysis.types.map((typeId) => (
@@ -268,7 +263,7 @@ export const RaidCheatsheetPanel: React.FC = () => {
                       : 'bg-zinc-100 border-transparent text-zinc-600'
                   }`}
                 >
-                  {translateBossOrFormLabel(fv.label, lang)}
+                  {translateBossOrFormLabel(fv.label, lang, analysis.dexId)}
                 </button>
               ))}
             </div>

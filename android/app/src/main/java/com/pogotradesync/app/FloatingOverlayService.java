@@ -2660,10 +2660,10 @@ public class FloatingOverlayService extends Service {
 
         root.addView(scoreBox);
 
-        // Quick form/size selector for same-type multi-form species (Pumpkaboo, Gourgeist, Lycanroc, Dialga, Palkia, Giratina, Kyurem)
+        // Quick form/size selector for ALL multi-form species (regional forms like Alola/Galar/Hisui/Paldea + same-type forms like Pumpkaboo, Lycanroc, Dialga, Palkia, Giratina, Kyurem)
         ShowcaseCalculator.SpeciesSize activeSpForForms = ShowcaseCalculator.findForUserInput(currentSpecies);
-        if (activeSpForForms != null && ShowcaseCalculator.hasSameTypeSizeVariants(activeSpForForms.dexId)) {
-            List<ShowcaseCalculator.SpeciesSize> formOptions = ShowcaseCalculator.getFormSelectorOptions(activeSpForForms.dexId);
+        if (activeSpForForms != null && ShowcaseCalculator.hasAnyFormVariants(activeSpForForms.dexId)) {
+            List<ShowcaseCalculator.SpeciesSize> formOptions = ShowcaseCalculator.getAllFormSelectorOptions(activeSpForForms.dexId);
             if (formOptions.size() >= 2) {
                 LinearLayout formRow = new LinearLayout(this);
                 formRow.setOrientation(LinearLayout.HORIZONTAL);

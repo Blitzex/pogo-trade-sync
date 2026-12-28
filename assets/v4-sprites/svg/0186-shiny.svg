@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#186 Politoed Shiny">
   <defs>
     <radialGradient id="p0186_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#1f343f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#1f343f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#22363f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#22363f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0186_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.97) translate(-256 -264)">
-    <path d="M256,144 C256,88 308,88 296,128 C286,148 266,136 274,118" fill="none" stroke="#45b1ea" stroke-width="14" stroke-linecap="round"/>
-    <ellipse cx="256" cy="306" rx="96" ry="88" fill="#45b1ea" stroke="#0f172a" stroke-width="9"/>
+    <path d="M256,144 C256,88 308,88 296,128 C286,148 266,136 274,118" fill="none" stroke="#5dcbfc" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="256" cy="306" rx="96" ry="88" fill="#5dcbfc" stroke="#0f172a" stroke-width="9"/>
     <circle cx="256" cy="316" r="58" fill="#fec6fe" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="256" cy="204" r="72" fill="#45b1ea" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="204" r="72" fill="#5dcbfc" stroke="#0f172a" stroke-width="9"/>
     <circle cx="204" cy="218" r="16" fill="#d2838c"/><circle cx="308" cy="218" r="16" fill="#d2838c"/>
     <circle cx="224" cy="176" r="18" fill="#fff" stroke="#0f172a" stroke-width="5"/><circle cx="288" cy="176" r="18" fill="#fff" stroke="#0f172a" stroke-width="5"/>
     <circle cx="226" cy="176" r="7" fill="#1e293b"/><circle cx="286" cy="176" r="7" fill="#1e293b"/>

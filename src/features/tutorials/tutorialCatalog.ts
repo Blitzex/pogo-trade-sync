@@ -218,23 +218,92 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
   {
     sectionId: 'dex_hub',
     menuGroup: 'codigo',
-    title: 'Menú de Código y Pokédex',
-    enTitle: 'Code & Pokédex Menu',
-    jaTitle: '検索コード＆ポケモン図鑑メニュー',
-    version: '3.1.2',
+    title: 'Códigos de búsqueda',
+    enTitle: 'Search Codes',
+    jaTitle: '検索コードメニュー',
+    version: '3.7.1',
     steps: [
       {
         id: 'dex-hub-overview',
-        sinceVersion: '3.1.2',
-        title: 'Todas tus colecciones en un solo sitio',
-        enTitle: 'All your collections in one place',
-        jaTitle: 'すべてのコレクションを1か所で管理',
-        body: 'Accede a Pokédex, Formas, Vivillon, Unown, Disfraces, Limpiar Inventario, Filtros y las colecciones opcionales de Shundos (100% ★) y Nundos (0%). Puedes fijar cualquiera en la barra inferior con su chincheta.',
+        sinceVersion: '3.7.1',
+        title: 'Todo lo que afecta a tu código de búsqueda',
+        enTitle: 'Everything that shapes your search string',
+        jaTitle: '検索コードに直結する全メニュー',
+        body: 'Accede en 2 columnas a Pokédex, Vivillon, Disfraces, Unown, Limpiar Inventario y Filtros. Las formas regionales se marcan directamente desde cada Pokémon en Pokédex, y MegaDex, GigaDex, Shundos y Nundos tienen ahora su propio menú «Colecciones».',
         enBody:
-          'Access Pokédex, Forms, Vivillon, Unown, Costumes, Storage Cleaner, Filters, and the optional Shundos (100% ★) and Nundos (0%) collections. You can pin any of them to the bottom bar using its pin icon.',
+          'Access Pokédex, Vivillon, Costumes, Unown, Storage Cleaner, and Filters in a 2-column grid. Regional forms are toggled right inside each Pokémon in Pokédex, while MegaDex, GigaDex, Shundos, and Nundos live in their own "Collections" menu.',
         jaBody:
-          'ポケモン図鑑、フォルム、ビビヨン、アンノーン、衣装、ボックス整理、フィルター、さらに任意の色違い100% (★) や個体値0%コレクションにアクセスできます。ピン留めで下部バーに固定も可能です。',
+          'ポケモン図鑑・ビビヨン・衣装・アンノーン・ボックス整理・フィルターの6機能に2列でアクセスできます。リージョンフォームは図鑑の各ポケモンから直接登録でき、メガ図鑑・キョダイ図鑑・色違い100%・0%は「コレクション」にまとまりました。',
         icon: 'pokedex',
+      },
+    ],
+  },
+  {
+    sectionId: 'collections_hub',
+    menuGroup: 'codigo',
+    title: 'Colecciones',
+    enTitle: 'Collections',
+    jaTitle: 'コレクション',
+    version: '3.7.1',
+    steps: [
+      {
+        id: 'collections-hub-overview',
+        sinceVersion: '3.7.1',
+        title: 'MegaDex, GigaDex, Shundos y Nundos en un solo lugar',
+        enTitle: 'MegaDex, GigaDex, Shundos & Nundos in one place',
+        jaTitle: 'メガ図鑑・キョダイ図鑑・色100%・0%を一括管理',
+        body: 'Lleva el seguimiento visual de tus Megaevoluciones (con Nivel Mega 0–4 Super), Gigamax, vitrina de Shundos (100% ★) y Nundos (0%), sincronizado con tus amigos y copias de seguridad sin alterar tu código de búsqueda.',
+        enBody:
+          'Track your Mega Evolutions (with Mega Level 0–4 Super), Gigantamax forms, Shundo (100% ★) showcase, and Nundo (0%) collection, synced with friends and backups without affecting your search string.',
+        jaBody:
+          'メガシンカ（メガレベル0〜4スーパー対応）、キョダイマックス、色違い100% (★)、個体値0%を検索コードとは独立して管理でき、フレンドやバックアップとも自動同期されます。',
+        icon: 'shundos',
+      },
+    ],
+  },
+  {
+    sectionId: 'mega_dex',
+    menuGroup: 'codigo',
+    title: 'MegaDex y Nivel Mega 4',
+    enTitle: 'MegaDex & Mega Level 4',
+    jaTitle: 'メガ図鑑＆メガレベル4',
+    version: '3.7.1',
+    steps: [
+      {
+        id: 'megadex-levels-forms',
+        sinceVersion: '3.7.1',
+        title: 'Todas las Megas, Nivel Mega 0–4 y + Forma',
+        enTitle: 'All Megas, Mega Level 0–4 & + Form',
+        jaTitle: '全メガシンカ・メガレベル0〜4・+ フォルム',
+        body: 'Marca las Megaevoluciones y Primigenios que ya tienes (en 100% o Shiny), pulsa la pastilla inferior para subir su Nivel Mega hasta Nv.4 Super y usa «+ Forma» en los que tienen variantes (Meowstic ♂/♀, Magearna y Tatsugiri). Las aún no disponibles en Pokémon GO aparecen en gris.',
+        enBody:
+          'Mark the Mega Evolutions and Primals you own (100% or Shiny), tap the bottom pill to cycle Mega Level up to Lv.4 Super, and use "+ Form" on multi-form Megas (Meowstic ♂/♀, Magearna, Tatsugiri). Unreleased ones appear in grayscale.',
+        jaBody:
+          '所持しているメガシンカ・ゲンシカイキ（100%／色違い）を登録し、下部ボタンでメガレベル（Lv.4スーパーまで）を切り替えられます。複数フォルム（ニャオニクス♂/♀・マギアナ・シャリタツ）は「+ フォルム」から個別に管理できます。',
+        icon: 'shundos',
+      },
+    ],
+  },
+  {
+    sectionId: 'giga_dex',
+    menuGroup: 'codigo',
+    title: 'GigaDex (Gigamax y Eternamax)',
+    enTitle: 'GigaDex (Gigantamax & Eternamax)',
+    jaTitle: 'キョダイ図鑑（キョダイマックス）',
+    version: '3.7.1',
+    steps: [
+      {
+        id: 'gigadex-overview',
+        sinceVersion: '3.7.1',
+        title: 'Colección Gigamax con + Forma y filtro Activos GO',
+        enTitle: 'Gigantamax collection with + Form & Active in GO filter',
+        jaTitle: 'キョダイマックス一覧・+ フォルム・GO実装済絞り込み',
+        body: 'Registra tus formas Gigamax en 100% o Shiny, usa «+ Forma» en Urshifu (Brusco / Fluido) y filtra por «Activos GO» para ver solo los que ya se pueden conseguir en Combates Max.',
+        enBody:
+          'Track your 100% or Shiny Gigantamax forms, use "+ Form" on Urshifu (Single / Rapid Strike), and filter by "Active in GO" to view only the ones currently obtainable in Max Battles.',
+        jaBody:
+          'キョダイマックスを100%・色違い別に記録できます。ウーラオス（いちげき／れんげき）は「+ フォルム」で管理でき、「GO実装済」フィルターで現在マックスバトルで入手可能な種だけを絞り込めます。',
+        icon: 'shundos',
       },
     ],
   },
@@ -579,8 +648,21 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     title: 'Exhibiciones XXL y Top 5',
     enTitle: 'XXL Showcases & Top 5',
     jaTitle: 'おひろめXXL＆Top 5',
-    version: '3.5.0',
+    version: '3.7.1',
     steps: [
+      {
+        id: 'xxl-regional-dual-ui',
+        sinceVersion: '3.7.1',
+        title: 'Formas regionales con vista previa y doble interfaz GO',
+        enTitle: 'Regional forms preview & classic/new GO UI support',
+        jaTitle: 'リージョンフォーム切替表示＆新旧GO画面両対応',
+        body: 'Al elegir una forma regional (Alola, Galar, Hisui, Paldea) ahora ves su sprite real, sus tipos activos y si es apta para la exhibición elegida (tanto en la app como en el flotante Android). El escáner OCR funciona a la vez en la interfaz clásica de Pokémon GO y en la nueva con ubicación arriba.',
+        enBody:
+          'Picking a regional form (Alola, Galar, Hisui, Paldea) now updates its real sprite, active types, and showcase type eligibility (both in-app and in the Android floating overlay). The OCR scanner supports both the classic Pokémon GO UI and the new UI with catch location above.',
+        jaBody:
+          'リージョンフォーム（アローラ・ガラル・ヒスイ・パルデア）を選ぶと、専用画像・タイプ・選択タイプへの適合表示が即時更新されます（Androidフローティング対応）。OCRスキャナーも従来の画面と捕獲場所が上部に表示される新UIの両方に対応しています。',
+        icon: 'xxl',
+      },
       {
         id: 'xxl-ios-screenshot',
         sinceVersion: '3.5.0',
@@ -1059,8 +1141,21 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     title: 'Planificador de Eventos',
     enTitle: 'Event Planner',
     jaTitle: 'イベントプランナー',
-    version: '3.5.10',
+    version: '3.7.1',
     steps: [
+      {
+        id: 'events-unified-i18n',
+        sinceVersion: '3.7.1',
+        title: 'Tarjetas por generación y traducción automática',
+        enTitle: 'Generation-styled cards & automatic translation',
+        jaTitle: '世代カラーカード＆イベント名の自動翻訳',
+        body: 'Las fichas de cada evento usan ahora el mismo estilo por generación del resto de la app con etiquetas alineadas arriba y traducen automáticamente al español/japonés los disfraces, bonus y tareas de eventos en vivo.',
+        enBody:
+          'Event encounter cards now share the app-wide generation-tinted header with top-aligned badges and automatically localize live event costumes, bonuses, and tasks.',
+        jaBody:
+          '各イベントの出現カードに全画面共通の世代カラーデザインを採用し、ライブイベントの衣装名・ボーナス・タスクも自動翻訳されるようになりました。',
+        icon: 'events',
+      },
       {
         id: 'events-raid-egg-cp',
         sinceVersion: '3.5.10',

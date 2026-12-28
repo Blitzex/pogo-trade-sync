@@ -10,7 +10,7 @@
   <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
     <polygon points="178,154 148,66 222,126" fill="#a6897b" stroke="#0f172a" stroke-width="9"/><polygon points="334,154 364,66 290,126" fill="#a6897b" stroke="#0f172a" stroke-width="9"/>
     <polygon points="164,236 106,204 148,284 114,322 196,312 256,342 316,312 398,322 364,284 406,204 348,236" fill="#eae7e5" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="122,226 154,252 134,274" fill="#d1b5a8"/><polygon points="390,226 358,252 378,274" fill="#d1b5a8"/>
+    <polygon points="122,226 154,252 134,274" fill="#69abe1"/><polygon points="390,226 358,252 378,274" fill="#69abe1"/>
     <ellipse cx="256" cy="336" rx="74" ry="62" fill="#a6897b" stroke="#0f172a" stroke-width="10"/>
     <polygon points="256,118 322,174 294,242 218,242 190,174" fill="#a6897b" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="218,176 248,190 222,198" fill="#69abe1"/><polygon points="294,176 264,190 290,198" fill="#69abe1"/>

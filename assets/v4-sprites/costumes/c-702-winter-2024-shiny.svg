@@ -8,8 +8,8 @@
   <circle cx="256" cy="264" r="220" fill="url(#c_c_702_winter_2024_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <circle cx="168" cy="156" r="42" fill="#936f5c" stroke="#0f172a" stroke-width="9"/><circle cx="344" cy="156" r="42" fill="#936f5c" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="256" cy="276" r="108" fill="#936f5c" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="168" cy="156" r="42" fill="#c2947b" stroke="#0f172a" stroke-width="9"/><circle cx="344" cy="156" r="42" fill="#c2947b" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="276" r="108" fill="#c2947b" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="256" cy="316" rx="68" ry="48" fill="#fdf34a"/>
     <circle cx="196" cy="264" r="20" fill="#af727d" stroke="#0f172a" stroke-width="5"/><circle cx="316" cy="264" r="20" fill="#af727d" stroke="#0f172a" stroke-width="5"/>
     <circle cx="224" cy="236" r="12" fill="#1e293b"/><circle cx="288" cy="236" r="12" fill="#1e293b"/>

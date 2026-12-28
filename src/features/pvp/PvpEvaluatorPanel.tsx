@@ -7,12 +7,13 @@ import {
   getLocalizedSpeciesName,
 } from '../../data/pokedex';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
+import { getSpeciesFormTagSpriteUrl } from '../../data/pokemonForms';
 import type { PvpMetaLeagueKey, PvpMetaTier } from '../../data/pvpMetaRankings';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../../engine/ivRenameEngine';
 import { analyzeAppraisalScreenshotFile } from '../../engine/screenshotScannerEngine';
-import { translateEventText, translateFormVariantLabel } from '../../i18n/dynamicTranslator';
+import { translateCombatFormLabel } from '../../i18n/dynamicTranslator';
 import { getDateLocale, useI18n } from '../../i18n/useI18n';
 import {
   getOverlayStatus,
@@ -70,35 +71,18 @@ const PVP_IV_FLOOR_JA: Record<number, string> = {
   12: '12（キラ交換）',
 };
 
-function translateFormLabel(label: string, lang: 'es' | 'en' | 'ja'): string {
-  if (lang === 'es' || !label) return label;
-  if (lang === 'ja') return translateFormVariantLabel(label, 'ja');
-  return translateEventText(label, 'en')
-    .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
-    .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
-    .replace(/^(.+?)\s+de Paldea\s*\(Acuática\)$/i, 'Paldean $1 (Aqua)')
-    .replace(/^Mewtwo Acorazado$/i, 'Armored Mewtwo')
-    .replace(/^Deoxys Ataque$/i, 'Deoxys Attack')
-    .replace(/^Deoxys Defensa$/i, 'Deoxys Defense')
-    .replace(/^Deoxys Velocidad$/i, 'Deoxys Speed')
-    .replace(/\bOrigen$/i, 'Origin')
-    .replace(/^Shaymin Cielo$/i, 'Shaymin Sky')
-    .replace(/\bTótem$/i, 'Therian')
-    .replace(/^Kyurem Negro$/i, 'Black Kyurem')
-    .replace(/^Kyurem Blanco$/i, 'White Kyurem')
-    .replace(/\bExtragrande$/i, 'Super')
-    .replace(/\bPequeño$/i, 'Small')
-    .replace(/\bGrande$/i, 'Large')
-    .replace(/^(Pumpkaboo|Gourgeist)\s+Normal$/i, '$1 Average')
-    .replace(/^Hoopa Desatado$/i, 'Hoopa Unbound')
-    .replace(/^Lycanroc Diurno$/i, 'Lycanroc Midday')
-    .replace(/^Lycanroc Nocturno$/i, 'Lycanroc Midnight')
-    .replace(/^Lycanroc Crepuscular$/i, 'Lycanroc Dusk')
-    .replace(/^Necrozma Melena Crepuscular$/i, 'Dusk Mane Necrozma')
-    .replace(/^Necrozma Alas del Alba$/i, 'Dawn Wings Necrozma')
-    .replace(/^Zacian Espada Suprema$/i, 'Crowned Sword Zacian')
-    .replace(/^Zamazenta Escudo Supremo$/i, 'Crowned Shield Zamazenta')
-    .replace(/^Basculegion Hembra$/i, 'Basculegion Female');
+function translateFormLabel(
+  label: string,
+  lang: 'es' | 'en' | 'ja',
+  dexId?: number
+): string {
+  const sp = dexId != null ? POKEDEX_BY_ID.get(dexId) : undefined;
+  return translateCombatFormLabel(
+    label,
+    lang,
+    sp?.name,
+    sp ? getLocalizedSpeciesName(sp, lang) : undefined
+  );
 }
 
 interface PvpEvaluatorPanelProps {
@@ -487,12 +471,17 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
           <CreatureAvatar
             dexId={dexId}
             name={selectedSpecies ? getLocalizedSpeciesName(selectedSpecies, lang) : ''}
+            customSrc={formId ? getSpeciesFormTagSpriteUrl(dexId, formId.replace(/_/g, '-'), false) : undefined}
             size="md"
           />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-black text-zinc-900 truncate">
               #{formatDexNumber(dexId)}{' '}
-              {selectedSpecies ? getLocalizedSpeciesName(selectedSpecies, lang) : ''}
+              {(() => {
+                const activeFv = formVariants.find((v) => v.formId === formId);
+                if (activeFv) return translateFormLabel(activeFv.label, lang, dexId);
+                return selectedSpecies ? getLocalizedSpeciesName(selectedSpecies, lang) : '';
+              })()}
             </div>
             {formVariants.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-1">
@@ -505,7 +494,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
                       : 'bg-zinc-200/70 text-zinc-700 border-transparent'
                   }`}
                 >
-                  {t('Normal', 'Standard')}
+                  {t('Normal', 'Standard', '通常')}
                 </button>
                 {formVariants.map((fv) => (
                   <button
@@ -518,7 +507,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
                         : 'bg-zinc-200/70 text-zinc-700 border-transparent'
                     }`}
                   >
-                    {translateFormLabel(fv.label, lang)}
+                    {translateFormLabel(fv.label, lang, dexId)}
                   </button>
                 ))}
               </div>

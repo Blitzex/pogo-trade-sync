@@ -8,11 +8,11 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0411_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <rect x="108" y="128" width="296" height="226" rx="28" fill="#747679" stroke="#0f172a" stroke-width="10"/>
-    <rect x="138" y="156" width="44" height="58" rx="8" fill="#e6cc7e" stroke="#0f172a" stroke-width="6"/>
-    <rect x="206" y="156" width="44" height="58" rx="8" fill="#e6cc7e" stroke="#0f172a" stroke-width="6"/>
-    <rect x="274" y="156" width="44" height="58" rx="8" fill="#e6cc7e" stroke="#0f172a" stroke-width="6"/>
-    <rect x="330" y="156" width="44" height="58" rx="8" fill="#e6cc7e" stroke="#0f172a" stroke-width="6"/>
+    <rect x="108" y="128" width="296" height="226" rx="28" fill="#e6cc7e" stroke="#0f172a" stroke-width="10"/>
+    <rect x="138" y="156" width="44" height="58" rx="8" fill="#fcfca1" stroke="#0f172a" stroke-width="6"/>
+    <rect x="206" y="156" width="44" height="58" rx="8" fill="#fcfca1" stroke="#0f172a" stroke-width="6"/>
+    <rect x="274" y="156" width="44" height="58" rx="8" fill="#fcfca1" stroke="#0f172a" stroke-width="6"/>
+    <rect x="330" y="156" width="44" height="58" rx="8" fill="#fcfca1" stroke="#0f172a" stroke-width="6"/>
     <rect x="156" y="256" width="200" height="72" rx="18" fill="#a7a7a6" stroke="#0f172a" stroke-width="8"/>
   </g>
   

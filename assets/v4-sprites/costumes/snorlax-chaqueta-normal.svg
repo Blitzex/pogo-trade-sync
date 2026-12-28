@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#143 Snorlax - Chaqueta de cuero">
   <defs>
     <radialGradient id="c_snorlax_chaqueta_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#14343f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#14343f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#14333f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#14333f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#c_snorlax_chaqueta_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <circle cx="256" cy="296" r="126" fill="#0077a0" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="296" r="126" fill="#016b93" stroke="#0f172a" stroke-width="10"/>
     <circle cx="256" cy="306" r="92" fill="#6f5e4c" stroke="#0f172a" stroke-width="8"/>
-    <polygon points="198,136 178,86 228,120" fill="#0077a0" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="314,136 334,86 284,120" fill="#0077a0" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <circle cx="256" cy="166" r="64" fill="#0077a0" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="198,136 178,86 228,120" fill="#016b93" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="314,136 334,86 284,120" fill="#016b93" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <circle cx="256" cy="166" r="64" fill="#016b93" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="256" cy="176" rx="48" ry="38" fill="#6f5e4c"/>
     <path d="M218,168 L244,168 M268,168 L294,168" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
     <path d="M236,192 Q256,202 276,192" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>

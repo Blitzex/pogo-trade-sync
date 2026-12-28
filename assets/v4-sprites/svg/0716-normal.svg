@@ -8,12 +8,12 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0716_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <path d="M216,156 L126,58 M168,104 L118,126 M296,156 L386,58 M344,104 L394,126" stroke="#474c52" stroke-width="18" stroke-linecap="round"/>
-    <circle cx="126" cy="58" r="16" fill="#e4fdfd"/><circle cx="386" cy="58" r="16" fill="#38bdf8"/>
+    <path d="M216,156 L126,58 M168,104 L118,126 M296,156 L386,58 M344,104 L394,126" stroke="#a0bfd3" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="126" cy="58" r="16" fill="#474c52"/><circle cx="386" cy="58" r="16" fill="#38bdf8"/>
     <ellipse cx="256" cy="316" rx="88" ry="82" fill="#264a91" stroke="#0f172a" stroke-width="10"/>
     <rect x="232" y="156" width="48" height="106" rx="20" fill="#3563ba" stroke="#0f172a" stroke-width="9"/>
     <circle cx="256" cy="156" r="48" fill="#3563ba" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="236" cy="152" r="10" fill="#474c52"/><circle cx="276" cy="152" r="10" fill="#474c52"/>
+    <circle cx="236" cy="152" r="10" fill="#a0bfd3"/><circle cx="276" cy="152" r="10" fill="#a0bfd3"/>
   </g>
   
 </svg>

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#851 Centiskorch Gigamax Shiny">
   <defs>
     <radialGradient id="g_851_gmax_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f1f1f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f1f1f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f1c1d" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f1c1d" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#g_851_gmax_s_bg)"/>
@@ -13,7 +13,7 @@
     <circle cx="256" cy="62" r="26" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
     <circle cx="356" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
     <polygon points="178,246 42,118 82,326 196,296" fill="#f9ac1e" stroke="#0f172a" stroke-width="9"/><polygon points="334,246 470,118 430,326 316,296" fill="#f9ac1e" stroke="#0f172a" stroke-width="9"/>
-    <g transform="translate(256,286) scale(0.84) translate(-256,-256)"><path d="M164,396 C96,344 126,246 256,246 C366,246 396,356 326,396" fill="none" stroke="#b33737" stroke-width="66" stroke-linecap="round"/><path d="M256,256 C256,196 256,176 256,156" stroke="#b33737" stroke-width="74" stroke-linecap="round"/><rect x="218" y="218" width="76" height="24" rx="10" fill="#f9ac1e" stroke="#0f172a" stroke-width="6"/><rect x="218" y="264" width="76" height="24" rx="10" fill="#f9ac1e" stroke="#0f172a" stroke-width="6"/><rect x="218" y="310" width="76" height="24" rx="10" fill="#f9ac1e" stroke="#0f172a" stroke-width="6"/><path d="M256,176 Q146,226 76,176 Q146,156 256,166 Q366,156 436,176 Q366,226 256,176 Z" fill="#3f909b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/><circle cx="256" cy="142" r="56" fill="#b33737" stroke="#0f172a" stroke-width="10"/><polygon points="218,134 248,146 226,154" fill="#f9ac1e"/><polygon points="294,134 264,146 286,154" fill="#f9ac1e"/></g>
+    <g transform="translate(256,286) scale(0.84) translate(-256,-256)"><path d="M164,396 C96,344 126,246 256,246 C366,246 396,356 326,396" fill="none" stroke="#ed373b" stroke-width="66" stroke-linecap="round"/><path d="M256,256 C256,196 256,176 256,156" stroke="#ed373b" stroke-width="74" stroke-linecap="round"/><rect x="218" y="218" width="76" height="24" rx="10" fill="#f9ac1e" stroke="#0f172a" stroke-width="6"/><rect x="218" y="264" width="76" height="24" rx="10" fill="#f9ac1e" stroke="#0f172a" stroke-width="6"/><rect x="218" y="310" width="76" height="24" rx="10" fill="#f9ac1e" stroke="#0f172a" stroke-width="6"/><path d="M256,176 Q146,226 76,176 Q146,156 256,166 Q366,156 436,176 Q366,226 256,176 Z" fill="#3f909b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/><circle cx="256" cy="142" r="56" fill="#ed373b" stroke="#0f172a" stroke-width="10"/><polygon points="218,134 248,146 226,154" fill="#f9ac1e"/><polygon points="294,134 264,146 286,154" fill="#f9ac1e"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

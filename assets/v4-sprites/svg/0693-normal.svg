@@ -12,11 +12,11 @@
     <polygon points="108,366 76,412 156,396" fill="#014aa8" stroke="#0f172a" stroke-width="8"/>
     <polygon points="118,176 148,108 178,176" fill="#fdd048" stroke="#0f172a" stroke-width="8"/>
     <circle cx="148" cy="216" r="48" fill="#007afc" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="132" cy="212" r="11" fill="#007afc"/><circle cx="166" cy="212" r="11" fill="#007afc"/>
+    <circle cx="132" cy="212" r="11" fill="#43aacf"/><circle cx="166" cy="212" r="11" fill="#43aacf"/>
     <path d="M214,226 C264,148 416,148 462,246 C416,348 264,348 214,274 Z" fill="#007afc" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <line x1="276" y1="184" x2="276" y2="316" stroke="#014aa8" stroke-width="18"/>
     <line x1="336" y1="176" x2="336" y2="324" stroke="#fdd048" stroke-width="18"/>
-    <circle cx="416" cy="248" r="28" fill="#014aa8" stroke="#0f172a" stroke-width="7"/><circle cx="416" cy="248" r="14" fill="#007afc"/>
+    <circle cx="416" cy="248" r="28" fill="#014aa8" stroke="#0f172a" stroke-width="7"/><circle cx="416" cy="248" r="14" fill="#43aacf"/>
   </g>
   
 </svg>

@@ -1,11 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { CheckCircle2, Circle, Layers, Sparkles } from 'lucide-react';
 import {
   MEGA_DEX_CATALOG,
+  getEffectiveMegaLevel,
   getMegaDisplayName,
+  getMegaFormDisplayLabel,
+  getMegaFormSpriteUrl,
   getMegaLevelLabel,
   getMegaSpriteUrl,
   getMegaUnavailableReason,
+  getObtainedMegaFormCount,
+  isMegaEntryObtained,
   type MegaEntry,
   type MegaLevel,
 } from '../data/megaGigaDex';
@@ -23,6 +28,7 @@ import { translateRegionalLocationText } from '../i18n/dynamicTranslator';
 import { DexSpeciesCard } from './DexSpeciesCard';
 import { DexGenerationAccordion } from './DexGenerationAccordion';
 import { DexFilterBar } from './DexFilterBar';
+import { ModalSheet } from './ModalSheet';
 
 interface MegaDexPanelProps {
   category: FilterCategory;
@@ -73,8 +79,9 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
   const isShiny = category === 'shiny';
   const [viewTab, setViewTab] = useState<MegaViewTab>('generaciones');
   const [search, setSearch] = useState('');
+  const [activeFormsEntry, setActiveFormsEntry] = useState<MegaEntry | null>(null);
   const [filterMode, setFilterMode] = useState<MegaFilterMode>(() =>
-    MEGA_DEX_CATALOG.some((m) => !obtained[m.id]) ? 'missing' : 'all'
+    MEGA_DEX_CATALOG.some((m) => !isMegaEntryObtained(m, obtained)) ? 'missing' : 'all'
   );
   const [expandedGens, setExpandedGens] = useState<Record<string, boolean>>({
     kanto: true,
@@ -94,8 +101,8 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
     let level4Count = 0;
     let notMaxCount = 0;
     for (const m of MEGA_DEX_CATALOG) {
-      if (obtained[m.id]) obtainedCount++;
-      const lv = megaLevels[m.id] ?? 0;
+      if (isMegaEntryObtained(m, obtained)) obtainedCount++;
+      const lv = getEffectiveMegaLevel(m, megaLevels);
       if (lv === 4) level4Count++;
       else if (lv === 3) level3Count++;
       if (lv < 4) notMaxCount++;
@@ -111,8 +118,8 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
   }, [obtained, megaLevels]);
 
   const matchesItem = (m: MegaEntry): boolean => {
-    const has = Boolean(obtained[m.id]);
-    const lv = megaLevels[m.id] ?? 0;
+    const has = isMegaEntryObtained(m, obtained);
+    const lv = getEffectiveMegaLevel(m, megaLevels);
     if (filterMode === 'missing' && has) return false;
     if (filterMode === 'obtained' && !has) return false;
     if (filterMode === 'level4' && lv < 4) return false;
@@ -124,10 +131,18 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
     const disp = getMegaDisplayName(m, lang);
     const baseEs = getLocalizedSpeciesNameById(m.dexId, 'es');
     const baseJa = getLocalizedSpeciesNameById(m.dexId, 'ja');
+    const matchesForm = Boolean(
+      m.forms?.some(
+        (f) =>
+          normalizeToken(f.label).includes(q) ||
+          normalizeToken(getMegaFormDisplayLabel(f.label, lang)).includes(q)
+      )
+    );
     return (
       normalizeToken(disp).includes(q) ||
       normalizeToken(baseEs).includes(q) ||
       baseJa.includes(search.trim()) ||
+      matchesForm ||
       String(m.dexId) === q ||
       String(m.dexId).padStart(4, '0').includes(q) ||
       normalizeToken(m.region).includes(q)
@@ -138,8 +153,8 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
     const list = MEGA_DEX_CATALOG.filter(matchesItem);
     if (filterMode === 'all') {
       return [...list].sort((a, b) => {
-        const aHas = obtained[a.id] ? 1 : 0;
-        const bHas = obtained[b.id] ? 1 : 0;
+        const aHas = isMegaEntryObtained(a, obtained) ? 1 : 0;
+        const bHas = isMegaEntryObtained(b, obtained) ? 1 : 0;
         if (aHas !== bHas) return aHas - bHas;
         return a.dexId - b.dexId;
       });
@@ -151,7 +166,7 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
     () =>
       MEGA_GENERATION_ORDER.map((g) => {
         const allInGen = MEGA_DEX_CATALOG.filter((m) => m.region === g.region);
-        const obtainedInGen = allInGen.filter((m) => Boolean(obtained[m.id])).length;
+        const obtainedInGen = allInGen.filter((m) => isMegaEntryObtained(m, obtained)).length;
         const visibleInGen = allInGen.filter(matchesItem);
         const title =
           lang === 'ja'
@@ -176,14 +191,33 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
   };
 
   const renderMegaCard = (m: MegaEntry) => {
-    const has = Boolean(obtained[m.id]);
+    const hasForms = Boolean(m.forms && m.forms.length > 0);
+    const has = isMegaEntryObtained(m, obtained);
     const isWanted = !has;
-    const level: MegaLevel = megaLevels[m.id] ?? 0;
+    const level: MegaLevel = getEffectiveMegaLevel(m, megaLevels);
     const nextLevel = ((level + 1) % 5) as MegaLevel;
     const name = getMegaDisplayName(m, lang);
     const rawGeo = getSpeciesLocationHint(m.dexId);
     const localizedGeo = rawGeo ? translateRegionalLocationText(rawGeo, lang) : undefined;
     const unavailableReason = getMegaUnavailableReason(m, category);
+    const obtainedFormsCount = hasForms ? getObtainedMegaFormCount(m, obtained) : 0;
+    const totalFormsCount = m.forms?.length ?? 0;
+
+    // For multi-form Megas, show the first obtained form sprite (if any), else primary form
+    const previewForm = hasForms
+      ? m.forms!.find((f) => Boolean(obtained[f.id])) ?? m.forms![0]
+      : null;
+    const spriteUrl = previewForm
+      ? getMegaFormSpriteUrl(previewForm, m.dexId, isShiny)
+      : getMegaSpriteUrl(m, isShiny);
+
+    const handleCardPress = () => {
+      if (hasForms) {
+        setActiveFormsEntry(m);
+        return;
+      }
+      onToggleObtained(m.id, name, !has);
+    };
 
     return (
       <DexSpeciesCard
@@ -192,29 +226,53 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
         visualRegion={m.region}
         highlighted={isWanted}
         checked={has}
-        spriteUrl={getMegaSpriteUrl(m, isShiny)}
+        spriteUrl={spriteUrl}
         fallbackSpriteUrl={getPokemonSpriteUrl(m.dexId, isShiny)}
         title={name}
         localizedGeoHint={localizedGeo}
         unavailableReason={unavailableReason}
-        readOnly={readOnly}
-        onPress={() => onToggleObtained(m.id, name, !has)}
+        readOnly={readOnly && !hasForms}
+        onPress={handleCardPress}
         lang={lang}
         footer={
-          <button
-            type="button"
-            disabled={readOnly}
-            onClick={() => onChangeMegaLevel(m.id, name, nextLevel)}
-            title={t(
-              'Pulsa para cambiar el Nivel Mega (Sin reg. · Nv.1 · Nv.2 · Nv.3 · Nv.4 Super)',
-              'Tap to cycle Mega Level (Unreg. · Lv.1 · Lv.2 · Lv.3 · Lv.4 Super)',
-              'タップしてメガレベルを切替（未登録・Lv.1・Lv.2・Lv.3・Lv.4）'
+          <div className="w-full space-y-1">
+            {hasForms && (
+              <button
+                type="button"
+                onClick={() => setActiveFormsEntry(m)}
+                className={`w-full px-1.5 py-0.5 rounded-full text-[9px] font-bold border transition active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap truncate ${
+                  obtainedFormsCount > 0
+                    ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/35'
+                    : 'bg-zinc-100 text-zinc-600 border-zinc-200/80 hover:border-zinc-300'
+                }`}
+              >
+                <Layers className="w-2.5 h-2.5 shrink-0" />
+                <span className="truncate">
+                  {obtainedFormsCount > 0
+                    ? t(
+                        `Formas ${obtainedFormsCount}/${totalFormsCount}`,
+                        `Forms ${obtainedFormsCount}/${totalFormsCount}`,
+                        `フォルム ${obtainedFormsCount}/${totalFormsCount}`
+                      )
+                    : t('+ Forma', '+ Form', '+ フォルム')}
+                </span>
+              </button>
             )}
-            className={`w-full px-1.5 py-0.5 rounded-full text-[9px] font-bold border transition active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap truncate ${MEGA_LEVEL_STYLES[level]}`}
-          >
-            <Sparkles className="w-2.5 h-2.5 shrink-0" />
-            <span className="truncate">{getMegaLevelLabel(level, lang)}</span>
-          </button>
+            <button
+              type="button"
+              disabled={readOnly}
+              onClick={() => onChangeMegaLevel(m.id, name, nextLevel)}
+              title={t(
+                'Pulsa para cambiar el Nivel Mega (Sin reg. · Nv.1 · Nv.2 · Nv.3 · Nv.4 Super)',
+                'Tap to cycle Mega Level (Unreg. · Lv.1 · Lv.2 · Lv.3 · Lv.4 Super)',
+                'タップしてメガレベルを切替（未登録・Lv.1・Lv.2・Lv.3・Lv.4）'
+              )}
+              className={`w-full px-1.5 py-0.5 rounded-full text-[9px] font-bold border transition active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap truncate ${MEGA_LEVEL_STYLES[level]}`}
+            >
+              <Sparkles className="w-2.5 h-2.5 shrink-0" />
+              <span className="truncate">{getMegaLevelLabel(level, lang)}</span>
+            </button>
+          </div>
         }
       />
     );
@@ -289,6 +347,75 @@ export const MegaDexPanel: React.FC<MegaDexPanelProps> = ({
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
           {filteredAll.map(renderMegaCard)}
         </div>
+      )}
+
+      {activeFormsEntry && activeFormsEntry.forms && (
+        <ModalSheet
+          title={`${t('N.°', 'No.')} ${String(activeFormsEntry.dexId).padStart(4, '0')} ${getMegaDisplayName(activeFormsEntry, lang)}`}
+          subtitle={t(
+            'Marca las formas que ya tienes registradas',
+            'Mark the forms you have already registered',
+            '登録済みのフォルムを選択してください'
+          )}
+          leadingVisual={
+            <img
+              src={getMegaSpriteUrl(activeFormsEntry, isShiny)}
+              alt={getMegaDisplayName(activeFormsEntry, lang)}
+              className="w-11 h-11 object-contain rounded-xl bg-zinc-100 border border-zinc-200 p-1 shrink-0"
+            />
+          }
+          onClose={() => setActiveFormsEntry(null)}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {activeFormsEntry.forms.map((form) => {
+              const formHas = Boolean(obtained[form.id]);
+              const formLabel = getMegaFormDisplayLabel(form.label, lang);
+              const fullLabel = `${getMegaDisplayName(activeFormsEntry, lang)} (${formLabel})`;
+              return (
+                <button
+                  key={form.id}
+                  type="button"
+                  disabled={readOnly}
+                  onClick={() => onToggleObtained(form.id, fullLabel, !formHas)}
+                  className={`p-2.5 rounded-2xl border flex flex-col items-center gap-1.5 text-center transition active:scale-95 ${
+                    formHas
+                      ? 'bg-emerald-500/12 border-emerald-500/45 text-zinc-900'
+                      : 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:border-zinc-300'
+                  }`}
+                >
+                  <div className="w-full flex items-center justify-end">
+                    {formHas ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-zinc-400 shrink-0" />
+                    )}
+                  </div>
+                  <img
+                    src={getMegaFormSpriteUrl(form, activeFormsEntry.dexId, isShiny)}
+                    alt={fullLabel}
+                    className="w-16 h-16 object-contain"
+                    onError={(e) => {
+                      const fb = getPokemonSpriteUrl(activeFormsEntry.dexId, isShiny);
+                      if (e.currentTarget.src !== fb) e.currentTarget.src = fb;
+                    }}
+                  />
+                  <div className="text-[11px] font-bold leading-tight">{formLabel}</div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${
+                      formHas
+                        ? 'bg-emerald-500/20 text-emerald-600'
+                        : 'bg-zinc-200/80 text-zinc-600'
+                    }`}
+                  >
+                    {formHas
+                      ? t('Obtenida', 'Obtained', '所持済')
+                      : t('Me falta', 'Missing', '未所持')}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </ModalSheet>
       )}
     </div>
   );

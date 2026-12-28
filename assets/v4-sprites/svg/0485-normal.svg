@@ -11,7 +11,7 @@
     <ellipse cx="256" cy="296" rx="126" ry="92" fill="#814027" stroke="#0f172a" stroke-width="10"/>
     <circle cx="196" cy="284" r="22" fill="#ce5e0d"/><circle cx="316" cy="284" r="22" fill="#ce5e0d"/>
     <rect x="176" y="164" width="160" height="102" rx="28" fill="#b6babe" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="218" cy="212" r="14" fill="#814027"/><circle cx="294" cy="212" r="14" fill="#814027"/>
+    <circle cx="218" cy="212" r="14" fill="#a04b27"/><circle cx="294" cy="212" r="14" fill="#a04b27"/>
   </g>
   
 </svg>

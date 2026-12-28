@@ -15,7 +15,7 @@
     <rect x="176" y="254" width="160" height="130" rx="52" fill="#99652e" stroke="#0f172a" stroke-width="7"/>
     <line x1="256" y1="254" x2="256" y2="384" stroke="#0f172a" stroke-width="6" opacity="0.35"/>
     <line x1="178" y1="318" x2="334" y2="318" stroke="#0f172a" stroke-width="6" opacity="0.35"/>
-    <polygon points="196,174 256,136 316,174 310,248 202,248" fill="#73aace" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="196,174 256,136 316,174 310,248 202,248" fill="#8accf9" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="212,188 244,196 238,210 212,204" fill="#991b1b"/><polygon points="300,188 268,196 274,210 300,204" fill="#991b1b"/>
     <circle cx="224" cy="195" r="3.5" fill="#fff"/><circle cx="288" cy="195" r="3.5" fill="#fff"/>
     <g><polygon points="256,126 204,96 204,154" fill="#22c55e" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#22c55e" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#fef08a" stroke="#0f172a" stroke-width="6"/></g>

@@ -7,6 +7,7 @@ import {
   getLocalizedSpeciesName,
   getPokemonSpriteUrl,
 } from '../data/pokedex';
+import { getSpeciesFormTagSpriteUrl } from '../data/pokemonForms';
 import { type PokemonTypeId } from '../data/showcaseSizes';
 import { getFormVariantsForDex } from '../data/pokemonCombatStats';
 import { normalizeToken } from '../data/vivillon';
@@ -27,8 +28,7 @@ import {
   upsertTop5Candidate,
 } from '../engine/showcaseTop5Engine';
 import {
-  translateEventText,
-  translateFormVariantLabel as translateFormVariantLabelShared,
+  translateCombatFormLabel,
   translatePokemonTypeName,
 } from '../i18n/dynamicTranslator';
 import { tr, useI18n } from '../i18n/useI18n';
@@ -100,35 +100,18 @@ function translateShowcaseOverlayToast(msg: string, lang: AppLanguage): string {
   return msg;
 }
 
-function translateFormVariantLabel(label: string, lang: AppLanguage): string {
-  if (lang === 'es' || !label) return label;
-  if (lang === 'ja') return translateFormVariantLabelShared(label, 'ja');
-  return translateEventText(label, 'en')
-    .replace(/^(.+?)\s+de Paldea\s*\(Combate\)$/i, 'Paldean $1 (Combat)')
-    .replace(/^(.+?)\s+de Paldea\s*\(Ardiente\)$/i, 'Paldean $1 (Blaze)')
-    .replace(/^(.+?)\s+de Paldea\s*\(Acuática\)$/i, 'Paldean $1 (Aqua)')
-    .replace(/^Mewtwo Acorazado$/i, 'Armored Mewtwo')
-    .replace(/^Deoxys Ataque$/i, 'Deoxys Attack')
-    .replace(/^Deoxys Defensa$/i, 'Deoxys Defense')
-    .replace(/^Deoxys Velocidad$/i, 'Deoxys Speed')
-    .replace(/\bOrigen$/i, 'Origin')
-    .replace(/^Shaymin Cielo$/i, 'Shaymin Sky')
-    .replace(/\bTótem$/i, 'Therian')
-    .replace(/^Kyurem Negro$/i, 'Black Kyurem')
-    .replace(/^Kyurem Blanco$/i, 'White Kyurem')
-    .replace(/\bExtragrande$/i, 'Super')
-    .replace(/\bPequeño$/i, 'Small')
-    .replace(/\bGrande$/i, 'Large')
-    .replace(/^(Pumpkaboo|Gourgeist)\s+Normal$/i, '$1 Average')
-    .replace(/^Hoopa Desatado$/i, 'Hoopa Unbound')
-    .replace(/^Lycanroc Diurno$/i, 'Lycanroc Midday')
-    .replace(/^Lycanroc Nocturno$/i, 'Lycanroc Midnight')
-    .replace(/^Lycanroc Crepuscular$/i, 'Lycanroc Dusk')
-    .replace(/^Necrozma Melena Crepuscular$/i, 'Dusk Mane Necrozma')
-    .replace(/^Necrozma Alas del Alba$/i, 'Dawn Wings Necrozma')
-    .replace(/^Zacian Espada Suprema$/i, 'Crowned Sword Zacian')
-    .replace(/^Zamazenta Escudo Supremo$/i, 'Crowned Shield Zamazenta')
-    .replace(/^Basculegion Hembra$/i, 'Basculegion Female');
+function localizeShowcaseFormName(
+  label: string,
+  lang: AppLanguage,
+  dexId?: number
+): string {
+  const sp = dexId != null ? POKEDEX_BY_ID.get(dexId) : undefined;
+  return translateCombatFormLabel(
+    label,
+    lang,
+    sp?.name,
+    sp ? getLocalizedSpeciesName(sp, lang) : undefined
+  );
 }
 
 interface ShowcasePanelProps {
@@ -348,11 +331,12 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       savedAt: Date.now(),
     };
     setCandidates((prev) => upsertTop5Candidate(prev, item));
-    const displayName = translateFormVariantLabel(item.name, lang);
+    const displayName = localizeShowcaseFormName(item.name, lang, dexId);
     onToast?.(
       t(
         `Guardado en tu Top 5: ${item.name} (${item.maxPoints} pts)`,
-        `Saved to your Top 5: ${displayName} (${item.maxPoints} pts)`
+        `Saved to your Top 5: ${displayName} (${item.maxPoints} pts)`,
+        `トップ5に保存しました: ${displayName} (${item.maxPoints} pt)`
       )
     );
   };
@@ -649,45 +633,100 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                         : 'bg-zinc-100 text-zinc-700 border-transparent'
                     }`}
                   >
-                    {translateFormVariantLabel(fv.label, lang)} ({fv.heightM}m / {fv.weightKg}kg)
+                    {localizeShowcaseFormName(fv.label, lang, dexId ?? undefined)} ({fv.heightM}m / {fv.weightKg}kg)
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {dexId != null && selectedSpecies && baseSize ? (
-            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/70">
-              <img
-                src={getPokemonSpriteUrl(dexId, false)}
-                alt={getLocalizedSpeciesName(selectedSpecies, lang)}
-                loading="lazy"
-                decoding="async"
-                className="w-11 h-11 object-contain shrink-0"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="font-extrabold text-sm text-zinc-900">
-                  #{formatDexNumber(dexId)} {getLocalizedSpeciesName(selectedSpecies, lang)}
+          {dexId != null && selectedSpecies && baseSize ? (() => {
+            const activeFormVariant = formVariants.find((v) => v.formId === formId);
+            const activeSpriteUrl = formId
+              ? getSpeciesFormTagSpriteUrl(dexId, formId.replace(/_/g, '-'), false)
+              : getPokemonSpriteUrl(dexId, false);
+            const activeTitle = activeFormVariant
+              ? localizeShowcaseFormName(activeFormVariant.label, lang, dexId)
+              : getLocalizedSpeciesName(selectedSpecies, lang);
+            const activeTypeIds = [
+              activeFormVariant?.type1 ?? baseSize.type1,
+              activeFormVariant ? activeFormVariant.type2 : baseSize.type2,
+            ].filter(Boolean) as PokemonTypeId[];
+            const localizedTypes = activeTypeIds.map((tid) => {
+              const meta = POKEMON_TYPES_ES.find((m) => m.id === tid);
+              return meta ? translatePokemonTypeName(meta.label, lang) : tid;
+            });
+            const stdSize = formId ? getEffectiveSpeciesSize(dexId) : null;
+            const sameBaseSizeAsStandard =
+              Boolean(stdSize) &&
+              Math.abs(baseSize.heightM - stdSize!.heightM) < 0.001 &&
+              Math.abs(baseSize.weightKg - stdSize!.weightKg) < 0.001 &&
+              Math.abs(baseSize.xxlMultiplier - stdSize!.xxlMultiplier) < 0.001;
+            const matchesSelectedType =
+              uiMode === 'type' && activeTypeIds.includes(typeFilter);
+
+            return (
+              <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200/70">
+                <img
+                  src={activeSpriteUrl}
+                  alt={activeTitle}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    const fb = getPokemonSpriteUrl(dexId, false);
+                    if (e.currentTarget.src !== fb) e.currentTarget.src = fb;
+                  }}
+                  className="w-12 h-12 object-contain shrink-0"
+                />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="font-extrabold text-sm text-zinc-900 truncate">
+                    #{formatDexNumber(dexId)} {activeTitle}
+                  </div>
+                  <div className="text-[11px] text-zinc-500">
+                    {t('Media', 'Avg', '平均')}: {baseSize.heightM} m · {baseSize.weightKg} kg ·{' '}
+                    {score.sizeCategoryEstimate}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                    {localizedTypes.map((typeLabel) => (
+                      <span
+                        key={typeLabel}
+                        className="px-2 py-0.5 rounded-full bg-zinc-200/80 text-zinc-700 text-[9.5px] font-bold"
+                      >
+                        {typeLabel}
+                      </span>
+                    ))}
+                    {uiMode === 'type' && matchesSelectedType && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 text-[9.5px] font-extrabold">
+                        ✓ {t('Apto para este tipo', 'Eligible for type', 'このタイプ対象')}
+                      </span>
+                    )}
+                    {sameBaseSizeAsStandard && (
+                      <span className="text-[9.5px] text-zinc-400">
+                        {t(
+                          '· mismo tamaño base que la forma normal',
+                          '· same base size as standard form',
+                          '· 通常フォルムと基準サイズ同一'
+                        )}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="text-[11px] text-zinc-500">
-                  {t('Media', 'Avg')}: {baseSize.heightM} m · {baseSize.weightKg} kg ·{' '}
-                  {score.sizeCategoryEstimate}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDexId(null);
+                    setFormId('');
+                    setHeightInput('');
+                    setWeightInput('');
+                    setIsXxl(false);
+                  }}
+                  className="text-[11px] font-bold text-zinc-400 hover:text-zinc-700 px-2 py-1 shrink-0"
+                >
+                  {t('Limpiar', 'Clear', 'クリア')}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setDexId(null);
-                  setHeightInput('');
-                  setWeightInput('');
-                  setIsXxl(false);
-                }}
-                className="text-[11px] font-bold text-zinc-400 hover:text-zinc-700 px-2 py-1"
-              >
-                {t('Limpiar', 'Clear')}
-              </button>
-            </div>
-          ) : (
+            );
+          })() : (
             <div className="p-3 rounded-2xl bg-zinc-50 border border-dashed border-zinc-300/70 text-center text-xs text-zinc-500">
               {t(
                 'Busca y selecciona un Pokémon arriba o usa el flotante XXL con OCR',
@@ -770,7 +809,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold text-zinc-800 flex items-center gap-1.5">
               <Trophy className="w-3.5 h-3.5 text-amber-500" />
-              {strings.showcase.top5Title} · {selectedSpecies.name} ({speciesTop5.length}/5)
+              {strings.showcase.top5Title} · {getLocalizedSpeciesName(selectedSpecies, lang)} ({speciesTop5.length}/5)
             </span>
           </div>
           <div className="space-y-1.5">
@@ -782,7 +821,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                 <div className="min-w-0">
                   <span className="text-amber-600 font-black mr-1.5">#{idx + 1}</span>
                   <span className="font-bold text-zinc-900">
-                    {translateFormVariantLabel(c.name, lang)}
+                    {localizeShowcaseFormName(c.name, lang, c.dexId)}
                   </span>
                   <span className="text-[10px] text-zinc-500 ml-1.5 font-mono">
                     {c.heightM}m · {c.weightKg}kg
@@ -834,7 +873,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
                 <div className="min-w-0">
                   <span className="text-zinc-400 font-bold mr-1.5">#{idx + 1}</span>
                   <span className="font-bold text-zinc-900">
-                    {translateFormVariantLabel(c.name, lang)}
+                    {localizeShowcaseFormName(c.name, lang, c.dexId)}
                   </span>
                   <span className="text-[10px] text-zinc-500 ml-1.5 font-mono">
                     {c.heightM}m · {c.weightKg}kg

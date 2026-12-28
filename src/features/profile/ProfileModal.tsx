@@ -24,6 +24,7 @@ import {
 import {
   TRAINER_AVATARS,
   TRAINER_AVATAR_CATEGORIES,
+  getTrainerAvatarLabel,
   getUnownInitialKey,
   type TrainerAvatarCategory,
 } from '../../data/trainerAvatars';
@@ -97,85 +98,10 @@ const AVATAR_CATEGORY_JA: Record<TrainerAvatarCategory, string> = {
   npc: '博士・トレーナー',
 };
 
-const AVATAR_LABEL_JA: Record<string, string> = {
-  'trainer:red': 'レッド',
-  'trainer:blue': 'グリーン',
-  'trainer:leaf': 'リーフ',
-  'trainer:ethan': 'ヒビキ',
-  'trainer:lyra': 'コトネ',
-  'trainer:silver': 'シルバー',
-  'trainer:brendan': 'ユウキ',
-  'trainer:may': 'ハルカ',
-  'trainer:lucas': 'コウキ',
-  'trainer:dawn': 'ヒカリ',
-  'trainer:hilbert': 'トウヤ',
-  'trainer:hilda': 'トウコ',
-  'trainer:rosa': 'メイ',
-  'trainer:nate': 'キョウヘイ',
-  'trainer:calem': 'カルム',
-  'trainer:victor': 'マサル',
-  'trainer:akari': 'ショウ',
-  'trainer:rei': 'テル',
-  'trainer:cynthia': 'シロナ',
-  'trainer:steven': 'ダイゴ',
-  'trainer:leon': 'ダンデ',
-  'trainer:volo': 'ウォロ',
-  'trainer:lillie': 'リーリエ',
-  'trainer:marnie': 'マリィ',
-  'trainer:nemona': 'ネモ',
-  'trainer:arven': 'ペパー',
-  'trainer:penny': 'ボタン',
-  'trainer:sada': 'オーリム博士',
-  'trainer:rocketgrunt': 'ロケット団したっぱ ♂',
-  'trainer:rocketgruntf': 'ロケット団したっぱ ♀',
-  'trainer:acetrainer': 'エリートトレーナー ♂',
-  'trainer:acetrainerf': 'エリートトレーナー ♀',
-  'trainer:hexmaniac': 'オカルトマニア',
-  'trainer:ballguy': 'ボールガイ',
-};
-
-const AVATAR_LABEL_EN: Record<string, string> = {
-  'trainer:red': 'Red',
-  'trainer:blue': 'Blue',
-  'trainer:leaf': 'Leaf',
-  'trainer:ethan': 'Ethan',
-  'trainer:lyra': 'Lyra',
-  'trainer:silver': 'Silver',
-  'trainer:brendan': 'Brendan',
-  'trainer:may': 'May',
-  'trainer:lucas': 'Lucas (Sinnoh)',
-  'trainer:dawn': 'Dawn',
-  'trainer:hilbert': 'Hilbert',
-  'trainer:hilda': 'Hilda',
-  'trainer:rosa': 'Rosa',
-  'trainer:nate': 'Nate',
-  'trainer:calem': 'Calem',
-  'trainer:victor': 'Victor',
-  'trainer:akari': 'Akari',
-  'trainer:rei': 'Rei',
-  'trainer:cynthia': 'Cynthia',
-  'trainer:steven': 'Steven',
-  'trainer:leon': 'Leon',
-  'trainer:volo': 'Volo',
-  'trainer:lillie': 'Lillie',
-  'trainer:marnie': 'Marnie',
-  'trainer:nemona': 'Nemona',
-  'trainer:arven': 'Arven',
-  'trainer:penny': 'Penny',
-  'trainer:sada': 'Prof. Sada',
-  'trainer:rocketgrunt': 'Rocket Grunt ♂',
-  'trainer:rocketgruntf': 'Rocket Grunt ♀',
-  'trainer:acetrainer': 'Ace Trainer ♂',
-  'trainer:acetrainerf': 'Ace Trainer ♀',
-  'trainer:hexmaniac': 'Hex Maniac',
-  'trainer:ballguy': 'Ball Guy',
-};
-
 function getLocalizedAvatarLabel(id: string, lang: 'es' | 'en' | 'ja'): string | undefined {
   const found = TRAINER_AVATARS.find((item) => item.id === id);
   if (!found) return undefined;
-  if (lang === 'ja') return AVATAR_LABEL_JA[id] ?? AVATAR_LABEL_EN[id] ?? found.label;
-  return lang === 'en' ? (AVATAR_LABEL_EN[id] ?? found.label) : found.label;
+  return getTrainerAvatarLabel(found, lang);
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -589,12 +515,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className="grid grid-cols-4 gap-1.5 max-h-52 overflow-y-auto pr-0.5">
                   {TRAINER_AVATARS.filter((item) => item.category === avatarCategory).map((item) => {
                     const selected = avatarId === item.id;
-                    const displayLabel =
-                      lang === 'ja'
-                        ? (AVATAR_LABEL_JA[item.id] ?? AVATAR_LABEL_EN[item.id] ?? item.label)
-                        : isEn
-                          ? (AVATAR_LABEL_EN[item.id] ?? item.label)
-                          : item.label;
+                    const displayLabel = getTrainerAvatarLabel(item, lang);
                     return (
                       <button
                         key={item.id}

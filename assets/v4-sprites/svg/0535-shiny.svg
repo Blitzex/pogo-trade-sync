@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#535 Tympole Shiny">
   <defs>
     <radialGradient id="p0535_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3a30" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3a30" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3d30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3d30" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0535_s_bg)"/>
@@ -10,7 +10,7 @@
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
     <path d="M312,276 C378,296 392,226 436,248 C416,326 356,336 302,312 Z" fill="#ebcb71" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <circle cx="152" cy="248" r="38" fill="#ebcb71" stroke="#0f172a" stroke-width="8"/><circle cx="322" cy="248" r="38" fill="#ebcb71" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="236" cy="256" r="88" fill="#edd6a9" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="236" cy="256" r="88" fill="#fff7c4" stroke="#0f172a" stroke-width="10"/>
     <path d="M188,216 Q212,196 232,216 M244,216 Q264,196 288,216" fill="none" stroke="#cca956" stroke-width="10" stroke-linecap="round"/>
     <circle cx="208" cy="248" r="12" fill="#cca956"/><circle cx="264" cy="248" r="12" fill="#cca956"/>
   </g>

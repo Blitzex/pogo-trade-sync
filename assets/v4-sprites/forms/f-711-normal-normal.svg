@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#711 Gourgeist (Normal)">
   <defs>
     <radialGradient id="f_f_711_normal_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2f2b" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2f2b" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3318" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3318" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#f_f_711_normal_n_bg)"/>
@@ -10,11 +10,11 @@
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
     <path d="M214,136 C126,76 58,156 88,264 C104,296 146,276 132,236" fill="none" stroke="#7a6148" stroke-width="26" stroke-linecap="round"/>
     <path d="M298,136 C386,76 454,156 424,264 C408,296 366,276 380,236" fill="none" stroke="#7a6148" stroke-width="26" stroke-linecap="round"/>
-    <ellipse cx="256" cy="342" rx="116" ry="72" fill="#fda58e" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="216" cy="342" r="18" fill="#e8ab22" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="342" r="18" fill="#e8ab22" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="256" cy="342" rx="116" ry="72" fill="#e8ab22" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="216" cy="342" r="18" fill="#fed17c" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="342" r="18" fill="#fed17c" stroke="#0f172a" stroke-width="5"/>
     <polygon points="222,196 290,196 306,296 206,296" fill="#7a6148" stroke="#0f172a" stroke-width="9"/>
     <circle cx="256" cy="148" r="46" fill="#7a6148" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="238" cy="146" r="10" fill="#e8ab22"/><circle cx="274" cy="146" r="10" fill="#e8ab22"/>
+    <circle cx="238" cy="146" r="10" fill="#fed17c"/><circle cx="274" cy="146" r="10" fill="#fed17c"/>
   </g>
   
 </svg>

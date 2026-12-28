@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#424 Ambipom Shiny">
   <defs>
     <radialGradient id="p0424_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2737" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2737" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f2736" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2736" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0424_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <path d="M196,326 C116,296 106,176 146,146" fill="none" stroke="#bb5998" stroke-width="18" stroke-linecap="round"/>
-    <path d="M316,326 C396,296 406,176 366,146" fill="none" stroke="#bb5998" stroke-width="18" stroke-linecap="round"/>
+    <path d="M196,326 C116,296 106,176 146,146" fill="none" stroke="#e06bb1" stroke-width="18" stroke-linecap="round"/>
+    <path d="M316,326 C396,296 406,176 366,146" fill="none" stroke="#e06bb1" stroke-width="18" stroke-linecap="round"/>
     <circle cx="146" cy="136" r="38" fill="#e2ceb5" stroke="#0f172a" stroke-width="8"/><circle cx="366" cy="136" r="38" fill="#e2ceb5" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="256" cy="316" rx="76" ry="74" fill="#bb5998" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="256" cy="196" r="64" fill="#bb5998" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="316" rx="76" ry="74" fill="#e06bb1" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="196" r="64" fill="#e06bb1" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="256" cy="212" rx="48" ry="32" fill="#e2ceb5"/>
     <circle cx="232" cy="192" r="10" fill="#1e293b"/><circle cx="280" cy="192" r="10" fill="#1e293b"/>
   </g>

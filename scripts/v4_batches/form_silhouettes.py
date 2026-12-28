@@ -343,8 +343,14 @@ VIVILLON_PATTERN_PALETTES: Dict[str, Tuple[str, str, str, str]] = {
 }
 
 
-def build_vivillon_pattern(pattern_id: str, c1: str, c2: str, c3: str, eye: str) -> List[str]:
+def build_vivillon_pattern(
+    pattern_id: str, c1: str, c2: str, c3: str, eye: str, shiny: bool = False
+) -> List[str]:
     wp, ws, wa, _ = VIVILLON_PATTERN_PALETTES.get(pattern_id, (c1, c2, c3, ""))
+    # Authentic Vivillon body color: dark slate-gray in Normal, crisp pure white in Shiny!
+    body_col = "#f8fafc" if shiny else "#475569"
+    head_col = "#ffffff" if shiny else "#334155"
+    eye_col = "#0f172a" if shiny else "#facc15"
     return [
         # Upper broad mosaic wings
         f'<path d="M242,242 C164,96 52,116 68,226 C78,274 156,284 242,276 Z" fill="{wp}" stroke="{S}" stroke-width="10"/>',
@@ -357,10 +363,10 @@ def build_vivillon_pattern(pattern_id: str, c1: str, c2: str, c3: str, eye: str)
         f'<rect x="158" y="196" width="32" height="32" rx="6" fill="{wa}" stroke="{S}" stroke-width="5"/>',
         f'<rect x="360" y="168" width="38" height="38" rx="6" fill="{ws}" stroke="{S}" stroke-width="5"/>',
         f'<rect x="322" y="196" width="32" height="32" rx="6" fill="{wa}" stroke="{S}" stroke-width="5"/>',
-        # Vivillon body & head (white in Shiny, dark gray in Normal via c1)
-        f'<ellipse cx="256" cy="296" rx="28" ry="74" fill="{c1}" stroke="{S}" stroke-width="9"/>',
-        f'<circle cx="256" cy="196" r="36" fill="{c1}" stroke="{S}" stroke-width="9"/>',
-        f'<circle cx="242" cy="192" r="9" fill="{eye}"/><circle cx="270" cy="192" r="9" fill="{eye}"/>',
+        # Vivillon body & head: crisp pure WHITE in Shiny, dark GRAY in Normal
+        f'<ellipse cx="256" cy="296" rx="28" ry="74" fill="{body_col}" stroke="{S}" stroke-width="9"/>',
+        f'<circle cx="256" cy="196" r="36" fill="{head_col}" stroke="{S}" stroke-width="9"/>',
+        f'<circle cx="242" cy="192" r="9" fill="{eye_col}"/><circle cx="270" cy="192" r="9" fill="{eye_col}"/>',
     ]
 
 
@@ -665,7 +671,7 @@ def build_form_silhouette(form_id: str, c1: str, c2: str, c3: str, eye: str, shi
     if form_id == "f-645-totem":
         return build_therian_beast(c1, c2, c3, eye)
     if form_id.startswith("f-666-"):
-        return build_vivillon_pattern(form_id[6:], c1, c2, c3, eye)
+        return build_vivillon_pattern(form_id[6:], c1, c2, c3, eye, shiny=shiny)
     if form_id.startswith("f-869-"):
         rest = form_id[6:]
         for sweet in ALCREMIE_SWEET_COLORS:

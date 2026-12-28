@@ -129,13 +129,14 @@ def resolve_authentic_pair(
 
     def pick_cluster(target_hex: str, max_idx: int, max_cost: float, allow_reuse: bool = False) -> int:
         target_rgb = _parse_hex(target_hex)
+        _, ts, tv = _to_hsv(target_rgb)
+        target_chromatic = ts > 0.30 and tv > 0.28
         best_i = -1
         best_cost = 1e9
         for i in range(min(max_idx, len(parsed))):
             if not allow_reuse and i in used_indices:
                 continue
-            # Slight preference for larger area clusters when hue matches equally well
-            area_bonus = 0.02 * i
+            area_bonus = 0.008 * i
             cost = _color_role_cost(target_rgb, parsed[i][0]) + area_bonus
             if cost < best_cost:
                 best_cost = cost
@@ -144,19 +145,27 @@ def resolve_authentic_pair(
             if best_i not in used_indices:
                 used_indices.append(best_i)
             return best_i
-        # Fallback: pick strongest unused cluster (preferring chromatic / shiny-shifted ones for accents)
+        # Fallback: if target is chromatic, prefer strongest unused CHROMATIC cluster (never collapse onto white cloud/belly!)
+        if target_chromatic:
+            for i in range(len(parsed)):
+                if i in used_indices:
+                    continue
+                _, cs, cv = _to_hsv(parsed[i][0])
+                if cs >= 0.24 and cv >= 0.22:
+                    used_indices.append(i)
+                    return i
         for i in range(len(parsed)):
             if i not in used_indices:
                 used_indices.append(i)
                 return i
         return 0
 
-    # c1 (main body): search across top 5 area clusters by HSV hue family (fixes Dondozo & belly-heavy sprites!)
-    i1 = pick_cluster(fb_c1, max_idx=5, max_cost=0.52)
+    # c1 (main body): search across ALL clusters by HSV hue family so huge white clouds (Thundurus/Landorus) never hijack body color!
+    i1 = pick_cluster(fb_c1, max_idx=len(parsed), max_cost=0.56)
     # c2 (secondary markings/belly/wings): search across all clusters by HSV role
     i2 = pick_cluster(fb_c2, max_idx=len(parsed), max_cost=0.58)
-    # c3 (accent: fins/whiskers/claws/crest): prefer matching hue, or if invented pick strongest shiny-shifting cluster!
-    i3 = pick_cluster(fb_c3, max_idx=len(parsed), max_cost=0.55)
+    # c3 (accent: fins/whiskers/claws/crest): prefer matching hue, or strongest unused cluster
+    i3 = pick_cluster(fb_c3, max_idx=len(parsed), max_cost=0.56)
 
     # Eye: keep crisp dark pupils (#0f172a / #1e293b / #334155) intact, otherwise match authentic accent color
     eye_rgb = _parse_hex(fb_eye)

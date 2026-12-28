@@ -13,7 +13,7 @@
     <path d="M196,386 L222,256 L290,256 L316,386 Z" fill="#71d354" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <circle cx="256" cy="184" r="58" fill="#71d354" stroke="#0f172a" stroke-width="9"/>
     <polygon points="222,136 256,88 290,136" fill="#71d354" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="232" cy="184" r="10" fill="#fb4e62"/><circle cx="280" cy="184" r="10" fill="#fb4e62"/>
+    <circle cx="232" cy="184" r="10" fill="#e4fda5"/><circle cx="280" cy="184" r="10" fill="#e4fda5"/>
   </g>
   
 </svg>

@@ -19,6 +19,7 @@ import {
   ChevronRight,
   ClipboardList,
   Gift,
+  Globe,
 } from 'lucide-react';
 import {
   POKEDEX_BY_ID,
@@ -26,13 +27,22 @@ import {
   getLocalizedSpeciesNameById,
   getPokemonSpriteUrl,
 } from '../../data/pokedex';
+import { getSpeciesLocationHint } from '../../data/regionalLocations';
 import { getFormVariantsForDex } from '../../data/pokemonCombatStats';
-import { UNOWN_ALPHABET, getFormAssetUrl } from '../../data/pokemonForms';
+import { UNOWN_ALPHABET, getFormAssetUrl, getSpeciesSpriteForNotes } from '../../data/pokemonForms';
+import { DEFAULT_COSTUMES, getCostumeIconUrl } from '../../data/costumes';
+import { getV4UnownSpriteUrl, isV4SpritesEnabled } from '../../services/v4SpritesFlagService';
 import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
+import { REGION_VISUAL_THEMES } from '../../components/PokedexGrid';
 import { analyzeRaidBoss } from '../raids/raidEngine';
 import { getDateLocale, useI18n } from '../../i18n/useI18n';
-import { translateDateRangeText, translateEventText } from '../../i18n/dynamicTranslator';
+import {
+  translateDateRangeText,
+  translateEventSpawnName,
+  translateEventText,
+  translateRegionalLocationText,
+} from '../../i18n/dynamicTranslator';
 import { copyTextToClipboard } from '../../services/storageService';
 import {
   loadCachedRemoteEventsSync,
@@ -83,24 +93,28 @@ const INTEREST_OPTIONS: {
   id: EventInterestLevel;
   labelEs: string;
   labelEn: string;
+  labelJa: string;
   style: string;
 }[] = [
   {
     id: 'priority',
     labelEs: '🔥 Prioridad',
     labelEn: '🔥 Priority',
+    labelJa: '🔥 最優先',
     style: 'bg-amber-500/22 text-amber-400 border-amber-500/60 shadow-xs',
   },
   {
     id: 'interested',
     labelEs: '⭐ Interesa',
     labelEn: '⭐ Interested',
+    labelJa: '⭐ 気になる',
     style: 'bg-sky-500/22 text-sky-400 border-sky-500/60 shadow-xs',
   },
   {
     id: 'skip',
     labelEs: '✕ Paso',
     labelEn: '✕ Skip',
+    labelJa: '✕ スキップ',
     style: 'bg-rose-500/20 text-rose-400 border-rose-500/55 shadow-xs',
   },
 ];
@@ -168,44 +182,13 @@ function localizeCustomEntryDisplayName(
   rawName: string,
   lang: AppLanguage
 ): string {
-  if (lang !== 'ja') return localizeEventCopy(rawName, lang);
-  const raw = rawName.trim();
-  const translatedWhole = localizeEventCopy(raw, 'ja');
-  const jaSp = getLocalizedSpeciesNameById(dexId, 'ja');
   const baseSp = POKEDEX_BY_ID.get(dexId)?.name ?? '';
-  if (!baseSp) return translatedWhole;
-  if (raw.toLowerCase() === baseSp.toLowerCase()) return jaSp;
-  const esc = baseSp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // Handle "Mega <Species>"
-  if (new RegExp(`^Mega\\s+${esc}$`, 'i').test(raw)) {
-    return `メガ${jaSp}`;
-  }
-  // Handle "<Species> de Alola/Galar/Hisui/Paldea (...)"
-  const regMatch = raw.match(new RegExp(`^${esc}\\s+de\\s+(Alola|Galar|Hisui|Paldea)(.*)$`, 'i'));
-  if (regMatch) {
-    const regJa: Record<string, string> = {
-      alola: 'アローラ',
-      galar: 'ガラル',
-      hisui: 'ヒスイ',
-      paldea: 'パルデア',
-    };
-    const prefix = regJa[regMatch[1].toLowerCase()] ?? '';
-    const rest = regMatch[2].trim();
-    return rest ? `${prefix}${jaSp}${localizeEventCopy(rest, 'ja')}` : `${prefix}${jaSp}`;
-  }
-  // If translateEventText already produced a complete Japanese name (e.g. "パーティーシルクハットピカチュウ")
-  if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(translatedWhole) && !new RegExp(`\\b${esc}\\b`, 'i').test(translatedWhole)) {
-    return translatedWhole;
-  }
-  // Replace the Western species name with Japanese species name while keeping translated suffix
-  const replaced = translatedWhole.replace(new RegExp(`\\b${esc}\\b`, 'i'), jaSp);
-  if (replaced !== translatedWhole) return replaced;
-  const stripped = raw.replace(new RegExp(`^${esc}\\s*`, 'i'), '').trim();
-  return stripped ? `${jaSp} ${localizeEventCopy(stripped, 'ja')}` : jaSp;
+  const localizedSp = getLocalizedSpeciesNameById(dexId, lang, baseSp);
+  return translateEventSpawnName(rawName, lang, baseSp, localizedSp);
 }
 
 function localizeEventCopy(raw: string, lang: AppLanguage): string {
-  if (lang === 'es' || !raw) return raw;
+  if (!raw) return raw;
   const exact = EN_EVENT_CATALOG_COPY[raw];
   if (lang === 'en' && exact) return exact;
   const direct = translateEventText(raw, lang);
@@ -219,6 +202,69 @@ function localizeEventCopy(raw: string, lang: AppLanguage): string {
       .join(' · ');
   }
   return direct;
+}
+
+function resolveV4CustomEventSprite(
+  dexId: number,
+  displayName: string,
+  customIconFile?: string,
+  customIconUrl?: string
+): string {
+  if (customIconFile) {
+    const exactByFile = DEFAULT_COSTUMES.find((c) => c.iconFile === customIconFile);
+    if (exactByFile) {
+      return getCostumeIconUrl(exactByFile, false) ?? getPokemonSpriteUrl(dexId, false);
+    }
+  }
+  const hint = normalizeToken(`${displayName} ${customIconUrl ?? ''}`);
+  const dexCostumes = DEFAULT_COSTUMES.filter((c) => c.dexId === dexId);
+  if (dexCostumes.length > 0) {
+    const keywordMatch =
+      (hint.includes('chistera') || hint.includes('top hat')
+        ? dexCostumes.find((c) => normalizeToken(c.costumeName).includes('chistera') || c.id.includes('jan-2023'))
+        : undefined) ??
+      (hint.includes('lazo') || hint.includes('ribbon') || hint.includes('bow')
+        ? dexCostumes.find((c) => normalizeToken(c.costumeName).includes('lazo') || c.id.includes('jan-2024'))
+        : undefined) ??
+      (hint.includes('ano nuevo') || hint.includes('new year')
+        ? dexCostumes.find((c) => normalizeToken(c.eventHint).includes('ano nuevo') || c.id.includes('jan-2022'))
+        : undefined) ??
+      (hint.includes('fiesta') || hint.includes('party')
+        ? dexCostumes.find((c) => normalizeToken(c.costumeName).includes('fiesta') || c.id.includes('jan-2020'))
+        : undefined) ??
+      (hint.includes('invernal') || hint.includes('winter')
+        ? dexCostumes.find((c) => c.id.includes('winter') || normalizeToken(c.costumeName).includes('invierno'))
+        : undefined) ??
+      (hint.includes('festivo') || hint.includes('navid') || hint.includes('holiday') || hint.includes('santa')
+        ? dexCostumes.find((c) => c.id.includes('holiday') || normalizeToken(c.costumeName).includes('navid'))
+        : undefined) ??
+      (hint.includes('flores') || hint.includes('flower crown')
+        ? dexCostumes.find((c) => normalizeToken(c.costumeName).includes('corona de flores'))
+        : undefined) ??
+      (hint.includes('bruja') || hint.includes('witch')
+        ? dexCostumes.find((c) => normalizeToken(c.costumeName).includes('bruja'))
+        : undefined) ??
+      (hint.includes('halloween')
+        ? dexCostumes.find((c) => c.id.includes('halloween') || c.id.includes('fall'))
+        : undefined);
+    if (keywordMatch) {
+      return getCostumeIconUrl(keywordMatch, false) ?? getPokemonSpriteUrl(dexId, false);
+    }
+  }
+  const regionalNote = hint.includes('alola')
+    ? 'alola'
+    : hint.includes('galar')
+      ? 'galar'
+      : hint.includes('hisui')
+        ? 'hisui'
+        : hint.includes('paldea')
+          ? 'paldea'
+          : hint.includes('origen') || hint.includes('origin')
+            ? 'origen'
+            : null;
+  return regionalNote
+    ? getSpeciesSpriteForNotes(dexId, [regionalNote], false)
+    : getPokemonSpriteUrl(dexId, false);
 }
 
 function isRaidSection(section: { id: string; title: string }): boolean {
@@ -704,194 +750,259 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
     } = opts;
     const lockedByTicket = access === 'ticket' && !hasTicket;
     const mark = marks[markKey] ?? { dexId, interest: 'interested', tags: [] };
+    const speciesRegion = POKEDEX_BY_ID.get(dexId)?.region ?? 'Kanto';
+    const genTheme = REGION_VISUAL_THEMES[speciesRegion] ?? REGION_VISUAL_THEMES.Kanto;
+    const isHighlighted = !lockedByTicket && mark.interest !== 'skip';
+    const rawGeo = getSpeciesLocationHint(dexId);
+    const localizedGeo = rawGeo ? translateRegionalLocationText(rawGeo, lang) : undefined;
+    const cleanSubtitle = subtitle.replace(/^#\d+\s*·\s*/, '').trim();
 
     return (
       <div
         key={keyId}
-        className={`p-3 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-2.5 ${
-          lockedByTicket ? 'opacity-70' : ''
+        style={isHighlighted ? { borderColor: genTheme.borderColor } : undefined}
+        className={`rounded-2xl overflow-hidden border transition ${
+          isHighlighted
+            ? 'bg-white shadow-xs'
+            : 'bg-zinc-100/75 border-zinc-200/70 opacity-75'
         }`}
       >
-        {/* Row 1: Full-width Sprite + Name + Access/Shiny Badges (ZERO squeezing or truncation!) */}
-        <div className="flex items-center gap-2.5">
-          {unownLetter ? (() => {
-            const unownEntry = UNOWN_ALPHABET.find(
-              (u) => u.label.toUpperCase() === unownLetter.toUpperCase()
-            );
-            const unownImg =
-              (unownEntry && getFormAssetUrl(unownEntry.iconFile, unownEntry.shinyIconFile, false)) ||
-              getPokemonSpriteUrl(201, false);
-            return (
-              <div className="w-11 h-11 rounded-xl bg-violet-500/12 border border-violet-500/30 flex items-center justify-center overflow-hidden shrink-0">
-                <img
-                  src={unownImg}
-                  alt={`Unown ${unownLetter}`}
-                  loading="lazy"
-                  className="w-11 h-11 object-contain scale-[1.25]"
-                />
-              </div>
-            );
-          })() : customIconUrl || customIconFile ? (
-            <div className="w-11 h-11 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center overflow-hidden shrink-0">
-              <img
-                src={
-                  customIconUrl ||
-                  (customIconFile ? getFormAssetUrl(customIconFile, null, false) : undefined) ||
-                  getPokemonSpriteUrl(dexId, false)
-                }
-                alt={displayName}
-                loading="lazy"
-                className="w-10 h-10 object-contain"
-                onError={(e) => {
-                  const fb = getPokemonSpriteUrl(dexId, false);
-                  if (e.currentTarget.src !== fb) e.currentTarget.src = fb;
-                }}
-              />
-            </div>
-          ) : (
-            <CreatureAvatar dexId={dexId} name={displayName} size="sm" />
-          )}
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs font-black text-zinc-900 leading-tight">
-                {displayName}
+        {/* Unified 3px generation gradient bar (Pokémon HOME visual grammar) */}
+        {isHighlighted && (
+          <div className="h-[3px] w-full shrink-0" style={{ background: genTheme.barGradient }} />
+        )}
+
+        {/* Unified tinted top header strip: ● N.° 0025 + fixed right-aligned Access & Shiny pills */}
+        <div
+          style={
+            isHighlighted
+              ? { background: genTheme.stripGradient, borderBottomColor: genTheme.borderColor }
+              : undefined
+          }
+          className={`px-3 py-1.5 flex items-center justify-between gap-2 text-[10px] font-extrabold ${
+            isHighlighted ? 'text-zinc-900 border-b' : 'bg-zinc-200/70 text-zinc-500'
+          }`}
+        >
+          <span className="font-mono flex items-center gap-1.5 min-w-0">
+            <span
+              style={isHighlighted ? { background: genTheme.barGradient } : undefined}
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                isHighlighted ? '' : 'bg-zinc-400'
+              }`}
+            />
+            <span className="truncate">
+              {t('N.°', 'No.')} {String(dexId).padStart(4, '0')}
+            </span>
+            {localizedGeo && (
+              <span
+                title={t(
+                  `Exclusivo regional: ${localizedGeo}`,
+                  `Regional exclusive: ${localizedGeo}`
+                )}
+                className="w-4 h-4 rounded-full bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0"
+              >
+                <Globe className="w-2.5 h-2.5 text-sky-400 shrink-0" />
               </span>
-              {(access !== 'free' || eventHasPaidPart) && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold shrink-0 ${
-                    access === 'ticket'
-                      ? 'bg-violet-500/20 text-violet-400 border border-violet-500/30'
-                      : access === 'exclusive'
-                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                        : 'bg-emerald-500/18 text-emerald-400 border border-emerald-500/30'
-                  }`}
-                >
-                  {access === 'ticket'
-                    ? strings.events.tagTicket
+            )}
+          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            {(access !== 'free' || eventHasPaidPart) && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${
+                  access === 'ticket'
+                    ? 'bg-violet-500/20 text-violet-400 border border-violet-500/30'
                     : access === 'exclusive'
-                      ? strings.events.tagExclusive
-                      : strings.events.tagFree}
-                </span>
-              )}
-              {(boostedShiny || (hasTicket && access !== 'free')) && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/35 text-[9.5px] font-extrabold shrink-0">
-                  ★ {shinyRateLabel ? localizeEventCopy(shinyRateLabel, lang) : 'Shiny ↑'}
-                </span>
-              )}
+                      ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                      : 'bg-emerald-500/18 text-emerald-400 border border-emerald-500/30'
+                }`}
+              >
+                {access === 'ticket'
+                  ? strings.events.tagTicket
+                  : access === 'exclusive'
+                    ? strings.events.tagExclusive
+                    : strings.events.tagFree}
+              </span>
+            )}
+            {(boostedShiny || (hasTicket && access !== 'free')) && (
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/35 text-[9px] font-extrabold shrink-0 whitespace-nowrap">
+                ★ {shinyRateLabel ? localizeEventCopy(shinyRateLabel, lang) : 'Shiny ↑'}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Card Body */}
+        <div className="p-3 space-y-2.5">
+          {/* Row 1: Sprite + Localized Name + CP pill + Subtitle */}
+          <div className="flex items-center gap-3">
+            {unownLetter ? (() => {
+              const unownEntry = UNOWN_ALPHABET.find(
+                (u) => u.label.toUpperCase() === unownLetter.toUpperCase()
+              );
+              const unownImg = isV4SpritesEnabled()
+                ? getV4UnownSpriteUrl(unownEntry?.id ?? unownLetter, false)
+                : (unownEntry && getFormAssetUrl(unownEntry.iconFile, unownEntry.shinyIconFile, false)) ||
+                  getPokemonSpriteUrl(201, false);
+              return (
+                <div className="w-14 h-14 rounded-xl bg-violet-500/12 border border-violet-500/30 flex items-center justify-center overflow-hidden shrink-0">
+                  <img
+                    src={unownImg}
+                    alt={`Unown ${unownLetter}`}
+                    loading="lazy"
+                    className="w-12 h-12 object-contain scale-[1.2]"
+                  />
+                </div>
+              );
+            })() : customIconUrl || customIconFile ? (() => {
+              const resolvedSrc = isV4SpritesEnabled()
+                ? resolveV4CustomEventSprite(dexId, displayName, customIconFile, customIconUrl)
+                : customIconUrl ||
+                  (customIconFile ? getFormAssetUrl(customIconFile, null, false) : undefined) ||
+                  getPokemonSpriteUrl(dexId, false);
+              return (
+                <div className="w-14 h-14 rounded-xl bg-zinc-100/90 border border-zinc-200/80 flex items-center justify-center overflow-hidden shrink-0">
+                  <img
+                    src={resolvedSrc}
+                    alt={displayName}
+                    loading="lazy"
+                    className="w-12 h-12 object-contain"
+                    onError={(e) => {
+                      const fb = getPokemonSpriteUrl(dexId, false);
+                      if (e.currentTarget.src !== fb) e.currentTarget.src = fb;
+                    }}
+                  />
+                </div>
+              );
+            })() : (
+              <CreatureAvatar dexId={dexId} name={displayName} size="md" />
+            )}
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="text-[13px] font-extrabold text-zinc-900 leading-snug">
+                {displayName}
+              </div>
               {maxCp100 && maxCp100 > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 border border-indigo-500/30 text-[9.5px] font-extrabold font-mono shrink-0">
-                  {t(`100% PC ${maxCp100}`, `100% CP ${maxCp100}`)}
-                </span>
+                <div>
+                  <span className="inline-block px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 border border-indigo-500/30 text-[9.5px] font-extrabold font-mono">
+                    {t(`100% PC ${maxCp100}`, `100% CP ${maxCp100}`, `100% CP ${maxCp100}`)}
+                  </span>
+                </div>
               )}
               {!maxCp100 && raidCp100 && (
-                <span className="px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 border border-indigo-500/30 text-[9.5px] font-extrabold font-mono shrink-0">
-                  {t(
-                    `100% Nv.20 ${raidCp100.lv20} · Nv.25 ${raidCp100.lv25}`,
-                    `100% Lv.20 ${raidCp100.lv20} · Lv.25 ${raidCp100.lv25}`
-                  )}
-                </span>
+                <div>
+                  <span className="inline-block px-2 py-0.5 rounded-full bg-indigo-500/18 text-indigo-400 border border-indigo-500/30 text-[9.5px] font-extrabold font-mono">
+                    {t(
+                      `100% Nv.20 ${raidCp100.lv20} · Nv.25 ${raidCp100.lv25}`,
+                      `100% Lv.20 ${raidCp100.lv20} · Lv.25 ${raidCp100.lv25}`,
+                      `100% PL20 ${raidCp100.lv20} · PL25 ${raidCp100.lv25}`
+                    )}
+                  </span>
+                </div>
               )}
               {!maxCp100 && !raidCp100 && eggCp100 && eggCp100 > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-teal-500/18 text-teal-400 border border-teal-500/30 text-[9.5px] font-extrabold font-mono shrink-0">
-                  {t(`100% Huevo ${eggCp100}`, `100% Egg ${eggCp100}`)}
-                </span>
+                <div>
+                  <span className="inline-block px-2 py-0.5 rounded-full bg-teal-500/18 text-teal-400 border border-teal-500/30 text-[9.5px] font-extrabold font-mono">
+                    {t(`100% Huevo ${eggCp100}`, `100% Egg ${eggCp100}`, `100% タマゴ ${eggCp100}`)}
+                  </span>
+                </div>
+              )}
+              {cleanSubtitle && (
+                <div className="text-[10.5px] text-zinc-500 leading-snug">
+                  {cleanSubtitle}
+                </div>
               )}
             </div>
-            <div className="text-[10.5px] font-mono text-zinc-500 leading-snug">
-              {subtitle}
-            </div>
           </div>
-        </div>
 
-        {/* Row 2: Full-width 3-col Priority Selector */}
-        <div className="grid grid-cols-3 gap-1.5">
-          {INTEREST_OPTIONS.map((opt) => {
-            const active = mark.interest === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setMarkInterest(markKey, dexId, opt.id)}
-                className={`py-1.5 rounded-xl text-[10.5px] font-extrabold border transition text-center ${
-                  active
-                    ? opt.style
-                    : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300'
-                }`}
-              >
-                {t(opt.labelEs, opt.labelEn)}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Row 3: Goal pills including Objetivo Shundo */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {TAG_OPTIONS.map((tagOpt) => {
-            const active = mark.tags.includes(tagOpt);
-            return (
-              <button
-                key={tagOpt}
-                type="button"
-                onClick={() => toggleMarkTag(markKey, dexId, tagOpt, displayName, isBaseDexEntry)}
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition ${
-                  active
-                    ? tagOpt === 'Shundo'
-                      ? 'bg-amber-400/25 border-amber-400/60 text-amber-400'
-                      : 'team-pill-active'
-                    : 'bg-white text-zinc-600 border-zinc-200'
-                }`}
-              >
-                {tagOpt === 'Shundo' ? '★ Shundo' : tagOpt}
-              </button>
-            );
-          })}
-        </div>
-
-        {liveRemovalPrompt && liveRemovalPrompt.markKey === markKey && onMarkObtainedInList && (
-          <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
-            <span className="text-zinc-800 font-semibold">
-              {lang === 'ja' ? (
-                <>
-                  <strong>{liveRemovalPrompt.displayName}</strong>（
-                  {liveRemovalPrompt.category === 'hundo' ? '100%' : '色違い'}）を捕まえましたか？
-                </>
-              ) : isEn ? (
-                <>
-                  Already caught <strong>{liveRemovalPrompt.displayName}</strong>{' '}
-                  ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
-                </>
-              ) : (
-                <>
-                  ¿Ya conseguiste a <strong>{liveRemovalPrompt.displayName}</strong>{' '}
-                  ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
-                </>
-              )}
-            </span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  onMarkObtainedInList(
-                    liveRemovalPrompt.category,
-                    liveRemovalPrompt.dexId,
-                    liveRemovalPrompt.displayName
-                  );
-                  setLiveRemovalPrompt(null);
-                }}
-                className="px-2.5 py-1 rounded-full bg-emerald-500 text-zinc-950 font-extrabold text-[10px]"
-              >
-                {t('Quitar de mi lista', 'Remove from my list')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setLiveRemovalPrompt(null)}
-                className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 font-bold text-[10px]"
-              >
-                {t('Mantener', 'Keep')}
-              </button>
-            </div>
+          {/* Row 2: Full-width 3-col Priority Selector */}
+          <div className="grid grid-cols-3 gap-1.5">
+            {INTEREST_OPTIONS.map((opt) => {
+              const active = mark.interest === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setMarkInterest(markKey, dexId, opt.id)}
+                  className={`py-1.5 rounded-xl text-[10.5px] font-extrabold border transition text-center ${
+                    active
+                      ? opt.style
+                      : 'bg-zinc-50 text-zinc-600 border-zinc-200 hover:border-zinc-300'
+                  }`}
+                >
+                  {t(opt.labelEs, opt.labelEn, opt.labelJa)}
+                </button>
+              );
+            })}
           </div>
-        )}
+
+          {/* Row 3: Goal pills including Objetivo Shundo */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {TAG_OPTIONS.map((tagOpt) => {
+              const active = mark.tags.includes(tagOpt);
+              return (
+                <button
+                  key={tagOpt}
+                  type="button"
+                  onClick={() => toggleMarkTag(markKey, dexId, tagOpt, displayName, isBaseDexEntry)}
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition ${
+                    active
+                      ? tagOpt === 'Shundo'
+                        ? 'bg-amber-400/25 border-amber-400/60 text-amber-400'
+                        : 'team-pill-active'
+                      : 'bg-zinc-50 text-zinc-600 border-zinc-200'
+                  }`}
+                >
+                  {tagOpt === 'Shundo' ? '★ Shundo' : tagOpt}
+                </button>
+              );
+            })}
+          </div>
+
+          {liveRemovalPrompt && liveRemovalPrompt.markKey === markKey && onMarkObtainedInList && (
+            <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+              <span className="text-zinc-800 font-semibold">
+                {lang === 'ja' ? (
+                  <>
+                    <strong>{liveRemovalPrompt.displayName}</strong>（
+                    {liveRemovalPrompt.category === 'hundo' ? '100%' : '色違い'}）を捕まえましたか？
+                  </>
+                ) : isEn ? (
+                  <>
+                    Already caught <strong>{liveRemovalPrompt.displayName}</strong>{' '}
+                    ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
+                  </>
+                ) : (
+                  <>
+                    ¿Ya conseguiste a <strong>{liveRemovalPrompt.displayName}</strong>{' '}
+                    ({liveRemovalPrompt.category === 'hundo' ? '100%' : 'Shiny'})?
+                  </>
+                )}
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onMarkObtainedInList(
+                      liveRemovalPrompt.category,
+                      liveRemovalPrompt.dexId,
+                      liveRemovalPrompt.displayName
+                    );
+                    setLiveRemovalPrompt(null);
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-emerald-500 text-zinc-950 font-extrabold text-[10px]"
+                >
+                  {t('Quitar de mi lista', 'Remove from my list', 'リストから外す')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLiveRemovalPrompt(null)}
+                  className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-700 font-bold text-[10px]"
+                >
+                  {t('Mantener', 'Keep', '残す')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   };

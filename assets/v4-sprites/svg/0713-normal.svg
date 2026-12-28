@@ -8,13 +8,13 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0713_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <rect x="108" y="342" width="56" height="68" rx="12" fill="#8b77b7" stroke="#0f172a" stroke-width="9"/>
-    <rect x="348" y="342" width="56" height="68" rx="12" fill="#8b77b7" stroke="#0f172a" stroke-width="9"/>
+    <rect x="108" y="342" width="56" height="68" rx="12" fill="#6463a0" stroke="#0f172a" stroke-width="9"/>
+    <rect x="348" y="342" width="56" height="68" rx="12" fill="#6463a0" stroke="#0f172a" stroke-width="9"/>
     <rect x="206" y="348" width="100" height="58" rx="12" fill="#a1d3ec" stroke="#0f172a" stroke-width="9"/>
     <polygon points="56,184 456,184 422,348 90,348" fill="#a1d3ec" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="56,184 456,184 432,226 80,226" fill="#78a8d0" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polyline points="168,226 196,284 176,348" fill="none" stroke="#8b77b7" stroke-width="10"/>
-    <polyline points="344,226 316,284 336,348" fill="none" stroke="#8b77b7" stroke-width="10"/>
+    <polyline points="168,226 196,284 176,348" fill="none" stroke="#6463a0" stroke-width="10"/>
+    <polyline points="344,226 316,284 336,348" fill="none" stroke="#6463a0" stroke-width="10"/>
     <circle cx="226" cy="296" r="14" fill="#d2a44e" stroke="#0f172a" stroke-width="5"/><circle cx="286" cy="296" r="14" fill="#d2a44e" stroke="#0f172a" stroke-width="5"/>
   </g>
   

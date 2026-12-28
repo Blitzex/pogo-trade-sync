@@ -9,8 +9,8 @@
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
     <circle cx="256" cy="264" r="118" fill="none" stroke="#fd543d" stroke-width="24"/>
-    <circle cx="156" cy="204" r="24" fill="#e474a7" stroke="#0f172a" stroke-width="6"/><circle cx="356" cy="204" r="24" fill="#fde100" stroke="#0f172a" stroke-width="6"/>
-    <circle cx="176" cy="346" r="24" fill="#fde100" stroke="#0f172a" stroke-width="6"/><circle cx="336" cy="346" r="24" fill="#e474a7" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="156" cy="204" r="24" fill="#fe8cca" stroke="#0f172a" stroke-width="6"/><circle cx="356" cy="204" r="24" fill="#fde100" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="176" cy="346" r="24" fill="#fde100" stroke="#0f172a" stroke-width="6"/><circle cx="336" cy="346" r="24" fill="#fe8cca" stroke="#0f172a" stroke-width="6"/>
     <circle cx="256" cy="162" r="46" fill="#fd543d" stroke="#0f172a" stroke-width="9"/>
     <circle cx="238" cy="158" r="9" fill="#1e293b"/><circle cx="274" cy="158" r="9" fill="#1e293b"/>
   </g>

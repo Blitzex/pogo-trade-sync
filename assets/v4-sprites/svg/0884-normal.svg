@@ -9,7 +9,7 @@
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <polygon points="168,386 184,116 328,116 344,386" fill="#dfe1ed" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <rect x="206" y="156" width="100" height="44" rx="10" fill="#234a77" stroke="#0f172a" stroke-width="7"/>
+    <rect x="206" y="156" width="100" height="44" rx="10" fill="#35608c" stroke="#0f172a" stroke-width="7"/>
     <circle cx="228" cy="178" r="10" fill="#a75955"/><circle cx="284" cy="178" r="10" fill="#a75955"/>
   </g>
   

@@ -8,10 +8,10 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0582_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <polygon points="196,268 316,268 256,398" fill="#d8a9ef" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="196,268 316,268 256,398" fill="#efd0fe" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <path d="M236,124 Q256,76 286,118" fill="none" stroke="#f5f6f7" stroke-width="26" stroke-linecap="round"/>
     <circle cx="256" cy="204" r="80" fill="#f5f6f7" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="196,216 208,232 196,248 184,232" fill="#b661bf"/><polygon points="316,216 328,232 316,248 304,232" fill="#b661bf"/>
+    <polygon points="196,216 208,232 196,248 184,232" fill="#d8a9ef"/><polygon points="316,216 328,232 316,248 304,232" fill="#d8a9ef"/>
     <circle cx="228" cy="204" r="11" fill="#1e293b"/><circle cx="284" cy="204" r="11" fill="#1e293b"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

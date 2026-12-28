@@ -8,7 +8,7 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0636_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
-    <ellipse cx="326" cy="326" rx="88" ry="52" fill="#474343" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="326" cy="326" rx="88" ry="52" fill="#18b25a" stroke="#0f172a" stroke-width="9"/>
     <polygon points="154,196 86,142 172,162" fill="#debc33" stroke="#0f172a" stroke-width="7"/>
     <polygon points="196,154 166,76 226,136" fill="#debc33" stroke="#0f172a" stroke-width="7"/>
     <polygon points="246,142 256,64 266,142" fill="#debc33" stroke="#0f172a" stroke-width="7"/>
