@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#780 Mega Drampa Shiny">
+  <defs>
+    <radialGradient id="m_780_mega_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3814" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3814" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_780_mega_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <polygon points="256,184 96,412 416,412" fill="#f0e999" stroke="#0f172a" stroke-width="9" stroke-linejoin="round" opacity="0.88"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><ellipse cx="256" cy="316" rx="108" ry="86" fill="#b19500" stroke="#0f172a" stroke-width="10"/><circle cx="256" cy="186" r="74" fill="#f0e999" stroke="#0f172a" stroke-width="10"/><path d="M188,162 Q226,136 248,168 M324,162 Q286,136 264,168" fill="none" stroke="#323c48" stroke-width="16" stroke-linecap="round"/><circle cx="226" cy="186" r="12" fill="#7789a5"/><circle cx="286" cy="186" r="12" fill="#7789a5"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

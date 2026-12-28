@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#003 Venusaur - Venusaur Clon (Película) Shiny">
+  <defs>
+    <radialGradient id="c_c_3_copy_2019_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#363f30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#363f30" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_3_copy_2019_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <rect x="236" y="148" width="40" height="72" rx="10" fill="#92400e" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="256,196 112,162 174,224" fill="#16a34a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="256,196 400,162 338,224" fill="#16a34a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="164,132 256,102 348,132 324,174 188,174" fill="#f1da73" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <circle cx="204" cy="144" r="9" fill="#ffffff" opacity="0.85"/><circle cx="308" cy="144" r="9" fill="#ffffff" opacity="0.85"/>
+    <circle cx="256" cy="134" r="24" fill="#c3a93e" stroke="#0f172a" stroke-width="7"/>
+    <rect x="134" y="226" width="244" height="148" rx="56" fill="#93b87b" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="154,234 134,186 196,214" fill="#93b87b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="358,234 378,186 316,214" fill="#93b87b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="150" y="348" width="54" height="58" rx="16" fill="#71945d" stroke="#0f172a" stroke-width="8"/>
+    <rect x="308" y="348" width="54" height="58" rx="16" fill="#71945d" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="196,282 238,290 226,314 196,306" fill="#dc2626" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="316,282 274,290 286,314 316,306" fill="#dc2626" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="212" cy="294" r="4" fill="#fff"/><circle cx="300" cy="294" r="4" fill="#fff"/>
+    <path d="M214,338 Q256,356 298,338" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+    <g opacity="0.9"><path d="M192,262 L236,274 L208,292 M320,262 L276,274 L304,292" fill="none" stroke="#0f172a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M226,332 L256,346 L286,332" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/><circle cx="256" cy="264" r="206" fill="none" stroke="#a855f7" stroke-width="5" stroke-dasharray="14 10" opacity="0.72"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

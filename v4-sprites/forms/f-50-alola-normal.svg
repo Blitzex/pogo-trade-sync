@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#050 Diglett (Alola)">
+  <defs>
+    <radialGradient id="f_f_50_alola_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2f1d" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2f1d" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_50_alola_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
+    <polygon points="108,390 156,336 226,350 256,328 294,348 362,334 404,390 364,418 148,418" fill="#d4893c" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="156,336 206,368 176,412 126,396" fill="#d4893c" opacity="0.55"/>
+    <polygon points="362,334 316,368 344,412 388,396" fill="#d4893c" opacity="0.55"/>
+    <polygon points="178,358 186,202 256,154 326,202 334,358" fill="#905c26" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="256,154 326,202 334,358 256,358" fill="#d4893c" opacity="0.32"/>
+    <polygon points="256,256 292,276 256,296 220,276" fill="#ff88a9" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="214,218 232,218 230,248 216,248" fill="#0f172a"/>
+    <polygon points="280,218 298,218 296,248 282,248" fill="#0f172a"/>
+    <circle cx="222" cy="226" r="4" fill="#fff"/><circle cx="288" cy="226" r="4" fill="#fff"/>
+    <path d="M234,158 Q216,108 242,98 M256,152 Q258,96 278,96 M278,158 Q308,112 292,100" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  
+</svg>

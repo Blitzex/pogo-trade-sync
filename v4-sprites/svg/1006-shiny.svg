@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#1006 Ferropaladín Shiny">
+  <defs>
+    <radialGradient id="p1006_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3030" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3030" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p1006_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <line x1="74" y1="368" x2="438" y2="112" stroke="#fc3e90" stroke-width="16" stroke-linecap="round"/>
+    <polygon points="256,226 168,396 344,396" fill="#b4b4b4" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="256" cy="176" r="56" fill="#b4b4b4" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="236,126 256,64 276,126" fill="#fc3e90" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="232" cy="172" r="11" fill="#b6b6b6"/><circle cx="280" cy="172" r="11" fill="#b6b6b6"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

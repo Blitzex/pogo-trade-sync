@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#835 Yamper Shiny">
+  <defs>
+    <radialGradient id="p0835_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3d25" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3d25" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0835_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <polygon points="342,306 396,266 378,312 426,288 366,348" fill="#f7ea69" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="264" cy="316" rx="92" ry="62" fill="#e0b8bc" stroke="#0f172a" stroke-width="10"/>
+    <path d="M226,256 Q278,242 332,276 L316,326 Q256,312 226,256 Z" fill="#be9899"/>
+    <polygon points="156,162 126,76 206,136" fill="#f7ea69" stroke="#0f172a" stroke-width="9"/><polygon points="274,162 304,76 224,136" fill="#f7ea69" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="216" cy="264" rx="76" ry="28" fill="#f7ea69" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="216" cy="196" r="64" fill="#f7ea69" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="216" cy="218" rx="44" ry="28" fill="#e0b8bc"/>
+    <circle cx="192" cy="192" r="14" fill="#e8e7e6" stroke="#0f172a" stroke-width="4"/><circle cx="240" cy="192" r="14" fill="#e8e7e6" stroke="#0f172a" stroke-width="4"/>
+    <rect x="196" y="356" width="28" height="48" rx="12" fill="#e0b8bc" stroke="#0f172a" stroke-width="8"/><rect x="304" y="356" width="28" height="48" rx="12" fill="#e0b8bc" stroke="#0f172a" stroke-width="8"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#130 Gyarados Shiny">
+  <defs>
+    <radialGradient id="p0130_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2023" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2023" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0130_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M132,374 C92,286 154,232 232,272 C310,312 394,256 374,174 C362,126 308,128 294,166" fill="none" stroke="#b43844" stroke-width="58" stroke-linecap="round"/>
+    <path d="M132,374 C92,286 154,232 232,272 C310,312 394,256 374,174" fill="none" stroke="#e9d9b9" stroke-width="20" stroke-linecap="round"/>
+    <polygon points="222,128 256,74 290,128 318,98 304,158 208,158 194,98" fill="#b43844" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="184,158 324,158 304,238 204,238" fill="#b43844" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="208,196 300,196 286,234 222,234" fill="#e9d9b9" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="218,196 228,218 238,196" fill="#fdfdfd"/><polygon points="270,196 280,218 290,196" fill="#fdfdfd"/>
+    <polygon points="208,170 244,180 214,188" fill="#fff" stroke="#0f172a" stroke-width="4"/><polygon points="300,170 264,180 294,188" fill="#fff" stroke="#0f172a" stroke-width="4"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

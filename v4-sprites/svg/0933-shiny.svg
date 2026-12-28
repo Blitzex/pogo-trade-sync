@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#933 Naclstack Shiny">
+  <defs>
+    <radialGradient id="p0933_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f382b" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f382b" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0933_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
+    <rect x="116" y="316" width="48" height="86" rx="10" fill="#ead3c9" stroke="#0f172a" stroke-width="9"/>
+    <rect x="348" y="316" width="48" height="86" rx="10" fill="#ead3c9" stroke="#0f172a" stroke-width="9"/>
+    <rect x="112" y="182" width="288" height="148" rx="16" fill="#ead3c9" stroke="#0f172a" stroke-width="10"/>
+    <rect x="136" y="142" width="240" height="58" rx="12" fill="#fed48e" stroke="#0f172a" stroke-width="9"/>
+    <rect x="196" y="224" width="120" height="74" rx="12" fill="#a87964" stroke="#0f172a" stroke-width="8"/>
+    <rect x="216" y="246" width="24" height="20" fill="#fdac02"/><rect x="272" y="246" width="24" height="20" fill="#fdac02"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

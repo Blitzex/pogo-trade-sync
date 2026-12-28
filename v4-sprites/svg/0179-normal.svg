@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#179 Mareep">
+  <defs>
+    <radialGradient id="p0179_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3d2e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3d2e" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0179_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <circle cx="384" cy="256" r="24" fill="#eacc4b" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="184" cy="256" r="64" fill="#dfd68d" stroke="#0f172a" stroke-width="8"/><circle cx="328" cy="256" r="64" fill="#dfd68d" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="222" r="72" fill="#dfd68d" stroke="#0f172a" stroke-width="8"/><circle cx="256" cy="306" r="72" fill="#dfd68d" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="264" r="56" fill="#6293ba" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="234" cy="256" r="9" fill="#fff"/><circle cx="278" cy="256" r="9" fill="#fff"/>
+    <circle cx="234" cy="256" r="4" fill="#1e293b"/><circle cx="278" cy="256" r="4" fill="#1e293b"/>
+  </g>
+  
+</svg>

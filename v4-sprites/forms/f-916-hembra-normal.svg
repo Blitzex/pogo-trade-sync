@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#916 Oinkologne (Hembra)">
+  <defs>
+    <radialGradient id="f_f_916_hembra_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2c28" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2c28" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_916_hembra_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <path d="M356,284 Q422,252 402,216 Q382,226 392,248" fill="none" stroke="#fb929f" stroke-width="16" stroke-linecap="round"/>
+    <rect x="156" y="336" width="44" height="72" rx="14" fill="#a25d4f" stroke="#0f172a" stroke-width="9"/>
+    <rect x="306" y="336" width="44" height="72" rx="14" fill="#a25d4f" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="296" rx="122" ry="78" fill="#a25d4f" stroke="#0f172a" stroke-width="10"/>
+    <path d="M168,202 C188,118 324,118 344,202 L296,226 L216,226 Z" fill="#fb929f" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="264" rx="52" ry="34" fill="#fb929f" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="238" cy="264" r="8" fill="#0f172a"/><circle cx="274" cy="264" r="8" fill="#0f172a"/>
+    <circle cx="204" cy="216" r="12" fill="#fde88a"/><circle cx="308" cy="216" r="12" fill="#fde88a"/>
+  </g>
+  
+</svg>

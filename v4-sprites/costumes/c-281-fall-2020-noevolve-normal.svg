@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#281 Kirlia - Disfraz de Halloween 2020">
+  <defs>
+    <radialGradient id="c_c_281_fall_2020_noevolve_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#303b3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303b3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_281_fall_2020_noevolve_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
+    <path d="M174,386 L216,256 L296,256 L338,386 Z" fill="#d5e0e4" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="184" r="56" fill="#d5e0e4" stroke="#0f172a" stroke-width="9"/>
+    <path d="M196,196 C196,112 316,112 316,196 Z" fill="#94cb7e" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="184,186 154,136 206,162" fill="#e87fa7" stroke="#0f172a" stroke-width="6"/><polygon points="328,186 358,136 306,162" fill="#e87fa7" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="234" cy="196" r="8" fill="#e87fa7"/><circle cx="278" cy="196" r="8" fill="#e87fa7"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

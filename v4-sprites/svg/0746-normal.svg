@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#746 Wishiwashi">
+  <defs>
+    <radialGradient id="p0746_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#30343f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#30343f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0746_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <polygon points="326,256 426,186 406,256 426,326" fill="#2faddd" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="226" cy="256" rx="108" ry="64" fill="#e2e3e6" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="176" cy="246" r="24" fill="#2faddd" stroke="#0f172a" stroke-width="6"/><circle cx="176" cy="246" r="10" fill="#fff"/>
+  </g>
+  
+</svg>

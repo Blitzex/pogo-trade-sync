@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#714 Noibat - Disfraz de Halloween 2025">
+  <defs>
+    <radialGradient id="c_c_714_halloween_2025_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3d263f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d263f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_714_halloween_2025_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
+    <polygon points="184,296 76,246 106,346 196,336" fill="#e1c1e3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="328,296 436,246 406,346 316,336" fill="#e1c1e3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="144" cy="148" rx="68" ry="82" transform="rotate(-24 144 148)" fill="#9f4ba9" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="368" cy="148" rx="68" ry="82" transform="rotate(24 368 148)" fill="#9f4ba9" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="144" cy="148" r="38" fill="#e1c1e3" stroke="#fefc00" stroke-width="6"/><circle cx="368" cy="148" r="38" fill="#e1c1e3" stroke="#fefc00" stroke-width="6"/>
+    <ellipse cx="256" cy="336" rx="58" ry="56" fill="#9f4ba9" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="226" r="62" fill="#9f4ba9" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="228" cy="222" r="14" fill="#fefc00" stroke="#0f172a" stroke-width="4"/><circle cx="284" cy="222" r="14" fill="#fefc00" stroke="#0f172a" stroke-width="4"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

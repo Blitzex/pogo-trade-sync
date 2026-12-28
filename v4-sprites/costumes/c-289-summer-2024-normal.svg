@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#289 Slaking - Visera de Verano 2024">
+  <defs>
+    <radialGradient id="c_c_289_summer_2024_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3326" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3326" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_289_summer_2024_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <ellipse cx="256" cy="316" rx="132" ry="88" fill="#7e5c3a" stroke="#0f172a" stroke-width="10"/>
+    <path d="M164,256 C164,136 348,136 348,256 Z" fill="#e3cfa6" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="212" r="58" fill="#7e5c3a" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="236" rx="22" ry="14" fill="#feb9cf" stroke="#0f172a" stroke-width="5"/>
+    <path d="M214,204 L244,208 M298,204 L268,208" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
+    <g><rect x="196" y="176" width="52" height="28" rx="9" fill="#0f172a" stroke="#3b82f6" stroke-width="5"/><rect x="264" y="176" width="52" height="28" rx="9" fill="#0f172a" stroke="#3b82f6" stroke-width="5"/><line x1="248" y1="188" x2="264" y2="188" stroke="#3b82f6" stroke-width="6"/><line x1="206" y1="184" x2="222" y2="184" stroke="#fff" stroke-width="3" opacity="0.65"/><line x1="274" y1="184" x2="290" y2="184" stroke="#fff" stroke-width="3" opacity="0.65"/></g>
+  </g>
+  
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#711 Gourgeist - Disfraz de Halloween 2022 (Pequeño) Shiny">
+  <defs>
+    <radialGradient id="c_c_711_small_fall_2022_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3d2e3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d2e3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_711_small_fall_2022_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <path d="M214,136 C126,76 58,156 88,264 C104,296 146,276 132,236" fill="none" stroke="#313131" stroke-width="26" stroke-linecap="round"/>
+    <path d="M298,136 C386,76 454,156 424,264 C408,296 366,276 380,236" fill="none" stroke="#313131" stroke-width="26" stroke-linecap="round"/>
+    <ellipse cx="256" cy="342" rx="116" ry="72" fill="#b375bb" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="216" cy="342" r="18" fill="#ecf374" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="342" r="18" fill="#ecf374" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="222,196 290,196 306,296 206,296" fill="#313131" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="148" r="46" fill="#313131" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="238" cy="146" r="10" fill="#ecf374"/><circle cx="274" cy="146" r="10" fill="#ecf374"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

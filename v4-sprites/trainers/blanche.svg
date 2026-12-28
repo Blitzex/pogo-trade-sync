@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer blanche">
+  <defs>
+    <radialGradient id="tr_blanche_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#162c45" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#162c45" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_blanche_bg)"/>
+  <g>
+    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="212,332 256,396 300,332" fill="#f8fafc" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="256" cy="222" r="88" fill="#fde2cc" stroke="#0f172a" stroke-width="10"/>
+    <path d="M164,206 C164,112 348,112 348,206 C306,182 206,182 164,206 Z" fill="#bae6fd" stroke="#0f172a" stroke-width="9"/>
+    <rect x="194" y="216" width="52" height="34" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="6"/>
+    <rect x="266" y="216" width="52" height="34" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="6"/>
+    <line x1="246" y1="232" x2="266" y2="232" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="220" cy="233" r="8" fill="#0f172a"/><circle cx="292" cy="233" r="8" fill="#0f172a"/>
+    <path d="M234,274 Q256,292 278,274" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+    <polygon points="256,338 272,368 256,398 240,368" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/>
+  </g>
+</svg>

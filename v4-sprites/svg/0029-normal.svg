@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#029 Nidoran♀">
+  <defs>
+    <radialGradient id="p0029_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#26343f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#26343f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0029_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <polygon points="196,196 140,104 234,162" fill="#72bdfa" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="316,196 372,104 278,162" fill="#72bdfa" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="192,184 162,132 216,166" fill="#9eabcd"/><polygon points="320,184 350,132 296,166" fill="#9eabcd"/>
+    <rect x="158" y="216" width="196" height="148" rx="68" fill="#72bdfa" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="184,250 212,238 214,268" fill="#9eabcd"/><polygon points="328,250 300,238 298,268" fill="#9eabcd"/>
+    <ellipse cx="256" cy="332" rx="54" ry="30" fill="#ebf7fe"/>
+    <line x1="176" y1="300" x2="132" y2="294" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <line x1="336" y1="300" x2="380" y2="294" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="218" cy="284" r="14" fill="#98333a" stroke="#0f172a" stroke-width="4"/><circle cx="294" cy="284" r="14" fill="#98333a" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="214" cy="279" r="4.5" fill="#fff"/><circle cx="290" cy="279" r="4.5" fill="#fff"/>
+  </g>
+  
+</svg>

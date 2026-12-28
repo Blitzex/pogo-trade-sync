@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#642 Thundurus (Forma Tótem)">
+  <defs>
+    <radialGradient id="f_f_642_totem_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#162c45" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#162c45" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_642_totem_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M296,356 Q416,356 426,226" fill="none" stroke="#38bdf8" stroke-width="20" stroke-linecap="round"/>
+    <circle cx="426" cy="226" r="22" fill="#a855f7" stroke="#0f172a" stroke-width="6"/><circle cx="396" cy="316" r="18" fill="#a855f7" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="176,226 96,176 146,276" fill="#38bdf8" stroke="#0f172a" stroke-width="8"/><polygon points="336,226 416,176 366,276" fill="#38bdf8" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="256" cy="306" rx="84" ry="92" fill="#38bdf8" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="236,126 256,56 276,126" fill="#a855f7" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="176" r="56" fill="#38bdf8" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="232" cy="172" r="11" fill="#facc15"/><circle cx="280" cy="172" r="11" fill="#facc15"/>
+  </g>
+  
+</svg>

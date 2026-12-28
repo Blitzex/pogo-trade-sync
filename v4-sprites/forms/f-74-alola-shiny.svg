@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#074 Geodude (Alola) Shiny">
+  <defs>
+    <radialGradient id="f_f_74_alola_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#30393f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#30393f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_74_alola_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <path d="M168,256 L108,216 L132,174 L176,204" fill="#404f59" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M344,256 L404,216 L380,174 L336,204" fill="#404f59" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="184,182 256,146 328,182 346,264 316,336 196,336 166,264" fill="#586976" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="204,196 256,168 308,196 286,240 226,240" fill="#ec9a38" opacity="0.45"/>
+    <polygon points="204,234 246,246 214,256" fill="#fff" stroke="#0f172a" stroke-width="5"/><polygon points="308,234 266,246 298,256" fill="#fff" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="224" cy="246" r="5" fill="#c27c2b"/><circle cx="288" cy="246" r="5" fill="#c27c2b"/>
+    <path d="M226,292 Q256,308 286,292" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+    <path d="M210,152 L238,128 L256,148 L274,128 L302,152" fill="none" stroke="#1e293b" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

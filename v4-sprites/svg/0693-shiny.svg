@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#693 Clawitzer Shiny">
+  <defs>
+    <radialGradient id="p0693_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2523" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2523" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0693_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <ellipse cx="148" cy="316" rx="64" ry="74" fill="#fd6b62" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="108,366 76,412 156,396" fill="#c0413b" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="118,176 148,108 178,176" fill="#f6f7f7" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="148" cy="216" r="48" fill="#fd6b62" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="132" cy="212" r="11" fill="#fd6b62"/><circle cx="166" cy="212" r="11" fill="#fd6b62"/>
+    <path d="M214,226 C264,148 416,148 462,246 C416,348 264,348 214,274 Z" fill="#fd6b62" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <line x1="276" y1="184" x2="276" y2="316" stroke="#c0413b" stroke-width="18"/>
+    <line x1="336" y1="176" x2="336" y2="324" stroke="#f6f7f7" stroke-width="18"/>
+    <circle cx="416" cy="248" r="28" fill="#c0413b" stroke="#0f172a" stroke-width="7"/><circle cx="416" cy="248" r="14" fill="#fd6b62"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

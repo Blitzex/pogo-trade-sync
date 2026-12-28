@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#358 Mega Chimecho">
+  <defs>
+    <radialGradient id="m_358_mega_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3b27" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3b27" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_358_mega_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <circle cx="122" cy="186" r="24" fill="#e53d5e" stroke="#0f172a" stroke-width="6"/><circle cx="390" cy="186" r="24" fill="#e53d5e" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="256" cy="112" r="26" fill="#cdcbd4" stroke="#0f172a" stroke-width="6"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><circle cx="256" cy="96" r="24" fill="#e53d5e" stroke="#0f172a" stroke-width="7"/><path d="M214,126 L298,126 L286,386 L256,348 L226,386 Z" fill="#fce577" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><rect x="218" y="218" width="76" height="22" fill="#cdcbd4"/><rect x="220" y="276" width="72" height="22" fill="#cdcbd4"/><circle cx="236" cy="166" r="9" fill="#fce577"/><circle cx="276" cy="166" r="9" fill="#fce577"/></g>
+  </g>
+  
+</svg>

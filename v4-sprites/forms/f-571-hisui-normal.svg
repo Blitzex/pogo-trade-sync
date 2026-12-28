@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#571 Zoroark (Hisui)">
+  <defs>
+    <radialGradient id="f_f_571_hisui_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#303f3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303f3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_571_hisui_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M256,118 C368,62 456,162 416,348 C374,298 352,254 304,226 Z" fill="#e85c5c" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="388" cy="264" r="22" fill="#e85c5c" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="184,154 162,74 226,134" fill="#e7e8e8" stroke="#0f172a" stroke-width="8"/><polygon points="292,154 314,74 256,134" fill="#e7e8e8" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="236" cy="312" rx="74" ry="88" fill="#e7e8e8" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="164,236 236,274 308,236 286,214 186,214" fill="#b9bbbc" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="178,176 236,126 294,176 268,232 204,232" fill="#e7e8e8" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="196,174 226,186 202,192" fill="#e85c5c"/><polygon points="276,174 246,186 270,192" fill="#e85c5c"/>
+  </g>
+  
+</svg>

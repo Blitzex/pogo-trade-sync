@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#947 Brambleghast">
+  <defs>
+    <radialGradient id="p0947_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2c21" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2c21" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0947_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <polygon points="256,64 282,146 376,96 346,184 446,226 364,284 426,376 326,356 256,422 186,356 86,376 148,284 66,226 166,184 136,96 230,146" fill="#a46137" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="256" r="86" fill="#d0b46a" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="256" r="58" fill="#0f172a"/>
+    <circle cx="228" cy="248" r="16" fill="#e28a51"/><circle cx="284" cy="248" r="16" fill="#e28a51"/>
+    <circle cx="228" cy="248" r="8" fill="#fee58c"/><circle cx="284" cy="248" r="8" fill="#fee58c"/>
+  </g>
+  
+</svg>

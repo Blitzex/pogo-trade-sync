@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#731 Pikipek">
+  <defs>
+    <radialGradient id="p0731_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#303f36" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303f36" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0731_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <polygon points="184,142 152,86 218,122 238,76 264,132" fill="#d13c1f" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="284,186 356,204 284,224" fill="#94a3b8" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="226" cy="306" rx="72" ry="78" fill="#313633" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="242" cy="316" rx="46" ry="56" fill="#fcfbfb"/>
+    <circle cx="232" cy="196" r="58" fill="#313633" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="246" cy="208" rx="38" ry="34" fill="#fcfbfb"/>
+    <circle cx="246" cy="194" r="14" fill="#3fe9fe" stroke="#0f172a" stroke-width="4"/><circle cx="246" cy="194" r="6" fill="#0f172a"/>
+    <polygon points="154,322 104,382 178,364" fill="#313633" stroke="#0f172a" stroke-width="8"/>
+  </g>
+  
+</svg>

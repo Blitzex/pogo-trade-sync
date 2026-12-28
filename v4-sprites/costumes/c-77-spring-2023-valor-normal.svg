@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#077 Ponyta - Collar de Candela (Valor)">
+  <defs>
+    <radialGradient id="c_c_77_spring_2023_valor_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3e2c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3e2c" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_77_spring_2023_valor_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
+    <path d="M332,262 Q418,224 410,148 Q372,174 342,208 Q382,210 356,274 Z" fill="#fc4f00" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M214,154 Q236,68 278,108 Q304,84 304,154 Q276,174 214,154 Z" fill="#fa8e00" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="172" y="246" width="168" height="96" rx="46" fill="#e9e189" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="222" cy="186" rx="52" ry="46" fill="#e9e189" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="172,188 136,204 166,222" fill="#e9e189" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="212" cy="182" r="9" fill="#0f172a"/><circle cx="209" cy="178" r="3" fill="#fff"/>
+    <rect x="184" y="330" width="28" height="76" rx="10" fill="#e9e189" stroke="#0f172a" stroke-width="8"/>
+    <rect x="298" y="330" width="28" height="76" rx="10" fill="#e9e189" stroke="#0f172a" stroke-width="8"/>
+    <rect x="184" y="388" width="28" height="18" rx="4" fill="#fc4f00"/><rect x="298" y="388" width="28" height="18" rx="4" fill="#fc4f00"/>
+    <g><polygon points="256,126 204,96 204,154" fill="#ef4444" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#ef4444" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#fde047" stroke="#0f172a" stroke-width="6"/></g>
+  </g>
+  
+</svg>

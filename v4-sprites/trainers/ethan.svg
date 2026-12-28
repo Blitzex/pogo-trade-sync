@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer ethan">
+  <defs>
+    <radialGradient id="tr_ethan_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3a2c14" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3a2c14" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_ethan_bg)"/>
+  <g>
+    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#dc2626" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="212,332 256,396 300,332" fill="#1e293b" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="256" cy="222" r="88" fill="#f5cfa8" stroke="#0f172a" stroke-width="10"/>
+    <path d="M162,202 C162,116 350,116 350,202 Z" fill="#facc15" stroke="#0f172a" stroke-width="9"/>
+    <path d="M148,198 Q256,174 378,204 Q256,216 148,198 Z" fill="#1e293b" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="222" cy="232" r="11" fill="#0f172a"/><circle cx="290" cy="232" r="11" fill="#0f172a"/>
+    <circle cx="218" cy="228" r="4" fill="#fff"/><circle cx="286" cy="228" r="4" fill="#fff"/>
+    <path d="M234,274 Q256,292 278,274" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

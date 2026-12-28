@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#483 Dialga (Forma Origen)">
+  <defs>
+    <radialGradient id="f_f_483_origen_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#162645" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#162645" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_483_origen_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M116,256 C106,126 396,126 396,256" fill="none" stroke="#e2e8f0" stroke-width="22" stroke-linecap="round"/>
+    <polygon points="108,216 74,176 132,192" fill="#38bdf8" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="404,216 438,176 380,192" fill="#38bdf8" stroke="#0f172a" stroke-width="6"/>
+    <path d="M192,332 L176,418 M232,336 L224,418 M280,336 L288,418 M320,332 L336,418" stroke="#1d4ed8" stroke-width="22" stroke-linecap="round"/>
+    <path d="M172,406 L184,418 M220,406 L232,418 M280,406 L292,418 M328,406 L340,418" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="256" cy="306" rx="92" ry="56" fill="#1d4ed8" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="196,216 316,216 332,292 256,332 180,292" fill="#e2e8f0" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="256,226 292,268 256,314 220,268" fill="#38bdf8" stroke="#0f172a" stroke-width="7"/>
+    <polygon points="218,162 152,88 242,142" fill="#e2e8f0" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="294,162 360,88 270,142" fill="#e2e8f0" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="256,96 296,154 278,214 234,214 216,154" fill="#1d4ed8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="236" cy="166" r="10" fill="#dc2626"/><circle cx="276" cy="166" r="10" fill="#dc2626"/>
+  </g>
+  
+</svg>

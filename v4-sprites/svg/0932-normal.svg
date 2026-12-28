@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#932 Nacli">
+  <defs>
+    <radialGradient id="p0932_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3030" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3030" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0932_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <rect x="176" y="226" width="160" height="146" rx="26" fill="#fefdfd" stroke="#0f172a" stroke-width="10"/>
+    <path d="M156,232 C156,128 356,128 356,232 Z" fill="#a57764" stroke="#0f172a" stroke-width="10"/>
+    <rect x="218" y="278" width="76" height="24" rx="10" fill="#fb9627" stroke="#0f172a" stroke-width="6"/>
+  </g>
+  
+</svg>

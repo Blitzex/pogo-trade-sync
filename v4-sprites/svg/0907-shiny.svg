@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#907 Floragato Shiny">
+  <defs>
+    <radialGradient id="p0907_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#273f38" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#273f38" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0907_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
+    <path d="M332,262 Q404,284 406,356" fill="none" stroke="#53b97e" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="406" cy="368" r="28" fill="#8d6bb9" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="196,144 156,74 232,118" fill="#3c7d6a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="316,144 356,74 280,118" fill="#3c7d6a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M206,348 L192,414 M306,348 L320,414" stroke="#3c7d6a" stroke-width="24" stroke-linecap="round"/>
+    <ellipse cx="256" cy="316" rx="64" ry="74" fill="#3c7d6a" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="154,264 256,216 358,264 316,304 256,282 196,304" fill="#53b97e" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="176" r="58" fill="#3c7d6a" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="208,162 256,192 304,162 284,198 256,184 228,198" fill="#53b97e"/>
+    <circle cx="230" cy="174" r="12" fill="#8d6bb9"/><circle cx="282" cy="174" r="12" fill="#8d6bb9"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

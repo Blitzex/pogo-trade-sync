@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#001 Bulbasaur - Gorro de Pikachu / Primavera">
+  <defs>
+    <radialGradient id="c_c_1_spring_2020_noevolve_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2e3f3d" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2e3f3d" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_1_spring_2020_noevolve_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <polygon points="256,88 186,196 326,196" fill="#4da430" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="256,88 228,196 284,196" fill="#599885" opacity="0.45"/>
+    <rect x="148" y="218" width="216" height="148" rx="64" fill="#7fcabe" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="164,224 140,174 202,202" fill="#7fcabe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="348,224 372,174 310,202" fill="#7fcabe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="186,254 214,236 226,266" fill="#599885"/>
+    <polygon points="316,246 340,264 312,282" fill="#599885"/>
+    <rect x="166" y="346" width="44" height="58" rx="16" fill="#599885" stroke="#0f172a" stroke-width="8"/>
+    <rect x="302" y="346" width="44" height="58" rx="16" fill="#599885" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="200,286 234,278 228,312 204,310" fill="#cb2a30" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="312,286 278,278 284,312 308,310" fill="#cb2a30" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="214" cy="291" r="4.5" fill="#fff"/><circle cx="298" cy="291" r="4.5" fill="#fff"/>
+    <path d="M234,332 Q256,346 278,332" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+    <g><polygon points="256,126 204,96 204,154" fill="#14b8a6" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#14b8a6" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#ccfbf1" stroke="#0f172a" stroke-width="6"/></g>
+  </g>
+  
+</svg>

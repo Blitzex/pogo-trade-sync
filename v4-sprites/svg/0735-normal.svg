@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#735 Gumshoos">
+  <defs>
+    <radialGradient id="p0735_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f362e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f362e" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0735_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <ellipse cx="256" cy="316" rx="84" ry="96" fill="#94775b" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="326" rx="48" ry="68" fill="#d0bc52"/>
+    <circle cx="256" cy="186" r="64" fill="#94775b" stroke="#0f172a" stroke-width="10"/>
+    <path d="M174,166 Q246,66 368,136 Q336,184 268,176 Q216,164 174,166 Z" fill="#fae667" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="212" rx="46" ry="26" fill="#d0bc52" stroke="#0f172a" stroke-width="6"/>
+    <line x1="212" y1="184" x2="244" y2="188" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/>
+    <line x1="300" y1="184" x2="268" y2="188" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/>
+    <path d="M172,296 Q142,326 178,354 M340,296 Q370,326 334,354" fill="none" stroke="#94775b" stroke-width="24" stroke-linecap="round"/>
+  </g>
+  
+</svg>

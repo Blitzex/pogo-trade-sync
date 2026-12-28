@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#196 Espeon - Flores de cerezo Shiny">
+  <defs>
+    <radialGradient id="c_c_196_spring_2023_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#263f23" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#263f23" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_196_spring_2023_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <path d="M312,344 Q404,316 394,218 M394,218 L372,174 M394,218 L422,188" fill="none" stroke="#57c64e" stroke-width="18" stroke-linecap="round"/>
+    <polygon points="196,174 134,82 232,146" fill="#57c64e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="316,174 378,82 280,146" fill="#57c64e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="316" rx="64" ry="74" fill="#57c64e" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="196" r="58" fill="#57c64e" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="166" r="13" fill="#c64c5f" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="230" cy="198" rx="11" ry="15" fill="#4a7194"/><ellipse cx="282" cy="198" rx="11" ry="15" fill="#4a7194"/>
+    <circle cx="227" cy="192" r="4" fill="#fff"/><circle cx="279" cy="192" r="4" fill="#fff"/>
+    <g><polygon points="256,126 204,96 204,154" fill="#eab308" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#eab308" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#1e293b" stroke="#0f172a" stroke-width="6"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#319 Mega Sharpedo Shiny">
+  <defs>
+    <radialGradient id="m_319_mega_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3d223f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d223f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_319_mega_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <path d="M96,316 Q256,96 416,316" fill="none" stroke="#fefece" stroke-width="24" stroke-linecap="round"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="222,162 256,74 304,162" fill="#86338d" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><ellipse cx="256" cy="276" rx="126" ry="104" fill="#86338d" stroke="#0f172a" stroke-width="10"/><path d="M154,316 Q256,386 358,316 Z" fill="#fefece" stroke="#0f172a" stroke-width="7"/><polygon points="256,196 266,218 290,222 272,236 276,260 256,248 236,260 240,236 222,222 246,218" fill="#faeafd"/><polygon points="196,242 238,254 202,264" fill="#fed4e2"/><polygon points="316,242 274,254 310,264" fill="#fed4e2"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

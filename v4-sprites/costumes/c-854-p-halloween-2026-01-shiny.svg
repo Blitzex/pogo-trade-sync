@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#854 Sinistea - Halloween 2026 (Var. P) Shiny">
+  <defs>
+    <radialGradient id="c_c_854_p_halloween_2026_01_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3a293f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3a293f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_854_p_halloween_2026_01_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
+    <path d="M332,264 C404,264 404,336 322,336" fill="none" stroke="#e5e7e8" stroke-width="22" stroke-linecap="round"/>
+    <path d="M256,216 C206,184 204,116 256,96 C308,116 306,184 256,216 Z" fill="#a35db6" stroke="#0f172a" stroke-width="10"/>
+    <path d="M156,224 L356,224 L322,368 L190,368 Z" fill="#e5e7e8" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <rect x="166" y="246" width="180" height="26" rx="8" fill="#ba98bf"/>
+    <circle cx="234" cy="158" r="13" fill="#e7ca6a" stroke="#0f172a" stroke-width="4"/><circle cx="278" cy="158" r="13" fill="#e7ca6a" stroke="#0f172a" stroke-width="4"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

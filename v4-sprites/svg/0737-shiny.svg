@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#737 Charjabug Shiny">
+  <defs>
+    <radialGradient id="p0737_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#24343f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#24343f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0737_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
+    <rect x="108" y="186" width="296" height="176" rx="28" fill="#57a1d3" stroke="#0f172a" stroke-width="10"/>
+    <rect x="108" y="256" width="296" height="44" fill="#fe573d" stroke="#0f172a" stroke-width="8"/>
+    <line x1="206" y1="186" x2="206" y2="362" stroke="#0f172a" stroke-width="8"/>
+    <line x1="306" y1="186" x2="306" y2="362" stroke="#0f172a" stroke-width="8"/>
+    <rect x="76" y="232" width="44" height="28" rx="8" fill="#e2b462" stroke="#0f172a" stroke-width="7"/>
+    <rect x="76" y="292" width="44" height="28" rx="8" fill="#e2b462" stroke="#0f172a" stroke-width="7"/>
+    <rect x="132" y="218" width="28" height="28" rx="5" fill="#57a1d3" stroke="#0f172a" stroke-width="5"/>
+    <rect x="132" y="304" width="28" height="28" rx="5" fill="#57a1d3" stroke="#0f172a" stroke-width="5"/>
+    <rect x="148" y="362" width="38" height="22" rx="8" fill="#0f172a"/><rect x="326" y="362" width="38" height="22" rx="8" fill="#0f172a"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

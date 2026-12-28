@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#807 Mega Zeraora">
+  <defs>
+    <radialGradient id="m_807_mega_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3c23" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3c23" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_807_mega_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <polygon points="106,164 156,214 128,236 174,286 112,246 138,224" fill="#52a8d1" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="406,164 356,214 384,236 338,286 400,246 374,224" fill="#52a8d1" stroke="#0f172a" stroke-width="6"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="184,158 148,74 226,136" fill="#d2c153" stroke="#0f172a" stroke-width="8"/><polygon points="328,158 364,74 286,136" fill="#d2c153" stroke="#0f172a" stroke-width="8"/><ellipse cx="256" cy="316" rx="84" ry="88" fill="#52a8d1" stroke="#0f172a" stroke-width="10"/><polygon points="212,246 300,246 256,336" fill="#d2c153"/><circle cx="256" cy="182" r="62" fill="#d2c153" stroke="#0f172a" stroke-width="10"/><circle cx="228" cy="178" r="13" fill="#77cff8"/><circle cx="284" cy="178" r="13" fill="#77cff8"/></g>
+  </g>
+  
+</svg>

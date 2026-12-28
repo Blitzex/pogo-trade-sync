@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#522 Blitzle - Semana de la Moda">
+  <defs>
+    <radialGradient id="c_c_522_fashion_2021_noevolve_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#30383f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#30383f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_522_fashion_2021_noevolve_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
+    <polygon points="188,162 158,96 226,144" fill="#4b4d4f" stroke="#0f172a" stroke-width="8"/><polygon points="324,162 354,96 286,144" fill="#4b4d4f" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="238,148 256,82 274,148" fill="#00d4fe" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="316" rx="88" ry="68" fill="#4b4d4f" stroke="#0f172a" stroke-width="10"/>
+    <path d="M196,294 L224,336 L256,294 L288,336 L316,294" fill="none" stroke="#f9f9f8" stroke-width="12" stroke-linejoin="round"/>
+    <circle cx="256" cy="196" r="62" fill="#4b4d4f" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="226" cy="192" r="12" fill="#00d4fe"/><circle cx="286" cy="192" r="12" fill="#00d4fe"/>
+    <g><path d="M190,140 C190,82 322,82 322,140 Z" fill="#ec4899" stroke="#0f172a" stroke-width="7"/><path d="M180,140 L338,140 C338,156 180,156 180,140 Z" fill="#fbcfe8" stroke="#0f172a" stroke-width="6"/><circle cx="256" cy="112" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="4"/></g>
+  </g>
+  
+</svg>

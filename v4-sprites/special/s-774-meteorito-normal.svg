@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#774 Minior Forma Meteorito">
+  <defs>
+    <radialGradient id="s_774_meteorito_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#332620" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#332620" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#s_774_meteorito_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,92 384,184 352,356 160,356 128,184" fill="#a8794b" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="256,154 316,236 256,316 196,236" fill="#78350f"/>
+  </g>
+  
+</svg>

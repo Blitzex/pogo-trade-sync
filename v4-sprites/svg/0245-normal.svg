@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#245 Suicune">
+  <defs>
+    <radialGradient id="p0245_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#263b3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#263b3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0245_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M156,226 C144,116 368,116 356,226 Z" fill="#b693d0" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="212,148 256,64 300,148" fill="#fdfdfd" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="166" y="246" width="180" height="114" rx="48" fill="#52a6b5" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="218,266 242,292 218,318 194,292" fill="#fdfdfd"/><polygon points="294,266 318,292 294,318 270,292" fill="#fdfdfd"/>
+    <circle cx="256" cy="192" r="54" fill="#52a6b5" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="222,186 248,194 226,202" fill="#e4bffa"/><polygon points="290,186 264,194 286,202" fill="#e4bffa"/>
+  </g>
+  
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#984 Colmilargo">
+  <defs>
+    <radialGradient id="p0984_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#30373f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#30373f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0984_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="176,176 256,88 336,176" fill="#d12666" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="284" r="118" fill="#8ba3bc" stroke="#0f172a" stroke-width="10"/>
+    <path d="M168,316 Q96,246 136,162 M344,316 Q416,246 376,162" fill="none" stroke="#eae5cc" stroke-width="26" stroke-linecap="round"/>
+    <circle cx="216" cy="236" r="14" fill="#4b417c"/><circle cx="296" cy="236" r="14" fill="#4b417c"/>
+  </g>
+  
+</svg>

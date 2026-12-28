@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#055 Golduck - Traje navideño (2023)">
+  <defs>
+    <radialGradient id="c_c_55_holiday_2023_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2a333f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2a333f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_55_holiday_2023_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <polygon points="256,74 236,138 276,138" fill="#78a8e3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="212,92 216,148 242,138" fill="#78a8e3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="300,92 296,148 270,138" fill="#78a8e3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="316" rx="72" ry="86" fill="#78a8e3" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="186" rx="60" ry="54" fill="#78a8e3" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="154" r="14" fill="#f9928b" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="214,208 298,208 278,242 234,242" fill="#92cdfd" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="212,182 242,190 218,198" fill="#fefea2" stroke="#0f172a" stroke-width="4"/><polygon points="300,182 270,190 294,198" fill="#fefea2" stroke="#0f172a" stroke-width="4"/>
+    <polygon points="184,264 128,284 148,324 192,302" fill="#78a8e3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="328,264 384,284 364,324 320,302" fill="#78a8e3" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <g><path d="M196,136 Q252,58 318,124 L298,140 Z" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="190" y="128" width="128" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><circle cx="322" cy="124" r="14" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/></g>
+  </g>
+  
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#005 Charmeleon - Gorro de fiesta">
+  <defs>
+    <radialGradient id="c_c_5_jan_2020_noevolve_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f1d19" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f1d19" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_5_jan_2020_noevolve_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
+    <path d="M310,336 Q398,332 414,248" fill="none" stroke="#d13424" stroke-width="26" stroke-linecap="round"/>
+    <polygon points="414,248 390,214 418,162 444,218" fill="#f8780e" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="416,238 404,218 418,188 430,218" fill="#fef08a"/>
+    <polygon points="244,136 286,74 294,146" fill="#d13424" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M180,264 L256,226 L332,264 L318,396 L194,396 Z" fill="#d13424" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="216,274 256,258 296,274 286,386 226,386" fill="#f8eba1"/>
+    <polygon points="196,174 256,126 316,174 302,246 210,246" fill="#d13424" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="212,184 246,194 236,210 212,204" fill="#f0cd00" stroke="#0f172a" stroke-width="4"/>
+    <polygon points="300,184 266,194 276,210 300,204" fill="#f0cd00" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="226" cy="194" r="3.5" fill="#fff"/><circle cx="286" cy="194" r="3.5" fill="#fff"/>
+    <path d="M230,228 L256,222 L282,228" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <g><polygon points="212,138 256,52 300,138" fill="#14b8a6" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><line x1="226" y1="110" x2="286" y2="110" stroke="#ccfbf1" stroke-width="8"/><circle cx="256" cy="50" r="13" fill="#ccfbf1" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

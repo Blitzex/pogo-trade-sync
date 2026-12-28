@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer brock">
+  <defs>
+    <radialGradient id="tr_brock_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#33261c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#33261c" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_brock_bg)"/>
+  <g>
+    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#16a34a" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="212,332 256,396 300,332" fill="#f97316" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="256" cy="222" r="88" fill="#c68b59" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="164,212 146,142 196,158 222,96 256,142 290,96 316,158 366,142 348,212" fill="#573b22" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M206,232 Q222,224 238,232" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+    <path d="M274,232 Q290,224 306,232" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+    <path d="M234,274 Q256,292 278,274" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#319 Sharpedo">
+  <defs>
+    <radialGradient id="p0319_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#152e3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#152e3f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0319_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <polygon points="222,162 256,74 304,162" fill="#0b4e7e" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="276" rx="126" ry="104" fill="#0b4e7e" stroke="#0f172a" stroke-width="10"/>
+    <path d="M154,316 Q256,386 358,316 Z" fill="#fbfdfd" stroke="#0f172a" stroke-width="7"/>
+    <polygon points="256,196 266,218 290,222 272,236 276,260 256,248 236,260 240,236 222,222 246,218" fill="#fcd032"/>
+    <polygon points="196,242 238,254 202,264" fill="#8e3338"/><polygon points="316,242 274,254 310,264" fill="#8e3338"/>
+  </g>
+  
+</svg>

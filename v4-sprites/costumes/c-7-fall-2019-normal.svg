@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#007 Squirtle - Disfraz de Yamask">
+  <defs>
+    <radialGradient id="c_c_7_fall_2019_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#26383f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#26383f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_7_fall_2019_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
+    <path d="M326,348 C404,350 426,274 374,250 C348,238 334,264 354,282" fill="none" stroke="#65bee3" stroke-width="28" stroke-linecap="round"/>
+    <ellipse cx="256" cy="314" rx="102" ry="92" fill="#b4620d" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="322" rx="70" ry="68" fill="#e1d4aa" stroke="#0f172a" stroke-width="7"/>
+    <line x1="256" y1="254" x2="256" y2="390" stroke="#0f172a" stroke-width="5" opacity="0.35"/>
+    <line x1="188" y1="322" x2="324" y2="322" stroke="#0f172a" stroke-width="5" opacity="0.35"/>
+    <circle cx="256" cy="196" r="66" fill="#65bee3" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="228" cy="194" rx="12" ry="15" fill="#b4620d"/><ellipse cx="284" cy="194" rx="12" ry="15" fill="#b4620d"/>
+    <circle cx="225" cy="188" r="4.5" fill="#fff"/><circle cx="281" cy="188" r="4.5" fill="#fff"/>
+    <path d="M234,224 Q256,238 278,224" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
+  </g>
+  
+</svg>

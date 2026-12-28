@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#150 Mega Mewtwo X Shiny">
+  <defs>
+    <radialGradient id="m_150_mega_x_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3030" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3030" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_150_mega_x_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <ellipse cx="164" cy="242" rx="42" ry="30" fill="#8eda74" stroke="#0f172a" stroke-width="9"/><ellipse cx="348" cy="242" rx="42" ry="30" fill="#8eda74" stroke="#0f172a" stroke-width="9"/>
+    <path d="M188,246 L324,246 L306,402 L206,402 Z" fill="#f9f9f9" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="222,256 290,256 256,336" fill="#8eda74"/>
+    <polygon points="212,134 196,86 236,124" fill="#f9f9f9" stroke="#0f172a" stroke-width="8"/><polygon points="300,134 316,86 276,124" fill="#f9f9f9" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="168" r="56" fill="#f9f9f9" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="232" cy="166" r="12" fill="#45acdd"/><circle cx="280" cy="166" r="12" fill="#45acdd"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

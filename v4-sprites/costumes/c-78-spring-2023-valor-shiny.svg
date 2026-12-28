@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#078 Rapidash - Collar de Candela (Valor) Shiny">
+  <defs>
+    <radialGradient id="c_c_78_spring_2023_valor_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3d30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3d30" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_78_spring_2023_valor_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M332,256 Q430,204 424,116 Q378,154 340,206 Z" fill="#7773a9" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M218,148 Q264,54 328,118 Q298,176 244,224 Z" fill="#2c5c95" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="184,142 132,74 206,128" fill="#9890c0" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <rect x="164" y="238" width="184" height="98" rx="46" fill="#efe3a4" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="212" cy="176" rx="50" ry="42" fill="#efe3a4" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="202" cy="172" r="9" fill="#2c5c95" stroke="#0f172a" stroke-width="3"/>
+    <rect x="176" y="324" width="28" height="82" rx="10" fill="#efe3a4" stroke="#0f172a" stroke-width="8"/>
+    <rect x="304" y="324" width="28" height="82" rx="10" fill="#efe3a4" stroke="#0f172a" stroke-width="8"/>
+    <g><polygon points="256,126 204,96 204,154" fill="#22c55e" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#22c55e" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#fef08a" stroke="#0f172a" stroke-width="6"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

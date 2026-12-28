@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#136 Flareon - Flores de cerezo Shiny">
+  <defs>
+    <radialGradient id="c_c_136_spring_2023_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f331e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f331e" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_136_spring_2023_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <path d="M308,336 Q424,296 396,196 Q348,216 320,276 Z" fill="#fcfbae" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="202,174 140,76 236,144" fill="#cf993a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="310,174 372,76 276,144" fill="#cf993a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="318" rx="70" ry="74" fill="#cf993a" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="264" rx="82" ry="38" fill="#fcfbae" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="192" r="58" fill="#cf993a" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="234,136 256,88 278,136" fill="#fcfbae" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="232" cy="192" r="10" fill="#1e293b"/><circle cx="280" cy="192" r="10" fill="#1e293b"/>
+    <circle cx="229" cy="188" r="3.5" fill="#fff"/><circle cx="277" cy="188" r="3.5" fill="#fff"/>
+    <g><polygon points="256,126 204,96 204,154" fill="#14b8a6" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#14b8a6" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#ccfbf1" stroke="#0f172a" stroke-width="6"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

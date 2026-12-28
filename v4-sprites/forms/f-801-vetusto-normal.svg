@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#801 Magearna (Color Vetusto)">
+  <defs>
+    <radialGradient id="f_f_801_vetusto_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3d1c22" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d1c22" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_801_vetusto_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <ellipse cx="196" cy="112" rx="22" ry="56" transform="rotate(-18 196 112)" fill="#facc15" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="316" cy="112" rx="22" ry="56" transform="rotate(18 316 112)" fill="#facc15" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="316" r="98" fill="#f8fafc" stroke="#0f172a" stroke-width="10"/>
+    <path d="M158,316 A98,98 0 0,1 354,316 Z" fill="#dc2626" stroke="#0f172a" stroke-width="8"/>
+    <line x1="158" y1="316" x2="354" y2="316" stroke="#0f172a" stroke-width="16"/>
+    <circle cx="256" cy="316" r="24" fill="#facc15" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="256" cy="316" r="10" fill="#f8fafc"/>
+    <circle cx="256" cy="176" r="56" fill="#dc2626" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="184" rx="44" ry="34" fill="#f8fafc"/>
+    <circle cx="232" cy="178" r="12" fill="#2563eb"/><circle cx="280" cy="178" r="12" fill="#2563eb"/>
+  </g>
+  
+</svg>

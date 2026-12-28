@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#788 Tapu Fini">
+  <defs>
+    <radialGradient id="p0788_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2e263f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2e263f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0788_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M216,136 C116,146 68,266 138,376 L216,356 C168,286 176,204 226,176 Z" fill="#9065e5" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M296,136 C396,146 444,266 374,376 L296,356 C344,286 336,204 286,176 Z" fill="#9065e5" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M126,256 Q146,296 168,332 M386,256 Q366,296 344,332" fill="none" stroke="#9ebee5" stroke-width="14" stroke-linecap="round"/>
+    <polygon points="256,64 216,156 296,156" fill="#9065e5" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M204,196 C204,156 308,156 308,196 L286,396 L226,396 Z" fill="#7292b7" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M222,276 L256,304 L290,276 M226,326 L256,352 L286,326" fill="none" stroke="#9ebee5" stroke-width="10" stroke-linecap="round"/>
+    <polygon points="222,208 248,218 228,226" fill="#d1f8fe"/><polygon points="290,208 264,218 284,226" fill="#d1f8fe"/>
+  </g>
+  
+</svg>

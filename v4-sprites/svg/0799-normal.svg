@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#799 Guzzlord">
+  <defs>
+    <radialGradient id="p0799_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2f373f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2f373f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0799_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <ellipse cx="256" cy="284" rx="146" ry="126" fill="#303e4b" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="306" rx="108" ry="74" fill="#e4bb37" stroke="#e4bb37" stroke-width="14"/>
+    <polygon points="184,264 206,306 228,264" fill="#e4bb37"/><polygon points="284,264 306,306 328,264" fill="#e4bb37"/>
+    <circle cx="256" cy="148" r="46" fill="#303e4b" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="236" cy="146" r="12" fill="#4b9fb7"/><circle cx="276" cy="146" r="12" fill="#4b9fb7"/>
+  </g>
+  
+</svg>

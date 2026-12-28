@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#421 Cherrim">
+  <defs>
+    <radialGradient id="p0421_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2f3c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2f3c" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0421_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.93) translate(-256 -264)">
+    <path d="M256,104 C174,146 154,284 186,368 L256,336 L326,368 C358,284 338,146 256,104 Z" fill="#7d5073" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="112" rx="38" ry="18" fill="#00b853" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="232" cy="236" r="11" fill="#f795a9"/><circle cx="280" cy="236" r="11" fill="#f795a9"/>
+  </g>
+  
+</svg>

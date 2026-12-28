@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#890 Eternatus Eternamax Shiny">
+  <defs>
+    <radialGradient id="g_890_eternamax_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f2d38" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2d38" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#g_890_eternamax_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <ellipse cx="256" cy="76" rx="146" ry="22" fill="none" stroke="#ef4444" stroke-width="14" opacity="0.9"/>
+    <circle cx="156" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="256" cy="62" r="26" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="356" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
+    <path d="M126,386 L156,162 M196,396 L216,126 M266,396 L276,126 M336,396 L356,162 M386,386 L416,226" stroke="#7e4b6a" stroke-width="32" stroke-linecap="round"/>
+    <circle cx="256" cy="296" r="78" fill="#f478a7" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="296" r="36" fill="#570537"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

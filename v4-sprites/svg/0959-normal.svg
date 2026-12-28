@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#959 Tinkaton">
+  <defs>
+    <radialGradient id="p0959_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f202c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f202c" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0959_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <line x1="184" y1="316" x2="346" y2="162" stroke="#b7a4d2" stroke-width="24" stroke-linecap="round"/>
+    <rect x="248" y="66" width="206" height="148" rx="22" fill="#e3bcbd" stroke="#0f172a" stroke-width="11"/>
+    <polygon points="454,112 472,140 454,168" fill="#b7a4d2" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="282" cy="102" r="10" fill="#b7a4d2"/><circle cx="418" cy="102" r="10" fill="#b7a4d2"/>
+    <circle cx="282" cy="178" r="10" fill="#b7a4d2"/><circle cx="418" cy="178" r="10" fill="#b7a4d2"/>
+    <path d="M138,226 Q64,256 76,356" fill="none" stroke="#ea4989" stroke-width="32" stroke-linecap="round"/>
+    <ellipse cx="176" cy="336" rx="64" ry="66" fill="#ea4989" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="176" cy="236" r="56" fill="#ea4989" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="154" cy="232" r="10" fill="#1e293b"/><circle cx="198" cy="232" r="10" fill="#1e293b"/>
+  </g>
+  
+</svg>

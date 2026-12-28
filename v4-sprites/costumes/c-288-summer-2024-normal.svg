@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#288 Vigoroth - Visera de Verano 2024">
+  <defs>
+    <radialGradient id="c_c_288_summer_2024_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#303f30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303f30" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_288_summer_2024_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.97) translate(-256 -264)">
+    <polygon points="214,148 256,64 298,148" fill="#f74669" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="316" rx="84" ry="84" fill="#f7f9f7" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="186" r="58" fill="#f7f9f7" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="218,178 246,188 222,196" fill="#1e293b"/><polygon points="294,178 266,188 290,196" fill="#1e293b"/>
+    <rect x="122" y="256" width="46" height="84" rx="18" fill="#f7f9f7" stroke="#0f172a" stroke-width="8"/><rect x="344" y="256" width="46" height="84" rx="18" fill="#f7f9f7" stroke="#0f172a" stroke-width="8"/>
+    <g><rect x="196" y="176" width="52" height="28" rx="9" fill="#0f172a" stroke="#3b82f6" stroke-width="5"/><rect x="264" y="176" width="52" height="28" rx="9" fill="#0f172a" stroke="#3b82f6" stroke-width="5"/><line x1="248" y1="188" x2="264" y2="188" stroke="#3b82f6" stroke-width="6"/><line x1="206" y1="184" x2="222" y2="184" stroke="#fff" stroke-width="3" opacity="0.65"/><line x1="274" y1="184" x2="290" y2="184" stroke="#fff" stroke-width="3" opacity="0.65"/></g>
+  </g>
+  
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#330 Flygon - Gorro Meloetta (GO Fest 2021) Shiny">
+  <defs>
+    <radialGradient id="c_c_330_gofest_2021_noevolve_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#2e373f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2e373f" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_330_gofest_2021_noevolve_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <polygon points="222,246 82,144 122,296 208,306" fill="#9acaf5" stroke="#e6af4e" stroke-width="12" stroke-linejoin="round"/>
+    <polygon points="290,246 430,144 390,296 304,306" fill="#9acaf5" stroke="#e6af4e" stroke-width="12" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="306" rx="68" ry="82" fill="#9acaf5" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="184" r="56" fill="#9acaf5" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="222" cy="184" r="24" fill="#e6af4e" opacity="0.82" stroke="#0f172a" stroke-width="6"/><circle cx="290" cy="184" r="24" fill="#e6af4e" opacity="0.82" stroke="#0f172a" stroke-width="6"/>
+    <g><path d="M190,140 C190,82 322,82 322,140 Z" fill="#f97316" stroke="#0f172a" stroke-width="7"/><path d="M180,140 L338,140 C338,156 180,156 180,140 Z" fill="#fef3c7" stroke="#0f172a" stroke-width="6"/><circle cx="256" cy="112" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="4"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#373 Mega Salamence Shiny">
+  <defs>
+    <radialGradient id="m_373_mega_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f281e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f281e" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#m_373_mega_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g>
+    <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
+    <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
+    <path d="M64,284 C112,102 400,102 448,284 C372,228 140,228 64,284 Z" fill="#c76339" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="306" rx="76" ry="74" fill="#72f666" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="330" rx="52" ry="44" fill="#816b85" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="256" cy="212" r="48" fill="#72f666" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="234" cy="208" r="10" fill="#ef7b47"/><circle cx="278" cy="208" r="10" fill="#ef7b47"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

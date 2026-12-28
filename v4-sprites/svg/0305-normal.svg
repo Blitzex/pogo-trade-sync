@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#305 Lairon">
+  <defs>
+    <radialGradient id="p0305_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#303f3a" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303f3a" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#p0305_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.96) translate(-256 -264)">
+    <rect x="148" y="246" width="216" height="114" rx="44" fill="#fcfcfc" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="154,246 256,164 358,246 336,306 176,306" fill="#cfd2d1" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="216" cy="242" r="14" fill="#5ce1fe" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="242" r="14" fill="#5ce1fe" stroke="#0f172a" stroke-width="5"/>
+    <rect x="172" y="348" width="42" height="54" rx="12" fill="#fcfcfc" stroke="#0f172a" stroke-width="8"/><rect x="298" y="348" width="42" height="54" rx="12" fill="#fcfcfc" stroke="#0f172a" stroke-width="8"/>
+  </g>
+  
+</svg>
