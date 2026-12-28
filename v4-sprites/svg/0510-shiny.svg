@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#510 Liepard Shiny">
   <defs>
     <radialGradient id="p0510_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2627" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2627" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f2728" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2728" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0510_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <path d="M316,326 C426,306 436,136 356,96" fill="none" stroke="#924346" stroke-width="18" stroke-linecap="round"/>
+    <path d="M316,326 C426,306 436,136 356,96" fill="none" stroke="#b45458" stroke-width="18" stroke-linecap="round"/>
     <polygon points="356,96 312,84 338,126" fill="#fe89e2" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <polygon points="188,162 174,98 224,142" fill="#924346" stroke="#0f172a" stroke-width="8"/><polygon points="296,162 310,98 260,142" fill="#924346" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="242" cy="312" rx="92" ry="64" fill="#924346" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="188,162 174,98 224,142" fill="#b45458" stroke="#0f172a" stroke-width="8"/><polygon points="296,162 310,98 260,142" fill="#b45458" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="242" cy="312" rx="92" ry="64" fill="#b45458" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="204" cy="308" rx="22" ry="14" fill="#f3d98b"/><ellipse cx="276" cy="322" rx="24" ry="14" fill="#f3d98b"/>
-    <ellipse cx="242" cy="192" rx="64" ry="52" fill="#924346" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="242" cy="192" rx="64" ry="52" fill="#b45458" stroke="#0f172a" stroke-width="10"/>
     <path d="M188,204 Q242,248 296,204 Z" fill="#f3d98b"/>
     <polygon points="204,186 234,196 208,202" fill="#8c3e3f"/><polygon points="280,186 250,196 276,202" fill="#8c3e3f"/>
   </g>

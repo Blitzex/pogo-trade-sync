@@ -10,10 +10,10 @@
   <g transform="translate(256 264) scale(0.97) translate(-256 -264)">
     <path d="M312,356 Q396,316 382,146" fill="none" stroke="#98272a" stroke-width="22" stroke-linecap="round"/>
     <ellipse cx="256" cy="306" rx="68" ry="104" fill="#98272a" stroke="#0f172a" stroke-width="10"/>
-    <path d="M196,248 L316,326 M316,248 L196,326 M192,354 L320,354" stroke="#fcfa27" stroke-width="20" stroke-linecap="round"/>
-    <path d="M196,248 L316,326 M316,248 L196,326" stroke="#fafafb" stroke-width="6" stroke-linecap="round"/>
+    <path d="M196,248 L316,326 M316,248 L196,326 M192,354 L320,354" stroke="#ebcc1c" stroke-width="20" stroke-linecap="round"/>
+    <path d="M196,248 L316,326 M316,248 L196,326" stroke="#fcfa27" stroke-width="6" stroke-linecap="round"/>
     <ellipse cx="256" cy="166" rx="58" ry="52" fill="#98272a" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="226" cy="162" r="20" fill="#fcfa27" stroke="#0f172a" stroke-width="5"/><circle cx="286" cy="162" r="20" fill="#fcfa27" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="226" cy="162" r="20" fill="#ebcc1c" stroke="#0f172a" stroke-width="5"/><circle cx="286" cy="162" r="20" fill="#ebcc1c" stroke="#0f172a" stroke-width="5"/>
     <circle cx="226" cy="162" r="10" fill="#98272a"/><circle cx="286" cy="162" r="10" fill="#98272a"/>
   </g>
   

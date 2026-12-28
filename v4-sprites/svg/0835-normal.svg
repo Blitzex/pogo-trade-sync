@@ -15,7 +15,7 @@
     <ellipse cx="216" cy="264" rx="76" ry="28" fill="#f7ea6a" stroke="#0f172a" stroke-width="8"/>
     <circle cx="216" cy="196" r="64" fill="#f7ea6a" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="216" cy="218" rx="44" ry="28" fill="#d2b88c"/>
-    <circle cx="192" cy="192" r="14" fill="#e8e7e6" stroke="#0f172a" stroke-width="4"/><circle cx="240" cy="192" r="14" fill="#e8e7e6" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="192" cy="192" r="14" fill="#c1e79b" stroke="#0f172a" stroke-width="4"/><circle cx="240" cy="192" r="14" fill="#c1e79b" stroke="#0f172a" stroke-width="4"/>
     <rect x="196" y="356" width="28" height="48" rx="12" fill="#d2b88c" stroke="#0f172a" stroke-width="8"/><rect x="304" y="356" width="28" height="48" rx="12" fill="#d2b88c" stroke="#0f172a" stroke-width="8"/>
   </g>
   

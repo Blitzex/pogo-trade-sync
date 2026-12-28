@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#708 Phantump Shiny">
   <defs>
     <radialGradient id="p0708_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3c30" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3c30" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3b30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3b30" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0708_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
     <path d="M196,296 C156,368 236,396 256,422 C276,396 356,368 316,296 Z" fill="#4d5f67" stroke="#0f172a" stroke-width="9"/>
-    <path d="M196,158 L156,96 M316,158 L356,96" stroke="#9b9786" stroke-width="18" stroke-linecap="round"/>
+    <path d="M196,158 L156,96 M316,158 L356,96" stroke="#716c5e" stroke-width="18" stroke-linecap="round"/>
     <ellipse cx="146" cy="92" rx="28" ry="16" transform="rotate(-24 146 92)" fill="#e55545" stroke="#0f172a" stroke-width="6"/>
     <ellipse cx="366" cy="92" rx="28" ry="16" transform="rotate(24 366 92)" fill="#e55545" stroke="#0f172a" stroke-width="6"/>
-    <rect x="172" y="152" width="168" height="164" rx="44" fill="#9b9786" stroke="#0f172a" stroke-width="10"/>
+    <rect x="172" y="152" width="168" height="164" rx="44" fill="#716c5e" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="256" cy="242" rx="58" ry="52" fill="#4d5f67"/>
     <circle cx="232" cy="232" r="14" fill="#cfd4c9"/><circle cx="280" cy="232" r="14" fill="#cfd4c9"/>
     <circle cx="256" cy="264" r="10" fill="#cfd4c9"/>

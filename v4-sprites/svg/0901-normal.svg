@@ -10,7 +10,7 @@
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <ellipse cx="256" cy="306" rx="126" ry="96" fill="#7d4b3c" stroke="#0f172a" stroke-width="10"/>
     <circle cx="256" cy="196" r="76" fill="#7d4b3c" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="162" r="22" fill="#fad28b" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="256" cy="162" r="22" fill="#4b2a1f" stroke="#0f172a" stroke-width="5"/>
     <circle cx="224" cy="202" r="12" fill="#fee661"/><circle cx="288" cy="202" r="12" fill="#fee661"/>
   </g>
   

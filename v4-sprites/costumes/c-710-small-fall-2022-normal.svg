@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#710 Pumpkaboo - Disfraz de Halloween 2022 (Pequeño)">
   <defs>
     <radialGradient id="c_c_710_small_fall_2022_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2c28" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2c28" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3317" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3317" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#c_c_710_small_fall_2022_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.92) translate(-256 -264)">
-    <ellipse cx="256" cy="316" rx="118" ry="86" fill="#d17867" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="316" rx="118" ry="86" fill="#e9a91f" stroke="#0f172a" stroke-width="10"/>
     <path d="M204,236 Q184,316 204,396 M308,236 Q328,316 308,396" fill="none" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="216" cy="316" r="20" fill="#e9a91f" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="316" r="20" fill="#e9a91f" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="216" cy="316" r="20" fill="#f7cd48" stroke="#0f172a" stroke-width="5"/><circle cx="296" cy="316" r="20" fill="#f7cd48" stroke="#0f172a" stroke-width="5"/>
     <polygon points="204,158 176,96 236,138" fill="#9c7c5e" stroke="#0f172a" stroke-width="8"/>
     <polygon points="308,158 336,96 276,138" fill="#9c7c5e" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="186" r="62" fill="#9c7c5e" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="232" cy="182" r="12" fill="#e9a91f"/><circle cx="280" cy="182" r="12" fill="#e9a91f"/>
+    <circle cx="232" cy="182" r="12" fill="#f7cd48"/><circle cx="280" cy="182" r="12" fill="#f7cd48"/>
     <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
   </g>
   

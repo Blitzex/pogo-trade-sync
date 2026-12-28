@@ -8,7 +8,7 @@
   <circle cx="256" cy="264" r="220" fill="url(#f_f_77_galar_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
-    <path d="M332,262 Q418,224 410,148 Q372,174 342,208 Q382,210 356,274 Z" fill="#e6e9d6" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M332,262 Q418,224 410,148 Q372,174 342,208 Q382,210 356,274 Z" fill="#b6bcae" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <path d="M214,154 Q236,68 278,108 Q304,84 304,154 Q276,174 214,154 Z" fill="#a0f0e2" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <rect x="172" y="246" width="168" height="96" rx="46" fill="#e8e5e9" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="222" cy="186" rx="52" ry="46" fill="#e8e5e9" stroke="#0f172a" stroke-width="9"/>

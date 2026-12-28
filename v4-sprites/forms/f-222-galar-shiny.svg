@@ -11,7 +11,7 @@
     <path d="M256,184 L256,96 M204,196 L154,116 M308,196 L358,116 M184,148 L142,162 M328,148 L370,162" stroke="#dedfdf" stroke-width="24" stroke-linecap="round"/>
     <ellipse cx="256" cy="296" rx="108" ry="88" fill="#dedfdf" stroke="#0f172a" stroke-width="10"/>
     <path d="M164,316 Q256,396 348,316 Z" fill="#b2b8b2" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="222" cy="272" r="11" fill="#010c1b"/><circle cx="290" cy="272" r="11" fill="#010c1b"/>
+    <circle cx="222" cy="272" r="11" fill="#aa7bcc"/><circle cx="290" cy="272" r="11" fill="#aa7bcc"/>
     <path d="M236,304 Q256,320 276,304" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

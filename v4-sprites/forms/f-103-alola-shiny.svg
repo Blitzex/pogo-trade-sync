@@ -15,7 +15,7 @@
     <circle cx="196" cy="212" r="42" fill="#f9f7bb" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="196" r="44" fill="#f9f7bb" stroke="#0f172a" stroke-width="8"/>
     <circle cx="316" cy="212" r="42" fill="#f9f7bb" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="242" cy="192" r="6" fill="#d1cd8f"/><circle cx="270" cy="192" r="6" fill="#d1cd8f"/>
+    <circle cx="242" cy="192" r="6" fill="#f9f7bb"/><circle cx="270" cy="192" r="6" fill="#f9f7bb"/>
     <path d="M238,214 Q256,228 274,214" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
     <rect x="242" y="136" width="28" height="190" fill="#d9b372" stroke="#0f172a" stroke-width="7"/>
   </g>

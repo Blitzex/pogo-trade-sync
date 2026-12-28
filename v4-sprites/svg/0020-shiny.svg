@@ -14,8 +14,8 @@
     <ellipse cx="256" cy="330" rx="80" ry="54" fill="#e4eaba"/>
     <circle cx="192" cy="288" r="32" fill="#e4eaba" stroke="#0f172a" stroke-width="6"/>
     <circle cx="320" cy="288" r="32" fill="#e4eaba" stroke="#0f172a" stroke-width="6"/>
-    <line x1="168" y1="286" x2="118" y2="270" stroke="#da6443" stroke-width="7" stroke-linecap="round"/>
-    <line x1="344" y1="286" x2="394" y2="270" stroke="#da6443" stroke-width="7" stroke-linecap="round"/>
+    <line x1="168" y1="286" x2="118" y2="270" stroke="#a9492d" stroke-width="7" stroke-linecap="round"/>
+    <line x1="344" y1="286" x2="394" y2="270" stroke="#a9492d" stroke-width="7" stroke-linecap="round"/>
     <rect x="238" y="302" width="16" height="38" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
     <rect x="258" y="302" width="16" height="38" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
     <polygon points="204,242 238,254 214,264" fill="#1e293b"/><polygon points="308,242 274,254 298,264" fill="#1e293b"/>

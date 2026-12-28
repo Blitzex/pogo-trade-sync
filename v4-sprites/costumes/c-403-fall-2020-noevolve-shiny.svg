@@ -13,7 +13,7 @@
     <circle cx="338" cy="162" r="38" fill="#f0c93f" stroke="#0f172a" stroke-width="8"/><circle cx="338" cy="162" r="18" fill="#fda243"/>
     <ellipse cx="256" cy="316" rx="82" ry="74" fill="#b2922c" stroke="#0f172a" stroke-width="9"/>
     <circle cx="256" cy="206" r="72" fill="#f0c93f" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="226" cy="202" r="14" fill="#fda243" stroke="#0f172a" stroke-width="4"/><circle cx="286" cy="202" r="14" fill="#fda243" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="226" cy="202" r="14" fill="#e08333" stroke="#0f172a" stroke-width="4"/><circle cx="286" cy="202" r="14" fill="#e08333" stroke="#0f172a" stroke-width="4"/>
     <g><ellipse cx="256" cy="138" rx="82" ry="18" fill="#312e81" stroke="#0f172a" stroke-width="7"/><polygon points="204,136 256,48 308,136" fill="#4338ca" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="216" y="114" width="80" height="16" rx="6" fill="#f97316" stroke="#0f172a" stroke-width="5"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

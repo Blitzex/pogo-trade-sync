@@ -10,12 +10,12 @@
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <polygon points="164,226 64,176 78,334 166,306" fill="#e4e4e4" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="348,226 448,176 434,334 346,306" fill="#e4e4e4" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <polygon points="154,284 196,396 316,396 358,284 326,184 186,184" fill="#b8b9b6" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="154,284 196,396 316,396 358,284 326,184 186,184" fill="#a93d32" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <rect x="174" y="216" width="164" height="36" rx="12" fill="#e4e4e4" stroke="#0f172a" stroke-width="8"/>
     <rect x="184" y="268" width="144" height="34" rx="12" fill="#e4e4e4" stroke="#0f172a" stroke-width="8"/>
     <rect x="196" y="318" width="120" height="32" rx="12" fill="#d14c41" stroke="#0f172a" stroke-width="7"/>
     <polygon points="204,176 168,86 244,142 256,96 268,142 344,86 308,176" fill="#e4e4e4" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="212,168 244,182 218,190" fill="#fdfdfd"/><polygon points="300,168 268,182 294,190" fill="#fdfdfd"/>
+    <polygon points="212,168 244,182 218,190" fill="#b8b9b6"/><polygon points="300,168 268,182 294,190" fill="#b8b9b6"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

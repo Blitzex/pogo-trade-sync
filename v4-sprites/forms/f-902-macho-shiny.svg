@@ -8,9 +8,9 @@
   <circle cx="256" cy="264" r="220" fill="url(#f_f_902_macho_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <path d="M316,256 Q444,146 436,256 Q444,366 316,256 Z" fill="#bb2be7" stroke="#0f172a" stroke-width="9"/>
+    <path d="M316,256 Q444,146 436,256 Q444,366 316,256 Z" fill="#bf55e0" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="222" cy="264" rx="116" ry="78" fill="#66a263" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="176" cy="242" r="16" fill="#bb2be7" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="176" cy="242" r="16" fill="#bf55e0" stroke="#0f172a" stroke-width="5"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

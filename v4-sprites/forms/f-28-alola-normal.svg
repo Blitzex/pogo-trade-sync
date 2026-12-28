@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#028 Sandslash (Alola)">
   <defs>
     <radialGradient id="f_f_28_alola_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#2e3b3f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#2e3b3f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#243a3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#243a3f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#f_f_28_alola_n_bg)"/>
@@ -13,7 +13,7 @@
     <polygon points="358,116 344,232 280,192" fill="#e5e7e9" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="108,212 162,296 196,244" fill="#e5e7e9" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="404,212 350,296 316,244" fill="#e5e7e9" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="296" rx="92" ry="96" fill="#8fd4e8" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="296" rx="92" ry="96" fill="#67e0fc" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="256" cy="316" rx="58" ry="62" fill="#4db7d1"/>
     <polygon points="184,322 128,370 166,380 202,346" fill="#ffffff" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="328,322 384,370 346,380 310,346" fill="#ffffff" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>

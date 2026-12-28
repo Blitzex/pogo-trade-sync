@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#544 Whirlipede Shiny">
   <defs>
     <radialGradient id="p0544_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#32303f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#32303f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#293f32" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#293f32" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0544_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.96) translate(-256 -264)">
-    <polygon points="236,136 256,64 276,136" fill="#66ca8f" stroke="#0f172a" stroke-width="8"/><polygon points="236,376 256,428 276,376" fill="#66ca8f" stroke="#0f172a" stroke-width="8"/>
-    <polygon points="136,236 64,256 136,276" fill="#66ca8f" stroke="#0f172a" stroke-width="8"/><polygon points="376,236 448,256 376,276" fill="#66ca8f" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="256" cy="256" r="122" fill="#5c5779" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="256" r="76" fill="#846f94" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="236,136 256,64 276,136" fill="#49996e" stroke="#0f172a" stroke-width="8"/><polygon points="236,376 256,428 276,376" fill="#49996e" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="136,236 64,256 136,276" fill="#49996e" stroke="#0f172a" stroke-width="8"/><polygon points="376,236 448,256 376,276" fill="#49996e" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="256" cy="256" r="122" fill="#66ca8f" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="256" r="76" fill="#5c5779" stroke="#0f172a" stroke-width="8"/>
     <circle cx="224" cy="246" r="14" fill="#e394b6"/><circle cx="288" cy="246" r="14" fill="#e394b6"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

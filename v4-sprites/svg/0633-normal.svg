@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#633 Deino">
   <defs>
     <radialGradient id="p0633_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#28343f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#28343f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#28353f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#28353f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0633_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
-    <rect x="184" y="346" width="38" height="58" rx="14" fill="#5c8dba" stroke="#0f172a" stroke-width="8"/>
-    <rect x="290" y="346" width="38" height="58" rx="14" fill="#5c8dba" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="256" cy="316" rx="86" ry="68" fill="#5c8dba" stroke="#0f172a" stroke-width="10"/>
+    <rect x="184" y="346" width="38" height="58" rx="14" fill="#70ace0" stroke="#0f172a" stroke-width="8"/>
+    <rect x="290" y="346" width="38" height="58" rx="14" fill="#70ace0" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="256" cy="316" rx="86" ry="68" fill="#70ace0" stroke="#0f172a" stroke-width="10"/>
     <circle cx="256" cy="312" r="14" fill="#cf706b"/>
-    <circle cx="256" cy="202" r="68" fill="#5c8dba" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="202" r="68" fill="#70ace0" stroke="#0f172a" stroke-width="10"/>
     <path d="M178,226 C176,112 336,112 334,226 L306,204 L282,226 L256,204 L230,226 L204,204 Z" fill="#44698f" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="242,126 256,82 270,126" fill="#44698f" stroke="#0f172a" stroke-width="7"/>
     <polygon points="236,248 246,262 256,248 266,262 276,248" fill="#948579"/>

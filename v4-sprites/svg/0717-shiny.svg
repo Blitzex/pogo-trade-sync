@@ -12,7 +12,7 @@
     <polygon points="276,246 454,96 416,264 296,284" fill="#a41b3c" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="216,284 256,422 296,284" fill="#dbd5d6" stroke="#0f172a" stroke-width="10"/>
     <circle cx="256" cy="186" r="56" fill="#dbd5d6" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="232" cy="182" r="12" fill="#6b6377"/><circle cx="280" cy="182" r="12" fill="#6b6377"/>
+    <circle cx="232" cy="182" r="12" fill="#8f1731"/><circle cx="280" cy="182" r="12" fill="#8f1731"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

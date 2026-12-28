@@ -11,7 +11,7 @@
     <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
     <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
     <polygon points="256,184 96,412 416,412" fill="#e27360" stroke="#0f172a" stroke-width="9" stroke-linejoin="round" opacity="0.88"/>
-    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="256,176 146,396 366,396" fill="#e6e8e9" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/><rect x="196" y="256" width="120" height="32" rx="10" fill="#e27360" stroke="#0f172a" stroke-width="6"/><polygon points="184,162 154,96 226,142" fill="#7ab4ce" stroke="#0f172a" stroke-width="7"/><polygon points="328,162 358,96 286,142" fill="#7ab4ce" stroke="#0f172a" stroke-width="7"/><circle cx="256" cy="176" r="56" fill="#a3bcfa" stroke="#0f172a" stroke-width="9"/><circle cx="234" cy="172" r="11" fill="#facc15"/><circle cx="278" cy="172" r="11" fill="#facc15"/></g>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="256,176 146,396 366,396" fill="#e6e8e9" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/><rect x="196" y="256" width="120" height="32" rx="10" fill="#e27360" stroke="#0f172a" stroke-width="6"/><polygon points="184,162 154,96 226,142" fill="#7ab4ce" stroke="#0f172a" stroke-width="7"/><polygon points="328,162 358,96 286,142" fill="#7ab4ce" stroke="#0f172a" stroke-width="7"/><circle cx="256" cy="176" r="56" fill="#664179" stroke="#0f172a" stroke-width="9"/><circle cx="234" cy="172" r="11" fill="#facc15"/><circle cx="278" cy="172" r="11" fill="#facc15"/></g>
   </g>
   
 </svg>

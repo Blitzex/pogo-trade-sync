@@ -9,7 +9,7 @@
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
     <rect x="176" y="226" width="160" height="146" rx="26" fill="#fefdfd" stroke="#0f172a" stroke-width="10"/>
-    <path d="M156,232 C156,128 356,128 356,232 Z" fill="#a57764" stroke="#0f172a" stroke-width="10"/>
+    <path d="M156,232 C156,128 356,128 356,232 Z" fill="#895833" stroke="#0f172a" stroke-width="10"/>
     <rect x="218" y="278" width="76" height="24" rx="10" fill="#fb9627" stroke="#0f172a" stroke-width="6"/>
   </g>
   

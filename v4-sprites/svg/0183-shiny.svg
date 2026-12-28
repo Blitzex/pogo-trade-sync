@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#183 Marill Shiny">
   <defs>
     <radialGradient id="p0183_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#2c3f2a" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#2c3f2a" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#313f2e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#313f2e" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0183_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
     <path d="M336,306 L372,274 L356,242 L396,216" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
-    <circle cx="404" cy="204" r="26" fill="#80de76" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="172" cy="154" r="46" fill="#80de76" stroke="#0f172a" stroke-width="9"/><circle cx="340" cy="154" r="46" fill="#80de76" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="404" cy="204" r="26" fill="#8ccc7f" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="172" cy="154" r="46" fill="#8ccc7f" stroke="#0f172a" stroke-width="9"/><circle cx="340" cy="154" r="46" fill="#8ccc7f" stroke="#0f172a" stroke-width="9"/>
     <circle cx="172" cy="154" r="26" fill="#d98744"/><circle cx="340" cy="154" r="26" fill="#d98744"/>
-    <circle cx="256" cy="276" r="104" fill="#80de76" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="276" r="104" fill="#8ccc7f" stroke="#0f172a" stroke-width="10"/>
     <path d="M168,312 Q256,388 344,312 Z" fill="#e1e7e8" stroke="#0f172a" stroke-width="7"/>
     <circle cx="222" cy="242" r="12" fill="#1e293b"/><circle cx="290" cy="242" r="12" fill="#1e293b"/>
     <circle cx="218" cy="238" r="4" fill="#fff"/><circle cx="286" cy="238" r="4" fill="#fff"/>

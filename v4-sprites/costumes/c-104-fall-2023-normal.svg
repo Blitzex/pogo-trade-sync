@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#104 Cubone - Semana de la Moda 2023">
   <defs>
     <radialGradient id="c_c_104_fall_2023_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3425" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3425" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3324" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3324" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#c_c_104_fall_2023_n_bg)"/>
@@ -10,7 +10,7 @@
   <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
     <line x1="344" y1="336" x2="394" y2="196" stroke="#f9fbfa" stroke-width="18" stroke-linecap="round"/>
     <circle cx="394" cy="188" r="14" fill="#f9fbfa" stroke="#0f172a" stroke-width="5"/><circle cx="342" cy="342" r="14" fill="#f9fbfa" stroke="#0f172a" stroke-width="5"/>
-    <ellipse cx="248" cy="316" rx="76" ry="78" fill="#d4a05d" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="248" cy="316" rx="76" ry="78" fill="#ab7c45" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="248" cy="326" rx="46" ry="48" fill="#f8e4be"/>
     <polygon points="184,182 162,116 226,154" fill="#f9fbfa" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="312,182 334,116 270,154" fill="#f9fbfa" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>

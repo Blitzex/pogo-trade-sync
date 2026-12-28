@@ -8,9 +8,9 @@
   <circle cx="256" cy="264" r="220" fill="url(#f_f_194_paldea_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <path d="M168,216 L108,186 M136,202 L124,158 M136,202 L112,232 M344,216 L404,186 M376,202 L388,158 M376,202 L400,232" stroke="#cdbcd1" stroke-width="14" stroke-linecap="round"/>
+    <path d="M168,216 L108,186 M136,202 L124,158 M136,202 L112,232 M344,216 L404,186 M376,202 L388,158 M376,202 L400,232" stroke="#7f3133" stroke-width="14" stroke-linecap="round"/>
     <ellipse cx="256" cy="322" rx="68" ry="64" fill="#796460" stroke="#0f172a" stroke-width="9"/>
-    <path d="M214,306 Q256,326 298,306 M214,336 Q256,356 298,336" fill="none" stroke="#493a38" stroke-width="10" stroke-linecap="round"/>
+    <path d="M214,306 Q256,326 298,306 M214,336 Q256,356 298,336" fill="none" stroke="#de7973" stroke-width="10" stroke-linecap="round"/>
     <ellipse cx="256" cy="212" rx="88" ry="68" fill="#796460" stroke="#0f172a" stroke-width="9"/>
     <circle cx="216" cy="204" r="11" fill="#1e293b"/><circle cx="296" cy="204" r="11" fill="#1e293b"/>
     <path d="M216,236 Q256,262 296,236" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>

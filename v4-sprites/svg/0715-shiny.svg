@@ -13,9 +13,9 @@
     <polygon points="154,248 82,172 104,262" fill="#7a625f"/><polygon points="358,248 430,172 408,262" fill="#7a625f"/>
     <polygon points="196,158 118,64 218,126" fill="#7a625f" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="316,158 394,64 294,126" fill="#7a625f" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <circle cx="156" cy="112" r="24" fill="#5f966a" stroke="#0f172a" stroke-width="6"/><circle cx="356" cy="112" r="24" fill="#5f966a" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="156" cy="112" r="24" fill="#66514f" stroke="#0f172a" stroke-width="6"/><circle cx="356" cy="112" r="24" fill="#66514f" stroke="#0f172a" stroke-width="6"/>
     <ellipse cx="256" cy="322" rx="68" ry="86" fill="#97efa9" stroke="#0f172a" stroke-width="10"/>
-    <ellipse cx="256" cy="242" rx="82" ry="38" fill="#5f966a" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="242" rx="82" ry="38" fill="#66514f" stroke="#0f172a" stroke-width="9"/>
     <polygon points="204,176 256,126 308,176 284,226 228,226" fill="#7a625f" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="218,174 246,186 222,194" fill="#594790"/><polygon points="294,174 266,186 290,194" fill="#594790"/>
   </g>

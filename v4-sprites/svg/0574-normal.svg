@@ -9,9 +9,9 @@
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
     <polygon points="256,268 188,386 324,386" fill="#fcfcfb" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="296" rx="28" ry="14" fill="#d4d1ce" stroke="#0f172a" stroke-width="5"/>
-    <ellipse cx="162" cy="182" rx="40" ry="24" fill="#d4d1ce" stroke="#0f172a" stroke-width="7"/><ellipse cx="350" cy="182" rx="40" ry="24" fill="#d4d1ce" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="256" cy="196" r="68" fill="#191e1d" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="296" rx="28" ry="14" fill="#efcdf4" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="162" cy="182" rx="40" ry="24" fill="#efcdf4" stroke="#0f172a" stroke-width="7"/><ellipse cx="350" cy="182" rx="40" ry="24" fill="#efcdf4" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="256" cy="196" r="68" fill="#00a8e4" stroke="#0f172a" stroke-width="10"/>
     <circle cx="226" cy="196" r="15" fill="#00a8e4" stroke="#0f172a" stroke-width="4"/><circle cx="286" cy="196" r="15" fill="#00a8e4" stroke="#0f172a" stroke-width="4"/>
   </g>
   

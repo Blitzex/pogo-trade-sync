@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#604 Eelektross Shiny">
   <defs>
     <radialGradient id="p0604_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#293f34" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#293f34" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#2a3f34" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2a3f34" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0604_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <path d="M116,386 Q256,432 396,386 L364,326 L148,326 Z" fill="#ca717a" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <path d="M174,256 Q96,236 72,306 L112,326 Q142,286 184,296 Z" fill="#57aa80" stroke="#0f172a" stroke-width="9"/>
-    <path d="M338,256 Q416,236 440,306 L400,326 Q370,286 328,296 Z" fill="#57aa80" stroke="#0f172a" stroke-width="9"/>
-    <polygon points="196,126 256,64 316,126 286,162 226,162" fill="#feff8d" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="306" rx="92" ry="96" fill="#57aa80" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="176" r="66" fill="#57aa80" stroke="#0f172a" stroke-width="10"/>
+    <path d="M174,256 Q96,236 72,306 L112,326 Q142,286 184,296 Z" fill="#71d5a3" stroke="#0f172a" stroke-width="9"/>
+    <path d="M338,256 Q416,236 440,306 L400,326 Q370,286 328,296 Z" fill="#71d5a3" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="196,126 256,64 316,126 286,162 226,162" fill="#bcd862" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="306" rx="92" ry="96" fill="#71d5a3" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="176" r="66" fill="#71d5a3" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="256" cy="212" rx="36" ry="26" fill="#ca717a" stroke="#0f172a" stroke-width="7"/>
     <polygon points="236,192 246,210 256,192 266,210 276,192" fill="#fff"/>
-    <circle cx="218" cy="296" r="14" fill="#feff8d" stroke="#0f172a" stroke-width="4"/><circle cx="294" cy="296" r="14" fill="#feff8d" stroke="#0f172a" stroke-width="4"/>
-    <circle cx="222" cy="162" r="12" fill="#feff8d"/><circle cx="290" cy="162" r="12" fill="#feff8d"/>
-    <circle cx="222" cy="162" r="5" fill="#57aa80"/><circle cx="290" cy="162" r="5" fill="#57aa80"/>
+    <circle cx="218" cy="296" r="14" fill="#bcd862" stroke="#0f172a" stroke-width="4"/><circle cx="294" cy="296" r="14" fill="#bcd862" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="222" cy="162" r="12" fill="#bcd862"/><circle cx="290" cy="162" r="12" fill="#bcd862"/>
+    <circle cx="222" cy="162" r="5" fill="#71d5a3"/><circle cx="290" cy="162" r="5" fill="#71d5a3"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

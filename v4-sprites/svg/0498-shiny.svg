@@ -9,14 +9,14 @@
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
     <path d="M342,296 C386,282 372,246 404,234" fill="none" stroke="#833c30" stroke-width="12" stroke-linecap="round"/>
-    <circle cx="412" cy="226" r="20" fill="#eb5689" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="412" cy="226" r="20" fill="#ff71b7" stroke="#0f172a" stroke-width="6"/>
     <polygon points="196,172 178,78 236,148" fill="#833c30" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="274,172 292,78 234,148" fill="#833c30" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <ellipse cx="268" cy="306" rx="94" ry="70" fill="#feef47" stroke="#0f172a" stroke-width="10"/>
     <path d="M292,242 A94,70 0 0,1 292,370 L318,366 A94,70 0 0,0 318,246 Z" fill="#833c30"/>
     <circle cx="212" cy="218" r="68" fill="#feef47" stroke="#0f172a" stroke-width="10"/>
     <rect x="172" y="182" width="80" height="18" rx="8" fill="#fef677"/>
-    <ellipse cx="204" cy="232" rx="34" ry="22" fill="#eb5689" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="204" cy="232" rx="34" ry="22" fill="#ff71b7" stroke="#0f172a" stroke-width="6"/>
     <circle cx="192" cy="232" r="5" fill="#0f172a"/><circle cx="216" cy="232" r="5" fill="#0f172a"/>
     <circle cx="182" cy="200" r="10" fill="#0f172a"/><circle cx="242" cy="200" r="10" fill="#0f172a"/>
   </g>

@@ -8,15 +8,15 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0638_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <path d="M224,136 L176,84 L198,64 M288,136 L336,84 L314,64" fill="none" stroke="#d6a06b" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="184" y="346" width="32" height="72" rx="10" fill="#fbfcfc" stroke="#0f172a" stroke-width="8"/>
-    <rect x="296" y="346" width="32" height="72" rx="10" fill="#fbfcfc" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="256" cy="312" rx="88" ry="68" fill="#0092b6" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="172,262 256,288 340,262 326,226 186,226" fill="#d6a06b" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <rect x="232" y="162" width="48" height="96" rx="20" fill="#0092b6" stroke="#0f172a" stroke-width="9"/>
-    <polygon points="212,158 256,116 300,158 276,204 236,204" fill="#0092b6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M224,136 L176,84 L198,64 M288,136 L336,84 L314,64" fill="none" stroke="#f7bc7e" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="184" y="346" width="32" height="72" rx="10" fill="#007393" stroke="#0f172a" stroke-width="8"/>
+    <rect x="296" y="346" width="32" height="72" rx="10" fill="#007393" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="256" cy="312" rx="88" ry="68" fill="#00b7e3" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="172,262 256,288 340,262 326,226 186,226" fill="#f7bc7e" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="232" y="162" width="48" height="96" rx="20" fill="#00b7e3" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="212,158 256,116 300,158 276,204 236,204" fill="#00b7e3" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="244,202 256,246 268,202" fill="#fbfcfc" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="234" cy="164" r="9" fill="#d6a06b"/><circle cx="278" cy="164" r="9" fill="#d6a06b"/>
+    <circle cx="234" cy="164" r="9" fill="#f7bc7e"/><circle cx="278" cy="164" r="9" fill="#f7bc7e"/>
   </g>
   
 </svg>

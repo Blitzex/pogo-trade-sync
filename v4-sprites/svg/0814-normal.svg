@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#814 Raboot">
   <defs>
     <radialGradient id="p0814_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3f30" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3f30" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f2114" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2114" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0814_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
-    <ellipse cx="196" cy="116" rx="22" ry="62" transform="rotate(-24 196 116)" fill="#e7e7e5" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="316" cy="116" rx="22" ry="62" transform="rotate(24 316 116)" fill="#e7e7e5" stroke="#0f172a" stroke-width="9"/>
-    <path d="M188,246 L324,246 L342,396 L170,396 Z" fill="#e7e7e5" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <path d="M174,232 Q256,214 338,232 L322,286 Q256,304 190,286 Z" fill="#e54400" stroke="#0f172a" stroke-width="9"/>
-    <rect x="196" y="322" width="120" height="32" rx="12" fill="#e54400" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="256" cy="184" r="56" fill="#e7e7e5" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="196" cy="116" rx="22" ry="62" transform="rotate(-24 196 116)" fill="#e54400" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="316" cy="116" rx="22" ry="62" transform="rotate(24 316 116)" fill="#e54400" stroke="#0f172a" stroke-width="9"/>
+    <path d="M188,246 L324,246 L342,396 L170,396 Z" fill="#e54400" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M174,232 Q256,214 338,232 L322,286 Q256,304 190,286 Z" fill="#ab3001" stroke="#0f172a" stroke-width="9"/>
+    <rect x="196" y="322" width="120" height="32" rx="12" fill="#ab3001" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="256" cy="184" r="56" fill="#e54400" stroke="#0f172a" stroke-width="10"/>
     <polygon points="222,174 248,186 228,194" fill="#feea5d"/><polygon points="290,174 264,186 284,194" fill="#feea5d"/>
-    <rect x="234" y="142" width="44" height="14" rx="5" fill="#e54400"/>
+    <rect x="234" y="142" width="44" height="14" rx="5" fill="#ab3001"/>
   </g>
   
 </svg>

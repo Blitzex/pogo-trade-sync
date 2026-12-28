@@ -9,11 +9,11 @@
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g>
     <ellipse cx="256" cy="296" rx="136" ry="104" fill="#d32047" stroke="#0f172a" stroke-width="10"/>
-    <path d="M182,262 Q256,184 330,262 M172,320 L340,320" fill="none" stroke="#fcfaa1" stroke-width="16" stroke-linecap="round"/>
+    <path d="M182,262 Q256,184 330,262 M172,320 L340,320" fill="none" stroke="#e4d588" stroke-width="16" stroke-linecap="round"/>
     <polygon points="146,240 84,180 124,296" fill="#d32047" stroke="#0f172a" stroke-width="9"/><polygon points="366,240 428,180 388,296" fill="#d32047" stroke="#0f172a" stroke-width="9"/>
     <circle cx="256" cy="178" r="64" fill="#d32047" stroke="#0f172a" stroke-width="10"/>
-    <path d="M222,146 L256,120 L290,146" fill="none" stroke="#fcfaa1" stroke-width="9" stroke-linecap="round"/>
-    <circle cx="226" cy="178" r="13" fill="#fcfaa1"/><circle cx="286" cy="178" r="13" fill="#fcfaa1"/>
+    <path d="M222,146 L256,120 L290,146" fill="none" stroke="#e4d588" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="226" cy="178" r="13" fill="#e4d588"/><circle cx="286" cy="178" r="13" fill="#e4d588"/>
   </g>
   
 </svg>

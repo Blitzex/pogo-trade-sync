@@ -10,7 +10,7 @@
   <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
     <ellipse cx="188" cy="346" rx="18" ry="26" fill="#e591aa" stroke="#0f172a" stroke-width="7"/><ellipse cx="324" cy="346" rx="18" ry="26" fill="#e591aa" stroke="#0f172a" stroke-width="7"/>
     <ellipse cx="256" cy="256" rx="122" ry="96" fill="#e591aa" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="192" cy="264" r="22" fill="#95235e"/><circle cx="318" cy="242" r="26" fill="#95235e"/><circle cx="268" cy="306" r="18" fill="#f8ee8c"/>
+    <circle cx="192" cy="264" r="22" fill="#95235e"/><circle cx="318" cy="242" r="26" fill="#95235e"/><circle cx="268" cy="306" r="18" fill="#6da65a"/>
     <circle cx="218" cy="214" r="14" fill="#95235e" stroke="#0f172a" stroke-width="4"/><circle cx="294" cy="214" r="14" fill="#95235e" stroke="#0f172a" stroke-width="4"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

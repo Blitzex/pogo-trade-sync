@@ -13,7 +13,7 @@
     <ellipse cx="256" cy="166" rx="52" ry="36" fill="#eb204b" stroke="#0f172a" stroke-width="7"/>
     <ellipse cx="164" cy="212" rx="22" ry="28" fill="#eb204b" stroke="#0f172a" stroke-width="6"/>
     <ellipse cx="348" cy="212" rx="22" ry="28" fill="#eb204b" stroke="#0f172a" stroke-width="6"/>
-    <polygon points="204,236 244,246 212,258" fill="#fcadbd" stroke="#0f172a" stroke-width="5"/><polygon points="308,236 268,246 300,258" fill="#fcadbd" stroke="#0f172a" stroke-width="5"/>
+    <polygon points="204,236 244,246 212,258" fill="#fd6376" stroke="#0f172a" stroke-width="5"/><polygon points="308,236 268,246 300,258" fill="#fd6376" stroke="#0f172a" stroke-width="5"/>
   </g>
   
 </svg>

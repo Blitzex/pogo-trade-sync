@@ -10,12 +10,12 @@
   <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
     <ellipse cx="104" cy="264" rx="64" ry="52" fill="#b7c1bf" stroke="#0f172a" stroke-width="9" opacity="0.88"/>
     <ellipse cx="408" cy="264" rx="64" ry="52" fill="#b7c1bf" stroke="#0f172a" stroke-width="9" opacity="0.88"/>
-    <circle cx="104" cy="264" r="16" fill="#daded4" stroke="#0f172a" stroke-width="5"/><circle cx="408" cy="264" r="16" fill="#daded4" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="104" cy="264" r="16" fill="#8b7c97" stroke="#0f172a" stroke-width="5"/><circle cx="408" cy="264" r="16" fill="#8b7c97" stroke="#0f172a" stroke-width="5"/>
     <circle cx="256" cy="256" r="114" fill="#b7c1bf" stroke="#0f172a" stroke-width="10" opacity="0.9"/>
-    <ellipse cx="218" cy="148" rx="18" ry="44" transform="rotate(-18 218 148)" fill="#7ea3b5" stroke="#0f172a" stroke-width="7"/>
-    <ellipse cx="294" cy="148" rx="18" ry="44" transform="rotate(18 294 148)" fill="#7ea3b5" stroke="#0f172a" stroke-width="7"/>
-    <ellipse cx="256" cy="262" rx="64" ry="74" fill="#7ea3b5" stroke="#0f172a" stroke-width="8"/>
-    <polygon points="256,282 276,304 256,326 236,304" fill="#8b7c97" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="218" cy="148" rx="18" ry="44" transform="rotate(-18 218 148)" fill="#627287" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="294" cy="148" rx="18" ry="44" transform="rotate(18 294 148)" fill="#627287" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="256" cy="262" rx="64" ry="74" fill="#627287" stroke="#0f172a" stroke-width="8"/>
+    <polygon points="256,282 276,304 256,326 236,304" fill="#7ea3b5" stroke="#0f172a" stroke-width="5"/>
     <circle cx="232" cy="236" r="11" fill="#0f172a"/><circle cx="280" cy="236" r="11" fill="#0f172a"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

@@ -12,7 +12,7 @@
     <circle cx="152" cy="176" r="22" fill="#9263cd"/><circle cx="360" cy="176" r="22" fill="#9263cd"/>
     <ellipse cx="256" cy="306" rx="92" ry="76" fill="#687f8e" stroke="#0f172a" stroke-width="10"/>
     <circle cx="256" cy="224" r="66" fill="#687f8e" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="222" cy="212" r="16" fill="#312826" stroke="#0f172a" stroke-width="5"/><circle cx="290" cy="212" r="16" fill="#312826" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="222" cy="212" r="16" fill="#b2fcd1" stroke="#0f172a" stroke-width="5"/><circle cx="290" cy="212" r="16" fill="#b2fcd1" stroke="#0f172a" stroke-width="5"/>
     <polygon points="236,244 256,294 276,244" fill="#90e7b6" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
   </g>
   

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#323 Mega Camerupt Shiny">
   <defs>
     <radialGradient id="m_323_mega_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#30303f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#30303f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f281c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f281c" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#m_323_mega_s_bg)"/>
@@ -10,8 +10,8 @@
   <g>
     <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
     <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
-    <polygon points="146,196 196,92 256,162 316,92 366,196" fill="#f57837" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="184,226 212,136 254,226" fill="#8a8aa8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><polygon points="258,226 300,136 328,226" fill="#8a8aa8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><ellipse cx="212" cy="138" rx="22" ry="10" fill="#f57837"/><ellipse cx="300" cy="138" rx="22" ry="10" fill="#f57837"/><rect x="144" y="226" width="224" height="134" rx="56" fill="#636378" stroke="#0f172a" stroke-width="10"/><circle cx="212" cy="296" r="18" fill="#38bdf8" stroke="#0f172a" stroke-width="5"/><circle cx="300" cy="296" r="18" fill="#38bdf8" stroke="#0f172a" stroke-width="5"/><circle cx="154" cy="264" r="46" fill="#636378" stroke="#0f172a" stroke-width="9"/></g>
+    <polygon points="146,196 196,92 256,162 316,92 366,196" fill="#636378" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="184,226 212,136 254,226" fill="#8a8aa8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><polygon points="258,226 300,136 328,226" fill="#8a8aa8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><ellipse cx="212" cy="138" rx="22" ry="10" fill="#636378"/><ellipse cx="300" cy="138" rx="22" ry="10" fill="#636378"/><rect x="144" y="226" width="224" height="134" rx="56" fill="#f57837" stroke="#0f172a" stroke-width="10"/><circle cx="212" cy="296" r="18" fill="#38bdf8" stroke="#0f172a" stroke-width="5"/><circle cx="300" cy="296" r="18" fill="#38bdf8" stroke="#0f172a" stroke-width="5"/><circle cx="154" cy="264" r="46" fill="#f57837" stroke="#0f172a" stroke-width="9"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

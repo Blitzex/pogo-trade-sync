@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#134 Vaporeon - Corona de flores">
   <defs>
     <radialGradient id="c_c_134_november_2018_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#1c393f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#1c393f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#1f393f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1f393f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#c_c_134_november_2018_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <path d="M316,336 Q418,314 404,218 L370,248 L398,274 Z" fill="#33b6d2" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M316,336 Q418,314 404,218 L370,248 L398,274 Z" fill="#4ad7f7" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="196,174 114,142 184,218" fill="#fef99f" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="316,174 398,142 328,218" fill="#fef99f" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="244,136 256,74 268,136" fill="#fef99f" stroke="#0f172a" stroke-width="6"/>
-    <ellipse cx="256" cy="316" rx="68" ry="74" fill="#33b6d2" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="316" rx="68" ry="74" fill="#4ad7f7" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="256" cy="252" rx="74" ry="22" fill="#fff" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="256" cy="188" r="58" fill="#33b6d2" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="188" r="58" fill="#4ad7f7" stroke="#0f172a" stroke-width="9"/>
     <circle cx="232" cy="188" r="10" fill="#1e293b"/><circle cx="280" cy="188" r="10" fill="#1e293b"/>
     <circle cx="229" cy="184" r="3.5" fill="#fff"/><circle cx="277" cy="184" r="3.5" fill="#fff"/>
     <g><polygon points="196,144 210,88 238,122 256,78 274,122 302,88 316,144" fill="#ccfbf1" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><circle cx="256" cy="122" r="9" fill="#14b8a6" stroke="#0f172a" stroke-width="4"/></g>

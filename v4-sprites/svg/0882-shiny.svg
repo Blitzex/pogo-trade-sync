@@ -12,9 +12,9 @@
     <rect x="234" y="316" width="54" height="86" rx="18" fill="#8e817d" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="206" cy="296" rx="92" ry="64" fill="#8e817d" stroke="#0f172a" stroke-width="10"/>
     <path d="M276,288 C362,286 382,202 332,158" fill="none" stroke="#8e817d" stroke-width="46" stroke-linecap="round"/>
-    <circle cx="316" cy="148" r="64" fill="#afb9b4" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="316" cy="148" r="64" fill="#d6e3d7" stroke="#0f172a" stroke-width="10"/>
     <polygon points="256,158 316,184 268,196" fill="#fff" stroke="#0f172a" stroke-width="5"/>
-    <polygon points="354,104 398,128 364,162" fill="#686d71" stroke="#0f172a" stroke-width="7"/>
+    <polygon points="354,104 398,128 364,162" fill="#2a343d" stroke="#0f172a" stroke-width="7"/>
     <circle cx="294" cy="134" r="12" fill="#1e293b"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

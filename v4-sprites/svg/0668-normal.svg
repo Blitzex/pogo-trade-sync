@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#668 Pyroar">
   <defs>
     <radialGradient id="p0668_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f382c" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f382c" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f372b" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f372b" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0668_n_bg)"/>
@@ -10,11 +10,11 @@
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <polygon points="256,62 296,118 364,86 356,158 424,186 372,238 408,302 336,296 256,336 176,296 104,302 140,238 88,186 156,158 148,86 216,118" fill="#d12027" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="256,96 284,136 334,116 328,168 376,192 338,232 256,286 174,232 136,192 184,168 178,116 228,136" fill="#f9ce5f" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <rect x="192" y="346" width="44" height="72" rx="14" fill="#caaa76" stroke="#0f172a" stroke-width="9"/>
-    <rect x="276" y="346" width="44" height="72" rx="14" fill="#caaa76" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="326" rx="88" ry="62" fill="#caaa76" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="196" r="60" fill="#caaa76" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="228" cy="188" r="12" fill="#5e504c" stroke="#0f172a" stroke-width="4"/><circle cx="284" cy="188" r="12" fill="#5e504c" stroke="#0f172a" stroke-width="4"/>
+    <rect x="192" y="346" width="44" height="72" rx="14" fill="#aa8d5f" stroke="#0f172a" stroke-width="9"/>
+    <rect x="276" y="346" width="44" height="72" rx="14" fill="#aa8d5f" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="256" cy="326" rx="88" ry="62" fill="#aa8d5f" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="256" cy="196" r="60" fill="#aa8d5f" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="228" cy="188" r="12" fill="#fefb77" stroke="#0f172a" stroke-width="4"/><circle cx="284" cy="188" r="12" fill="#fefb77" stroke="#0f172a" stroke-width="4"/>
   </g>
   
 </svg>

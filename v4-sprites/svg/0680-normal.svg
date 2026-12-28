@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#680 Doublade">
   <defs>
     <radialGradient id="p0680_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2b33" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2b33" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3030" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3030" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0680_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <path d="M188,126 Q96,126 84,226 M324,126 Q416,126 428,226" fill="none" stroke="#b9337c" stroke-width="22" stroke-linecap="round"/>
-    <g transform="rotate(-24 256 266)"><polygon points="234,116 278,116 272,404 256,432 240,404" fill="#e47da6" stroke="#0f172a" stroke-width="8"/><rect x="196" y="148" width="120" height="28" rx="10" fill="#f8dfa8" stroke="#0f172a" stroke-width="7"/><circle cx="256" cy="162" r="18" fill="#b9337c" stroke="#0f172a" stroke-width="5"/><circle cx="256" cy="162" r="8" fill="#93005b"/></g>
-    <g transform="rotate(24 256 266)"><polygon points="234,116 278,116 272,404 256,432 240,404" fill="#e47da6" stroke="#0f172a" stroke-width="8"/><rect x="196" y="148" width="120" height="28" rx="10" fill="#f8dfa8" stroke="#0f172a" stroke-width="7"/><circle cx="256" cy="162" r="18" fill="#b9337c" stroke="#0f172a" stroke-width="5"/><circle cx="256" cy="162" r="8" fill="#93005b"/></g>
+    <path d="M188,126 Q96,126 84,226 M324,126 Q416,126 428,226" fill="none" stroke="#e47da6" stroke-width="22" stroke-linecap="round"/>
+    <g transform="rotate(-24 256 266)"><polygon points="234,116 278,116 272,404 256,432 240,404" fill="#fcfcfc" stroke="#0f172a" stroke-width="8"/><rect x="196" y="148" width="120" height="28" rx="10" fill="#f8dfa8" stroke="#0f172a" stroke-width="7"/><circle cx="256" cy="162" r="18" fill="#e47da6" stroke="#0f172a" stroke-width="5"/><circle cx="256" cy="162" r="8" fill="#93005b"/></g>
+    <g transform="rotate(24 256 266)"><polygon points="234,116 278,116 272,404 256,432 240,404" fill="#fcfcfc" stroke="#0f172a" stroke-width="8"/><rect x="196" y="148" width="120" height="28" rx="10" fill="#f8dfa8" stroke="#0f172a" stroke-width="7"/><circle cx="256" cy="162" r="18" fill="#e47da6" stroke="#0f172a" stroke-width="5"/><circle cx="256" cy="162" r="8" fill="#93005b"/></g>
     <circle cx="256" cy="276" r="28" fill="#f8dfa8" stroke="#0f172a" stroke-width="7"/>
   </g>
   

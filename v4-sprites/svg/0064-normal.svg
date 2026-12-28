@@ -10,11 +10,11 @@
   <g transform="translate(256 264) scale(0.96) translate(-256 -264)">
     <ellipse cx="364" cy="318" rx="52" ry="26" transform="rotate(-18 364 318)" fill="#e2aa00" stroke="#0f172a" stroke-width="8"/>
     <ellipse cx="256" cy="312" rx="66" ry="76" fill="#e2aa00" stroke="#0f172a" stroke-width="9"/>
-    <polygon points="204,258 308,258 292,324 220,324" fill="#bc8c00" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="204,258 308,258 292,324 220,324" fill="#966702" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="192,158 158,86 234,132" fill="#e2aa00" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="320,158 354,86 278,132" fill="#e2aa00" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="194,158 318,158 292,242 256,256 220,242" fill="#e2aa00" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="256,166 264,182 280,184 268,194 272,208 256,200 240,208 244,194 232,184 248,182" fill="#b47f67"/>
+    <polygon points="256,166 264,182 280,184 268,194 272,208 256,200 240,208 244,194 232,184 248,182" fill="#fd8fa2"/>
     <polygon points="236,232 146,262 192,268" fill="#e2aa00" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <polygon points="276,232 366,262 320,268" fill="#e2aa00" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
     <line x1="142" y1="342" x2="142" y2="210" stroke="#ced4ce" stroke-width="10" stroke-linecap="round"/>

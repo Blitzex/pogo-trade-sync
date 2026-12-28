@@ -11,7 +11,7 @@
     <polygon points="176,176 256,88 336,176" fill="#d12666" stroke="#0f172a" stroke-width="9"/>
     <circle cx="256" cy="284" r="118" fill="#8ba3bc" stroke="#0f172a" stroke-width="10"/>
     <path d="M168,316 Q96,246 136,162 M344,316 Q416,246 376,162" fill="none" stroke="#eae5cc" stroke-width="26" stroke-linecap="round"/>
-    <circle cx="216" cy="236" r="14" fill="#4b417c"/><circle cx="296" cy="236" r="14" fill="#4b417c"/>
+    <circle cx="216" cy="236" r="14" fill="#a10d32"/><circle cx="296" cy="236" r="14" fill="#a10d32"/>
   </g>
   
 </svg>

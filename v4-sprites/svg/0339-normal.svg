@@ -9,8 +9,8 @@
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
     <ellipse cx="256" cy="264" rx="134" ry="56" fill="#e1e6ea" stroke="#0f172a" stroke-width="9"/>
-    <path d="M156,264 L188,242 L220,286 L252,242 L284,286 L316,242 L348,264" fill="none" stroke="#47aacf" stroke-width="12" stroke-linejoin="round"/>
-    <path d="M128,256 L84,226 M128,274 L84,304" stroke="#47aacf" stroke-width="10" stroke-linecap="round"/>
+    <path d="M156,264 L188,242 L220,286 L252,242 L284,286 L316,242 L348,264" fill="none" stroke="#5dd3f9" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M128,256 L84,226 M128,274 L84,304" stroke="#5dd3f9" stroke-width="10" stroke-linecap="round"/>
     <circle cx="164" cy="252" r="9" fill="#0f172a"/>
   </g>
   

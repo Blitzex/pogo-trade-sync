@@ -14,7 +14,7 @@
     <circle cx="356" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
     <path d="M126,386 L156,162 M196,396 L216,126 M266,396 L276,126 M336,396 L356,162 M386,386 L416,226" stroke="#4a3c60" stroke-width="32" stroke-linecap="round"/>
     <circle cx="256" cy="296" r="78" fill="#f478a7" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="296" r="36" fill="#060c46"/>
+    <circle cx="256" cy="296" r="36" fill="#bc2049"/>
   </g>
   
 </svg>

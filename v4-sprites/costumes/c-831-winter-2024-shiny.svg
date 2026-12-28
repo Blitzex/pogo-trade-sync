@@ -15,7 +15,7 @@
     <circle cx="256" cy="264" r="58" fill="#d1d1d1" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="176" cy="296" rx="20" ry="38" transform="rotate(24 176 296)" fill="#bdbebd" stroke="#0f172a" stroke-width="7"/>
     <ellipse cx="336" cy="296" rx="20" ry="38" transform="rotate(-24 336 296)" fill="#bdbebd" stroke="#0f172a" stroke-width="7"/>
-    <ellipse cx="232" cy="256" rx="13" ry="9" fill="#959492"/><ellipse cx="280" cy="256" rx="13" ry="9" fill="#959492"/>
+    <ellipse cx="232" cy="256" rx="13" ry="9" fill="#907571"/><ellipse cx="280" cy="256" rx="13" ry="9" fill="#907571"/>
     <g><path d="M196,136 Q252,58 318,124 L298,140 Z" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="190" y="128" width="128" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><circle cx="322" cy="124" r="14" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

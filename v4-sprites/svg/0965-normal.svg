@@ -8,9 +8,9 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0965_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.93) translate(-256 -264)">
-    <rect x="148" y="186" width="216" height="176" rx="34" fill="#d0d1d0" stroke="#0f172a" stroke-width="10"/>
+    <rect x="148" y="186" width="216" height="176" rx="34" fill="#a5a6a5" stroke="#0f172a" stroke-width="10"/>
     <circle cx="256" cy="274" r="46" fill="#fbd135" stroke="#0f172a" stroke-width="8"/>
-    <circle cx="256" cy="274" r="18" fill="#493a4c"/>
+    <circle cx="256" cy="274" r="18" fill="#8b4c93"/>
   </g>
   
 </svg>

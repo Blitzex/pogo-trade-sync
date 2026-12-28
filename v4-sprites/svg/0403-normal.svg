@@ -13,7 +13,7 @@
     <circle cx="338" cy="162" r="38" fill="#8acbeb" stroke="#0f172a" stroke-width="8"/><circle cx="338" cy="162" r="18" fill="#fde230"/>
     <ellipse cx="256" cy="316" rx="82" ry="74" fill="#5f8da7" stroke="#0f172a" stroke-width="9"/>
     <circle cx="256" cy="206" r="72" fill="#8acbeb" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="226" cy="202" r="14" fill="#fde230" stroke="#0f172a" stroke-width="4"/><circle cx="286" cy="202" r="14" fill="#fde230" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="226" cy="202" r="14" fill="#eab723" stroke="#0f172a" stroke-width="4"/><circle cx="286" cy="202" r="14" fill="#eab723" stroke="#0f172a" stroke-width="4"/>
   </g>
   
 </svg>

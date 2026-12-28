@@ -10,8 +10,8 @@
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <polygon points="174,158 148,96 206,136" fill="#e6e7e3" stroke="#0f172a" stroke-width="7"/><polygon points="338,158 364,96 306,136" fill="#e6e7e3" stroke="#0f172a" stroke-width="7"/>
     <ellipse cx="256" cy="316" rx="102" ry="92" fill="#515d67" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="182" r="78" fill="#0179b9" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="222" cy="196" r="13" fill="#798894"/><circle cx="290" cy="196" r="13" fill="#798894"/>
+    <circle cx="256" cy="182" r="78" fill="#0094e1" stroke="#0f172a" stroke-width="10"/>
+    <circle cx="222" cy="196" r="13" fill="#0179b9"/><circle cx="290" cy="196" r="13" fill="#0179b9"/>
   </g>
   
 </svg>

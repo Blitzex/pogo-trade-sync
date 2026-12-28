@@ -8,11 +8,11 @@
   <circle cx="256" cy="264" r="220" fill="url(#f_f_484_normal_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <polygon points="164,236 74,146 138,296" fill="#b85980" stroke="#0f172a" stroke-width="9"/><polygon points="348,236 438,146 374,296" fill="#b85980" stroke="#0f172a" stroke-width="9"/>
+    <polygon points="164,236 74,146 138,296" fill="#df6d9b" stroke="#0f172a" stroke-width="9"/><polygon points="348,236 438,146 374,296" fill="#df6d9b" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="256" cy="306" rx="96" ry="96" fill="#f4dbe6" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="168" cy="242" r="34" fill="#b85980" stroke="#0f172a" stroke-width="7"/><circle cx="344" cy="242" r="34" fill="#b85980" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="168" cy="242" r="34" fill="#df6d9b" stroke="#0f172a" stroke-width="7"/><circle cx="344" cy="242" r="34" fill="#df6d9b" stroke="#0f172a" stroke-width="7"/>
     <circle cx="256" cy="168" r="56" fill="#f4dbe6" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="232" cy="164" r="11" fill="#80777b"/><circle cx="280" cy="164" r="11" fill="#80777b"/>
+    <circle cx="232" cy="164" r="11" fill="#cfb6c4"/><circle cx="280" cy="164" r="11" fill="#cfb6c4"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

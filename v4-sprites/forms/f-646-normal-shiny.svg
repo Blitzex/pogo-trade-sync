@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#646 Kyurem (Forma Normal) Shiny">
   <defs>
     <radialGradient id="f_f_646_normal_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#2f3a3f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#2f3a3f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#303a3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#303a3f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#f_f_646_normal_s_bg)"/>
@@ -11,7 +11,7 @@
     <polygon points="178,246 56,148 92,248 64,306 184,296" fill="#bed7ee" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="334,246 446,118 424,232 454,284 328,296" fill="#bed7ee" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="208,356 256,424 304,356" fill="#bed7ee" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="306" rx="88" ry="82" fill="#445d68" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="306" rx="88" ry="82" fill="#647f8d" stroke="#0f172a" stroke-width="10"/>
     <polygon points="184,204 256,108 328,204 294,252 218,252" fill="#bed7ee" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="222,132 256,74 290,132" fill="#ee8fd6" stroke="#0f172a" stroke-width="7"/>
     <polygon points="214,186 244,198 218,206" fill="#ee8fd6"/><polygon points="298,186 268,198 294,206" fill="#ee8fd6"/>

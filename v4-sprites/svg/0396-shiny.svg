@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#396 Starly Shiny">
   <defs>
     <radialGradient id="p0396_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2f26" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2f26" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3414" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3414" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0396_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <ellipse cx="256" cy="284" rx="92" ry="86" fill="#9c6545" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="284" rx="92" ry="86" fill="#ecb000" stroke="#0f172a" stroke-width="10"/>
     <ellipse cx="256" cy="242" rx="64" ry="52" fill="#fdf8e5"/>
     <circle cx="256" cy="316" r="24" fill="#fdf8e5"/>
-    <polygon points="238,248 256,276 274,248" fill="#ecb000" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="238,248 256,276 274,248" fill="#c08d01" stroke="#0f172a" stroke-width="6"/>
     <circle cx="224" cy="232" r="11" fill="#1e293b"/><circle cx="288" cy="232" r="11" fill="#1e293b"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

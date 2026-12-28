@@ -12,11 +12,11 @@
     <polygon points="366,196 438,148 348,158" fill="#a13f35" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="212,136 184,68 242,126" fill="#a13f35" stroke="#0f172a" stroke-width="8"/>
     <polygon points="300,136 328,68 270,126" fill="#a13f35" stroke="#0f172a" stroke-width="8"/>
-    <rect x="192" y="366" width="44" height="48" rx="14" fill="#4f2f25" stroke="#0f172a" stroke-width="8"/>
-    <rect x="276" y="366" width="44" height="48" rx="14" fill="#4f2f25" stroke="#0f172a" stroke-width="8"/>
+    <rect x="192" y="366" width="44" height="48" rx="14" fill="#d4b48f" stroke="#0f172a" stroke-width="8"/>
+    <rect x="276" y="366" width="44" height="48" rx="14" fill="#d4b48f" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="256" r="132" fill="#7e3027" stroke="#0f172a" stroke-width="10"/>
     <path d="M126,256 Q256,296 386,256 M256,124 L256,388" fill="none" stroke="#a13f35" stroke-width="12"/>
-    <ellipse cx="256" cy="236" rx="68" ry="54" fill="#4f2f25" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="256" cy="236" rx="68" ry="54" fill="#d4b48f" stroke="#0f172a" stroke-width="8"/>
     <polygon points="244,234 268,234 256,252" fill="#f472b6" stroke="#0f172a" stroke-width="4"/>
     <circle cx="224" cy="222" r="12" fill="#1e293b"/><circle cx="288" cy="222" r="12" fill="#1e293b"/>
   </g>

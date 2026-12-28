@@ -13,7 +13,7 @@
     <ellipse cx="256" cy="316" rx="74" ry="76" fill="#ce7b00" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="256" cy="328" rx="46" ry="50" fill="#e8d3b4"/>
     <polygon points="208,162 234,108 256,144 278,108 304,162 296,238 216,238" fill="#ce7b00" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="256,204 234,242 278,242" fill="#ce7b00" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="256,204 234,242 278,242" fill="#f69500" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
     <polygon points="214,186 244,198 220,206" fill="#0f172a"/><polygon points="298,186 268,198 292,206" fill="#0f172a"/>
   </g>
   

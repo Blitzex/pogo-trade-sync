@@ -8,8 +8,8 @@
   <circle cx="256" cy="264" r="220" fill="url(#p1011_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
-    <path d="M214,196 Q196,126 164,126 M298,196 Q326,146 346,158" fill="none" stroke="#a30c00" stroke-width="22" stroke-linecap="round"/>
-    <circle cx="164" cy="126" r="32" fill="#a30c00" stroke="#0f172a" stroke-width="8"/>
+    <path d="M214,196 Q196,126 164,126 M298,196 Q326,146 346,158" fill="none" stroke="#407830" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="164" cy="126" r="32" fill="#407830" stroke="#0f172a" stroke-width="8"/>
     <circle cx="154" cy="122" r="8" fill="#1e293b"/>
     <circle cx="256" cy="296" r="108" fill="#d03124" stroke="#0f172a" stroke-width="10"/>
     <path d="M158,266 C168,186 344,186 354,266 C334,296 304,256 276,296 C248,256 218,306 192,266 Z" fill="#fae775" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>

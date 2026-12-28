@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#785 Tapu Koko">
   <defs>
     <radialGradient id="p0785_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3f14" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3f14" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3b14" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3b14" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0785_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <polygon points="256,58 212,118 176,94 202,162 310,162 336,94 300,118" fill="#fdfa00" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="184,186 58,256 174,358" fill="#fdfa00" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <polygon points="328,186 454,256 338,358" fill="#fdfa00" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="256,58 212,118 176,94 202,162 310,162 336,94 300,118" fill="#e6cf01" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="184,186 58,256 174,358" fill="#e6cf01" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="328,186 454,256 338,358" fill="#e6cf01" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polyline points="98,256 132,238 124,274 156,258" fill="none" stroke="#e9751c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
     <polyline points="414,256 380,238 388,274 356,258" fill="none" stroke="#e9751c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
     <polygon points="256,158 318,222 288,364 256,406 224,364 194,222" fill="#323734" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <polygon points="218,216 248,232 222,242" fill="#e6cf01"/><polygon points="294,216 264,232 290,242" fill="#e6cf01"/>
-    <path d="M226,282 L256,304 L286,282" fill="none" stroke="#fdfa00" stroke-width="9" stroke-linecap="round"/>
+    <polygon points="218,216 248,232 222,242" fill="#fdfa00"/><polygon points="294,216 264,232 290,242" fill="#fdfa00"/>
+    <path d="M226,282 L256,304 L286,282" fill="none" stroke="#e6cf01" stroke-width="9" stroke-linecap="round"/>
   </g>
   
 </svg>

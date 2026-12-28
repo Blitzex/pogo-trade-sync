@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#569 Garbodor Gigamax">
   <defs>
     <radialGradient id="g_569_gmax_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#303f31" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#303f31" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f2f16" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2f16" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#g_569_gmax_n_bg)"/>
@@ -12,8 +12,8 @@
     <circle cx="156" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
     <circle cx="256" cy="62" r="26" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
     <circle cx="356" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
-    <rect x="114" y="346" width="284" height="62" rx="18" fill="#a0937e" stroke="#0f172a" stroke-width="8" opacity="0.85"/>
-    <g transform="translate(256,286) scale(0.84) translate(-256,-256)"><path d="M164,264 L74,218 L64,274 L154,306" fill="#1a251b" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><rect x="344" y="236" width="102" height="44" rx="12" fill="#264a79" stroke="#0f172a" stroke-width="9"/><path d="M126,392 C112,248 164,136 256,126 C348,136 400,248 386,392 Z" fill="#1a251b" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/><path d="M168,176 C206,104 306,104 344,176 L296,196 L256,166 L216,196 Z" fill="#264a79" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/><circle cx="196" cy="326" r="28" fill="#a0937e" stroke="#0f172a" stroke-width="6"/><rect x="286" y="302" width="46" height="42" rx="10" fill="#264a79" stroke="#0f172a" stroke-width="6"/><circle cx="222" cy="232" r="18" fill="#754c0b" stroke="#0f172a" stroke-width="5"/><circle cx="290" cy="232" r="18" fill="#754c0b" stroke="#0f172a" stroke-width="5"/></g>
+    <rect x="114" y="346" width="284" height="62" rx="18" fill="#1a251b" stroke="#0f172a" stroke-width="8" opacity="0.85"/>
+    <g transform="translate(256,286) scale(0.84) translate(-256,-256)"><path d="M164,264 L74,218 L64,274 L154,306" fill="#754c0b" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><rect x="344" y="236" width="102" height="44" rx="12" fill="#264a79" stroke="#0f172a" stroke-width="9"/><path d="M126,392 C112,248 164,136 256,126 C348,136 400,248 386,392 Z" fill="#754c0b" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/><path d="M168,176 C206,104 306,104 344,176 L296,196 L256,166 L216,196 Z" fill="#264a79" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/><circle cx="196" cy="326" r="28" fill="#1a251b" stroke="#0f172a" stroke-width="6"/><rect x="286" y="302" width="46" height="42" rx="10" fill="#264a79" stroke="#0f172a" stroke-width="6"/><circle cx="222" cy="232" r="18" fill="#754c0b" stroke="#0f172a" stroke-width="5"/><circle cx="290" cy="232" r="18" fill="#754c0b" stroke="#0f172a" stroke-width="5"/></g>
   </g>
   
 </svg>

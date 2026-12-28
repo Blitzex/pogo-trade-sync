@@ -12,7 +12,7 @@
     <path d="M168,316 L104,264 M344,316 L408,264" stroke="#d83c3f" stroke-width="16" stroke-linecap="round"/>
     <ellipse cx="256" cy="316" rx="112" ry="84" fill="#d83c3f" stroke="#0f172a" stroke-width="10"/>
     <rect x="196" y="196" width="120" height="96" rx="34" fill="#d83c3f" stroke="#0f172a" stroke-width="10"/>
-    <rect x="188" y="236" width="136" height="24" rx="10" fill="#3e534a"/><rect x="172" y="296" width="168" height="24" rx="10" fill="#3e534a"/>
+    <rect x="188" y="236" width="136" height="24" rx="10" fill="#fc5155"/><rect x="172" y="296" width="168" height="24" rx="10" fill="#fc5155"/>
     <circle cx="256" cy="166" r="56" fill="#d83c3f" stroke="#0f172a" stroke-width="10"/>
     <polygon points="212,158 242,172 216,180" fill="#fc5155"/><polygon points="300,158 270,172 296,180" fill="#fc5155"/>
   </g>

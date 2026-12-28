@@ -14,7 +14,7 @@
     <ellipse cx="256" cy="306" rx="64" ry="82" fill="#e7e8e9" stroke="#0f172a" stroke-width="10"/>
     <path d="M188,162 Q232,74 348,118 L314,166 Q262,156 188,162 Z" fill="#137ad2" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <circle cx="256" cy="184" r="54" fill="#e7e8e9" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="234,198 256,228 278,198" fill="#46becf" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="234,198 256,228 278,198" fill="#458ee4" stroke="#0f172a" stroke-width="6"/>
     <circle cx="232" cy="180" r="10" fill="#1e293b"/><circle cx="280" cy="180" r="10" fill="#1e293b"/>
   </g>
   

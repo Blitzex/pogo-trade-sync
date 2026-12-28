@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#818 Inteleon Shiny">
   <defs>
     <radialGradient id="p0818_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#14363f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#14363f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#143b3f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#143b3f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0818_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <path d="M266,368 C346,416 436,368 426,266" fill="none" stroke="#04b2df" stroke-width="20" stroke-linecap="round"/>
+    <path d="M266,368 C346,416 436,368 426,266" fill="none" stroke="#01e2fa" stroke-width="20" stroke-linecap="round"/>
     <polygon points="212,232 132,336 206,356" fill="#3170ae" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="246,126 276,58 308,136" fill="#e47c9d" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <polygon points="256,216 206,386 306,386" fill="#04b2df" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="256,216 206,386 306,386" fill="#01e2fa" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="234,232 278,232 256,356" fill="#f8fafc"/>
-    <path d="M292,256 L418,226" stroke="#04b2df" stroke-width="18" stroke-linecap="round"/>
+    <path d="M292,256 L418,226" stroke="#01e2fa" stroke-width="18" stroke-linecap="round"/>
     <circle cx="426" cy="224" r="14" fill="#3170ae" stroke="#0f172a" stroke-width="5"/>
-    <ellipse cx="256" cy="168" rx="46" ry="50" fill="#04b2df" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="168" rx="46" ry="50" fill="#01e2fa" stroke="#0f172a" stroke-width="10"/>
     <polygon points="228,162 252,172 232,180" fill="#e47c9d"/><polygon points="284,162 260,172 280,180" fill="#e47c9d"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

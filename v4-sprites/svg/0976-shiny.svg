@@ -12,7 +12,7 @@
     <polygon points="204,204 268,128 318,204" fill="#5eb66b" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="214,308 268,376 318,308" fill="#5eb66b" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="62,256 176,192 368,218 368,294 176,320" fill="#b8babb" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <path d="M224,224 L224,288 M262,222 L262,290 M300,226 L300,286" stroke="#898c95" stroke-width="12" stroke-linecap="round"/>
+    <path d="M224,224 L224,288 M262,222 L262,290 M300,226 L300,286" stroke="#804b60" stroke-width="12" stroke-linecap="round"/>
     <circle cx="156" cy="244" r="14" fill="#e47a74" stroke="#0f172a" stroke-width="4"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

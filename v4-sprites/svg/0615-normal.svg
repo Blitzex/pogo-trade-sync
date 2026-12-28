@@ -9,8 +9,8 @@
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
     <polygon points="256,74 376,162 376,348 256,436 136,348 136,162" fill="#75b4ea" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <polygon points="256,126 336,186 336,324 256,384 176,324 176,186" fill="none" stroke="#5c8fbc" stroke-width="10"/>
-    <polygon points="196,216 242,242 204,256" fill="#5c8fbc"/><polygon points="316,216 270,242 308,256" fill="#5c8fbc"/>
+    <polygon points="256,126 336,186 336,324 256,384 176,324 176,186" fill="none" stroke="#398ae4" stroke-width="10"/>
+    <polygon points="196,216 242,242 204,256" fill="#398ae4"/><polygon points="316,216 270,242 308,256" fill="#398ae4"/>
     <path d="M196,306 L226,284 L256,316 L286,284 L316,306" fill="none" stroke="#0f172a" stroke-width="10"/>
   </g>
   

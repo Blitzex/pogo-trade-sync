@@ -13,7 +13,7 @@
     <polygon points="184,264 216,296 256,268 296,296 328,264 314,236 198,236" fill="#fbfbfb" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <rect x="176" y="126" width="160" height="114" rx="30" fill="#997a61" stroke="#0f172a" stroke-width="10"/>
     <polygon points="212,236 226,216 240,236 272,236 286,216 300,236" fill="#fff"/>
-    <circle cx="222" cy="176" r="13" fill="#8e3237" stroke="#0f172a" stroke-width="4"/><circle cx="290" cy="176" r="13" fill="#8e3237" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="222" cy="176" r="13" fill="#e57d76" stroke="#0f172a" stroke-width="4"/><circle cx="290" cy="176" r="13" fill="#e57d76" stroke="#0f172a" stroke-width="4"/>
   </g>
   
 </svg>

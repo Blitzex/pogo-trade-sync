@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#206 Dunsparce">
   <defs>
     <radialGradient id="p0206_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3c1f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3c1f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3e30" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3e30" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0206_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.93) translate(-256 -264)">
     <polygon points="348,296 426,274 358,334" fill="#e5e5e5" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
-    <ellipse cx="246" cy="296" rx="116" ry="68" fill="#e3d345" stroke="#0f172a" stroke-width="9"/>
+    <ellipse cx="246" cy="296" rx="116" ry="68" fill="#fbf7aa" stroke="#0f172a" stroke-width="9"/>
     <path d="M184,234 Q256,266 326,234 L344,274 Q256,306 168,274 Z" fill="#3bd6f6" stroke="#0f172a" stroke-width="6"/>
     <ellipse cx="246" cy="212" rx="44" ry="20" fill="#e5e5e5" stroke="#0f172a" stroke-width="7"/>
     <path d="M168,292 L198,292" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>

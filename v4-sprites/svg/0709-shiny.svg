@@ -10,10 +10,10 @@
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
     <path d="M176,368 L96,418 M216,376 L176,422 M296,376 L336,422 M336,368 L416,418" stroke="#837f6f" stroke-width="22" stroke-linecap="round"/>
     <path d="M168,264 L72,216 L96,264 M344,264 L440,216 L416,264" fill="none" stroke="#837f6f" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="176" cy="136" r="56" fill="#d95042" stroke="#0f172a" stroke-width="9"/><circle cx="256" cy="108" r="64" fill="#d95042" stroke="#0f172a" stroke-width="9"/><circle cx="336" cy="136" r="56" fill="#d95042" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="176" cy="136" r="56" fill="#fa6a56" stroke="#0f172a" stroke-width="9"/><circle cx="256" cy="108" r="64" fill="#fa6a56" stroke="#0f172a" stroke-width="9"/><circle cx="336" cy="136" r="56" fill="#fa6a56" stroke="#0f172a" stroke-width="9"/>
     <polygon points="168,176 344,176 322,386 190,386" fill="#837f6f" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="212,248 256,216 300,248 286,298 226,298" fill="#3d4c54" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="256" cy="256" r="22" fill="#c1c4ba" stroke="#0f172a" stroke-width="5"/><circle cx="256" cy="256" r="8" fill="#fef08a"/>
+    <circle cx="256" cy="256" r="22" fill="#ecf1e7" stroke="#0f172a" stroke-width="5"/><circle cx="256" cy="256" r="8" fill="#fef08a"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

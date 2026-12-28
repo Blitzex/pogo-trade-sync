@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#200 Misdreavus Shiny">
   <defs>
     <radialGradient id="p0200_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#393f2a" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#393f2a" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#373f28" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#373f28" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0200_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.94) translate(-256 -264)">
-    <path d="M164,196 C128,136 174,88 214,136 C236,78 276,78 298,136 C338,88 384,136 348,196" fill="#6c7e43" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <path d="M164,344 C184,264 328,264 348,344 L318,396 L286,364 L256,404 L226,364 L194,396 Z" fill="#6c7e43" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <circle cx="256" cy="214" r="72" fill="#6c7e43" stroke="#0f172a" stroke-width="9"/>
+    <path d="M164,196 C128,136 174,88 214,136 C236,78 276,78 298,136 C338,88 384,136 348,196" fill="#62793d" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M164,344 C184,264 328,264 348,344 L318,396 L286,364 L256,404 L226,364 L194,396 Z" fill="#62793d" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="214" r="72" fill="#62793d" stroke="#0f172a" stroke-width="9"/>
     <circle cx="212" cy="284" r="16" fill="#fe6f83" stroke="#0f172a" stroke-width="5"/><circle cx="242" cy="296" r="16" fill="#fe6f83" stroke="#0f172a" stroke-width="5"/><circle cx="270" cy="296" r="16" fill="#fe6f83" stroke="#0f172a" stroke-width="5"/><circle cx="300" cy="284" r="16" fill="#fe6f83" stroke="#0f172a" stroke-width="5"/>
     <polygon points="212,202 246,216 218,226" fill="#fddb87" stroke="#0f172a" stroke-width="4"/><polygon points="300,202 266,216 294,226" fill="#fddb87" stroke="#0f172a" stroke-width="4"/>
   </g>

@@ -8,11 +8,11 @@
   <circle cx="256" cy="264" r="220" fill="url(#p0234_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <path d="M214,154 C144,116 144,68 206,82 C188,108 196,128 226,144 M298,154 C368,116 368,68 306,82 C324,108 316,128 286,144" fill="none" stroke="#aa805a" stroke-width="16" stroke-linecap="round"/>
+    <path d="M214,154 C144,116 144,68 206,82 C188,108 196,128 226,144 M298,154 C368,116 368,68 306,82 C324,108 316,128 286,144" fill="none" stroke="#88603f" stroke-width="16" stroke-linecap="round"/>
     <circle cx="182" cy="108" r="16" fill="#1e293b"/><circle cx="330" cy="108" r="16" fill="#1e293b"/>
     <ellipse cx="256" cy="306" rx="84" ry="68" fill="#d0a175" stroke="#0f172a" stroke-width="9"/>
     <ellipse cx="256" cy="186" rx="52" ry="46" fill="#d0a175" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="256" cy="212" r="18" fill="#aa805a"/>
+    <circle cx="256" cy="212" r="18" fill="#88603f"/>
     <circle cx="232" cy="182" r="9" fill="#1e293b"/><circle cx="280" cy="182" r="9" fill="#1e293b"/>
   </g>
   

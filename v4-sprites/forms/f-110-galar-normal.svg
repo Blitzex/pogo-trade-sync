@@ -13,7 +13,7 @@
     <circle cx="336" cy="228" r="72" fill="#e5e8ea" stroke="#0f172a" stroke-width="9"/>
     <circle cx="162" cy="242" r="14" fill="#fff" stroke="#0f172a" stroke-width="5"/><circle cx="222" cy="242" r="14" fill="#fff" stroke="#0f172a" stroke-width="5"/>
     <circle cx="316" cy="208" r="11" fill="#fff" stroke="#0f172a" stroke-width="4"/><circle cx="356" cy="208" r="11" fill="#fff" stroke="#0f172a" stroke-width="4"/>
-    <circle cx="192" cy="316" r="14" fill="#8a8e90"/><path d="M168,338 L216,324 M168,324 L216,338" stroke="#8a8e90" stroke-width="7"/>
+    <circle cx="192" cy="316" r="14" fill="#e6fda6"/><path d="M168,338 L216,324 M168,324 L216,338" stroke="#e6fda6" stroke-width="7"/>
     <rect x="196" y="70" width="44" height="92" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="6"/><rect x="276" y="84" width="38" height="82" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="6"/>
   </g>
   

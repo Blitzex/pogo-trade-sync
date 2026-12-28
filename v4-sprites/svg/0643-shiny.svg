@@ -11,7 +11,7 @@
     <polygon points="184,256 48,118 76,256 124,336 204,296" fill="#f9faf4" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="328,256 464,118 436,256 388,336 308,296" fill="#f9faf4" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="216,356 296,356 314,424 198,424" fill="#f9faf4" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="406" rx="44" ry="18" fill="#b7c3cb" stroke="#0f172a" stroke-width="6"/>
+    <ellipse cx="256" cy="406" rx="44" ry="18" fill="#922c3a" stroke="#0f172a" stroke-width="6"/>
     <ellipse cx="256" cy="306" rx="76" ry="82" fill="#f9faf4" stroke="#0f172a" stroke-width="10"/>
     <rect x="234" y="168" width="44" height="92" rx="18" fill="#f9faf4" stroke="#0f172a" stroke-width="9"/>
     <line x1="228" y1="202" x2="284" y2="202" stroke="#dbe3e7" stroke-width="12"/><line x1="228" y1="228" x2="284" y2="228" stroke="#dbe3e7" stroke-width="12"/>

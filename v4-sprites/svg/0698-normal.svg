@@ -12,10 +12,10 @@
     <rect x="192" y="352" width="36" height="62" rx="12" fill="#91d4f8" stroke="#0f172a" stroke-width="8"/>
     <rect x="284" y="352" width="36" height="62" rx="12" fill="#91d4f8" stroke="#0f172a" stroke-width="8"/>
     <ellipse cx="256" cy="322" rx="84" ry="64" fill="#91d4f8" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="256,296 276,322 256,348 236,322" fill="#c2b873" stroke="#0f172a" stroke-width="6"/>
+    <polygon points="256,296 276,322 256,348 236,322" fill="#f4eda0" stroke="#0f172a" stroke-width="6"/>
     <rect x="234" y="216" width="44" height="68" rx="18" fill="#91d4f8" stroke="#0f172a" stroke-width="8"/>
     <circle cx="256" cy="192" r="56" fill="#91d4f8" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="232" cy="188" r="12" fill="#c2b873" stroke="#0f172a" stroke-width="4"/><circle cx="280" cy="188" r="12" fill="#c2b873" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="232" cy="188" r="12" fill="#f4eda0" stroke="#0f172a" stroke-width="4"/><circle cx="280" cy="188" r="12" fill="#f4eda0" stroke="#0f172a" stroke-width="4"/>
   </g>
   
 </svg>
