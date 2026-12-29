@@ -16,7 +16,7 @@ import {
 export type MegaLevel = 0 | 1 | 2 | 3 | 4;
 
 export interface MegaFormVariant {
-  /** Stable form ID aligned 1:1 with assets/v4-sprites/megas/ (e.g. 'm-678-mega-m') */
+  /** Stable form ID aligned 1:1 with assets/pg-sprites/megas/ (e.g. 'm-678-mega-m') */
   id: string;
   /** Spanish form label (localized via getMegaFormDisplayLabel) */
   label: string;
@@ -27,7 +27,7 @@ export interface MegaFormVariant {
 }
 
 export interface MegaEntry {
-  /** Stable ID aligned 1:1 with assets/v4-sprites/megas/ (e.g. 'm-006-mega-x') */
+  /** Stable ID aligned 1:1 with assets/pg-sprites/megas/ (e.g. 'm-006-mega-x') */
   id: string;
   dexId: number;
   /** Optional suffix such as 'X', 'Y', 'Z', or form note */
@@ -43,7 +43,7 @@ export interface MegaEntry {
 }
 
 export interface GigaFormVariant {
-  /** Stable form ID aligned 1:1 with assets/v4-sprites/gigamax/ (e.g. 'g-892-gmax-brusco') */
+  /** Stable form ID aligned 1:1 with assets/pg-sprites/gigamax/ (e.g. 'g-892-gmax-brusco') */
   id: string;
   /** Spanish form label */
   label: string;
@@ -53,7 +53,7 @@ export interface GigaFormVariant {
 }
 
 export interface GigaEntry {
-  /** Stable ID aligned 1:1 with assets/v4-sprites/gigamax/ (e.g. 'g-006-gmax') */
+  /** Stable ID aligned 1:1 with assets/pg-sprites/gigamax/ (e.g. 'g-006-gmax') */
   id: string;
   dexId: number;
   styleTag?: 'brusco' | 'fluido' | 'eternamax';

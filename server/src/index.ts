@@ -1087,7 +1087,7 @@ async function parseLeekDuckEventPage(
           missionTask: opts.missionTaskEs,
           ...(opts.maxCp100 && opts.maxCp100 > 0 ? { maxCp100: opts.maxCp100 } : {}),
           access: sectionAccess,
-          canBeShiny: opts.canBeShiny,
+          ...(opts.canBeShiny ? { canBeShiny: true } : {}),
           boostedShiny: opts.canBeShiny && isShinyBoostedSection,
           shinyRateLabel: opts.canBeShiny ? rateLabel : undefined,
           defaultInterested: isCostume,
@@ -1263,7 +1263,7 @@ async function parseLeekDuckEventPage(
                     ? 'Forma regional del evento'
                     : 'Estreno del evento',
                 access: sectionAccess,
-                canBeShiny,
+                ...(canBeShiny ? { canBeShiny: true } : {}),
                 boostedShiny: canBeShiny && isShinyBoostedSection,
                 shinyRateLabel: canBeShiny ? rateLabel : undefined,
                 defaultInterested: shouldDefaultInterested,
@@ -1286,7 +1286,7 @@ async function parseLeekDuckEventPage(
             } else {
               pokemonMeta[dexId] = {
                 access: sectionAccess,
-                canBeShiny,
+                ...(canBeShiny ? { canBeShiny: true } : {}),
               };
             }
           }
@@ -1684,7 +1684,7 @@ async function fetchLiveScrapedDuckEventsAndRaids(): Promise<{
             missionTask: taskEs,
             ...(maxCp ? { maxCp100: maxCp } : {}),
             access: 'free',
-            ...(typeof rew.canBeShiny === 'boolean' ? { canBeShiny: rew.canBeShiny } : {}),
+            ...(rew.canBeShiny === true ? { canBeShiny: true } : {}),
             boostedShiny: false,
             iconUrl: imgUrl || undefined,
           });
@@ -2525,6 +2525,60 @@ export default {
         return jsonResponse({ ok: true });
       }
 
+      // Permanent self-service account & cloud data deletion (Google Play User Data Policy compliance)
+      if (path === '/api/v1/auth/account' && request.method === 'DELETE') {
+        const auth = await resolveAuthenticatedUser(request, env);
+        if (!auth) {
+          return jsonResponse({ ok: false, message: 'Sesión no válida o caducada.' }, 401);
+        }
+        const body = (await request.json().catch(() => ({}))) as { password?: string };
+        const accountRow = await env.DB.prepare(
+          'SELECT normalized_username, password_hash, password_salt, profile_id FROM user_accounts WHERE normalized_username = ?'
+        )
+          .bind(auth.normalizedUsername)
+          .first<{
+            normalized_username: string;
+            password_hash: string;
+            password_salt: string;
+            profile_id: string;
+          }>();
+
+        if (!accountRow) {
+          return jsonResponse({ ok: false, message: 'Cuenta no encontrada.' }, 404);
+        }
+
+        const pwd = typeof body.password === 'string' ? body.password : '';
+        if (!pwd) {
+          return jsonResponse(
+            { ok: false, message: 'Introduce tu contraseña para confirmar la eliminación permanente.' },
+            400
+          );
+        }
+        const candidateHash = await hashPasswordPbkdf2(pwd, accountRow.password_salt);
+        if (candidateHash !== accountRow.password_hash) {
+          return jsonResponse({ ok: false, message: 'Contraseña incorrecta.' }, 403);
+        }
+
+        const norm = accountRow.normalized_username;
+        const pid = accountRow.profile_id || '';
+        const delStmts: D1PreparedStatement[] = [
+          env.DB.prepare('DELETE FROM auth_sessions WHERE normalized_username = ?').bind(norm),
+          env.DB.prepare('DELETE FROM friendships WHERE user_a = ? OR user_b = ?').bind(norm, norm),
+          env.DB.prepare('DELETE FROM friend_requests WHERE requester = ? OR recipient = ?').bind(norm, norm),
+          env.DB.prepare('DELETE FROM friend_sightings WHERE reporter_norm = ?').bind(norm),
+          env.DB.prepare('DELETE FROM shared_friendship_progress WHERE user_a = ? OR user_b = ?').bind(norm, norm),
+          env.DB.prepare('DELETE FROM user_friend_profiles WHERE normalized_username = ?').bind(norm),
+          env.DB.prepare('DELETE FROM profile_claims WHERE normalized_name = ?').bind(norm),
+          env.DB.prepare('DELETE FROM user_accounts WHERE normalized_username = ?').bind(norm),
+        ];
+        if (pid) {
+          delStmts.push(env.DB.prepare('DELETE FROM vivillon_directory WHERE profile_id = ?').bind(pid));
+        }
+        await env.DB.batch(delStmts);
+
+        return jsonResponse({ ok: true, deleted: true });
+      }
+
       // (Legacy /rooms/* endpoints permanently retired — all sync uses /api/v1/friends/*)
 
       // 3. Profile Registry
@@ -2784,7 +2838,7 @@ export default {
               species?: string;
               ok?: boolean;
             };
-            mode = String(obj.mode || '').slice(0, 16);
+            mode = String(obj.mode || '').slice(0, 24);
             dexId = Number(obj.dexId) || 0;
             species = String(obj.species || '').slice(0, 64);
             ok = obj.ok === false ? 0 : 1;
@@ -3269,20 +3323,25 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         const v4Row = await env.DB.prepare(
           "SELECT manifest_json FROM catalog_state WHERE id = 'v4_sprites_testers'"
         ).first<{ manifest_json: string }>();
-        let v4Testers: string[] = [];
-        if (v4Row?.manifest_json) {
+        const classicRow = await env.DB.prepare(
+          "SELECT manifest_json FROM catalog_state WHERE id = 'classic_sprites_testers'"
+        ).first<{ manifest_json: string }>();
+        const parseTesterList = (raw?: string | null): string[] => {
+          if (!raw) return [];
           try {
-            const parsedV4 = JSON.parse(v4Row.manifest_json) as { testers?: unknown };
-            if (Array.isArray(parsedV4.testers)) {
-              v4Testers = parsedV4.testers
-                .filter((x): x is string => typeof x === 'string')
-                .map((x) => x.trim().toLowerCase());
-            }
+            const p = JSON.parse(raw) as { testers?: unknown };
+            return Array.isArray(p.testers)
+              ? p.testers
+                  .filter((x): x is string => typeof x === 'string')
+                  .map((x) => x.trim().toLowerCase())
+              : [];
           } catch {
-            v4Testers = [];
+            return [];
           }
-        }
-        const v4SpritesEnabled = v4Testers.includes(caller.normalizedUsername.trim().toLowerCase());
+        };
+        const callerKey = caller.normalizedUsername.trim().toLowerCase();
+        const v4SpritesEnabled = parseTesterList(v4Row?.manifest_json).includes(callerKey);
+        const classicSpritesEnabled = parseTesterList(classicRow?.manifest_json).includes(callerKey);
 
         return jsonResponse(
           {
@@ -3292,6 +3351,7 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
             incomingRequests,
             outgoingRequests,
             v4SpritesEnabled,
+            classicSpritesEnabled,
           },
           200,
           { 'Cache-Control': 'no-store' }
@@ -4631,6 +4691,11 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
                     w: typeof parsed.w === 'number' ? parsed.w : undefined,
                     priorNick: typeof parsed.priorNick === 'string' ? parsed.priorNick : undefined,
                     errOcr: typeof parsed.errOcr === 'string' ? parsed.errOcr : undefined,
+                    lang: typeof parsed.lang === 'string' ? parsed.lang : undefined,
+                    platform: typeof parsed.platform === 'string' ? parsed.platform : undefined,
+                    formId: typeof parsed.formId === 'string' ? parsed.formId : undefined,
+                    imgSize: typeof parsed.imgSize === 'string' ? parsed.imgSize : undefined,
+                    filledAfterScan: parsed.filledAfterScan === true ? true : undefined,
                   };
                 }),
               },
@@ -4638,6 +4703,20 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
               v4SpritesTesters: await (async () => {
                 const row = await env.DB.prepare(
                   "SELECT manifest_json FROM catalog_state WHERE id = 'v4_sprites_testers'"
+                ).first<{ manifest_json: string }>();
+                if (!row?.manifest_json) return [] as string[];
+                try {
+                  const p = JSON.parse(row.manifest_json) as { testers?: unknown };
+                  return Array.isArray(p.testers)
+                    ? p.testers.filter((x): x is string => typeof x === 'string')
+                    : [];
+                } catch {
+                  return [] as string[];
+                }
+              })(),
+              classicSpritesTesters: await (async () => {
+                const row = await env.DB.prepare(
+                  "SELECT manifest_json FROM catalog_state WHERE id = 'classic_sprites_testers'"
                 ).first<{ manifest_json: string }>();
                 if (!row?.manifest_json) return [] as string[];
                 try {
@@ -4737,6 +4816,49 @@ async function loadDeveloperCardAndPreview(env: Env): Promise<{
         if (path === '/api/v1/dev/catalog/sync' && request.method === 'POST') {
           const summary = await syncLiveCatalogFromUpstream(env);
           return jsonResponse(summary);
+        }
+
+        // Admin-only per-account classic-sprites override for Play Store builds (Play Store defaults to v4 SVGs)
+        if (path === '/api/v1/dev/classic-sprites/toggle' && request.method === 'POST') {
+          let body: { normalizedUsername?: string; enabled?: boolean } | null = null;
+          try {
+            body = (await request.json()) as { normalizedUsername?: string; enabled?: boolean };
+          } catch {
+            body = null;
+          }
+          const target = String(body?.normalizedUsername || '').trim().toLowerCase();
+          if (!target || target.length > 64) {
+            return jsonResponse({ error: 'invalid_username' }, 400);
+          }
+          const enabled = Boolean(body?.enabled);
+          const row = await env.DB.prepare(
+            "SELECT manifest_json FROM catalog_state WHERE id = 'classic_sprites_testers'"
+          ).first<{ manifest_json: string }>();
+          let current: string[] = [];
+          if (row?.manifest_json) {
+            try {
+              const p = JSON.parse(row.manifest_json) as { testers?: unknown };
+              if (Array.isArray(p.testers)) {
+                current = p.testers
+                  .filter((x): x is string => typeof x === 'string')
+                  .map((x) => x.trim().toLowerCase());
+              }
+            } catch {
+              current = [];
+            }
+          }
+          const nextSet = new Set(current);
+          if (enabled) nextSet.add(target);
+          else nextSet.delete(target);
+          const nextList = Array.from(nextSet).sort();
+          await env.DB.prepare(
+            `INSERT INTO catalog_state (id, manifest_json, updated_at)
+             VALUES ('classic_sprites_testers', ?, ?)
+             ON CONFLICT(id) DO UPDATE SET manifest_json = excluded.manifest_json, updated_at = excluded.updated_at`
+          )
+            .bind(JSON.stringify({ testers: nextList }), Date.now())
+            .run();
+          return jsonResponse({ ok: true, testers: nextList });
         }
 
         // Temporary admin-only v4 SVG per-account preview toggle (strictly @Blitzex)

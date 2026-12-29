@@ -5,6 +5,8 @@ import {
   ShieldCheck,
   Scale,
   Bug,
+  Heart,
+  ExternalLink,
 } from 'lucide-react';
 import { APP_INFO } from '../../config/appInfo';
 import type { AppVersionInfo } from '../../services/updaterService';
@@ -13,6 +15,13 @@ import {
   fetchPublicDeveloperCard,
   type PublicDeveloperCard,
 } from '../../services/developerCardService';
+import {
+  PLAY_TIP_TIERS,
+  getPlayBillingStatus,
+  launchPlayTipPurchase,
+  loadPlayTipProducts,
+  type PlayBillingProduct,
+} from '../../services/playBillingService';
 import { DeveloperCardView } from '../devTools/DeveloperCardView';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -46,6 +55,9 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
   const { lang, isEn, t, strings } = useI18n();
   const [remoteDevCard, setRemoteDevCard] = useState<PublicDeveloperCard | null>(null);
   const [remoteVisible, setRemoteVisible] = useState(false);
+  const [playBillingReady, setPlayBillingReady] = useState(false);
+  const [playProducts, setPlayProducts] = useState<Record<string, PlayBillingProduct>>({});
+  const [buyingTipId, setBuyingTipId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +67,16 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
         setRemoteVisible(res.visible);
         setRemoteDevCard(res.card);
       }
+    });
+    void getPlayBillingStatus().then((st) => {
+      if (cancelled || !st.available) return;
+      setPlayBillingReady(true);
+      void loadPlayTipProducts().then((list) => {
+        if (cancelled) return;
+        const byId: Record<string, PlayBillingProduct> = {};
+        for (const item of list) byId[item.productId] = item;
+        setPlayProducts(byId);
+      });
     });
     return () => {
       cancelled = true;
@@ -173,6 +195,71 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
           </div>
         )}
 
+        {/* Voluntary Google Play Billing Support (strictly playStore flavor only; zero digital perks) */}
+        {playBillingReady && (
+          <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/70 space-y-2.5">
+            <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
+              <Heart className="w-4 h-4 text-rose-500" />
+              {t('Apoyar el desarrollo', 'Support development', '開発を応援する')}
+            </div>
+            <p className="text-[11px] text-zinc-600 leading-relaxed">
+              {t(
+                'TradeSync PG es gratis y sin anuncios. Si te resulta útil, puedes invitar a un refresco al desarrollador mediante Google Play (apoyo 100 % voluntario; todas las funciones son iguales para todos).',
+                'TradeSync PG is free with zero ads. If you find it useful, you can send an optional tip via Google Play (100% voluntary; every feature stays free for everyone).',
+                'TradeSync PGは完全無料・広告なしです。よろしければGoogle Play経由で開発者を任意で応援できます（機能差は一切ありません）。'
+              )}
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {PLAY_TIP_TIERS.map((tier) => {
+                const liveProd = playProducts[tier.productId];
+                const priceLabel = liveProd?.formattedPrice || tier.fallbackPrice;
+                const label =
+                  lang === 'ja' ? tier.labelJa : isEn ? tier.labelEn : tier.labelEs;
+                const busy = buyingTipId === tier.productId;
+                return (
+                  <button
+                    key={tier.productId}
+                    type="button"
+                    disabled={Boolean(buyingTipId)}
+                    onClick={async () => {
+                      setBuyingTipId(tier.productId);
+                      try {
+                        const res = await launchPlayTipPurchase(tier.productId);
+                        if (res.ok) {
+                          onToast?.(
+                            t(
+                              '¡Muchísimas gracias por apoyar TradeSync PG!',
+                              'Thank you so much for supporting TradeSync PG!',
+                              'TradeSync PGへの応援ありがとうございます！'
+                            )
+                          );
+                        } else if (res.status !== 'cancelled') {
+                          onToast?.(
+                            t(
+                              'No se pudo completar el pago en Google Play ahora mismo.',
+                              'Could not complete Google Play checkout right now.',
+                              '現在Google Playの決済を開始できませんでした。'
+                            )
+                          );
+                        }
+                      } finally {
+                        setBuyingTipId(null);
+                      }
+                    }}
+                    className="p-2.5 rounded-xl bg-white border border-zinc-200 hover:border-rose-400/60 flex flex-col items-center justify-center gap-1 text-center disabled:opacity-50"
+                  >
+                    <span className="text-base leading-none">{tier.emoji}</span>
+                    <span className="text-[10px] font-bold text-zinc-700 leading-tight">
+                      {busy ? '...' : label}
+                    </span>
+                    <span className="text-[11px] font-black text-rose-500">{priceLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Legal Notice */}
         <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/70 space-y-1.5">
           <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
@@ -193,6 +280,26 @@ export const AppInfoModal: React.FC<AppInfoModalProps> = ({
               <li key={idx}>{item}</li>
             ))}
           </ul>
+          <div className="pt-1 flex flex-wrap gap-2">
+            <a
+              href={APP_INFO.privacyPolicyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-500 underline"
+            >
+              {t('Ver política web', 'Web privacy policy', 'Webプライバシーポリシー')}
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <a
+              href={APP_INFO.deleteAccountUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-500 underline"
+            >
+              {t('Eliminación de cuenta', 'Account deletion', 'アカウント削除ガイド')}
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
         </div>
       </div>
     </div>

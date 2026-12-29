@@ -167,7 +167,7 @@ GIGAMAX_FORMS: Dict[str, Tuple[int, str, Tuple[str,str,str,str,str], Tuple[str,s
 SPECIAL_FORMS: Dict[str, Tuple[int, str, Tuple[str,str,str,str,str], Tuple[str,str,str,str,str], str]] = {
     "s-555-daruma":          (555,  "Darmanitan Daruma",         ("#162c45","#38bdf8","#60a5fa","#facc15","#f8fafc"), ("#242442","#6366f1","#818cf8","#facc15","#f8fafc"), "statue"),
     "s-555-galar-daruma":    (555,  "Darmanitan Galar Daruma",   ("#3d1c1c","#f8fafc","#f97316","#dc2626","#facc15"), ("#24381c","#f8fafc","#4ade80","#f97316","#facc15"), "statue"),
-    "s-647-brio":            (647,  "Keldeo Forma Brío",         ("#162e42","#fef3c7","#ef4444","#38bdf8","#facc15"), ("#163834","#fef3c7","#22c55e","#2dd4bf","#facc15"), "horned"),
+    "s-647-brio":            (647,  "Keldeo Forma Brío",         ("#162e42","#fef3c7","#ef4444","#1d4ed8","#0284c7"), ("#163834","#fefce8","#22c55e","#0f766e","#0d9488"), "horned"),
     "s-648-danza":           (648,  "Meloetta Forma Danza",      ("#3d201c","#f97316","#f8fafc","#1e293b","#dc2626"), ("#3d241c","#fb923c","#f8fafc","#1e293b","#ef4444"), "dancer"),
     "s-658-ash":             (658,  "Greninja Ash",              ("#162645","#1d4ed8","#dc2626","#38bdf8","#facc15"), ("#1b1d29","#1e293b","#dc2626","#38bdf8","#facc15"), "shuriken"),
     "s-681-filo":            (681,  "Aegislash Filo",            ("#362c18","#facc15","#7e22ce","#cbd5e1","#f8fafc"), ("#221c26","#1e293b","#dc2626","#facc15","#f8fafc"), "blade"),
@@ -1270,8 +1270,14 @@ def build_special_body(
             f'<circle cx="212" cy="246" r="2.5" fill="#ffffff"/><circle cx="296" cy="246" r="2.5" fill="#ffffff"/>',
         ]
 
+    if sid == "s-647-brio":
+        from v4_batches.v43_forms_polish import build_v43_forms_polish_form
+        is_shiny = c2.lower() == "#22c55e"
+        res = build_v43_forms_polish_form("f-647-brio", c1, c2, c3, eye, shiny=is_shiny)
+        if res:
+            return res
+
     special_overlays = {
-        "s-647-brio": f'<polygon points="256,56 278,154 234,154" fill="{c3}" stroke="{S}" stroke-width="7"/>',
         "s-648-danza": f'<path d="M124,256 Q256,144 388,256" fill="none" stroke="{c1}" stroke-width="14" stroke-linecap="round"/>',
         "s-875-deshielo": f'<circle cx="256" cy="148" r="44" fill="{c1}" stroke="{S}" stroke-width="8"/><path d="M256,104 L256,74" stroke="{c3}" stroke-width="8"/>',
         "s-877-voraz": f'<polygon points="154,186 196,216 164,256" fill="{c3}"/><polygon points="358,186 316,216 348,256" fill="{c3}"/>',

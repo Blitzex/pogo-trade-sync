@@ -14,6 +14,11 @@ export interface ScreenshotIvResult {
   percent: number;
   width: number;
   height: number;
+  bandsFound?: number;
+  barYFracs?: number[];
+  barLeftFrac?: number;
+  barRightFrac?: number;
+  diagnosticSummary?: string;
 }
 
 interface RowRun {
@@ -63,12 +68,22 @@ export function scanAppraisalRgba(
   h: number
 ): ScreenshotIvResult {
   if (!rgba || w < 200 || h < 400 || rgba.length < w * h * 4) {
-    return { found: false, atk: 15, def: 15, sta: 15, percent: 100, width: w, height: h };
+    return {
+      found: false,
+      atk: 15,
+      def: 15,
+      sta: 15,
+      percent: 100,
+      width: w,
+      height: h,
+      bandsFound: 0,
+      diagnosticSummary: `img=${w}x${h} invalid_dims`,
+    };
   }
 
   const xMin = Math.floor(w * 0.03);
   const xMax = Math.floor(w * 0.6);
-  const yMin = Math.floor(h * 0.44);
+  const yMin = Math.floor(h * 0.4);
   const yMax = Math.floor(h * 0.96);
 
   const maxGap = Math.max(6, Math.floor(w * 0.025));
@@ -135,7 +150,17 @@ export function scanAppraisalRgba(
   }
 
   if (candidates.length === 0) {
-    return { found: false, atk: 15, def: 15, sta: 15, percent: 100, width: w, height: h };
+    return {
+      found: false,
+      atk: 15,
+      def: 15,
+      sta: 15,
+      percent: 100,
+      width: w,
+      height: h,
+      bandsFound: 0,
+      diagnosticSummary: `img=${w}x${h} ar=${(w / h).toFixed(2)} candidates=0`,
+    };
   }
 
   // Cluster contiguous rows into horizontal bar bands
@@ -183,8 +208,20 @@ export function scanAppraisalRgba(
     }
   }
 
+  const validBandYFracs = validBands.slice(0, 6).map((b) => Number((b.centerY / h).toFixed(3)));
   if (validBands.length < 3) {
-    return { found: false, atk: 15, def: 15, sta: 15, percent: 100, width: w, height: h };
+    return {
+      found: false,
+      atk: 15,
+      def: 15,
+      sta: 15,
+      percent: 100,
+      width: w,
+      height: h,
+      bandsFound: validBands.length,
+      barYFracs: validBandYFracs,
+      diagnosticSummary: `img=${w}x${h} ar=${(w / h).toFixed(2)} bands=${validBands.length} y=[${validBandYFracs.join(',')}]`,
+    };
   }
 
   // Locate 3 vertically equally-spaced aligned bands
@@ -215,7 +252,18 @@ export function scanAppraisalRgba(
   }
 
   if (!triple) {
-    return { found: false, atk: 15, def: 15, sta: 15, percent: 100, width: w, height: h };
+    return {
+      found: false,
+      atk: 15,
+      def: 15,
+      sta: 15,
+      percent: 100,
+      width: w,
+      height: h,
+      bandsFound: validBands.length,
+      barYFracs: validBandYFracs,
+      diagnosticSummary: `img=${w}x${h} ar=${(w / h).toFixed(2)} bands=${validBands.length} no_aligned_triple y=[${validBandYFracs.join(',')}]`,
+    };
   }
 
   const barLeft = Math.min(triple[0].startX, triple[1].startX, triple[2].startX);
@@ -258,6 +306,9 @@ export function scanAppraisalRgba(
   }
 
   const percent = Math.round(((ivs[0] + ivs[1] + ivs[2]) / 45) * 100);
+  const tripleYFracs = triple.map((b) => Number((b.centerY / h).toFixed(3)));
+  const barLeftFrac = Number((barLeft / w).toFixed(3));
+  const barRightFrac = Number((barRight / w).toFixed(3));
   return {
     found: true,
     atk: ivs[0],
@@ -266,6 +317,11 @@ export function scanAppraisalRgba(
     percent,
     width: w,
     height: h,
+    bandsFound: validBands.length,
+    barYFracs: tripleYFracs,
+    barLeftFrac,
+    barRightFrac,
+    diagnosticSummary: `img=${w}x${h} ar=${(w / h).toFixed(2)} bands=${validBands.length} y=[${tripleYFracs.join(',')}] x=[${barLeftFrac}..${barRightFrac}]`,
   };
 }
 

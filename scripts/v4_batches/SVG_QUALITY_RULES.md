@@ -1,6 +1,6 @@
 # TradeSync PG — Global SVG Quality & Shape Rules (v4.3+)
 
-These rules are **mandatory** for every Pokémon, regional/alternate form, costume, Mega Evolution, Gigantamax, and special battle form SVG generated in `assets/v4-sprites/`. Any SVG that fails the automated gate (`scripts/audit_v4_sprites.py`) or visual contact-sheet inspection MUST be rebuilt before shipping.
+These rules are **mandatory** for every Pokémon, regional/alternate form, costume, Mega Evolution, Gigantamax, and special battle form SVG generated in `assets/pg-sprites/`. Any SVG that fails the automated gate (`scripts/audit_v4_sprites.py`) or visual contact-sheet inspection MUST be rebuilt before shipping.
 
 ---
 

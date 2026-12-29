@@ -130,8 +130,21 @@ export const SECTION_TUTORIALS: readonly SectionTutorialDef[] = [
     title: 'Inicio y Navegación',
     enTitle: 'Home & Navigation',
     jaTitle: 'ホームとナビゲーション',
-    version: '3.5.3',
+    version: '3.7.3',
     steps: [
+      {
+        id: 'home-custom-icons-playstore',
+        sinceVersion: '3.7.3',
+        title: 'Nuevos iconos propios de cara a Google Play Store',
+        enTitle: 'Custom icons ahead of Google Play Store',
+        jaTitle: 'Google Play公開に向けた独自アイコンについて',
+        body: 'Estamos preparando la llegada oficial de TradeSync PG a Google Play Store. Por normativa de derechos de imagen de la tienda, la versión de Google Play usará nuestros iconos propios ilustrados (pg-sprites), comprimidos dentro de la app para cargar al instante y 100 % sin conexión. También hemos añadido protección al editar si tu código tiene elementos pendientes de adaptar.',
+        enBody:
+          'We are preparing TradeSync PG for its official Google Play Store launch. To comply with store intellectual property policies, the Google Play version will use our own bespoke illustrated icons (pg-sprites), bundled locally inside the app for instant 100% offline loading. Editing is also now safeguarded whenever your code has unadapted items pending review.',
+        jaBody:
+          'TradeSync PGのGoogle Playストア公式公開に向けて準備を進めています。ストアの知的財産ポリシーに準拠するため、Google Play版ではアプリ内に圧縮同梱された独自イラストアイコン（pg-sprites）を採用し、オフラインでも高速表示されます。また、未調整コードがある場合の編集ロック保護も追加しました。',
+        icon: 'home',
+      },
       {
         id: 'home-ios-pwa-share',
         sinceVersion: '3.5.0',

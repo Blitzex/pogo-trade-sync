@@ -963,6 +963,17 @@ public class FloatingOverlayService extends Service {
                 return;
             }
 
+            if (ocrRes.catchScreenDetected && !"catch".equals(activeTab) && !ivFound) {
+                mainHandler.post(() ->
+                    openFloatingPanel(
+                        ocrRes.species != null ? ocrRes.species.name : null,
+                        "Estás en la pantalla de captura. Cambia a la pestaña Captura o abre la Valoración de un Pokémon ya capturado.",
+                        true
+                    )
+                );
+                return;
+            }
+
             lastRawNickname = ocrRes.rawNicknameLine;
             if ("catch".equals(activeTab)) {
                 if (ocrRes.weatherBoostDetected) {

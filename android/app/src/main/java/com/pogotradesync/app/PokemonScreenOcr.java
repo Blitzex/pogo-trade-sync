@@ -38,6 +38,7 @@ public final class PokemonScreenOcr {
         public final String rawOcrExcerpt;
         public final boolean appraisalScreenDetected;
         public final boolean storageGridDetected;
+        public final boolean catchScreenDetected;
 
         public OcrResult(
             ShowcaseCalculator.SpeciesSize species,
@@ -154,6 +155,46 @@ public final class PokemonScreenOcr {
             boolean appraisalScreenDetected,
             boolean storageGridDetected
         ) {
+            this(
+                species,
+                cp,
+                heightM,
+                weightKg,
+                xxlBadgeDetected,
+                otherSizeBadgeDetected,
+                heightOccluded,
+                occludedHeightRaw,
+                weightOccluded,
+                occludedWeightRaw,
+                detectedTypes,
+                rawNicknameLine,
+                weatherBoostDetected,
+                rawOcrExcerpt,
+                appraisalScreenDetected,
+                storageGridDetected,
+                false
+            );
+        }
+
+        public OcrResult(
+            ShowcaseCalculator.SpeciesSize species,
+            Integer cp,
+            Double heightM,
+            Double weightKg,
+            boolean xxlBadgeDetected,
+            boolean otherSizeBadgeDetected,
+            boolean heightOccluded,
+            String occludedHeightRaw,
+            boolean weightOccluded,
+            String occludedWeightRaw,
+            List<String> detectedTypes,
+            String rawNicknameLine,
+            boolean weatherBoostDetected,
+            String rawOcrExcerpt,
+            boolean appraisalScreenDetected,
+            boolean storageGridDetected,
+            boolean catchScreenDetected
+        ) {
             this.species = species;
             this.cp = cp;
             this.heightM = heightM;
@@ -170,6 +211,7 @@ public final class PokemonScreenOcr {
             this.rawOcrExcerpt = rawOcrExcerpt != null ? rawOcrExcerpt : "";
             this.appraisalScreenDetected = appraisalScreenDetected;
             this.storageGridDetected = storageGridDetected;
+            this.catchScreenDetected = catchScreenDetected;
         }
 
         public static OcrResult empty() {
@@ -355,19 +397,19 @@ public final class PokemonScreenOcr {
             case "normal": return "normal";
             case "fuego": case "fire": return "fire";
             case "agua": case "water": return "water";
-            case "electrico": case "electric": return "electric";
-            case "planta": case "grass": return "grass";
+            case "electrico": case "electr": case "electri": case "electric": return "electric";
+            case "planta": case "plant": case "grass": return "grass";
             case "hielo": case "ice": return "ice";
-            case "lucha": case "fighting": return "fighting";
-            case "veneno": case "poison": return "poison";
-            case "tierra": case "ground": return "ground";
-            case "volador": case "flying": return "flying";
-            case "psiquico": case "psychic": return "psychic";
+            case "lucha": case "luch": case "fighting": return "fighting";
+            case "veneno": case "venen": case "poison": return "poison";
+            case "tierra": case "tierr": case "ground": return "ground";
+            case "volador": case "volad": case "flying": return "flying";
+            case "psiquico": case "psiquic": case "psychic": return "psychic";
             case "bicho": case "bug": return "bug";
             case "roca": case "rock": return "rock";
-            case "fantasma": case "ghost": return "ghost";
+            case "fantasma": case "fantas": case "ghost": return "ghost";
             case "dragon": return "dragon";
-            case "siniestro": case "dark": return "dark";
+            case "siniestro": case "siniest": case "dark": return "dark";
             case "acero": case "steel": return "steel";
             case "hada": case "fairy": return "fairy";
             default: return null;
@@ -395,8 +437,11 @@ public final class PokemonScreenOcr {
         ShowcaseCalculator.SpeciesSize bestNameSpecies = null;
         ShowcaseCalculator.SpeciesSize fallbackSpecies = null;
         ShowcaseCalculator.SpeciesSize candyBaseSpecies = null;
-        boolean sawCandyLabel = false;
+        int candyLabelWindow = 0;
         boolean sawEvolveButton = false;
+        boolean sawSummaryCardUi = false;
+        boolean sawHpBarLine = false;
+        boolean sawArToggle = false;
         boolean sawAppraisalLabel = false;
         boolean sawStorageHeader = false;
         int cpLineCount = 0;
@@ -503,15 +548,36 @@ public final class PokemonScreenOcr {
                 weatherBoostDetected = true;
             }
 
+            // Detect wild catch screen AR toggle ("RA" / "AR") near top of screen
+            if (yFrac < 0.24f && (upper.equals("RA") || upper.equals("AR") || upper.equals("AR+"))) {
+                sawArToggle = true;
+            }
+
+            // Detect summary HP bar line (e.g. "88/88 PS", "147/147 HP")
+            if (yFrac >= 0.34f && yFrac <= 0.62f && trimmed.matches(".*\\d+\\s*/\\s*\\d+.*")) {
+                sawHpBarLine = true;
+            }
+
+            // Track summary-only controls (never visible simultaneously with a real leader appraisal overlay)
+            if (upper.contains("POLVO") || upper.contains("ESTELAR") || upper.contains("STARDUST")
+                || upper.contains("MÁS PODER") || upper.contains("MAS PODER") || upper.contains("POWER UP")
+                || upper.contains("GIMNASIO") || upper.contains("COMBATES DE")
+                || trimmed.contains("ほしのすな") || trimmed.equals("強化")) {
+                sawSummaryCardUi = true;
+            }
+
             // Track whether the EVOLUCIONAR / EVOLVE / 進化 button is visible (dual-UI safe: yFrac 0.56..0.97)
             if (yFrac >= 0.56f && yFrac <= 0.97f
                 && (upper.contains("EVOLUCION") || upper.equals("EVOLVE") || upper.startsWith("EVOLVE ")
                     || trimmed.equals("進化"))) {
                 sawEvolveButton = true;
+                sawSummaryCardUi = true;
             }
 
-            // Detect Weight (kg) strictly in the left stats column (dual-UI safe: yFrac 0.30..0.82)
-            if (foundWeight == null && !weightOccluded && yFrac > 0.30f && yFrac < 0.82f && (box == null || xFrac <= 0.54f)) {
+            // Detect Weight (kg) in the stats band (dual-UI & swapped-column safe: yFrac 0.34..0.82).
+            // Skip custom nickname lines glued to size badges (e.g. "XXL2.07m") in the title row.
+            boolean looksLikeNickSize = yFrac < 0.46f && upper.matches("^(?:XXL|XXS|XL|XS)\\s*\\d.*");
+            if (foundWeight == null && !weightOccluded && !looksLikeNickSize && yFrac > 0.34f && yFrac < 0.82f) {
                 Matcher ldw = LEADING_DOT_WEIGHT.matcher(trimmed);
                 if (ldw.find()) {
                     String numToken = "0" + normalizeOcrDigits(ldw.group(1));
@@ -536,8 +602,8 @@ public final class PokemonScreenOcr {
                 }
             }
 
-            // Detect Height (m) strictly in the right stats column (dual-UI safe: yFrac 0.30..0.82)
-            if (foundHeight == null && !heightOccluded && yFrac > 0.30f && yFrac < 0.82f && (box == null || xFrac >= 0.46f)) {
+            // Detect Height (m) in the stats band (dual-UI & swapped-column safe: yFrac 0.34..0.82).
+            if (foundHeight == null && !heightOccluded && !looksLikeNickSize && yFrac > 0.34f && yFrac < 0.82f) {
                 Matcher dm = LEADING_DOT_HEIGHT.matcher(trimmed);
                 Matcher hm = HEIGHT_PATTERN.matcher(trimmed);
                 if (dm.find() && !hm.find()) {
@@ -568,17 +634,19 @@ public final class PokemonScreenOcr {
             // Track "CARAMELOS <SPECIES>" / "<SPECIES> CANDY" / "<SPECIES>のアメ" as a LAST-RESORT family hint.
             // Dual-UI safe: yFrac 0.54..0.90 covers BOTH classic UI (0.58..0.74) AND new UI where the catch
             // location banner moved above Stardust/Candy (pushing Candy down to 0.74..0.88).
+            // Keeps candyLabelWindow alive across up to 2 lines so garbled stardust lines ("Atads ARES")
+            // between "CARAMELOS" and "COBALION" never break family detection.
             if (yFrac >= 0.54f && yFrac <= 0.90f) {
                 Matcher jaCandy = CANDY_JA_PATTERN.matcher(trimmed);
                 if (jaCandy.find()) {
-                    sawCandyLabel = true;
+                    candyLabelWindow = 2;
                     if (candyBaseSpecies == null) {
                         candyBaseSpecies = ShowcaseCalculator.matchOcrNameLine(jaCandy.group(1));
                     }
                     continue;
                 }
                 if (upper.contains("CARAMELO") || upper.contains("CANDY")) {
-                    sawCandyLabel = true;
+                    candyLabelWindow = 3;
                     String stripped = upper
                         .replace("CARAMELOS", "")
                         .replace("CARAMELO", "")
@@ -591,28 +659,41 @@ public final class PokemonScreenOcr {
                     }
                     continue;
                 }
-                if (sawCandyLabel && candyBaseSpecies == null) {
+                if (candyLabelWindow > 0 && candyBaseSpecies == null) {
+                    candyLabelWindow--;
                     String stripped = upper.replace("++", "").replace("XL", "").trim();
                     if (stripped.length() >= 3 && !stripped.contains(" ")) {
                         ShowcaseCalculator.SpeciesSize cm = ShowcaseCalculator.matchOcrNameLine(stripped);
                         if (cm != null) {
                             candyBaseSpecies = cm;
-                            sawCandyLabel = false;
+                            candyLabelWindow = 0;
                             continue;
                         }
                     }
+                }
+                // Explicitly skip Candy XL labels like "VANILLITE ++" or "COBALION XL" so they NEVER
+                // fall through into appraisal speech-bubble matching!
+                if (trimmed.contains("++") || upper.endsWith(" XL")) {
+                    continue;
                 }
             }
 
             // Bottom appraisal speech bubble ("Este Bewear fue capturado...", "This Litwick was caught...", "このキュウコンを捕まえた...")
             // Supports both short 1-line bubbles (~0.88), tall 5-7+ line bubbles (~0.70+), and Japanese lines without spaces.
+            // Never treat Candy XL ("VANILLITE ++") or summary-card buttons as an appraisal speech bubble!
             boolean isSummaryUiLine = upper.contains("MÁS PODER") || upper.contains("POLVO")
                 || upper.contains("ESTELAR") || upper.contains("CARAMELO")
                 || upper.contains("GIMNASIO") || upper.contains("NUEVO ATAQUE")
                 || upper.contains("POWER UP") || upper.contains("STARDUST")
+                || trimmed.contains("++") || upper.endsWith(" XL")
                 || trimmed.contains("ほしのすな") || trimmed.contains("のアメ")
                 || trimmed.contains("ジム&レイド") || trimmed.contains("トレーナーバトル");
-            if (speechSpecies == null && !isSummaryUiLine
+            boolean hasSpeechCue = APPRAISAL_HINT_PATTERN.matcher(trimmed).find()
+                || SPEECH_SPECIES_ES.matcher(trimmed).find()
+                || SPEECH_MERGED_ES.matcher(trimmed).find()
+                || SPEECH_SPECIES_EN.matcher(trimmed).find()
+                || SPEECH_SPECIES_JA.matcher(trimmed).find();
+            if (speechSpecies == null && !isSummaryUiLine && hasSpeechCue
                 && ((yFrac >= 0.70f && ((trimmed.contains(" ") && trimmed.length() >= 12)
                         || (containsJapanese(trimmed) && trimmed.length() >= 8)))
                     || (yFrac >= 0.55f && APPRAISAL_HINT_PATTERN.matcher(trimmed).find()))) {
@@ -682,11 +763,19 @@ public final class PokemonScreenOcr {
             }
         }
 
-        // Prefer appraisal speech bubble (always official un-renamed species!) -> middle card name -> fallback -> candy family
+        // Prefer appraisal speech bubble (official un-renamed species!) -> middle card name -> fallback -> candy family,
+        // EXCEPT when a garbled speech bubble (e.g. "Este C86atron" -> Aron) disagrees with an exact header/candy/type match
+        // (e.g. "Cobalion?1" + "COBALION" candy + "ACERO / LUCH").
         boolean speciesFromCandyHint = false;
-        ShowcaseCalculator.SpeciesSize finalSpecies =
-            speechSpecies != null ? speechSpecies
+        ShowcaseCalculator.SpeciesSize finalSpecies;
+        if (speechSpecies != null && bestNameSpecies != null && speechSpecies.dexId != bestNameSpecies.dexId) {
+            boolean candySupportsHeader = candyBaseSpecies != null && candyBaseSpecies.dexId == bestNameSpecies.dexId;
+            boolean typesSupportHeader = matchesDetectedTypes(bestNameSpecies, detectedTypes) > matchesDetectedTypes(speechSpecies, detectedTypes);
+            finalSpecies = (candySupportsHeader || typesSupportHeader) ? bestNameSpecies : speechSpecies;
+        } else {
+            finalSpecies = speechSpecies != null ? speechSpecies
                 : (bestNameSpecies != null ? bestNameSpecies : fallbackSpecies);
+        }
 
         if (finalSpecies == null && candyBaseSpecies != null) {
             speciesFromCandyHint = true;
@@ -749,6 +838,8 @@ public final class PokemonScreenOcr {
 
         boolean storageGridDetected = sawStorageHeader || cpLineCount >= 3;
         boolean appraisalScreenDetected = sawAppraisalLabel || speechSpecies != null;
+        boolean catchScreenDetected = sawArToggle && foundCp != null && !sawHpBarLine && !sawSummaryCardUi
+            && foundHeight == null && foundWeight == null && !appraisalScreenDetected;
 
         return new OcrResult(
             finalSpecies,
@@ -766,8 +857,18 @@ public final class PokemonScreenOcr {
             weatherBoostDetected,
             ocrExcerpt.toString(),
             appraisalScreenDetected,
-            storageGridDetected
+            storageGridDetected,
+            catchScreenDetected
         );
+    }
+
+    private static int matchesDetectedTypes(ShowcaseCalculator.SpeciesSize sp, List<String> detectedTypes) {
+        if (sp == null || detectedTypes == null || detectedTypes.isEmpty()) return 0;
+        int score = 0;
+        for (String dt : detectedTypes) {
+            if (dt.equals(sp.type1) || dt.equals(sp.type2)) score++;
+        }
+        return score;
     }
 
     public static Integer parseCpFromLine(String rawLine) {
@@ -839,11 +940,13 @@ public final class PokemonScreenOcr {
             ShowcaseCalculator.SpeciesSize found = matchFirstTokensInCatalog(candidate, allSpecies, byLenDesc, byNorm);
             if (found != null) return found;
         }
-        // Never run bare fallback name matching on short 1-word UI/Candy lines like "ROCKRUFF" or "CARAMELOS"
+        // Never run bare fallback name matching on short 1-word UI/Candy lines like "ROCKRUFF", "VANILLITE ++", or "CARAMELOS"
         String upper = line.toUpperCase(Locale.ROOT);
-        if (!line.trim().contains(" ") || line.trim().length() < 12
+        if (!line.trim().contains(" ") || line.trim().length() < 14
+            || line.contains("++") || upper.endsWith(" XL")
             || upper.contains("CARAMELO") || upper.contains("CANDY")
-            || upper.contains("MEGAENERG") || upper.contains("POLVO")) {
+            || upper.contains("MEGAENERG") || upper.contains("POLVO")
+            || !APPRAISAL_HINT_PATTERN.matcher(line).find()) {
             return null;
         }
         return allSpecies != null

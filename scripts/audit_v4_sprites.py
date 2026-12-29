@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-OUT_ROOT = REPO_ROOT / "assets" / "v4-sprites"
+OUT_ROOT = REPO_ROOT / "assets" / "pg-sprites"
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from v4_batches.authentic_palette_resolver import _load_cache, _parse_hex, _color_role_cost  # noqa: E402

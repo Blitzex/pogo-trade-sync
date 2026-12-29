@@ -13,6 +13,7 @@ import { normalizeToken } from '../../data/vivillon';
 import { CreatureAvatar } from '../../components/CreatureAvatar';
 import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../../engine/ivRenameEngine';
 import { analyzeAppraisalScreenshotFile } from '../../engine/screenshotScannerEngine';
+import { recordWebScreenshotTelemetry } from '../../services/telemetryService';
 import { translateCombatFormLabel } from '../../i18n/dynamicTranslator';
 import { getDateLocale, useI18n } from '../../i18n/useI18n';
 import {
@@ -175,6 +176,7 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
     setScanningShot(true);
     try {
       const scan = await analyzeAppraisalScreenshotFile(file);
+      const imgSize = scan.width > 0 && scan.height > 0 ? `${scan.width}x${scan.height}` : undefined;
       if (scan.found) {
         const minScanned = Math.min(scan.atk, scan.def, scan.sta);
         const nextFloor = ivFloor > minScanned ? 0 : ivFloor;
@@ -206,6 +208,18 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
               lang
             )
           : '';
+        recordWebScreenshotTelemetry({
+          mode: 'pvp',
+          ok: true,
+          lang,
+          dexId,
+          species: selectedSpecies?.name ?? '',
+          formId: formId || undefined,
+          iv: `${scan.atk}/${scan.def}/${scan.sta}`,
+          imgSize,
+          res: autoNick || `IV ${scan.atk}/${scan.def}/${scan.sta} (${scan.percent}%)`,
+          errOcr: scan.diagnosticSummary,
+        });
         if (autoNick) {
           await copyPvpNickname(autoNick, true);
         }
@@ -221,6 +235,17 @@ export const PvpEvaluatorPanel: React.FC<PvpEvaluatorPanelProps> = ({
               )
         );
       } else {
+        recordWebScreenshotTelemetry({
+          mode: 'pvp',
+          ok: false,
+          lang,
+          dexId,
+          species: selectedSpecies?.name ?? '',
+          formId: formId || undefined,
+          imgSize,
+          res: 'bars_not_found',
+          errOcr: scan.diagnosticSummary,
+        });
         onToast?.(
           t(
             'No se detectaron las 3 barras de valoración en la captura. Ábrela con el líder visible.',

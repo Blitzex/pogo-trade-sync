@@ -386,6 +386,14 @@ const NOTE_TAG_EN_MAP: Readonly<Record<string, string>> = {
   recta: 'stretchy',
   andante: 'roaming',
   cofre: 'chest',
+  habitual: 'ordinary',
+  brio: 'resolute',
+  '10': '10%',
+  '50': '50%',
+  completo: '100%',
+  melena: 'dusk-mane',
+  alas: 'dawn-wings',
+  ultra: 'ultra',
 };
 
 const NOTE_TAG_JA_MAP: Readonly<Record<string, string>> = {
@@ -469,6 +477,14 @@ const NOTE_TAG_JA_MAP: Readonly<Record<string, string>> = {
   recta: 'のびた',
   andante: 'とほ',
   cofre: 'はこ',
+  habitual: 'いつもの',
+  brio: 'かくご',
+  '10': '10%',
+  '50': '50%',
+  completo: 'パーフェクト',
+  melena: 'たそがれ',
+  alas: 'あかつき',
+  ultra: 'ウルトラ',
   normal: '通常',
   base: '通常',
 };

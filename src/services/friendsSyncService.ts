@@ -40,8 +40,10 @@ export interface FriendsStateResponse {
   friends: ServerFriendRecord[];
   incomingRequests?: IncomingFriendRequest[];
   outgoingRequests?: OutgoingFriendRequest[];
-  /** Temporary admin-controlled v4 bespoke SVG preview flag for this account */
+  /** Temporary admin-controlled v4 bespoke SVG preview flag for this account (sideload/web) */
   v4SpritesEnabled?: boolean;
+  /** Admin-controlled classic sprites override for Play Store builds (Play Store defaults to v4 SVGs) */
+  classicSpritesEnabled?: boolean;
 }
 
 function isTestEnv(): boolean {

@@ -39,6 +39,19 @@ export function getVariantNoteTag(variant: PokemonFormVariant): string {
   return normalizeToken(variant.label);
 }
 
+const SYNC_NOTE_TAG_ALIASES: Readonly<Record<string, string>> = {
+  ordinary: 'habitual',
+  resolute: 'brio',
+  '10%': '10',
+  '50%': '50',
+  '100': 'completo',
+  '100%': 'completo',
+  completa: 'completo',
+  complete: 'completo',
+  ultranecrozma: 'ultra',
+  'ultra-necrozma': 'ultra',
+};
+
 function variantMatchesAnyNote(variant: PokemonFormVariant, notes: string[]): boolean {
   if (notes.length === 0) return false;
   const normTag = getVariantNoteTag(variant);
@@ -46,7 +59,8 @@ function variantMatchesAnyNote(variant: PokemonFormVariant, notes: string[]): bo
   for (const raw of notes) {
     const n = normalizeToken(raw);
     if (!n) continue;
-    if (n === normTag || n === normLabel) return true;
+    const aliased = SYNC_NOTE_TAG_ALIASES[n] ?? n;
+    if (n === normTag || aliased === normTag || n === normLabel) return true;
     if (normTag.length >= 4 && (n.includes(normTag) || normTag.includes(n))) return true;
   }
   return false;

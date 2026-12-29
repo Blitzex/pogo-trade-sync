@@ -19,6 +19,8 @@ export interface AppInfoConfig {
   latestReleaseUrl: string;
   directApkDownloadUrl: string;
   iosPwaUrl: string;
+  privacyPolicyUrl: string;
+  deleteAccountUrl: string;
   /** Controlled by Developer Mode Feature Flags — stays hidden by default in v3.0 */
   showDeveloperCredits: boolean;
   developer: {
@@ -35,8 +37,8 @@ export interface AppInfoConfig {
 export const APP_INFO: AppInfoConfig = {
   appName: 'TradeSync PG',
   shortName: 'TradeSync PG',
-  versionName: '3.7.2',
-  versionCode: 52,
+  versionName: '3.7.3',
+  versionCode: 53,
   releaseDate: '2026-12-29',
   repoSlug: 'Blitzex/pogo-trade-sync',
   releasesUrl: 'https://github.com/Blitzex/pogo-trade-sync/releases',
@@ -44,6 +46,8 @@ export const APP_INFO: AppInfoConfig = {
   directApkDownloadUrl:
     'https://github.com/Blitzex/pogo-trade-sync/releases/latest/download/PoGO-Trade-Sync.apk',
   iosPwaUrl: 'https://blitzex.github.io/pogo-trade-sync/',
+  privacyPolicyUrl: 'https://blitzex.github.io/pogo-trade-sync/privacy.html',
+  deleteAccountUrl: 'https://blitzex.github.io/pogo-trade-sync/delete-account.html',
   showDeveloperCredits: false,
   developer: {
     name: 'Blitzex',

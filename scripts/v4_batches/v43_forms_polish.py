@@ -16,7 +16,7 @@ Every form strictly adheres to SVG_QUALITY_RULES.md:
 """
 from __future__ import annotations
 
-from typing import List
+from typing import Dict, List
 from v4_batches.svg_primitives import (
     OUTLINE,
     cel_highlight,
@@ -25,6 +25,39 @@ from v4_batches.svg_primitives import (
     fierce_eyes,
     dot_eyes,
 )
+
+V43_FORM_OVERRIDES_POLISH: Dict[str, dict] = {
+    "f-647-habitual": {
+        "curated": True,
+        "np": ("#162e42", "#fef3c7", "#ef4444", "#38bdf8", "#0284c7"),
+        "sp": ("#163834", "#fefce8", "#22c55e", "#2dd4bf", "#0d9488"),
+    },
+    "f-647-brio": {
+        "curated": True,
+        "np": ("#162e42", "#fef3c7", "#ef4444", "#1d4ed8", "#0284c7"),
+        "sp": ("#163834", "#fefce8", "#22c55e", "#0f766e", "#0d9488"),
+    },
+    "f-718-10": {
+        "curated": True,
+        "np": ("#1a3820", "#1e293b", "#4ade80", "#dc2626", "#f8fafc"),
+        "sp": ("#163838", "#f8fafc", "#2dd4bf", "#dc2626", "#1e293b"),
+    },
+    "f-718-50": {
+        "curated": True,
+        "np": ("#1a3820", "#1e293b", "#4ade80", "#16a34a", "#f8fafc"),
+        "sp": ("#143838", "#f8fafc", "#2dd4bf", "#0d9488", "#14b8a6"),
+    },
+    "f-718-completo": {
+        "curated": True,
+        "np": ("#1a3820", "#1e293b", "#4ade80", "#dc2626", "#38bdf8"),
+        "sp": ("#163838", "#f8fafc", "#2dd4bf", "#dc2626", "#38bdf8"),
+    },
+    "f-800-ultra": {
+        "curated": True,
+        "np": ("#3a3014", "#facc15", "#fef08a", "#f8fafc", "#38bdf8"),
+        "sp": ("#3a3118", "#fef08a", "#f8fafc", "#38bdf8", "#ec4899"),
+    },
+}
 
 
 def build_v43_forms_polish_form(
@@ -683,6 +716,140 @@ def build_v43_forms_polish_form(
             f'<polygon points="234,252 278,252 284,302 256,318 228,302" fill="{c2}" stroke="{S}" stroke-width="6.5" stroke-linejoin="round"/>',
             f'<circle cx="256" cy="278" r="8" fill="{eye}"/>',
             f'<polygon points="252,282 260,282 262,298 250,298" fill="{eye}"/>',
+        ]
+
+    if form_id == "f-647-brio":
+        # Keldeo Resolute Form: dynamic rearing Mythical Sword-Colt with towering ridged dark-blue sword-horn,
+        # iconic 3 Swords-of-Justice head plumes (cyan, orange-gold, bright green), windswept mane & fierce eyes!
+        hoof_col = "#38bdf8" if not shiny else "#2dd4bf"
+        plume_1 = "#38bdf8"  # Cobalion teal-cyan plume
+        plume_2 = "#f59e0b"  # Terrakion amber-orange plume
+        plume_3 = "#22c55e"  # Virizion emerald-green plume
+        return [
+            # Dynamic billowing feathery cerulean/teal tail sweeping high behind!
+            f'<path d="M326,266 C394,218 456,244 438,308 C416,336 376,332 332,302 Z" fill="{hoof_col}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<path d="M356,272 C390,256 416,266 420,288" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.55" stroke-linecap="round"/>',
+            # Prancing energetic colt legs (front left hoof raised in battle stance + aqua hooves!)
+            f'<path d="M188,318 L146,368 L172,386 L216,326 Z" fill="{c1}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<path d="M224,328 L216,412 L248,412 L254,328 Z" fill="{c1}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<path d="M308,322 L322,412 L354,412 L340,318 Z" fill="{c1}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<polygon points="146,368 172,386 156,404 132,386" fill="{hoof_col}" stroke="{S}" stroke-width="5.5" stroke-linejoin="round"/>',
+            f'<rect x="216" y="384" width="32" height="28" rx="4" fill="{hoof_col}" stroke="{S}" stroke-width="5"/>',
+            f'<rect x="322" y="384" width="32" height="28" rx="4" fill="{hoof_col}" stroke="{S}" stroke-width="5"/>',
+            # Athletic cream colt body + cel-shadow
+            f'<path d="M180,264 C194,224 314,224 348,264 C364,292 354,334 316,338 L198,338 C168,324 168,292 180,264 Z" '
+            f'fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            cel_shadow("M342,272 C358,298 344,330 312,336 L268,336 C312,324 334,298 332,272 Z", 0.16),
+            # Fierce swept spiky crimson (or shiny emerald) mane ruff!
+            f'<path d="M144,248 C126,214 148,180 184,180 C198,148 258,150 282,184 C316,192 324,234 292,262 C268,290 218,298 184,282 C154,288 134,268 144,248 Z" '
+            f'fill="{c2}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            # ICONIC THREE COLORFUL HEAD PLUMES (Cobalion blue, Terrakion orange, Virizion green) flanking the horn!
+            f'<path d="M236,156 C272,118 326,110 342,138 C312,158 274,166 244,174 Z" fill="{plume_1}" stroke="{S}" stroke-width="6.5" stroke-linejoin="round"/>',
+            f'<path d="M244,170 C288,144 342,148 346,176 C312,186 276,184 246,186 Z" fill="{plume_2}" stroke="{S}" stroke-width="6.5" stroke-linejoin="round"/>',
+            f'<path d="M242,182 C284,174 330,188 324,212 C292,212 264,202 242,196 Z" fill="{plume_3}" stroke="{S}" stroke-width="6.5" stroke-linejoin="round"/>',
+            # Pointed aqua ears
+            f'<path d="M174,144 C150,104 162,88 192,116 L204,142 Z" fill="{hoof_col}" stroke="{S}" stroke-width="7.5" stroke-linejoin="round"/>',
+            # ICONIC GIANT CURVED DARK-BLUE RIDGED SWORD-HORN (Resolute Form signature!)
+            f'<path d="M196,144 C192,102 204,54 222,44 C236,68 238,112 228,146 Z" fill="{c3}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<path d="M202,126 L230,118 M204,104 L232,96 M208,82 L228,76" stroke="#ffffff" stroke-width="4.5" opacity="0.65" stroke-linecap="round"/>',
+            # Determined sculpted cream head + bold sweeping eyebrows + fierce battle eyes!
+            f'<path d="M164,180 C168,132 250,132 254,180 C256,216 234,238 209,240 C184,238 162,216 164,180 Z" '
+            f'fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<path d="M164,160 C178,138 198,144 209,162 C220,144 240,138 254,160" fill="none" stroke="{hoof_col}" stroke-width="11" stroke-linecap="round"/>',
+            cel_highlight(192, 156, 15, 7, -18, 0.38),
+            *fierce_eyes(188, 232, 186, w=26, h=15, iris=eye, sclera="#ffffff"),
+            f'<path d="M198,218 Q209,224 220,218" fill="none" stroke="{S}" stroke-width="4.5" stroke-linecap="round"/>',
+        ]
+
+    if form_id == "f-718-10":
+        # Zygarde 10% Forme: sleek obsidian/shiny-white cyber-Doberman hound with flowing emerald/teal scarf!
+        return [
+            # Flowing emerald energy-scarf streaming dramatically backward from neck!
+            f'<path d="M196,226 C272,188 358,158 432,178 C398,214 336,238 256,256 Z" fill="{c2}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<path d="M242,226 L388,188" stroke="#ffffff" stroke-width="4.5" opacity="0.45" stroke-linecap="round"/>',
+            # Sleek sprinting canine hindquarters & slender legs with glowing hex-armor!
+            f'<path d="M154,284 L132,404 L172,404 L196,316 Z" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<path d="M204,296 L192,408 L228,408 L238,318 Z" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<path d="M312,286 L344,404 L384,404 L348,304 Z" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<path d="M282,296 L296,408 L330,408 L316,314 Z" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            # Glowing emerald hex-plates on foreleg & flank
+            f'<polygon points="148,334 176,334 172,364 144,364" fill="{c2}" stroke="{S}" stroke-width="4"/>',
+            f'<polygon points="326,334 354,334 360,364 332,364" fill="{c2}" stroke="{S}" stroke-width="4"/>',
+            # Athletic streamlined Doberman hound body + glowing crimson chest core!
+            f'<path d="M148,256 C158,214 342,216 364,258 C374,296 346,326 296,322 L198,322 C164,322 142,296 148,256 Z" '
+            f'fill="{c1}" stroke="{S}" stroke-width="9" stroke-linejoin="round"/>',
+            cel_shadow("M356,262 C368,294 344,322 294,320 L248,320 C298,314 344,292 348,262 Z", 0.18),
+            f'<polygon points="164,262 198,278 186,312 156,294" fill="{c3}" stroke="{S}" stroke-width="5" stroke-linejoin="round"/>',
+            f'<polygon points="248,248 294,248 308,278 286,304 242,304 232,278" fill="{c2}" stroke="{S}" stroke-width="5"/>',
+            # Sharp pointed Doberman ears + angular cyber-hound head & snout!
+            f'<polygon points="144,186 122,102 178,154" fill="{c1}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<polygon points="184,174 186,96 220,158" fill="{c1}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<path d="M98,212 L148,166 L216,174 L222,226 L168,242 L98,228 Z" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            cel_highlight(156, 184, 18, 7, -18, 0.28),
+            f'<polygon points="134,192 172,188 164,208 136,206" fill="{c2}" stroke="{S}" stroke-width="4"/>',
+            f'<circle cx="152" cy="198" r="4" fill="#ffffff"/>',
+            f'<path d="M108,222 L152,228" stroke="{c2}" stroke-width="5" stroke-linecap="round"/>',
+        ]
+
+    if form_id == "f-718-completo":
+        # Zygarde Complete Forme (100%): colossal ecosystem guardian mecha-titan with 4-wing hexagonal cape!
+        return [
+            # Iconic 4-tendril hexagonal prism wing-cape flaring outward with emerald/cyan/crimson energy cells!
+            f'<path d="M174,216 L54,104 L88,236 L176,262 Z" fill="{c1}" stroke="{S}" stroke-width="9" stroke-linejoin="round"/>',
+            f'<path d="M338,216 L458,104 L424,236 L336,262 Z" fill="{c1}" stroke="{S}" stroke-width="9" stroke-linejoin="round"/>',
+            f'<path d="M174,268 L62,272 L96,368 L184,322 Z" fill="{c1}" stroke="{S}" stroke-width="9" stroke-linejoin="round"/>',
+            f'<path d="M338,268 L450,272 L416,368 L328,322 Z" fill="{c1}" stroke="{S}" stroke-width="9" stroke-linejoin="round"/>',
+            # Glowing hexagonal Zygarde cells on all four wing-tendrils!
+            f'<polygon points="104,158 134,174 128,204 98,188" fill="{c2}" stroke="{S}" stroke-width="4"/>',
+            f'<polygon points="408,158 378,174 384,204 414,188" fill="{c2}" stroke="{S}" stroke-width="4"/>',
+            f'<polygon points="108,298 138,298 134,328 104,328" fill="{c3}" stroke="{S}" stroke-width="4"/>',
+            f'<polygon points="404,298 374,298 378,328 408,328" fill="{eye}" stroke="{S}" stroke-width="4"/>',
+            # Towering armored obsidian mecha legs & heavy waist
+            f'<path d="M188,342 L172,414 L232,414 L242,356 Z" fill="{c1}" stroke="{S}" stroke-width="9" stroke-linejoin="round"/>',
+            f'<path d="M324,342 L340,414 L280,414 L270,356 Z" fill="{c1}" stroke="{S}" stroke-width="9" stroke-linejoin="round"/>',
+            # Broad armored mecha torso + iconic chest face-mouth glowing with white-gold teeth & multi-core gems!
+            f'<path d="M164,196 L348,196 L332,358 L180,358 Z" fill="{c1}" stroke="{S}" stroke-width="9.5" stroke-linejoin="round"/>',
+            cel_shadow("M342,202 L328,354 L278,354 C308,334 328,284 334,202 Z", 0.18),
+            f'<polygon points="196,216 316,216 296,312 256,336 216,312" fill="{c2}" stroke="{S}" stroke-width="6.5" stroke-linejoin="round"/>',
+            f'<polygon points="214,244 256,282 298,244 288,288 256,314 224,288" fill="#ffffff" stroke="{S}" stroke-width="5"/>',
+            f'<circle cx="212" cy="232" r="10" fill="{c3}" stroke="{S}" stroke-width="3.5"/>',
+            f'<circle cx="300" cy="232" r="10" fill="{eye}" stroke="{S}" stroke-width="3.5"/>',
+            # Crested mecha-knight head + glowing emerald hexagon visor!
+            f'<polygon points="212,138 192,76 244,118 256,82 268,118 320,76 300,138" fill="{c1}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<polygon points="214,126 298,126 306,184 256,200 206,184" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            cel_highlight(234, 138, 16, 6, -12, 0.28),
+            f'<polygon points="222,152 290,152 282,174 230,174" fill="{c2}" stroke="{S}" stroke-width="4.5"/>',
+            f'<circle cx="240" cy="162" r="5" fill="#ffffff"/><circle cx="272" cy="162" r="5" fill="#ffffff"/>',
+        ]
+
+    if form_id == "f-800-ultra":
+        # Ultra Necrozma: blinding radiant golden light-dragon god with 4 colossal X-prism wings!
+        return [
+            # Radiant golden sun-halo behind light-dragon
+            f'<circle cx="256" cy="242" r="168" fill="none" stroke="{c2}" stroke-width="7" stroke-dasharray="16 12" opacity="0.8"/>',
+            # Upper colossal serrated golden prism-wings!
+            f'<polygon points="222,226 48,88 78,196 146,232 214,256" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<polygon points="290,226 464,88 434,196 366,232 298,256" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<polygon points="196,226 84,126 112,194 186,236" fill="{c3}" opacity="0.72"/>',
+            f'<polygon points="316,226 428,126 400,194 326,236" fill="{c3}" opacity="0.72"/>',
+            # Lower sweeping golden X-wings!
+            f'<polygon points="218,268 74,312 108,386 196,336 226,296" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<polygon points="294,268 438,312 404,386 316,336 286,296" fill="{c1}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            # Luminous crystalline dragon tail & legs
+            f'<polygon points="232,334 256,426 280,334" fill="{c2}" stroke="{S}" stroke-width="8" stroke-linejoin="round"/>',
+            f'<polygon points="218,318 184,394 224,386 244,334" fill="{c1}" stroke="{S}" stroke-width="7.5" stroke-linejoin="round"/>',
+            f'<polygon points="294,318 328,394 288,386 268,334" fill="{c1}" stroke="{S}" stroke-width="7.5" stroke-linejoin="round"/>',
+            # Slender luminous prism torso + blinding white light-core
+            f'<polygon points="216,216 296,216 306,298 256,352 206,298" fill="{c2}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<polygon points="256,228 282,276 256,326 230,276" fill="{c3}" stroke="{S}" stroke-width="5"/>',
+            cel_highlight(242, 244, 14, 22, -12, 0.34),
+            # Iconic radiant star-crest dragon head + glowing prismatic cyan/gold eyes!
+            f'<polygon points="256,56 288,126 346,118 306,174 288,218 224,218 206,174 166,118 224,126" '
+            f'fill="{c2}" stroke="{S}" stroke-width="8.5" stroke-linejoin="round"/>',
+            f'<polygon points="256,82 274,132 256,162 238,132" fill="{c3}"/>',
+            f'<polygon points="218,166 248,176 238,194 222,188" fill="{eye}" stroke="{S}" stroke-width="4"/>',
+            f'<polygon points="294,166 264,176 274,194 290,188" fill="{eye}" stroke="{S}" stroke-width="4"/>',
+            f'<circle cx="232" cy="176" r="4" fill="#ffffff"/><circle cx="280" cy="176" r="4" fill="#ffffff"/>',
         ]
 
     return None

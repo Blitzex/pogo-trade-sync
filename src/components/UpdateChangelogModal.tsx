@@ -17,6 +17,7 @@ import type {
 } from '../services/updaterService';
 import type { AppLanguage } from '../types/appTypes';
 import { APP_INFO } from '../config/appInfo';
+import { isPlayStoreChannel } from '../services/distributionChannelService';
 import { useI18n } from '../i18n/useI18n';
 
 interface UpdateChangelogModalProps {
@@ -444,7 +445,7 @@ export const UpdateChangelogModal: React.FC<UpdateChangelogModalProps> = ({
             >
               {hasUpdate ? t('Más tarde', 'Later') : t('Cerrar', 'Close')}
             </button>
-            {remoteUpdate.apkUrl && (
+            {remoteUpdate.apkUrl && !isPlayStoreChannel() && (
               <a
                 href={remoteUpdate.apkUrl}
                 target="_blank"

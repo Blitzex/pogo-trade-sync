@@ -35,6 +35,7 @@ import { tr, useI18n } from '../i18n/useI18n';
 import { copyTextToClipboard } from '../services/storageService';
 import { isIOSPlatform } from '../services/updaterService';
 import { analyzeAppraisalScreenshotFile } from '../engine/screenshotScannerEngine';
+import { recordWebScreenshotTelemetry } from '../services/telemetryService';
 import {
   getOverlayStatus,
   syncOverlayConfig,
@@ -196,6 +197,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   }, [rules, selectedSpecies?.name, team, parsedHeight, parsedWeight, isXxl, overlayStatus.running]);
 
   const [scanningShot, setScanningShot] = useState(false);
+  const recentShotRef = React.useRef<{ scannedAt: number; imgSize: string; iv: string; loggedFill: boolean } | null>(null);
 
   const handleScanIosXxlScreenshot = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -204,7 +206,30 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
     setScanningShot(true);
     try {
       const scan = await analyzeAppraisalScreenshotFile(file);
+      const imgSize = scan.width > 0 && scan.height > 0 ? `${scan.width}x${scan.height}` : undefined;
+      const ivStr = scan.found ? `${scan.atk}/${scan.def}/${scan.sta}` : undefined;
+      recordWebScreenshotTelemetry({
+        mode: 'xxl',
+        ok: scan.found,
+        lang,
+        dexId: dexId ?? 0,
+        species: selectedSpecies?.name ?? '',
+        formId: formId || undefined,
+        iv: ivStr,
+        h: parsedHeight > 0 ? parsedHeight : undefined,
+        w: parsedWeight > 0 ? parsedWeight : undefined,
+        xxl: isXxl,
+        imgSize,
+        res: scan.found ? `IV ${ivStr} (${scan.percent}%)` : 'bars_not_found',
+        errOcr: scan.diagnosticSummary,
+      });
       if (scan.found) {
+        recentShotRef.current = {
+          scannedAt: Date.now(),
+          imgSize: imgSize ?? '',
+          iv: ivStr ?? '',
+          loggedFill: false,
+        };
         setAtk(scan.atk);
         setDef(scan.def);
         setSta(scan.sta);
@@ -227,6 +252,33 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
     } finally {
       setScanningShot(false);
     }
+  };
+
+  const logFilledPostScreenshotIfRecent = (actionLabel: string) => {
+    const ref = recentShotRef.current;
+    if (!ref || ref.loggedFill || Date.now() - ref.scannedAt > 5 * 60 * 1000) return;
+    if (dexId == null || (parsedHeight <= 0 && parsedWeight <= 0)) return;
+    ref.loggedFill = true;
+    const activeFormVariant = formId
+      ? formVariants.find((v) => v.formId === formId)
+      : undefined;
+    const activeFormLabel = activeFormVariant?.label || selectedSpecies?.name || '';
+    recordWebScreenshotTelemetry({
+      mode: 'xxl',
+      ok: true,
+      lang,
+      dexId,
+      species: activeFormLabel,
+      formId: formId || undefined,
+      iv: `${atk}/${def}/${sta}`,
+      h: parsedHeight > 0 ? parsedHeight : undefined,
+      w: parsedWeight > 0 ? parsedWeight : undefined,
+      xxl: isXxl,
+      imgSize: ref.imgSize || undefined,
+      filledAfterScan: true,
+      res: `${score.minPoints}-${score.maxPoints} pts (${actionLabel})`,
+      errOcr: `mode=${uiMode} type=${typeFilter} form=${formId || 'base'}`,
+    });
   };
 
   const handleToggleXxlOverlay = async () => {
@@ -331,6 +383,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
       savedAt: Date.now(),
     };
     setCandidates((prev) => upsertTop5Candidate(prev, item));
+    logFilledPostScreenshotIfRecent('top5');
     const displayName = localizeShowcaseFormName(item.name, lang, dexId);
     onToast?.(
       t(
@@ -344,6 +397,7 @@ export const ShowcasePanel: React.FC<ShowcasePanelProps> = ({
   const handleCopyXxlLabel = async () => {
     if (!copyLabel) return;
     await copyTextToClipboard(copyLabel);
+    logFilledPostScreenshotIfRecent('copy');
     onToast?.(
       wideRange
         ? t(

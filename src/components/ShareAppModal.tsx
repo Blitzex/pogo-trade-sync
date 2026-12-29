@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Share2, Smartphone, X } from 'lucide-react';
 import { APP_INFO } from '../config/appInfo';
+import { isPlayStoreChannel } from '../services/distributionChannelService';
 import { copyTextToClipboard, shareTextNative } from '../services/storageService';
 import { useI18n } from '../i18n/useI18n';
 
@@ -33,6 +34,14 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
     ? `${APP_INFO.iosPwaUrl}?ref=${encodeURIComponent(cleanUser)}`
     : APP_INFO.iosPwaUrl;
 
+  const onPlayStore = isPlayStoreChannel();
+  const androidShareUrl = onPlayStore
+    ? 'https://play.google.com/store/apps/details?id=com.tradesyncpg.app'
+    : APP_INFO.directApkDownloadUrl;
+  const androidShareLabel = onPlayStore
+    ? t('Android (Google Play Store):', 'Android (Google Play Store):')
+    : t('Android (descarga directa de APK):', 'Android (direct APK download):');
+
   const buildShareMessage = (): string => {
     const lines = [
       t(
@@ -41,9 +50,7 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
       ),
     ];
     if (target === 'android' || target === 'both') {
-      lines.push(
-        `${t('Android (descarga directa de APK):', 'Android (direct APK download):')} ${APP_INFO.directApkDownloadUrl}`
-      );
+      lines.push(`${androidShareLabel} ${androidShareUrl}`);
     }
     if (target === 'ios' || target === 'both') {
       lines.push(
@@ -164,10 +171,12 @@ export const ShareAppModal: React.FC<ShareAppModalProps> = ({
             {(target === 'android' || target === 'both') && (
               <div className="space-y-0.5">
                 <div className="font-extrabold text-amber-300">
-                  {t('Android (descarga directa de APK)', 'Android (direct APK download)')}
+                  {onPlayStore
+                    ? t('Android (Google Play Store)', 'Android (Google Play Store)')
+                    : t('Android (descarga directa de APK)', 'Android (direct APK download)')}
                 </div>
                 <div className="text-[11px] font-mono text-slate-300 break-all">
-                  {APP_INFO.directApkDownloadUrl}
+                  {androidShareUrl}
                 </div>
               </div>
             )}

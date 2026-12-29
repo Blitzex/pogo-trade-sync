@@ -76,9 +76,14 @@ import {
 import { getBackendProvider, setActiveBackendSettings } from './services/backend/BackendRegistry';
 import { maybeFlushDiagnosticTelemetry } from './services/telemetryService';
 import {
+  setPlayStoreClassicSpritesEnabled,
   setV4SpritesEnabled,
   subscribeV4SpritesFlag,
 } from './services/v4SpritesFlagService';
+import {
+  initDistributionChannel,
+  isPlayStoreChannel,
+} from './services/distributionChannelService';
 import {
   consumeOverlayDeepLink,
   syncOverlayQuickData,
@@ -793,6 +798,21 @@ export default function App() {
     void getCurrentAppVersion().then((v) => {
       if (active) setAppVersion(v);
     });
+    void initDistributionChannel().then((ch) => {
+      if (!active || ch !== 'playStore') return;
+      try {
+        if (localStorage.getItem('tradesync_playstore_tutorials_reset_v1') !== '1') {
+          localStorage.setItem('tradesync_playstore_tutorials_reset_v1', '1');
+          setState((prev) => ({
+            ...prev,
+            tutorialProgress: {},
+            version: prev.version + 1,
+          }));
+        }
+      } catch {
+        // ignore restricted storage
+      }
+    });
     return () => {
       active = false;
     };
@@ -800,6 +820,7 @@ export default function App() {
 
   const handleCheckUpdate = useCallback(
     async (sourceUrl: string, silent = false) => {
+      if (isPlayStoreChannel()) return;
       if (!sourceUrl.trim()) return;
       const lang = stateRef.current.settings.language ?? 'es';
       setCheckingUpdate(true);
@@ -1272,6 +1293,9 @@ export default function App() {
 
       if (typeof res.v4SpritesEnabled === 'boolean') {
         setV4SpritesEnabled(res.v4SpritesEnabled);
+      }
+      if (typeof res.classicSpritesEnabled === 'boolean') {
+        setPlayStoreClassicSpritesEnabled(res.classicSpritesEnabled);
       }
 
       if (res.myFriendCode) {
@@ -2025,6 +2049,8 @@ export default function App() {
     : category === 'hundo'
       ? hundoUnknownItems
       : shinyUnknownItems;
+  const listEditingBlockedByUnknownCode = !isReadOnly && activeOwnUnknownItems.length > 0;
+  const effectiveListReadOnly = isReadOnly || listEditingBlockedByUnknownCode;
 
   if (!hydrated) {
     return (
@@ -2052,8 +2078,26 @@ export default function App() {
     );
   }
 
+  const guardUnknownCodeBeforeListEdit = (): boolean => {
+    if (!listEditingBlockedByUnknownCode) return false;
+    setPendingUnknownReview({
+      targetCategory: category,
+      baseConfig: activeCategoryState.filter,
+      items: activeOwnUnknownItems,
+      isNewImport: false,
+    });
+    showToast(
+      t(
+        'Adapta primero los elementos sin reconocer de tu código para poder editar esta lista.',
+        'Adapt the unrecognized items in your code first before editing this list.',
+        'リストを編集する前に、まず未認識のコード項目を調整してください。'
+      )
+    );
+    return true;
+  };
+
   const updateActiveFilter = (nextFilter: FilterConfig, changeSummary: string) => {
-    if (isReadOnly) return;
+    if (isReadOnly || guardUnknownCodeBeforeListEdit()) return;
     pushUpdate(
       (prev) => {
         const key = category === 'hundo' ? 'myHundo' : 'myShiny';
@@ -2089,7 +2133,7 @@ export default function App() {
   };
 
   const updateCostumeStatus = (costumeId: string, status: CostumeStatus, label: string) => {
-    if (isReadOnly) return;
+    if (isReadOnly || guardUnknownCodeBeforeListEdit()) return;
     pushUpdate(
       (prev) => {
         const key = category === 'hundo' ? 'myHundo' : 'myShiny';
@@ -2112,7 +2156,7 @@ export default function App() {
   };
 
   const addCustomCostume = (item: CostumeItem) => {
-    if (isReadOnly) return;
+    if (isReadOnly || guardUnknownCodeBeforeListEdit()) return;
     pushUpdate(
       (prev) => {
         const now = Date.now();
@@ -2144,7 +2188,7 @@ export default function App() {
   };
 
   const deleteCustomCostume = (costumeId: string) => {
-    if (isReadOnly) return;
+    if (isReadOnly || guardUnknownCodeBeforeListEdit()) return;
     pushUpdate(
       (prev) => {
         const now = Date.now();
@@ -3549,8 +3593,9 @@ export default function App() {
                       </div>
                       <div className="text-[11px] text-zinc-500 leading-snug mt-0.5">
                         {t(
-                          `Lista de ${targetLabel}: revisa cada caso y elige qué hacer.`,
-                          `${targetLabel} list: review each item and choose what to do.`
+                          `Lista de ${targetLabel}: la edición queda bloqueada hasta que adaptes o revises cada elemento.`,
+                          `${targetLabel} list: editing stays locked until you adapt or review each item.`,
+                          `${targetLabel}リスト：各項目を調整・確認するまで編集がロックされます。`
                         )}
                       </div>
                     </div>
@@ -3779,12 +3824,57 @@ export default function App() {
           </Suspense>
         )}
 
+        {/* Blocking banner inside any list subtab when the active code has unadapted tokens */}
+        {listEditingBlockedByUnknownCode &&
+          (subTab === 'pokedex' ||
+            subTab === 'vivillon' ||
+            subTab === 'unown' ||
+            subTab === 'forms' ||
+            subTab === 'tags' ||
+            subTab === 'costumes') && (
+            <div className="rounded-3xl p-3.5 bg-amber-500/14 border border-amber-500/45 flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-amber-400">
+                    {t(
+                      'Edición bloqueada hasta adaptar tu código',
+                      'Editing locked until you adapt your code',
+                      'コードを調整するまで編集ロック中'
+                    )}
+                  </div>
+                  <div className="text-[11px] text-zinc-400 leading-snug mt-0.5">
+                    {t(
+                      `Hay ${activeOwnUnknownItems.length} elemento${activeOwnUnknownItems.length === 1 ? '' : 's'} sin reconocer en tu código de ${category === 'hundo' ? ui.hundos : ui.shinies}. Adáptalos primero para evitar desajustes al editar.`,
+                      `${activeOwnUnknownItems.length} unrecognized item${activeOwnUnknownItems.length === 1 ? '' : 's'} in your ${category === 'hundo' ? ui.hundos : ui.shinies} code. Adapt them first before editing.`,
+                      `${category === 'hundo' ? ui.hundos : ui.shinies}コードに未認識の項目が${activeOwnUnknownItems.length}件あります。編集前に調整してください。`
+                    )}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setPendingUnknownReview({
+                    targetCategory: category,
+                    baseConfig: activeCategoryState.filter,
+                    items: activeOwnUnknownItems,
+                    isNewImport: false,
+                  })
+                }
+                className="px-3.5 py-2 rounded-full bg-amber-500 text-zinc-950 font-extrabold text-xs shrink-0 transition active:scale-95"
+              >
+                {t('Adaptar', 'Adapt', '調整')}
+              </button>
+            </div>
+          )}
+
         {subTab === 'pokedex' && (
           <Suspense fallback={<div className="py-12 text-center text-xs text-zinc-500">{t('Cargando Pokédex...', 'Loading Pokédex...')}</div>}>
             <PokedexGrid
               config={activeCategoryState.filter}
               category={category}
-              readOnly={isReadOnly}
+              readOnly={effectiveListReadOnly}
               onChange={updateActiveFilter}
               onRequestImportCode={() => setImportModalTrigger((n) => n + 1)}
               privateGeoLocation={state.settings.privateGeoLocation}
@@ -3799,7 +3889,7 @@ export default function App() {
             <VivillonPanel
               category={category}
               config={activeCategoryState.filter}
-              readOnly={isReadOnly}
+              readOnly={effectiveListReadOnly}
               onChange={updateActiveFilter}
             />
           </Suspense>
@@ -3889,9 +3979,9 @@ export default function App() {
             <UnownPanel
               category={category}
               obtained={activeCategoryState.unownObtained ?? {}}
-              readOnly={isReadOnly}
+              readOnly={effectiveListReadOnly}
               onToggleLetter={(letterId, label, nextObtained) => {
-                if (isReadOnly) return;
+                if (isReadOnly || guardUnknownCodeBeforeListEdit()) return;
                 pushUpdate(
                   (prev) => {
                     const key = category === 'hundo' ? 'myHundo' : 'myShiny';
@@ -3928,9 +4018,9 @@ export default function App() {
             category={category}
             config={activeCategoryState.filter}
             formsObtained={activeCategoryState.formsObtained ?? {}}
-            readOnly={isReadOnly}
+            readOnly={effectiveListReadOnly}
             onToggleFormObtained={(formId, label, nextObtained) => {
-              if (isReadOnly) return;
+              if (isReadOnly || guardUnknownCodeBeforeListEdit()) return;
               pushUpdate(
                 (prev) => {
                   const key = category === 'hundo' ? 'myHundo' : 'myShiny';
@@ -4319,7 +4409,7 @@ export default function App() {
         {subTab === 'tags' && (
           <TagsAndFiltersPanel
             config={effectiveCodeFilter}
-            readOnly={isReadOnly}
+            readOnly={effectiveListReadOnly}
             viewingOwnerName={viewingRemote?.profile.username}
             unknownItemsCount={activeOwnUnknownItems.length}
             onOpenUnknownResolver={() => {
@@ -4333,6 +4423,7 @@ export default function App() {
             }}
             onChange={updateActiveFilter}
             onChangeOwnCustomTags={(nextCustomTags, summary) => {
+              if (isReadOnly || guardUnknownCodeBeforeListEdit()) return;
               pushUpdate(
                 (prev) => {
                   const key = category === 'hundo' ? 'myHundo' : 'myShiny';
@@ -4381,7 +4472,7 @@ export default function App() {
             category={category}
             statuses={activeCategoryState.costumeStatuses}
             customCostumes={activeCategoryState.customCostumes}
-            readOnly={isReadOnly}
+            readOnly={effectiveListReadOnly}
             onUpdateStatus={updateCostumeStatus}
             onAddCustomCostume={addCustomCostume}
             onDeleteCustomCostume={deleteCustomCostume}
@@ -4950,6 +5041,30 @@ export default function App() {
           setAccountSession(null);
           void logoutAccountSession(state.settings.customBackendUrl);
           setState((prev) => ({ ...prev, activeProfile: null }));
+        }}
+        onAccountDeleted={() => {
+          const deletedId = state.activeProfile?.id;
+          setModalOpen(false);
+          setSelectedOwnerId('me');
+          setAccountSession(null);
+          setState((prev) => ({
+            ...prev,
+            activeProfile: null,
+            savedProfiles: deletedId
+              ? prev.savedProfiles.filter((p) => p.id !== deletedId)
+              : prev.savedProfiles,
+            myHundo: createEmptyHundoState(),
+            myShiny: createEmptyShinyState(),
+            friendshipEntries: [],
+            eventPlans: {},
+          }));
+          showToast(
+            t(
+              'Cuenta y todos tus datos eliminados permanentemente.',
+              'Account and all your data permanently deleted.',
+              'アカウントと全データを完全削除しました。'
+            )
+          );
         }}
         onToast={showToast}
       />

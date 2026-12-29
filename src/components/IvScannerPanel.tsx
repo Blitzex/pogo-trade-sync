@@ -22,6 +22,7 @@ import {
 import { copyTextToClipboard } from '../services/storageService';
 import { isIOSPlatform } from '../services/updaterService';
 import { analyzeAppraisalScreenshotFile } from '../engine/screenshotScannerEngine';
+import { recordWebScreenshotTelemetry } from '../services/telemetryService';
 import { POKEDEX } from '../data/pokedex';
 import { normalizeToken } from '../data/vivillon';
 import { tr } from '../i18n/useI18n';
@@ -149,12 +150,28 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
 
   const handleCopyNickname = async () => {
     await copyTextToClipboard(result.nickname);
+    const ref = recentShotRef.current;
+    if (ref && !ref.loggedFill && Date.now() - ref.scannedAt <= 5 * 60 * 1000) {
+      ref.loggedFill = true;
+      recordWebScreenshotTelemetry({
+        mode: 'iv',
+        ok: true,
+        lang,
+        species: speciesInput.trim(),
+        iv: `${atk}/${def}/${sta}`,
+        imgSize: ref.imgSize || undefined,
+        filledAfterScan: true,
+        res: result.nickname,
+        errOcr: `lv=${level ?? 'none'} shiny=${isShiny ? 1 : 0} shadow=${isShadow ? 1 : 0}`,
+      });
+    }
     setCopied(true);
     onToast(t(`Copiado: ${result.nickname}`, `Copied: ${result.nickname}`));
     setTimeout(() => setCopied(false), 1600);
   };
 
   const [scanningShot, setScanningShot] = useState(false);
+  const recentShotRef = React.useRef<{ scannedAt: number; imgSize: string; loggedFill: boolean } | null>(null);
 
   const handleScanIosScreenshot = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -163,7 +180,20 @@ export const IvScannerPanel: React.FC<IvScannerPanelProps> = ({
     setScanningShot(true);
     try {
       const scan = await analyzeAppraisalScreenshotFile(file);
+      const imgSize = scan.width > 0 && scan.height > 0 ? `${scan.width}x${scan.height}` : undefined;
+      const ivStr = scan.found ? `${scan.atk}/${scan.def}/${scan.sta}` : undefined;
+      recordWebScreenshotTelemetry({
+        mode: 'iv',
+        ok: scan.found,
+        lang,
+        species: speciesInput.trim(),
+        iv: ivStr,
+        imgSize,
+        res: scan.found ? `IV ${ivStr} (${scan.percent}%)` : 'bars_not_found',
+        errOcr: scan.diagnosticSummary,
+      });
       if (scan.found) {
+        recentShotRef.current = { scannedAt: Date.now(), imgSize: imgSize ?? '', loggedFill: false };
         setAtk(scan.atk);
         setDef(scan.def);
         setSta(scan.sta);

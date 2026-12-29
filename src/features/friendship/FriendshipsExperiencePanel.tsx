@@ -26,6 +26,7 @@ import {
   getVivillonSpriteUrl,
 } from '../../data/vivillon';
 import { APP_INFO } from '../../config/appInfo';
+import { recordWebScreenshotTelemetry } from '../../services/telemetryService';
 import { TrainerAvatar } from '../../components/TrainerAvatar';
 import { DEFAULT_IV_RENAME_RULES, type IvRenameRules } from '../../engine/ivRenameEngine';
 import { getDateLocale, tr, useI18n } from '../../i18n/useI18n';
@@ -655,7 +656,24 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
 
   const handleParsePastedFriendship = () => {
     const parsed = parseFriendshipOcrText(pastedOcrText);
+    const sanitizedSnippet = pastedOcrText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      // Redact first short identifier line (trainer nickname) so zero PII ever leaves the device
+      .map((line, idx) =>
+        idx === 0 && !/\d/.test(line) && line.length <= 24 ? '[TRAINER]' : line
+      )
+      .join(' | ')
+      .slice(0, 260);
     if (!parsed) {
+      recordWebScreenshotTelemetry({
+        mode: 'friend_text',
+        ok: false,
+        lang,
+        res: 'parse_failed',
+        errOcr: sanitizedSnippet,
+      });
       onToast(
         t(
           'No se reconocieron los puntos de amistad en el texto pegado.',
@@ -664,6 +682,13 @@ export const FriendshipsExperiencePanel: React.FC<FriendshipsExperiencePanelProp
       );
       return;
     }
+    recordWebScreenshotTelemetry({
+      mode: 'friend_text',
+      ok: true,
+      lang,
+      res: `${parsed.targetTier}:${parsed.pointsRemaining}${parsed.isLuckyFriend ? ' lucky' : ''}`,
+      errOcr: sanitizedSnippet,
+    });
     const name = parsed.trainerName || manualName.trim();
     if (!name) {
       setManualTier(parsed.targetTier);

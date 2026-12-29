@@ -9,21 +9,43 @@
  */
 import { DEFAULT_TRADESYNC_SERVER_URL } from './backend/BackendRegistry';
 import type { AccountSession } from './accountAuthService';
+import { isPlayStoreChannel, subscribeDistributionChannel } from './distributionChannelService';
 
 const STORAGE_KEY = 'tradesync_v4_sprites_enabled_v1';
+const PLAYSTORE_CLASSIC_KEY = 'tradesync_playstore_classic_sprites_v1';
 
-/** CDN base URL where the v4 bespoke SVG pack is hosted (GitHub Pages alongside the iPhone PWA). */
-export const V4_SPRITES_CDN_BASE = 'https://blitzex.github.io/pogo-trade-sync/v4-sprites';
+/**
+ * Relative asset base URL for the bundled v4.3 bespoke SVG pack.
+ * - On Android (Play Store .aab & sideload .apk): loaded directly from local compressed app assets (0 ms, 100% offline).
+ * - On iPhone / Web PWA: loaded from the same origin and cached offline by the Service Worker.
+ */
+export const V4_SPRITES_CDN_BASE = './pg-sprites';
 
 type FlagListener = (enabled: boolean) => void;
 const listeners = new Set<FlagListener>();
 
-let cachedEnabled: boolean | null = null;
+let cachedSideloadV4: boolean | null = null;
+let cachedPlayStoreClassic: boolean | null = null;
 
-function readStoredFlag(): boolean {
+function notifyListeners(): void {
+  const effective = isV4SpritesEnabled();
+  for (const fn of listeners) {
+    try {
+      fn(effective);
+    } catch {
+      // isolate subscriber errors
+    }
+  }
+}
+
+subscribeDistributionChannel(() => {
+  notifyListeners();
+});
+
+function readStoredFlag(key: string): boolean {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage.getItem(STORAGE_KEY) === '1';
+      return window.localStorage.getItem(key) === '1';
     }
   } catch {
     // ignore restricted storage
@@ -31,17 +53,47 @@ function readStoredFlag(): boolean {
   return false;
 }
 
-export function isV4SpritesEnabled(): boolean {
-  if (cachedEnabled === null) {
-    cachedEnabled = readStoredFlag();
+export function isPlayStoreClassicSpritesEnabled(): boolean {
+  if (cachedPlayStoreClassic === null) {
+    cachedPlayStoreClassic = readStoredFlag(PLAYSTORE_CLASSIC_KEY);
   }
-  return cachedEnabled;
+  return cachedPlayStoreClassic;
+}
+
+export function setPlayStoreClassicSpritesEnabled(enabled: boolean): void {
+  const next = Boolean(enabled);
+  const changed = cachedPlayStoreClassic !== next;
+  cachedPlayStoreClassic = next;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      if (next) {
+        window.localStorage.setItem(PLAYSTORE_CLASSIC_KEY, '1');
+      } else {
+        window.localStorage.removeItem(PLAYSTORE_CLASSIC_KEY);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  if (changed) notifyListeners();
+}
+
+export function isV4SpritesEnabled(): boolean {
+  // On Google Play Store builds, bespoke v4.3 SVGs are ON by default for every user;
+  // only accounts explicitly enabled by @Blitzex switch to classic sprites.
+  if (isPlayStoreChannel()) {
+    return !isPlayStoreClassicSpritesEnabled();
+  }
+  if (cachedSideloadV4 === null) {
+    cachedSideloadV4 = readStoredFlag(STORAGE_KEY);
+  }
+  return cachedSideloadV4;
 }
 
 export function setV4SpritesEnabled(enabled: boolean): void {
   const next = Boolean(enabled);
-  const changed = cachedEnabled !== next;
-  cachedEnabled = next;
+  const changed = cachedSideloadV4 !== next;
+  cachedSideloadV4 = next;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       if (next) {
@@ -53,15 +105,7 @@ export function setV4SpritesEnabled(enabled: boolean): void {
   } catch {
     // ignore storage errors
   }
-  if (changed) {
-    for (const fn of listeners) {
-      try {
-        fn(next);
-      } catch {
-        // isolate subscriber errors
-      }
-    }
-  }
+  if (changed) notifyListeners();
 }
 
 export function subscribeV4SpritesFlag(listener: FlagListener): () => void {
@@ -126,6 +170,42 @@ export async function toggleAccountV4SpritesRemote(params: {
   }
   try {
     const res = await fetch(`${base}/api/v1/dev/v4-sprites/toggle`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        normalizedUsername: params.targetNormalizedUsername.trim().toLowerCase(),
+        enabled: Boolean(params.enabled),
+      }),
+    });
+    const data = (await res.json().catch(() => null)) as
+      | { ok?: boolean; testers?: string[]; error?: string }
+      | null;
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: data?.error || `HTTP ${res.status}` };
+    }
+    return { ok: true, testers: Array.isArray(data.testers) ? data.testers : [] };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'network_error' };
+  }
+}
+
+/**
+ * Admin-only server call (@Blitzex) to enable or disable classic sprites on Google Play Store builds
+ * for any specific account (inverted: Play Store defaults to v4 bespoke SVGs).
+ */
+export async function toggleAccountClassicSpritesRemote(params: {
+  session: AccountSession | null;
+  targetNormalizedUsername: string;
+  enabled: boolean;
+  serverUrl?: string;
+}): Promise<{ ok: boolean; testers?: string[]; error?: string }> {
+  const base = (params.serverUrl?.trim() || DEFAULT_TRADESYNC_SERVER_URL).replace(/\/+$/, '');
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (params.session?.sessionToken) {
+    headers.Authorization = `Bearer ${params.session.sessionToken}`;
+  }
+  try {
+    const res = await fetch(`${base}/api/v1/dev/classic-sprites/toggle`, {
       method: 'POST',
       headers,
       body: JSON.stringify({

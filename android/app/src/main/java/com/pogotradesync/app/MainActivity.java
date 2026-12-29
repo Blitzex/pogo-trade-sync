@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
             registerPlugin(ApkUpdaterPlugin.class);
         }
         registerPlugin(FloatingOverlayPlugin.class);
+        registerPlugin(PlayBillingPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Adapt cleanly to ALL Android navigation modes (3-button nav bar, gesture pill, cutouts & keyboard)

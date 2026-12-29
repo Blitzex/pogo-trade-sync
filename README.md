@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.7.3 (Keldeo Brío, Zygarde 10/50/100 %, Ultra Necrozma, Sincro de Shinies en Eventos, Arreglos OCR y Preparación Google Play)
+- **Nuevas formas jugables e ilustradas:** añadidos **Keldeo (Forma Habitual / Forma Brío)**, **Zygarde (10 %, 50 % y Completo 100 %)** y **Ultra Necrozma** con etiquetas `//`, traducciones ES/EN/JA, estadísticas de combate/XXL, sprites oficiales y SVGs propios `pg-sprites`.
+- **Eventos y OCR más fiables:** corregida la sincronización de **Shinies en Eventos** (investigaciones temporales/especiales y misiones de temporada que enviaban a *Paso* Pokémon buscados solo en Shiny), resueltos los fallos OCR de Caramelos XL (`VANILLITE ++`) y nombres dañados en el globo (`Cobalion`/`Aron`), aviso claro al escanear pantalla de captura en modo IV y nueva telemetría diagnóstica de capturas iPhone/japonés.
+- **Protección de listas y preparación para Google Play Store:** bloqueo temporal de edición cuando hay elementos sin reconocer pendientes de adaptar en tu código, opción de eliminación permanente de cuenta + páginas públicas de Privacidad/Borrado y **empaquetado local de los iconos propios `pg-sprites`** (necesarios por derechos de imagen para el próximo lanzamiento oficial en Google Play Store, 100 % offline y comprimidos dentro de la app).
+
 ### v3.7.2 (Rediseño integral cel-shaded v4.3 de los 3.909 SVGs: Pokémon, Entrenadores, Disfraces de Invierno, Formas, Megas y Gigamax)
 - **Catálogo SVG v4.3 unificado al 100 % (modo pruebas desarrollador):** los 1.025 Pokémon base, 393 formas regionales/alternas, 337 disfraces/clones, 101 Megas/Primigenios, 35 Gigamax y 35 formas especiales pasan al nuevo estilo cel-shaded unificado con reglas comunes de calidad (`SVG_QUALITY_RULES.md`) y auditoría 1 a 1 (`audit_v4_sprites.py`), eliminando siluetas genéricas y paletas shiny corruptas.
 - **57 avatares de entrenador rediseñados en estilo retrato anime cel-shaded:** proporciones diferenciadas, expresiones, peinados/atuendos fieles y fondos temáticos por facción y región.

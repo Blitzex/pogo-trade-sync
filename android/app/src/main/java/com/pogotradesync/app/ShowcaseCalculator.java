@@ -710,8 +710,16 @@ public final class ShowcaseCalculator {
         String cleaned = rawLine.trim();
         if (cleaned.length() < 3) return null;
 
+        // Guard against embedded-digit OCR glitches like "C86atron" (Cobalion):
+        // replacing digits with spaces would turn "C86atron" into "C atron" -> false fuzzy match "Aron"!
+        // Map embedded digit-letter lookalikes inside words (0->o, 1->l, 6->b, 8->b) instead of splitting.
+        String repaired = cleaned
+            .replaceAll("(?<=\\p{L})0(?=\\p{L})", "o")
+            .replaceAll("(?<=\\p{L})1(?=\\p{L})", "l")
+            .replaceAll("(?<=\\p{L})[68](?=\\p{L})", "b")
+            .replaceAll("(?<=\\p{L})\\d+(?=\\p{L})", "");
         // Strip superscripts, ticks, stars, IV suffixes from the end of a Pokémon GO nickname
-        String strippedLetters = cleaned.replaceAll("[^\\p{L}\\s\\-.'’♂♀]", " ").trim();
+        String strippedLetters = repaired.replaceAll("[^\\p{L}\\s\\-.'’♂♀]", " ").trim();
         String normFull = normalize(strippedLetters);
         if (normFull.length() < 3) return null;
 

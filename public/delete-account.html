@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TradeSync PG — Eliminación de cuenta y datos / Account Deletion</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: #12151e;
+        color: #e5e7eb;
+        line-height: 1.65;
+      }
+      main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+      .card {
+        background: #1a1f2e;
+        border: 1px solid #2b3248;
+        border-radius: 20px;
+        padding: 24px;
+        margin-top: 20px;
+      }
+      h1 { margin: 0 0 8px; font-size: 1.7rem; color: #f8fafc; }
+      h2 { margin: 0 0 10px; font-size: 1.12rem; color: #f43f5e; }
+      p, li { color: #cbd5e1; font-size: 0.96rem; }
+      ol, ul { padding-left: 20px; }
+      .meta { color: #94a3b8; font-size: 0.88rem; }
+      .langs { display: flex; gap: 8px; margin-top: 14px; }
+      .langs button {
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #e2e8f0;
+        padding: 6px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.85rem;
+      }
+      .langs button.active { background: #e11d48; border-color: #fb7185; color: #fff; }
+      a { color: #38bdf8; }
+      [data-lang] { display: none; }
+      [data-lang].visible { display: block; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>TradeSync PG — Eliminación de cuenta / Account Deletion</h1>
+      <div class="meta">Desarrollador / Developer: <strong>Blitzex</strong> · <a href="./privacy.html">Política de Privacidad / Privacy Policy</a></div>
+      <div class="langs" role="tablist">
+        <button type="button" class="active" onclick="setLang('es', this)">Español</button>
+        <button type="button" onclick="setLang('en', this)">English</button>
+        <button type="button" onclick="setLang('ja', this)">日本語</button>
+      </div>
+
+      <section data-lang="es" class="visible">
+        <div class="card">
+          <h2>Cómo eliminar tu cuenta al instante desde la app</h2>
+          <ol>
+            <li>Abre <strong>TradeSync PG</strong> con tu sesión iniciada.</li>
+            <li>Pulsa el icono de <strong>Ajustes</strong> (rueda dentada en la parte superior).</li>
+            <li>Desplázate hasta la sección <strong>Eliminar cuenta y todos mis datos</strong>.</li>
+            <li>Introduce tu contraseña actual, marca la casilla de confirmación y pulsa <strong>Confirmar eliminación permanente</strong>.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h2>Qué datos se eliminan de inmediato</h2>
+          <ul>
+            <li>Tu cuenta de usuario y credenciales (<code>user_accounts</code> y sesiones activas).</li>
+            <li>Tu copia de seguridad cifrada en la nube (bóveda AES-256-GCM).</li>
+            <li>Tu perfil de sincronización, código de amigo interno, solicitudes y relaciones de amistad.</li>
+            <li>Tu entrada en el Buscador de Vivillon y tus avisos de Radar o progreso compartido de amistad.</li>
+            <li>Todos tus datos locales en el dispositivo.</li>
+          </ul>
+          <p><strong>Retención:</strong> el borrado es inmediato y permanente (0 días de retención). Los registros diagnósticos de OCR opcionales no contienen usuario ni datos personales y se purgan periódicamente de forma automática.</p>
+        </div>
+        <div class="card">
+          <h2>Si ya desinstalaste la app</h2>
+          <p>
+            Puedes reinstalarla o abrir la versión web en <a href="./">TradeSync PG Web</a>, iniciar sesión y seguir los
+            4 pasos anteriores, o solicitar el borrado abriendo un aviso en
+            <a href="https://github.com/Blitzex/pogo-trade-sync/issues">GitHub · TradeSync PG</a> indicando tu nombre de usuario.
+          </p>
+        </div>
+      </section>
+
+      <section data-lang="en">
+        <div class="card">
+          <h2>How to delete your account immediately in-app</h2>
+          <ol>
+            <li>Open <strong>TradeSync PG</strong> while signed in.</li>
+            <li>Tap the <strong>Settings</strong> icon (gear button in the top bar).</li>
+            <li>Scroll to <strong>Delete account &amp; all my data</strong>.</li>
+            <li>Enter your current password, tick the confirmation checkbox, and tap <strong>Confirm permanent deletion</strong>.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h2>Data permanently deleted immediately</h2>
+          <ul>
+            <li>Your user account, password hash, and all active sessions.</li>
+            <li>Your end-to-end encrypted cloud backup vault.</li>
+            <li>Your friend profile, friend requests, synced friendships, and shared friendship XP progress.</li>
+            <li>Your Vivillon Friend Finder card and any temporary radar sightings.</li>
+            <li>All local lists and profile data stored on your device.</li>
+          </ul>
+          <p><strong>Retention period:</strong> immediate permanent deletion (0 days retained). Optional OCR diagnostic metrics contain zero user identifiers or personal data and rotate out automatically.</p>
+        </div>
+        <div class="card">
+          <h2>Already uninstalled the app?</h2>
+          <p>
+            Sign in on <a href="./">TradeSync PG Web</a> to delete your account immediately using the steps above, or
+            open a deletion request at <a href="https://github.com/Blitzex/pogo-trade-sync/issues">GitHub · TradeSync PG</a>.
+          </p>
+        </div>
+      </section>
+
+      <section data-lang="ja">
+        <div class="card">
+          <h2>アプリ内からアカウントを即時削除する手順</h2>
+          <ol>
+            <li><strong>TradeSync PG</strong> にログインした状態で開きます。</li>
+            <li>右上の<strong>設定</strong>（歯車アイコン）をタップします。</li>
+            <li>最下部の<strong>「アカウントと全データを完全削除」</strong>を開きます。</li>
+            <li>現在のパスワードを入力し、確認チェックを入れて<strong>「完全削除を確定する」</strong>をタップします。</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h2>即時に完全削除されるデータ</h2>
+          <ul>
+            <li>アカウント情報・パスワードハッシュ・全ログインセッション</li>
+            <li>暗号化クラウドバックアップ（AES-256-GCM）</li>
+            <li>フレンドプロフィール・フレンド申請・同期フレンド・仲良し度進捗</li>
+            <li>ビビヨン検索掲載データおよびレーダー投稿</li>
+            <li>端末内に保存された全リストおよびプロフィールデータ</li>
+          </ul>
+          <p><strong>保持期間：</strong>即時完全削除（保持期間0日）。任意のOCR診断ログはユーザー情報を含まず自動ローテーションされます。</p>
+        </div>
+        <div class="card">
+          <h2>アプリをアンインストール済みの場合</h2>
+          <p>
+            <a href="./">TradeSync PG Web版</a>からログインして上記手順で即時削除するか、
+            <a href="https://github.com/Blitzex/pogo-trade-sync/issues">GitHub · TradeSync PG</a>より削除をご依頼ください。
+          </p>
+        </div>
+      </section>
+    </main>
+    <script>
+      function setLang(code, btn) {
+        document.querySelectorAll('[data-lang]').forEach(el => el.classList.toggle('visible', el.getAttribute('data-lang') === code));
+        document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('active', b === btn));
+      }
+    </script>
+  </body>
+</html>

@@ -669,7 +669,12 @@ describe('v3.5.8 Smart PvP Viability, Nicknames, Sightings Radar & Friendships X
     expect(ES_STRINGS.events.missionsCount(3)).toBe('3 misiones');
     expect(translateCostumeName('Gorro de fiesta', 'ja')).toBe('パーティーハット');
     expect(translateFormVariantLabel('Forma Origen', 'ja')).toBe('オリジンフォルム');
-    expect(isEventEntryShinyPossible(25, { canBeShiny: false })).toBe(false);
+    // Scraped feeds often omit shiny icons (canBeShiny: false) on active shinies — keep active shinies eligible,
+    // while strictly locking confirmed shiny-locked costumes & globally unreleased shinies!
+    expect(isEventEntryShinyPossible(25, { displayName: 'Pikachu Ph.D.', canBeShiny: false })).toBe(false);
+    expect(isEventEntryShinyPossible(150, { displayName: 'Armored Mewtwo', canBeShiny: false })).toBe(false);
+    expect(isEventEntryShinyPossible(25, { canBeShiny: false })).toBe(true);
+    expect(isEventEntryShinyPossible(63, { canBeShiny: false })).toBe(true);
     expect(isEventEntryShinyPossible(807, { canBeShiny: true })).toBe(true);
     expect(isEventEntryShinyPossible(807, {})).toBe(false); // Zeraora shiny still locked unless debuting in event
 

@@ -601,8 +601,9 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
 
   const handleAutoCrossMatch = () => {
     if (!activeEvent) return;
+    // Clear frozen manual overrides so the event stays dynamically synced with myHundo & myShiny
     const matched = autoMatchEventWithLists(activeEvent, myHundo, myShiny, {});
-    onChangeEventMarks(activeEvent.id, matched);
+    onChangeEventMarks(activeEvent.id, {});
     const s = summarizeEventMarks(activeEvent, matched);
     onToast(
       t(
@@ -1951,7 +1952,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                                       shinyRateLabel: custom.shinyRateLabel,
                                       maxCp100: custom.maxCp100,
                                       customIconFile: custom.iconFile,
-                                      customIconUrl: custom.iconUrl,
+                                      customIconUrl: isV4SpritesEnabled() ? undefined : custom.iconUrl,
                                       isBaseDexEntry: !custom.defaultInterested,
                                     });
                                   })}
@@ -2003,7 +2004,7 @@ export const EventPlannerPanel: React.FC<EventPlannerPanelProps> = ({
                                 ? (getRaidHundoCpPair(custom.dexId, custom.displayName, custom.markKey)?.lv20 ?? null)
                                 : null,
                               customIconFile: custom.iconFile,
-                              customIconUrl: custom.iconUrl,
+                              customIconUrl: isV4SpritesEnabled() ? undefined : custom.iconUrl,
                               isBaseDexEntry: !custom.defaultInterested,
                             });
                           })}

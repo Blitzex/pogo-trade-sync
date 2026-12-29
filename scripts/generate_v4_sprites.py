@@ -4,9 +4,9 @@ TradeSync PG — Original Copyright-Free SVG Creature Generator (v4.0 Preparatio
 
 Generates clean, high-definition (512x512 viewBox, razor-sharp at 720p/1080p)
 100% original stylized-geometric vector SVG sprites for:
-  1. Base species (`assets/v4-sprites/svg/{dex:04d}-{normal|shiny}.svg`)
-  2. Regional & alternate forms (`assets/v4-sprites/forms/{formId}-{normal|shiny}.svg`)
-  3. Costumes & Clones (`assets/v4-sprites/costumes/{costumeId}-{normal|shiny}.svg`)
+  1. Base species (`assets/pg-sprites/svg/{dex:04d}-{normal|shiny}.svg`)
+  2. Regional & alternate forms (`assets/pg-sprites/forms/{formId}-{normal|shiny}.svg`)
+  3. Costumes & Clones (`assets/pg-sprites/costumes/{costumeId}-{normal|shiny}.svg`)
 
 Art direction (v2):
 - Every species has its own bespoke stylized-geometric silhouette & signature anatomy
@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-OUT_ROOT = REPO_ROOT / "assets" / "v4-sprites"
+OUT_ROOT = REPO_ROOT / "assets" / "pg-sprites"
 SVG_DIR = OUT_ROOT / "svg"
 FORMS_DIR = OUT_ROOT / "forms"
 COSTUMES_DIR = OUT_ROOT / "costumes"

@@ -56,10 +56,14 @@ import { syncOverlayQuickData } from '../../services/floatingOverlayService';
 import { Capacitor } from '@capacitor/core';
 import { APP_INFO } from '../../config/appInfo';
 import {
+  isPlayStoreClassicSpritesEnabled,
   isV4SpritesEnabled,
+  setPlayStoreClassicSpritesEnabled,
   setV4SpritesEnabled,
+  toggleAccountClassicSpritesRemote,
   toggleAccountV4SpritesRemote,
 } from '../../services/v4SpritesFlagService';
+import { isPlayStoreChannel } from '../../services/distributionChannelService';
 
 export { isDeveloperAccount };
 
@@ -115,6 +119,11 @@ interface DevTelemetryRow {
   w?: number;
   priorNick?: string;
   errOcr?: string;
+  lang?: string;
+  platform?: string;
+  formId?: string;
+  imgSize?: string;
+  filledAfterScan?: boolean;
 }
 
 interface DevDashboardPayload {
@@ -153,6 +162,7 @@ interface DevDashboardPayload {
   };
   bugs: BugReportItem[];
   v4SpritesTesters?: string[];
+  classicSpritesTesters?: string[];
 }
 
 function formatShortDate(ms: number, locale: string): string {
@@ -246,12 +256,69 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   const [creditsPreviewBase, setCreditsPreviewBase] = useState<PublicDeveloperCard | null>(null);
   const [savingCredits, setSavingCredits] = useState(false);
   const [togglingV4User, setTogglingV4User] = useState<string | null>(null);
+  const [togglingClassicUser, setTogglingClassicUser] = useState<string | null>(null);
+  const [localClassicEnabled, setLocalClassicEnabled] = useState<boolean>(() =>
+    isPlayStoreClassicSpritesEnabled()
+  );
   const [localV4Enabled, setLocalV4Enabled] = useState<boolean>(() => isV4SpritesEnabled());
 
   const myNormalizedUsername = username.trim().toLowerCase();
+  const onPlayStore = isPlayStoreChannel();
   const v4TestersSet = new Set(
     (dashboard?.v4SpritesTesters ?? []).map((u) => u.trim().toLowerCase())
   );
+  const classicTestersSet = new Set(
+    (dashboard?.classicSpritesTesters ?? []).map((u) => u.trim().toLowerCase())
+  );
+
+  const handleToggleClassicSpritesForAccount = async (
+    targetNorm: string,
+    displayName: string,
+    nextEnabled: boolean
+  ) => {
+    const cleanTarget = targetNorm.trim().toLowerCase();
+    if (!cleanTarget) return;
+    setTogglingClassicUser(cleanTarget);
+    try {
+      const session = await loadAccountSession();
+      const res = await toggleAccountClassicSpritesRemote({
+        session,
+        targetNormalizedUsername: cleanTarget,
+        enabled: nextEnabled,
+        serverUrl: settings.customBackendUrl,
+      });
+      if (!res.ok) {
+        onToast(
+          t(
+            `Error al cambiar sprites clásicos (${res.error ?? 'error'})`,
+            `Failed to toggle classic sprites (${res.error ?? 'error'})`
+          )
+        );
+        return;
+      }
+      const nextList = res.testers ?? [];
+      setDashboard((prev) =>
+        prev ? { ...prev, classicSpritesTesters: nextList } : prev
+      );
+      if (cleanTarget === myNormalizedUsername) {
+        setPlayStoreClassicSpritesEnabled(nextEnabled);
+        setLocalClassicEnabled(nextEnabled);
+      }
+      onToast(
+        nextEnabled
+          ? t(
+              `Sprites clásicos activados en Play Store para @${displayName}`,
+              `Classic sprites enabled on Play Store for @${displayName}`
+            )
+          : t(
+              `SVGs propios v4 restaurados en Play Store para @${displayName}`,
+              `Default v4 SVGs restored on Play Store for @${displayName}`
+            )
+      );
+    } finally {
+      setTogglingClassicUser(null);
+    }
+  };
 
   const handleToggleV4SpritesForAccount = async (
     targetNorm: string,
@@ -769,6 +836,64 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     type="button"
                     onClick={() => onNavigateSection?.('accounts')}
                     className="px-2.5 py-1 rounded-full bg-fuchsia-500/15 text-fuchsia-400 font-bold"
+                  >
+                    {t('Gestionar cuentas →', 'Manage accounts →')}
+                  </button>
+                </div>
+              </div>
+
+              {/* Play Store Inverted Override: v4 SVGs ON by default; @Blitzex can grant classic sprites per account */}
+              <div className="soft-card rounded-3xl p-4 space-y-2.5 border border-sky-500/30">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5 min-w-0">
+                    <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <span className="truncate">
+                      {t('Play Store · Sprites clásicos (inverso)', 'Play Store · Classic sprites (inverted)')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={togglingClassicUser === myNormalizedUsername}
+                    onClick={() => {
+                      const activeNow = dashboard
+                        ? classicTestersSet.has(myNormalizedUsername)
+                        : localClassicEnabled;
+                      void handleToggleClassicSpritesForAccount(
+                        myNormalizedUsername,
+                        username,
+                        !activeNow
+                      );
+                    }}
+                    className={`shrink-0 px-3 py-1 rounded-full text-[10.5px] font-black border transition active:scale-95 ${
+                      (dashboard ? classicTestersSet.has(myNormalizedUsername) : localClassicEnabled)
+                        ? 'bg-sky-500/20 border-sky-500/50 text-sky-400'
+                        : 'bg-zinc-100 border-zinc-200 text-zinc-600'
+                    }`}
+                  >
+                    {togglingClassicUser === myNormalizedUsername
+                      ? '...'
+                      : (dashboard ? classicTestersSet.has(myNormalizedUsername) : localClassicEnabled)
+                        ? t('Sprites: ON', 'Sprites: ON')
+                        : t('SVGs v4 (defecto)', 'v4 SVGs (default)')}
+                  </button>
+                </div>
+                <p className="text-[11px] text-zinc-500 leading-snug">
+                  {t(
+                    `En la app de Google Play los SVGs propios v4 vienen activados por defecto para todos. Desde aquí o en «Cuentas» puedes activar sprites clásicos solo a las cuentas que elijas.${onPlayStore ? ' (Están en canal Play Store)' : ''}`,
+                    `On Google Play builds, v4 bespoke SVGs are ON by default for everyone. Toggle classic sprites here or in Accounts strictly for the accounts you choose.${onPlayStore ? ' (Active Play Store channel)' : ''}`
+                  )}
+                </p>
+                <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                  <span className="font-bold text-zinc-600">
+                    {t(
+                      `Cuentas con sprites en Play Store: ${classicTestersSet.size}`,
+                      `Accounts with classic sprites on Play Store: ${classicTestersSet.size}`
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateSection?.('accounts')}
+                    className="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 font-bold"
                   >
                     {t('Gestionar cuentas →', 'Manage accounts →')}
                   </button>
@@ -1305,29 +1430,54 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                         : t('Versión anterior', 'Older version')}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    disabled={togglingV4User === acc.normalizedUsername}
-                    onClick={() =>
-                      void handleToggleV4SpritesForAccount(
-                        acc.normalizedUsername,
-                        acc.username,
-                        !v4TestersSet.has(acc.normalizedUsername)
-                      )
-                    }
-                    className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition active:scale-95 flex items-center gap-1 ${
-                      v4TestersSet.has(acc.normalizedUsername)
-                        ? 'bg-fuchsia-500/20 border-fuchsia-500/50 text-fuchsia-400'
-                        : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
-                    }`}
-                  >
-                    <Eye className="w-2.5 h-2.5 shrink-0" />
-                    {togglingV4User === acc.normalizedUsername
-                      ? '...'
-                      : v4TestersSet.has(acc.normalizedUsername)
-                        ? t('SVGs v4: ON', 'v4 SVGs: ON')
-                        : t('SVGs v4: OFF', 'v4 SVGs: OFF')}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={togglingV4User === acc.normalizedUsername}
+                      onClick={() =>
+                        void handleToggleV4SpritesForAccount(
+                          acc.normalizedUsername,
+                          acc.username,
+                          !v4TestersSet.has(acc.normalizedUsername)
+                        )
+                      }
+                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition active:scale-95 flex items-center gap-1 ${
+                        v4TestersSet.has(acc.normalizedUsername)
+                          ? 'bg-fuchsia-500/20 border-fuchsia-500/50 text-fuchsia-400'
+                          : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
+                      }`}
+                    >
+                      <Eye className="w-2.5 h-2.5 shrink-0" />
+                      {togglingV4User === acc.normalizedUsername
+                        ? '...'
+                        : v4TestersSet.has(acc.normalizedUsername)
+                          ? t('SVGs v4: ON', 'v4 SVGs: ON')
+                          : t('SVGs v4: OFF', 'v4 SVGs: OFF')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={togglingClassicUser === acc.normalizedUsername}
+                      onClick={() =>
+                        void handleToggleClassicSpritesForAccount(
+                          acc.normalizedUsername,
+                          acc.username,
+                          !classicTestersSet.has(acc.normalizedUsername)
+                        )
+                      }
+                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition active:scale-95 flex items-center gap-1 ${
+                        classicTestersSet.has(acc.normalizedUsername)
+                          ? 'bg-sky-500/20 border-sky-500/50 text-sky-400'
+                          : 'bg-zinc-100 border-zinc-200/80 text-zinc-500'
+                      }`}
+                    >
+                      <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                      {togglingClassicUser === acc.normalizedUsername
+                        ? '...'
+                        : classicTestersSet.has(acc.normalizedUsername)
+                          ? t('Play Sprites: ON', 'Play Sprites: ON')
+                          : t('Play Sprites: OFF', 'Play Sprites: OFF')}
+                    </button>
+                  </div>
                 </div>
                 <div className="text-[10.5px] text-zinc-500 flex flex-wrap gap-x-3 gap-y-0.5">
                   <span>
@@ -1419,6 +1569,35 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                       v{row.appVersion} · {row.ok ? 'OK' : t('FALLO', 'FAIL')}
                     </span>
                   </div>
+                  {(row.platform || row.lang || row.formId || row.imgSize || row.filledAfterScan) && (
+                    <div className="flex flex-wrap gap-1 text-[9.5px] font-mono">
+                      {row.platform && (
+                        <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 font-bold">
+                          {row.platform}
+                        </span>
+                      )}
+                      {row.lang && (
+                        <span className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-400 font-bold uppercase">
+                          {row.lang}
+                        </span>
+                      )}
+                      {row.formId && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-bold">
+                          {row.formId}
+                        </span>
+                      )}
+                      {row.imgSize && (
+                        <span className="px-1.5 py-0.5 rounded bg-zinc-500/15 text-zinc-400">
+                          {row.imgSize}
+                        </span>
+                      )}
+                      {row.filledAfterScan && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">
+                          {t('Rellenado', 'Filled')}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div className="text-[10.5px] text-zinc-600 font-mono">
                     {[
                       row.iv ? `IV ${row.iv}` : null,

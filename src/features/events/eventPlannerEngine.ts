@@ -215,6 +215,9 @@ const BASE_FORM_NOTE_TOKENS = new Set([
   'hero',
   'tierra',
   'land',
+  'habitual',
+  'ordinary',
+  '50',
 ]);
 
 /** Canonical form token aliases so Spanish/English notes & event labels match seamlessly */
@@ -257,6 +260,14 @@ const FORM_TOKEN_ALIASES: ReadonlyArray<readonly [string, readonly string[]]> = 
   ['negro', ['negro', 'black']],
   ['brusco', ['brusco', 'single strike']],
   ['fluido', ['fluido', 'rapid strike']],
+  ['habitual', ['habitual', 'ordinary']],
+  ['brio', ['brio', 'resolute']],
+  ['10', ['10', '10%', 'ten percent']],
+  ['50', ['50', '50%', 'fifty percent']],
+  ['completo', ['completo', 'completa', 'complete', '100', '100%']],
+  ['melena', ['melena', 'dusk mane']],
+  ['alas', ['alas', 'dawn wings']],
+  ['ultra', ['ultra', 'ultra necrozma', 'ultranecrozma']],
 ];
 
 function canonicalizeFormTokens(raw: string): string[] {
@@ -344,13 +355,17 @@ export function isEventEntryWantedInCategory(
   return eventForms.some((ef) => wantedFormTokens.has(ef));
 }
 
+const SHINY_LOCKED_EVENT_ENTRY_REGEX =
+  /\b(?:armored\s+mewtwo|mewtwo\s+acorazado|clone\s+|clon\b|apex\s+shadow|oscuro\s+apex|pikachu.*ph\.?d|pikachu.*doctor)/i;
+
 /**
  * Determines whether an event encounter can actually be Shiny during this event.
- * - If the event explicitly flags `canBeShiny: false`, returns `false`.
+ * - Confirmed shiny-locked special costumes (Clones, Armored Mewtwo, Apex Shadow, Pikachu Ph.D.) return `false`.
  * - If the event explicitly flags `canBeShiny: true`, `boostedShiny`, a shiny rate label, or a
  *   "Debut Shiny" / "Shiny Debut" / "★" note (upcoming shiny debut), returns `true`.
- * - Otherwise checks the live global shiny availability catalog so unreleased shinies are NOT
- *   auto-marked as "Interesa (Shiny)" in events where their shiny isn't active yet.
+ * - Otherwise defers to the live global shiny availability catalog (`isSpeciesShinyReleasedInPogo`),
+ *   so missing sparkle icons on LeekDuck / ScrapedDuck research feeds (`canBeShiny: false`) NEVER
+ *   falsely hide active Shinies and force Shiny-only targets into "Paso" (Skip)!
  */
 export function isEventEntryShinyPossible(
   dexId: number,
@@ -364,13 +379,15 @@ export function isEventEntryShinyPossible(
     defaultTags?: readonly string[];
   }
 ): boolean {
-  if (meta?.canBeShiny === false) return false;
+  const text = `${meta?.displayName ?? ''} ${meta?.subtitle ?? ''} ${meta?.note ?? ''}`;
+  if (SHINY_LOCKED_EVENT_ENTRY_REGEX.test(text)) return false;
   if (meta?.canBeShiny === true || meta?.boostedShiny === true) return true;
   if (meta?.shinyRateLabel && meta.shinyRateLabel.trim().length > 0) return true;
   if (meta?.defaultTags?.includes('Shiny')) return true;
-  const text = `${meta?.displayName ?? ''} ${meta?.subtitle ?? ''} ${meta?.note ?? ''}`;
   if (/debut\s*shiny|shiny\s*debut|★/i.test(text)) return true;
-  return getSpeciesUnavailableReason(dexId, 'shiny') === null;
+  if (getSpeciesUnavailableReason(dexId, 'shiny') === null) return true;
+  if (meta?.canBeShiny === false) return false;
+  return false;
 }
 
 export function autoMatchEventWithLists(
@@ -416,21 +433,29 @@ export function autoMatchEventWithLists(
           next[key] = existingMarks[key];
           continue;
         }
-        if (next[key] && !custom.defaultInterested) {
-          continue;
-        }
         const formHint = `${custom.displayName ?? ''} ${custom.markKey ?? ''} ${custom.subtitle ?? ''}`;
         const wantsHundo = isEventEntryWantedInCategory(myHundo, custom.dexId, formHint);
         const shinyPossible = isEventEntryShinyPossible(custom.dexId, custom);
         const wantsShiny =
           shinyPossible && isEventEntryWantedInCategory(myShiny, custom.dexId, formHint);
-        const tagSet = new Set<EventMarkTag>(custom.defaultTags ?? []);
-        if (!shinyPossible) tagSet.delete('Shiny');
+        const prevComputed = next[key];
+        const tagSet = new Set<EventMarkTag>([
+          ...(prevComputed?.tags ?? []),
+          ...(custom.defaultTags ?? []),
+        ]);
+        if (!shinyPossible && !prevComputed?.tags.includes('Shiny')) tagSet.delete('Shiny');
         if (wantsHundo) tagSet.add('100%');
         if (wantsShiny) tagSet.add('Shiny');
 
         const interest: EventInterestLevel =
-          custom.defaultInterested || wantsHundo || wantsShiny ? 'interested' : 'skip';
+          prevComputed?.interest === 'priority'
+            ? 'priority'
+            : prevComputed?.interest === 'interested' ||
+                custom.defaultInterested ||
+                wantsHundo ||
+                wantsShiny
+              ? 'interested'
+              : 'skip';
 
         next[key] = {
           dexId: custom.dexId,
@@ -447,24 +472,26 @@ export function autoMatchEventWithLists(
         next[key] = existingMarks[key];
         continue;
       }
-      if (next[key]) {
-        continue;
-      }
       const meta = sec.pokemonMeta?.[dexId];
       const wantsHundo = isEventEntryWantedInCategory(myHundo, dexId, '');
       const shinyPossible = isEventEntryShinyPossible(dexId, meta);
       const wantsShiny = shinyPossible && isEventEntryWantedInCategory(myShiny, dexId, '');
-      const tags: EventMarkTag[] = [];
-      if (wantsHundo) tags.push('100%');
-      if (wantsShiny) tags.push('Shiny');
+      const prevComputed = next[key];
+      const tagSet = new Set<EventMarkTag>(prevComputed?.tags ?? []);
+      if (wantsHundo) tagSet.add('100%');
+      if (wantsShiny) tagSet.add('Shiny');
 
       const interest: EventInterestLevel =
-        wantsHundo || wantsShiny ? 'interested' : 'skip';
+        prevComputed?.interest === 'priority'
+          ? 'priority'
+          : prevComputed?.interest === 'interested' || wantsHundo || wantsShiny
+            ? 'interested'
+            : 'skip';
 
       next[key] = {
         dexId,
         interest,
-        tags,
+        tags: Array.from(tagSet),
       };
     }
   }

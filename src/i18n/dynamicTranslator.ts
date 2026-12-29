@@ -1108,6 +1108,8 @@ const FORM_EXACT_JA: Readonly<Record<string, string>> = {
   'Forma Tótem': 'れいじゅうフォルム',
   'Kyurem Negro': 'ブラックキュレム',
   'Kyurem Blanco': 'ホワイトキュレム',
+  'Forma Habitual': 'いつものすがた',
+  'Forma Brío': 'かくごのすがた',
   PiroROM: 'ブレイズカセット',
   HidroROM: 'アクアカセット',
   FulgoROM: 'イナズマカセット',
@@ -1130,6 +1132,9 @@ const FORM_EXACT_JA: Readonly<Record<string, string>> = {
   Pequeño: 'ちいさいサイズ',
   Grande: 'おおきいサイズ',
   Extragrande: 'とくだいサイズ',
+  'Forma al 10 %': '10%フォルム',
+  'Forma al 50 %': '50%フォルム',
+  'Forma Completa (100 %)': 'パーフェクトフォルム',
   'Hoopa Contenido': 'いましめられしフーパ',
   'Hoopa Desatado': 'ときはなたれしフーパ',
   'Estilo Apasionado': 'めらめらスタイル',
@@ -1149,6 +1154,7 @@ const FORM_EXACT_JA: Readonly<Record<string, string>> = {
   'Núcleo Violeta': 'むらさきいろのコア',
   'Melena Crepuscular': 'たそがれのたてがみ',
   'Alas del Alba': 'あかつきのつばさ',
+  'Ultra Necrozma': 'ウルトラネクロズマ',
   'Color Vetusto': '500ねんまえのいろ',
   'Forma Aguda': 'ハイなすがた',
   'Forma Grave': 'ローなすがた',
@@ -1530,6 +1536,12 @@ const EVENT_SPAWN_MODIFIER_MAP: ReadonlyArray<{
   { pattern: /\bland\s+forme?\b/i, es: 'Forma Tierra', en: 'Land Forme', ja: 'ランドフォルム' },
   { pattern: /\bdusk\s+mane\b/i, es: 'Melena Crepuscular', en: 'Dusk Mane', ja: 'たそがれのたてがみ' },
   { pattern: /\bdawn\s+wings\b/i, es: 'Alas del Alba', en: 'Dawn Wings', ja: 'あかつきのつばさ' },
+  { pattern: /\bultra\s+necrozma\b/i, es: 'Ultra Necrozma', en: 'Ultra Necrozma', ja: 'ウルトラネクロズマ' },
+  { pattern: /\bresolute\s+forme?\b/i, es: 'Forma Brío', en: 'Resolute Form', ja: 'かくごのすがた' },
+  { pattern: /\bordinary\s+forme?\b/i, es: 'Forma Habitual', en: 'Ordinary Form', ja: 'いつものすがた' },
+  { pattern: /\b10%\s+forme?\b/i, es: 'Forma al 10 %', en: '10% Forme', ja: '10%フォルム' },
+  { pattern: /\b50%\s+forme?\b/i, es: 'Forma al 50 %', en: '50% Forme', ja: '50%フォルム' },
+  { pattern: /\bcomplete\s+forme?\b/i, es: 'Forma Completa (100 %)', en: 'Complete Forme', ja: 'パーフェクトフォルム' },
   { pattern: /\bdusk\s+form\b/i, es: 'Forma Crepuscular', en: 'Dusk Form', ja: 'たそがれのすがた' },
   { pattern: /\bcrowned\s+sword\b/i, es: 'Espada Suprema', en: 'Crowned Sword', ja: 'けんのおう' },
   { pattern: /\bcrowned\s+shield\b/i, es: 'Escudo Supremo', en: 'Crowned Shield', ja: 'たてのおう' },
@@ -1701,6 +1713,9 @@ export function translateCombatFormLabel(
       .replace(/\bTótem$/i, 'Therian')
       .replace(/^Kyurem Negro$/i, 'Black Kyurem')
       .replace(/^Kyurem Blanco$/i, 'White Kyurem')
+      .replace(/^Keldeo Brío$/i, 'Keldeo Resolute')
+      .replace(/^Zygarde 10 %$/i, 'Zygarde 10%')
+      .replace(/^Zygarde Completo \(100 %\)$/i, 'Zygarde Complete (100%)')
       .replace(/\bExtragrande$/i, 'Super')
       .replace(/\bPequeño$/i, 'Small')
       .replace(/\bGrande$/i, 'Large')
@@ -1751,6 +1766,10 @@ export function translateCombatFormLabel(
     .replace(/\s+Crepuscular$/i, '（たそがれのすがた）')
     .replace(/\s+Melena Crepuscular$/i, '（たそがれのたてがみ）')
     .replace(/\s+Alas del Alba$/i, '（あかつきのつばさ）')
+    .replace(/^Ultra\s+Necrozma$/i, 'ウルトラネクロズマ')
+    .replace(/\s+Brío$/i, '（かくごのすがた）')
+    .replace(/\s+10 %$/i, '（10%フォルム）')
+    .replace(/\s+Completo \(100 %\)$/i, '（パーフェクトフォルム）')
     .replace(/\s+Espada Suprema$/i, '（けんのおう）')
     .replace(/\s+Escudo Supremo$/i, '（たてのおう）')
     .replace(/\s+Hembra$/i, '（メスのすがた）')

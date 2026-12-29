@@ -3,16 +3,16 @@
   "artStyle": "bespoke_geometric_v2_3plus_colors",
   "targetRelease": "4.0.0",
   "appliedToApp": false,
-  "updatedAt": "2026-12-28T21:05:49Z",
+  "updatedAt": "2026-12-29T10:06:57Z",
   "completedSpeciesCount": 1025,
   "totalTargetSpecies": 1025,
-  "completedFormsCount": 393,
+  "completedFormsCount": 399,
   "completedCostumesAndClonesCount": 337,
   "completedMegasAndPrimalsCount": 101,
   "completedGigamaxCount": 35,
   "completedSpecialBattleFormsCount": 35,
   "completedTrainerAvatarsCount": 57,
-  "totalSvgFiles": 3909,
+  "totalSvgFiles": 3921,
   "nextStartDexId": 1026,
   "base": [
     {
@@ -8665,6 +8665,22 @@
       "shiny": "forms/f-646-blanco-shiny.svg"
     },
     {
+      "dexId": 647,
+      "formId": "f-647-habitual",
+      "name": "Keldeo",
+      "formLabel": "Forma Habitual",
+      "normal": "forms/f-647-habitual-normal.svg",
+      "shiny": "forms/f-647-habitual-shiny.svg"
+    },
+    {
+      "dexId": 647,
+      "formId": "f-647-brio",
+      "name": "Keldeo",
+      "formLabel": "Forma Brío",
+      "normal": "forms/f-647-brio-normal.svg",
+      "shiny": "forms/f-647-brio-shiny.svg"
+    },
+    {
       "dexId": 649,
       "formId": "f-649-normal",
       "name": "Genesect",
@@ -9001,6 +9017,30 @@
       "shiny": "forms/f-711-extragrande-shiny.svg"
     },
     {
+      "dexId": 718,
+      "formId": "f-718-10",
+      "name": "Zygarde",
+      "formLabel": "Forma al 10 %",
+      "normal": "forms/f-718-10-normal.svg",
+      "shiny": "forms/f-718-10-shiny.svg"
+    },
+    {
+      "dexId": 718,
+      "formId": "f-718-50",
+      "name": "Zygarde",
+      "formLabel": "Forma al 50 %",
+      "normal": "forms/f-718-50-normal.svg",
+      "shiny": "forms/f-718-50-shiny.svg"
+    },
+    {
+      "dexId": 718,
+      "formId": "f-718-completo",
+      "name": "Zygarde",
+      "formLabel": "Forma Completa (100 %)",
+      "normal": "forms/f-718-completo-normal.svg",
+      "shiny": "forms/f-718-completo-shiny.svg"
+    },
+    {
       "dexId": 720,
       "formId": "f-720-contenido",
       "name": "Hoopa",
@@ -9167,6 +9207,14 @@
       "formLabel": "Alas del Alba",
       "normal": "forms/f-800-alas-normal.svg",
       "shiny": "forms/f-800-alas-shiny.svg"
+    },
+    {
+      "dexId": 800,
+      "formId": "f-800-ultra",
+      "name": "Necrozma",
+      "formLabel": "Ultra Necrozma",
+      "normal": "forms/f-800-ultra-normal.svg",
+      "shiny": "forms/f-800-ultra-shiny.svg"
     },
     {
       "dexId": 849,

@@ -13,6 +13,7 @@ import {
   Sun,
   Moon,
   Scale,
+  Trash2,
 } from 'lucide-react';
 import type {
   AccountBackupPayload,
@@ -53,8 +54,10 @@ import {
   flushDiagnosticTelemetryNow,
   getDiagnosticTelemetryCount,
 } from '../services/telemetryService';
+import { isPlayStoreChannel } from '../services/distributionChannelService';
 import {
   changeAccountPassword,
+  deleteAccountPermanently,
   isSessionLinkedToProfile,
   type AccountSession,
 } from '../services/accountAuthService';
@@ -87,6 +90,7 @@ interface SyncAndAccountModalProps {
   onOpenAppInfo?: () => void;
   onResetCurrentLists: () => void;
   onLogout: () => void;
+  onAccountDeleted?: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -118,12 +122,18 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
   onOpenAppInfo,
   onResetCurrentLists,
   onLogout,
+  onAccountDeleted,
   onToast,
 }) => {
   const { lang, t, strings, ui } = useI18n();
   const [tab, setTab] = useState<'account' | 'history'>(initialTab);
   const [telemetryCount, setTelemetryCount] = useState(0);
   const [sendingTelemetry, setSendingTelemetry] = useState(false);
+  const [deleteZoneOpen, setDeleteZoneOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmed, setDeleteConfirmed] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const accountLinked = isSessionLinkedToProfile(accountSession ?? null, profile.username);
   const [syncingVault, setSyncingVault] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [curPassInput, setCurPassInput] = useState('');
@@ -380,7 +390,8 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                 </p>
               </div>
 
-              {/* In-App OTA APK Self-Updater */}
+              {/* In-App OTA APK Self-Updater (sideload channel only; Google Play handles updates automatically) */}
+              {!isPlayStoreChannel() && (
               <div className="bg-slate-950/70 border border-cyan-500/30 rounded-xl p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
@@ -577,6 +588,7 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                   </div>
                 )}
               </div>
+              )}
 
               <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -973,6 +985,121 @@ export const SyncAndAccountModal: React.FC<SyncAndAccountModalProps> = ({
                   <LogOut className="w-4 h-4" />
                   {t('Cerrar sesión', 'Sign out')}
                 </button>
+              </div>
+
+              {/* Permanent Account & Data Deletion (Google Play User Data Policy compliance) */}
+              <div className="rounded-xl bg-rose-950/25 border border-rose-500/30 p-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteZoneOpen((v) => !v);
+                    setDeletePassword('');
+                    setDeleteConfirmed(false);
+                  }}
+                  className="w-full flex items-center justify-between text-left text-[11px] font-bold text-rose-300"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {t(
+                      'Eliminar cuenta y todos mis datos',
+                      'Delete account & all my data',
+                      'アカウントと全データを完全削除'
+                    )}
+                  </span>
+                  <span className="text-[10px] opacity-80">{deleteZoneOpen ? '▲' : '▼'}</span>
+                </button>
+                {deleteZoneOpen && (
+                  <div className="space-y-2 pt-1 text-[11px] text-rose-200/90">
+                    <p className="leading-relaxed">
+                      {accountLinked
+                        ? t(
+                            'Esta acción borra permanentemente tu cuenta, copia cifrada en la nube, amistades sincronizadas, perfil de Vivillon y tus datos locales. No se puede deshacer.',
+                            'This permanently deletes your cloud account, encrypted vault, synced friendships, Vivillon listing, and local data. This cannot be undone.',
+                            'アカウント・暗号化バックアップ・同期フレンド・ビビヨン掲載・端末内データをすべて完全削除します。元に戻せません。'
+                          )
+                        : t(
+                            'Esta acción borra permanentemente tu perfil y todas tus listas locales de este dispositivo. No se puede deshacer.',
+                            'This permanently deletes your profile and all local lists from this device. This cannot be undone.',
+                            'この端末内のプロフィールと全リストを完全削除します。元に戻せません。'
+                          )}
+                    </p>
+                    {accountLinked && (
+                      <input
+                        type="password"
+                        value={deletePassword}
+                        onChange={(e) => setDeletePassword(e.target.value)}
+                        placeholder={t(
+                          'Confirma tu contraseña actual',
+                          'Confirm your current password',
+                          '現在のパスワードを入力'
+                        )}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950/80 border border-rose-500/40 text-xs text-white placeholder:text-slate-500"
+                      />
+                    )}
+                    <label className="flex items-start gap-2 cursor-pointer text-[10.5px]">
+                      <input
+                        type="checkbox"
+                        checked={deleteConfirmed}
+                        onChange={(e) => setDeleteConfirmed(e.target.checked)}
+                        className="mt-0.5 accent-rose-500"
+                      />
+                      <span>
+                        {t(
+                          'Entiendo que todos mis datos se eliminarán de forma irreversible.',
+                          'I understand all my data will be permanently deleted.',
+                          'すべてのデータが復元不可能に削除されることに同意します。'
+                        )}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={
+                        deletingAccount ||
+                        !deleteConfirmed ||
+                        (accountLinked && deletePassword.trim().length === 0)
+                      }
+                      onClick={async () => {
+                        setDeletingAccount(true);
+                        try {
+                          const res = await deleteAccountPermanently({
+                            password: deletePassword,
+                            serverUrl: settings.customBackendUrl,
+                          });
+                          if (!res.ok) {
+                            onToast(
+                              res.error ||
+                                t(
+                                  'No se pudo eliminar la cuenta.',
+                                  'Could not delete the account.',
+                                  'アカウントを削除できませんでした。'
+                                )
+                            );
+                            return;
+                          }
+                          setDeleteZoneOpen(false);
+                          setDeletePassword('');
+                          setDeleteConfirmed(false);
+                          if (onAccountDeleted) {
+                            onAccountDeleted();
+                          } else {
+                            onLogout();
+                          }
+                        } finally {
+                          setDeletingAccount(false);
+                        }
+                      }}
+                      className="w-full py-2 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white text-xs font-extrabold"
+                    >
+                      {deletingAccount
+                        ? t('Eliminando...', 'Deleting...', '削除中...')
+                        : t(
+                            'Confirmar eliminación permanente',
+                            'Confirm permanent deletion',
+                            '完全削除を確定する'
+                          )}
+                    </button>
+                  </div>
+                )}
               </div>
             </>
           )}

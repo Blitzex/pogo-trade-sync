@@ -566,6 +566,55 @@ export async function logoutAccountSession(serverUrl?: string): Promise<void> {
 }
 
 /**
+ * Permanently deletes the user's cloud account, encrypted vault, sessions, friendships,
+ * Vivillon directory listing, and radar sightings on the server, then clears the local session.
+ */
+export async function deleteAccountPermanently(params: {
+  password?: string;
+  serverUrl?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const session = await loadAccountSession();
+  if (!session) {
+    // Local-only profile without cloud account: clear local session cleanly
+    await clearAccountSession();
+    return { ok: true };
+  }
+  if (isTestEnv()) {
+    await clearAccountSession();
+    return { ok: true };
+  }
+  try {
+    const res = await fetch(`${getApiBase(params.serverUrl)}/api/v1/auth/account`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.sessionToken}`,
+      },
+      body: JSON.stringify({ password: params.password ?? '' }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      message?: string;
+    };
+    if (!res.ok || !data.ok) {
+      return {
+        ok: false,
+        error:
+          data.message ||
+          tr('No se pudo eliminar la cuenta.', 'Could not delete the account.'),
+      };
+    }
+    await clearAccountSession();
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: tr('Sin conexión con el servidor.', 'No connection to server.'),
+    };
+  }
+}
+
+/**
  * Checks if the user's encrypted cloud vault on the server is newer than the local device
  * (e.g. edited from another phone/tablet) and decrypts it automatically on startup.
  */
