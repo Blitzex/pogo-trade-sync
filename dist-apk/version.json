@@ -1,13 +1,13 @@
 {
-  "versionName": "3.7.2",
-  "versionCode": 52,
-  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.7.2/PoGO-Trade-Sync.apk",
-  "releaseNotes": "Rediseño integral cel-shaded v4.3 de los 3.909 SVGs de prueba (1.025 Pokémon, 393 formas, 337 disfraces, 101 Megas/Primigenios, 35 Gigamax, 35 formas especiales y 57 avatares de entrenador), corrección de paletas shiny y cobertura completa de disfraces invernales.",
+  "versionName": "3.7.3",
+  "versionCode": 53,
+  "apkUrl": "https://github.com/Blitzex/pogo-trade-sync/releases/download/v3.7.3/PoGO-Trade-Sync.apk",
+  "releaseNotes": "Nuevas formas jugables de Keldeo Brío, Zygarde (10/50/100 %) y Ultra Necrozma, corrección de la sincronización de Shinies en Eventos y arreglos de OCR, bloqueo de seguridad al editar códigos con elementos sin adaptar, eliminación de cuenta y empaquetado local de los nuevos iconos propios pg-sprites (necesarios por derechos de imagen para el próximo lanzamiento oficial en Google Play Store).",
   "highlights": [
-    "Los 1.025 Pokémon base, formas, Megas, Primigenios y Gigamax pasan al 100 % al nuevo estilo cel-shaded v4.3 unificado (sin siluetas genéricas ni estilos mezclados)",
-    "57 avatares de entrenador rediseñados en estilo retrato anime cel-shaded con rasgos fieles y fondos temáticos",
-    "Motor de paletas Normal/Shiny corregido para evitar colores corruptos (Mewtwo, Wooper, Clodsire, Steelix, Snorlax, etc.)",
-    "Cobertura al 100 %: disfraces invernales de Tangela, Wooper de Paldea (base regional real), Tangrowth, Clodsire y mejora festiva de Wooloo/Dubwool, más las 54 formas nativas y entradas padre de MegaDex/GigaDex"
+    "Nuevas formas completas: Keldeo (Habitual y Brío), Zygarde (10 %, 50 % y Completo 100 %) y Ultra Necrozma con etiquetas //, traducciones ES/EN/JA, estadísticas y SVGs propios",
+    "Sincronización de Shinies en Eventos corregida (ya no envía a Paso Pokémon buscados solo en Shiny en investigaciones y misiones) y arreglos OCR en Caramelos XL, nombres dañados y capturas iPhone/japonés",
+    "Protección de listas: bloquea la edición hasta adaptar los elementos desconocidos de tu código de búsqueda para evitar pérdidas de datos",
+    "Preparación para Google Play Store: eliminación permanente de cuenta en Ajustes, páginas públicas de Privacidad/Borrado e iconos propios pg-sprites comprimidos offline en la app (requeridos por derechos de imagen para llegar a Play Store)"
   ],
-  "publishedAt": "2026-12-29T09:27:00Z"
+  "publishedAt": "2026-12-29T16:23:30Z"
 }
