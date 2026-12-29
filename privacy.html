@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TradeSync PG — Política de Privacidad / Privacy Policy</title>
+    <style>
+      :root { color-scheme: dark light; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: #12151e;
+        color: #e5e7eb;
+        line-height: 1.65;
+      }
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      .card {
+        background: #1a1f2e;
+        border: 1px solid #2b3248;
+        border-radius: 20px;
+        padding: 24px;
+        margin-top: 20px;
+      }
+      h1 { margin: 0 0 8px; font-size: 1.75rem; color: #f8fafc; }
+      h2 { margin: 0 0 10px; font-size: 1.15rem; color: #f43f5e; }
+      p, li { color: #cbd5e1; font-size: 0.96rem; }
+      ul { padding-left: 20px; }
+      .meta { color: #94a3b8; font-size: 0.88rem; }
+      .langs { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+      .langs button {
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #e2e8f0;
+        padding: 6px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.85rem;
+      }
+      .langs button.active {
+        background: #e11d48;
+        border-color: #fb7185;
+        color: #fff;
+      }
+      a { color: #38bdf8; }
+      [data-lang] { display: none; }
+      [data-lang].visible { display: block; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>TradeSync PG</h1>
+      <div class="meta">Desarrollador / Developer: <strong>Blitzex</strong> · Última actualización / Updated: 2026-12-29</div>
+      <div class="langs" role="tablist">
+        <button type="button" class="active" onclick="setLang('es', this)">Español</button>
+        <button type="button" onclick="setLang('en', this)">English</button>
+        <button type="button" onclick="setLang('ja', this)">日本語</button>
+      </div>
+
+      <section data-lang="es" class="visible">
+        <div class="card">
+          <h2>1. Procesamiento 100 % local de capturas y OCR</h2>
+          <p>
+            Cuando activas el escáner flotante (Android) o analizas una captura (iOS/Web), las imágenes se procesan
+            exclusivamente en la memoria de tu dispositivo mediante reconocimiento local (ML Kit offline / Canvas) y se
+            descartan inmediatamente después de extraer los valores de juego (IVs, PC, altura, peso, puntos de amistad).
+            <strong>TradeSync PG nunca sube, almacena ni comparte capturas de pantalla en ningún servidor.</strong>
+          </p>
+        </div>
+        <div class="card">
+          <h2>2. Cuenta privada y copia en la nube cifrada</h2>
+          <p>
+            Crear una cuenta en la nube es opcional. Si decides crearla, se guarda tu nombre de usuario, un hash seguro
+            de tu contraseña (PBKDF2-SHA256) y tu copia de seguridad cifrada de extremo a extremo con
+            <strong>AES-256-GCM</strong> usando una clave derivada únicamente en tu dispositivo. El servidor no puede
+            leer el contenido de tu bóveda.
+          </p>
+        </div>
+        <div class="card">
+          <h2>3. Funciones sociales opcionales (Amigos y Vivillon)</h2>
+          <ul>
+            <li><strong>Amigos directos:</strong> solo los amigos que tú aceptes explícitamente pueden ver el resumen de tus listas de intercambio.</li>
+            <li><strong>Buscador Vivillon:</strong> es opt-in. Si lo activas, solo se muestra tu nick, motivo de Vivillon, código de amigo y resumen de intercambios. Nunca se solicita ni almacena tu ubicación ni país.</li>
+            <li><strong>Zona regional local:</strong> si usas el filtro de regionales cercanos, tu ubicación aproximada se procesa exclusivamente en tu dispositivo y nunca se envía al servidor.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2>4. Telemetría diagnóstica OCR (opcional y sin datos personales)</h2>
+          <p>
+            Para mejorar la precisión del escáner, la app puede enviar resúmenes técnicos breves en texto (especie, IVs,
+            medidas, resolución de pantalla, idioma y si el análisis tuvo éxito), sin imágenes ni datos personales.
+            Puedes desactivar esta opción en cualquier momento desde <em>Ajustes → Telemetría diagnóstica</em>.
+          </p>
+        </div>
+        <div class="card">
+          <h2>5. Compras integradas y cero anuncios</h2>
+          <p>
+            TradeSync PG no muestra publicidad de terceros ni incluye SDKs de rastreo o venta de datos. Si apoyas el
+            desarrollo mediante Google Play Billing, el pago se procesa íntegramente por Google Play; TradeSync PG no
+            accede ni almacena datos de tarjetas ni facturación.
+          </p>
+        </div>
+        <div class="card">
+          <h2>6. Eliminación de cuenta y contacto</h2>
+          <p>
+            Puedes eliminar permanentemente tu cuenta y todos tus datos en cualquier momento desde la app
+            (<em>Ajustes → Cuenta → Eliminar cuenta y todos mis datos</em>). Consulta la guía detallada en
+            <a href="./delete-account.html">Eliminación de cuenta y datos</a>.
+          </p>
+          <p>
+            Contacto / soporte técnico: <a href="https://github.com/Blitzex/pogo-trade-sync/issues">GitHub · TradeSync PG</a>.
+          </p>
+        </div>
+      </section>
+
+      <section data-lang="en">
+        <div class="card">
+          <h2>1. 100% On-Device Screenshot &amp; OCR Processing</h2>
+          <p>
+            When you enable the floating scanner (Android) or analyze a screenshot (iOS/Web), images are processed
+            strictly in your device’s memory (offline ML Kit / Canvas) and discarded immediately after extracting game
+            values (IVs, CP, height, weight, friendship points).
+            <strong>TradeSync PG never uploads, stores, or shares screenshots on any server.</strong>
+          </p>
+        </div>
+        <div class="card">
+          <h2>2. Private Account &amp; End-to-End Encrypted Vault</h2>
+          <p>
+            Creating a cloud account is optional. If you sign up, we store your username, a salted PBKDF2-SHA256 password
+            hash, and your backup encrypted on-device with <strong>AES-256-GCM</strong> using a key derived locally from
+            your password. The server cannot read your encrypted vault.
+          </p>
+        </div>
+        <div class="card">
+          <h2>3. Optional Social Features (Friends &amp; Vivillon)</h2>
+          <ul>
+            <li><strong>Direct Friends:</strong> only friends you explicitly accept can view your trade list summaries.</li>
+            <li><strong>Vivillon Finder:</strong> strictly opt-in. Only displays your username, Vivillon pattern, friend code, and trade summary. Your location or country is never requested or stored.</li>
+            <li><strong>Local Regional Filter:</strong> evaluated strictly on-device; your location is never transmitted to our server.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2>4. Optional Anonymized OCR Diagnostics</h2>
+          <p>
+            To improve scanner accuracy, the app may send brief text-only diagnostic summaries (species, IVs, size
+            values, screen dimensions, app language, and pass/fail status) with zero images and zero personal data. You
+            can opt out anytime in <em>Settings → Diagnostic Telemetry</em>.
+          </p>
+        </div>
+        <div class="card">
+          <h2>5. In-App Purchases &amp; Zero Ads</h2>
+          <p>
+            TradeSync PG contains zero third-party ads, ad SDKs, or data brokers. Optional developer tips in Google Play
+            are processed exclusively by Google Play Billing; TradeSync PG never sees or stores payment details.
+          </p>
+        </div>
+        <div class="card">
+          <h2>6. Account Deletion &amp; Contact</h2>
+          <p>
+            You can permanently delete your account and all associated data anytime inside the app
+            (<em>Settings → Account → Delete account &amp; all my data</em>). See full details at
+            <a href="./delete-account.html">Account &amp; Data Deletion</a>.
+          </p>
+          <p>
+            Support &amp; contact: <a href="https://github.com/Blitzex/pogo-trade-sync/issues">GitHub · TradeSync PG</a>.
+          </p>
+        </div>
+      </section>
+
+      <section data-lang="ja">
+        <div class="card">
+          <h2>1. 100%端末内での画面解析・OCR処理</h2>
+          <p>
+            フローティングスキャナー（Android）やスクショ解析（iPhone/Web）使用時、画像は端末メモリ内（オフラインML Kit／Canvas）でのみ解析され、数値（個体値・CP・高さ・重さ等）の読み取り直後に破棄されます。
+            <strong>画像がサーバーへ送信・保存されることは一切ありません。</strong>
+          </p>
+        </div>
+        <div class="card">
+          <h2>2. プライベートアカウントとエンドツーエンド暗号化</h2>
+          <p>
+            クラウドアカウント作成は任意です。作成した場合、ユーザー名・ソルト付きPBKDF2ハッシュ・端末内で<strong>AES-256-GCM</strong>暗号化されたバックアップのみが保存されます。サーバー側で中身を復号することはできません。
+          </p>
+        </div>
+        <div class="card">
+          <h2>3. 任意のフレンド・ビビヨン機能</h2>
+          <ul>
+            <li><strong>フレンド同期：</strong>あなたが承認したフレンドのみ交換リスト概要を閲覧できます。</li>
+            <li><strong>ビビヨン検索：</strong>任意参加です。ユーザー名・ビビヨン模様・フレンドコード・交換概要のみ表示され、位置情報や国名は一切収集しません。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2>4. 任意のOCR診断テレメトリ（画像・個人情報なし）</h2>
+          <p>
+            読み取り精度向上のため、テキストのみの匿名診断情報（ポケモン種・個体値・サイズ・解像度・言語・成否）を送信する場合があります。設定画面からいつでもオフにできます。
+          </p>
+        </div>
+        <div class="card">
+          <h2>5. 広告ゼロ・Google Play課金</h2>
+          <p>
+            第三者広告や追跡SDKは一切含みません。任意の応援チップはGoogle Play Billing経由で安全に処理され、決済情報は当アプリに保存されません。
+          </p>
+        </div>
+        <div class="card">
+          <h2>6. アカウント削除・お問い合わせ</h2>
+          <p>
+            アプリ内の「設定 → アカウント → アカウントと全データを完全削除」からいつでも全データを削除できます。詳細は
+            <a href="./delete-account.html">アカウント・データ削除ガイド</a>をご覧ください。
+          </p>
+          <p>サポート：<a href="https://github.com/Blitzex/pogo-trade-sync/issues">GitHub · TradeSync PG</a></p>
+        </div>
+      </section>
+    </main>
+    <script>
+      function setLang(code, btn) {
+        document.querySelectorAll('[data-lang]').forEach(el => el.classList.toggle('visible', el.getAttribute('data-lang') === code));
+        document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('active', b === btn));
+      }
+    </script>
+  </body>
+</html>
