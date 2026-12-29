@@ -183,14 +183,27 @@ def build_costume_overlay_svg(costume_id: str, costume_label: str, event_label: 
             '</g>'
         )
 
-    if "navidad" in text or "winter" in text or "santa" in text or "holiday" in text or "invierno" in text:
-        return (
-            '<g>'
-            '<path d="M196,136 Q252,58 318,124 L298,140 Z" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>'
-            '<rect x="190" y="128" width="128" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/>'
-            '<circle cx="322" cy="124" r="14" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/>'
-            '</g>'
-        )
+    if "navidad" in text or "winter" in text or "santa" in text or "holiday" in text or "invierno" in text or "festivo" in text:
+        try:
+            from v4_batches.svg_primitives import winter_attire_overlay
+            # Tune hat/scarf height for low-slung vs tall species
+            if any(k in text for k in ("clodsire", "c-980-", "charjabug", "c-737-")):
+                return winter_attire_overlay(hat_y=154.0, hat_scale=0.92, scarf_y=None, accent="#dc2626", trim="#16a34a")
+            if any(k in text for k in ("tangela", "c-114-", "wooloo", "c-831-")):
+                return winter_attire_overlay(hat_y=116.0, hat_scale=0.95, scarf_y=328.0, accent="#dc2626", trim="#16a34a")
+            if any(k in text for k in ("wooper", "c-194-")):
+                return winter_attire_overlay(hat_y=112.0, hat_scale=0.90, scarf_y=276.0, accent="#dc2626", trim="#16a34a")
+            if any(k in text for k in ("tangrowth", "c-465-", "dubwool", "c-832-")):
+                return winter_attire_overlay(hat_y=102.0, hat_scale=0.98, scarf_y=316.0, accent="#dc2626", trim="#16a34a")
+            return winter_attire_overlay(hat_y=124.0, hat_scale=0.94, scarf_y=None, accent="#dc2626", trim="#16a34a")
+        except Exception:
+            return (
+                '<g>'
+                '<path d="M196,136 Q252,58 318,124 L298,140 Z" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>'
+                '<rect x="190" y="128" width="128" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/>'
+                '<circle cx="322" cy="124" r="14" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/>'
+                '</g>'
+            )
 
     if "fiesta" in text or "party" in text or "jan" in text or "cake" in text or "tarta" in text or "anniversary" in text:
         return (
@@ -877,7 +890,10 @@ def build_species_body_svg(dex: int, uid: str, c1: str, c2: str, c3: str, eye: s
 
 
 # Dynamically load modular batch packs from scripts/v4_batches/batch_*.py
+# AND high-craft v4.3+ upgrade packs from scripts/v4_batches/v43_*.py
 _EXTRA_BODY_BUILDERS: List[Tuple[int, int, Callable[[int, str, str, str, str], List[str]]]] = []
+_V43_BODY_BUILDERS: List[Callable[[int, str, str, str, str], Optional[List[str]]]] = []
+_V43_FORM_BUILDERS: List[Callable[[str, str, str, str, str, bool], Optional[List[str]]]] = []
 
 
 def _load_modular_batches() -> None:
@@ -902,11 +918,30 @@ def _load_modular_batches() -> None:
             elif attr_name.startswith("build_body_"):
                 _EXTRA_BODY_BUILDERS.append((lo, hi, getattr(mod, attr_name)))
 
+    # Load v4.3+ curated quality upgrades (always take priority over legacy batch stubs)
+    for py in sorted(batches_dir.glob("v43_*.py")):
+        mod = importlib.import_module(f"v4_batches.{py.stem}")
+        for attr_name in dir(mod):
+            if attr_name.startswith("V43_PALETTE_OVERRIDES"):
+                for dex_k, ov_pal in getattr(mod, attr_name).items():
+                    if dex_k in SPECIES_BATCH_1:
+                        SPECIES_BATCH_1[dex_k] = {**SPECIES_BATCH_1[dex_k], **ov_pal}
+            elif attr_name.startswith("V43_FORM_OVERRIDES"):
+                REGIONAL_FORM_OVERRIDES.update(getattr(mod, attr_name))
+            elif attr_name.startswith("build_v43_") and attr_name.endswith("_body"):
+                _V43_BODY_BUILDERS.append(getattr(mod, attr_name))
+            elif attr_name.startswith("build_v43_") and attr_name.endswith("_form"):
+                _V43_FORM_BUILDERS.append(getattr(mod, attr_name))
+
 
 _load_modular_batches()
 
 
 def build_species_body_svg_all(dex: int, uid: str, c1: str, c2: str, c3: str, eye: str) -> List[str]:
+    for fn in _V43_BODY_BUILDERS:
+        res = fn(dex, c1, c2, c3, eye)
+        if res:
+            return res
     if dex <= 50:
         return build_species_body_svg(dex, uid, c1, c2, c3, eye)
     for lo, hi, fn in _EXTRA_BODY_BUILDERS:
@@ -950,8 +985,8 @@ def render_svg(
     form_id: Optional[str] = None,
 ) -> str:
     if palette_override is not None:
-        # Preserve explicit bespoke palettes for Vivillon, Alcremie, Magearna Original (Ultra Ball shiny), Unown
-        if form_id and form_id in _FORM_POKEAPI_IDS and not form_id.startswith(("f-666-", "f-869-", "f-801-", "f-201-")):
+        # Preserve explicit bespoke palettes for Vivillon, Alcremie, Magearna Original (Ultra Ball shiny), Unown, and curated v4.3 forms
+        if form_id and form_id in _FORM_POKEAPI_IDS and not form_id.startswith(("f-666-", "f-869-", "f-801-", "f-201-")) and not REGIONAL_FORM_OVERRIDES.get(form_id, {}).get("curated"):
             ov_full = REGIONAL_FORM_OVERRIDES.get(form_id, {})
             np_fb = ov_full.get("np", spec["np"])
             sp_fb = ov_full.get("sp", spec["sp"])
@@ -960,25 +995,36 @@ def render_svg(
         else:
             pal = palette_override
     else:
-        if form_id and form_id in _FORM_POKEAPI_IDS and not form_id.startswith(("f-666-", "f-869-", "f-801-", "f-201-")):
+        if spec.get("curated") and not form_id:
+            pal = spec["sp"] if shiny else spec["np"]
+        elif form_id and form_id in _FORM_POKEAPI_IDS and not form_id.startswith(("f-666-", "f-869-", "f-801-", "f-201-")):
             np_auth, sp_auth = _resolve_authentic_pair(_FORM_POKEAPI_IDS[form_id], spec["np"], spec["sp"])
+            pal = sp_auth if shiny else np_auth
         else:
             np_auth, sp_auth = _resolve_authentic_pair(dex, spec["np"], spec["sp"])
-        pal = sp_auth if shiny else np_auth
+            pal = sp_auth if shiny else np_auth
     bg, c1, c2, c3, eye = pal
     sc = spec["sc"]
 
     shapes = None
     if form_id:
-        try:
-            from v4_batches.form_silhouettes import build_form_silhouette
-            shapes = build_form_silhouette(form_id, c1, c2, c3, eye, shiny=shiny)
-        except Exception:
-            shapes = None
+        for fn in _V43_FORM_BUILDERS:
+            res = fn(form_id, c1, c2, c3, eye, shiny)
+            if res:
+                shapes = res
+                break
+        if shapes is None:
+            try:
+                from v4_batches.form_silhouettes import build_form_silhouette
+                shapes = build_form_silhouette(form_id, c1, c2, c3, eye, shiny=shiny)
+            except Exception:
+                shapes = None
     if shapes is None:
         shapes = build_species_body_svg_all(dex, uid, c1, c2, c3, eye)
-        if extra_overlay_svg:
-            shapes.append(extra_overlay_svg)
+    else:
+        shapes = list(shapes)
+    if extra_overlay_svg:
+        shapes.append(extra_overlay_svg)
 
     sparkle = (
         '<g fill="#fde047" opacity="0.92">'
@@ -1033,8 +1079,6 @@ def load_forms_in_range(start: int, end: int) -> List[dict]:
             "paldea"
         )
         for v in g["v"]:
-            if v.get("r") == native_region or v["id"].endswith(f"-{native_region}"):
-                continue
             out.append({"dexId": dex, "pokemonName": g["p"], "formId": v["id"], "label": v["l"]})
 
     # Include all 28 Unown letters (#201)
@@ -1091,21 +1135,55 @@ def load_forms_in_range(start: int, end: int) -> List[dict]:
 
 def load_costumes_in_range(start: int, end: int) -> List[dict]:
     src = COSTUMES_TS.read_text(encoding="utf-8")
+    out: List[dict] = []
+    seen_ids = set()
+
     m = re.search(r"const RAW_COSTUMES: RawCostume\[\] = (\[.*?\]);", src, re.S)
-    if not m:
-        return []
-    items = json.loads(m.group(1))
-    return [
-        {
-            "dexId": int(c["d"]),
-            "pokemonName": c["p"],
-            "costumeId": c["id"],
-            "costumeName": c["c"],
-            "eventName": c.get("e", ""),
-        }
-        for c in items
-        if start <= int(c["d"]) <= end
-    ]
+    if m:
+        for c in json.loads(m.group(1)):
+            dex = int(c["d"])
+            cid = c["id"]
+            if start <= dex <= end and cid not in seen_ids:
+                seen_ids.add(cid)
+                out.append({
+                    "dexId": dex,
+                    "pokemonName": c["p"],
+                    "costumeId": cid,
+                    "costumeName": c["c"],
+                    "eventName": c.get("e", ""),
+                })
+
+    # Also load manually appended CostumeItem arrays (e.g. WINTER_2026_COSTUMES)
+    for block in re.finditer(
+        r"\{\s*id:\s*'([^']+)'\s*,\s*dexId:\s*(\d+)\s*,\s*pokemonName:\s*'([^']+)'\s*,\s*costumeName:\s*'([^']+)'\s*,\s*eventHint:\s*'([^']+)'",
+        src,
+        re.S,
+    ):
+        cid, dex_s, pname, cname, ev = block.groups()
+        dex = int(dex_s)
+        if start <= dex <= end and cid not in seen_ids:
+            seen_ids.add(cid)
+            out.append({
+                "dexId": dex,
+                "pokemonName": pname,
+                "costumeId": cid,
+                "costumeName": cname,
+                "eventName": ev,
+            })
+    return out
+
+
+def _detect_regional_form_for_costume(dex: int, costume_id: str, pokemon_name: str) -> Optional[str]:
+    low = f"{costume_id} {pokemon_name}".lower()
+    if "paldea" in low:
+        return f"f-{dex}-paldea"
+    if "galar" in low:
+        return f"f-{dex}-galar"
+    if "alola" in low:
+        return f"f-{dex}-alola"
+    if "hisui" in low:
+        return f"f-{dex}-hisui"
+    return None
 
 
 def main() -> int:
@@ -1200,16 +1278,22 @@ def main() -> int:
             continue
         cid = c["costumeId"]
         overlay = build_costume_overlay_svg(cid, c["costumeName"], c["eventName"])
+        reg_fid = _detect_regional_form_for_costume(dex, cid, c["pokemonName"])
+        reg_ov = REGIONAL_FORM_OVERRIDES.get(reg_fid, {}) if reg_fid else {}
         for shiny in (False, True):
             variant = "shiny" if shiny else "normal"
             uid = f"c_{cid.replace('-', '_')}_{'s' if shiny else 'n'}"
+            reg_pal = reg_ov.get("sp" if shiny else "np") if reg_ov else None
+            reg_extra = reg_ov.get("extra_svg", "") if reg_ov else ""
             svg = render_svg(
                 dex,
                 spec,
                 shiny=shiny,
                 uid=uid,
                 label_text=f"#{dex:03d} {c['pokemonName']} - {c['costumeName']}{' Shiny' if shiny else ''}",
-                extra_overlay_svg=overlay,
+                palette_override=reg_pal,
+                extra_overlay_svg=f"{reg_extra}{overlay}",
+                form_id=reg_fid,
             )
             ET.fromstring(svg)
             (COSTUMES_DIR / f"{cid}-{variant}.svg").write_text(svg, encoding="utf-8")

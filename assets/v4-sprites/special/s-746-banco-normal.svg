@@ -8,9 +8,21 @@
   <circle cx="256" cy="264" r="220" fill="url(#s_746_banco_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g>
-    <polygon points="344,256 454,156 424,256 454,356" fill="#1d4ed8" stroke="#0f172a" stroke-width="10"/>
-    <ellipse cx="222" cy="264" rx="138" ry="96" fill="#1d4ed8" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="164" cy="236" r="28" fill="#38bdf8" stroke="#0f172a" stroke-width="6"/><circle cx="164" cy="236" r="12" fill="#fff"/>
+    <path d="M332,256 L456,138 L428,256 L456,374 L332,286 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M214,174 C242,108 312,108 326,184 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M222,346 C248,402 312,396 324,334 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M58,266 C66,158 214,132 346,186 C382,226 382,306 346,346 C214,398 76,372 58,266 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="9.5" stroke-linejoin="round"/>
+    <ellipse cx="186.0" cy="182.0" rx="46.0" ry="16.0" fill="#ffffff" opacity="0.28" transform="rotate(-12.0 186.0 182.0)"/>
+    <path d="M364,242 C382,298 344,358 236,374 C298,358 354,312 358,248 Z" fill="#000000" opacity="0.20"/>
+    <path d="M218,222 L268,202 L256,246 Z M278,242 L334,222 L318,268 Z M228,288 L286,274 L274,316 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M168,186 Q236,214 314,196 M174,336 Q244,312 318,326" fill="none" stroke="#f8fafc" stroke-width="6.5" stroke-linecap="round" opacity="0.85"/>
+    <path d="M64,274 L178,296 L158,342 C112,340 76,314 64,274 Z" fill="#0f172a" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="78,280 96,308 112,286 128,316 144,292 162,318 172,296" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M196,296 C158,348 164,394 218,386 L246,334 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <circle cx="144" cy="236" r="34" fill="#38bdf8" stroke="#0f172a" stroke-width="7"/>
+    <circle cx="144" cy="236" r="20" fill="#67e8f9"/>
+    <circle cx="144" cy="236" r="9" fill="#ffffff"/>
+    <circle cx="132" cy="222" r="5" fill="#ffffff"/>
   </g>
   
 </svg>

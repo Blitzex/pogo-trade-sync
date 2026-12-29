@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#121 Mega Starmie">
   <defs>
     <radialGradient id="m_121_mega_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#2e2e3f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#2e2e3f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#31213f" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#31213f" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#m_121_mega_n_bg)"/>
@@ -10,9 +10,9 @@
   <g>
     <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
     <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
-    <circle cx="122" cy="186" r="24" fill="#d13361" stroke="#0f172a" stroke-width="6"/><circle cx="390" cy="186" r="24" fill="#d13361" stroke="#0f172a" stroke-width="6"/>
-    <circle cx="256" cy="112" r="26" fill="#eacc20" stroke="#0f172a" stroke-width="6"/>
-    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="256,74 292,190 412,198 318,274 352,394 256,324 160,394 194,274 100,198 220,190" transform="rotate(36 256 256)" fill="#d13361" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><polygon points="256,84 294,196 410,204 318,276 350,390 256,322 162,390 194,276 102,204 218,196" fill="#8d8ee5" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><polygon points="256,196 310,256 256,316 202,256" fill="#eacc20" stroke="#0f172a" stroke-width="7"/><polygon points="256,216 290,256 256,296 222,256" fill="#d13361" stroke="#0f172a" stroke-width="5"/><circle cx="256" cy="256" r="24" fill="#8d8ee5" stroke="#0f172a" stroke-width="5"/></g>
+    <circle cx="122" cy="186" r="24" fill="#dc2626" stroke="#0f172a" stroke-width="6"/><circle cx="390" cy="186" r="24" fill="#dc2626" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="256" cy="112" r="26" fill="#facc15" stroke="#0f172a" stroke-width="6"/>
+    <g transform="translate(256,272) scale(0.88) translate(-256,-256)"><polygon points="256,436 214,322 96,318 190,246 156,130 256,198 356,130 322,246 416,318 298,322" fill="#a855f7" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/><polygon points="256,436 256,260 298,322" fill="#000000" opacity="0.24"/><polygon points="416,318 256,260 322,246" fill="#000000" opacity="0.22"/><polygon points="256,74 298,194 426,198 324,274 360,398 256,326 152,398 188,274 86,198 214,194" fill="#a855f7" stroke="#0f172a" stroke-width="9.5" stroke-linejoin="round"/><polygon points="256,74 256,256 298,194" fill="#000000" opacity="0.20"/><polygon points="426,198 256,256 324,274" fill="#000000" opacity="0.22"/><polygon points="360,398 256,256 256,326" fill="#000000" opacity="0.24"/><polygon points="86,198 256,256 214,194" fill="#38bdf8" opacity="0.32"/><polygon points="256,74 256,256 214,194" fill="#38bdf8" opacity="0.28"/><polygon points="256,178 278,208 314,198 304,234 334,256 304,278 314,314 278,304 256,334 234,304 198,314 208,278 178,256 208,234 198,198 234,208" fill="#facc15" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><polygon points="256,204 296,232 296,280 256,308 216,280 216,232" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><polygon points="256,216 284,238 284,274 256,296 228,274 228,238" fill="#ffffff" opacity="0.22"/><ellipse cx="242.0" cy="236.0" rx="14.0" ry="8.0" fill="#ffffff" opacity="0.62" transform="rotate(-30.0 242.0 236.0)"/><circle cx="272" cy="272" r="5" fill="#ffffff" opacity="0.72"/></g>
   </g>
   
 </svg>

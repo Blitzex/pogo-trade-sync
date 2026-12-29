@@ -1,20 +1,97 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer sada">
   <defs>
-    <radialGradient id="tr_sada_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3d201c" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3d201c" stop-opacity="0.0"/>
+    <radialGradient id="tr_sada_bg" cx="50%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#70281f"/>
+      <stop offset="76%" stop-color="#240b09"/>
+      <stop offset="100%" stop-color="#050811"/>
     </radialGradient>
+    <linearGradient id="tr_sada_skin" x1="25%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#d18e64"/>
+      <stop offset="78%" stop-color="#d18e64"/>
+      <stop offset="100%" stop-color="#a6643c"/>
+    </linearGradient>
+    <linearGradient id="tr_sada_hair" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#945c36"/>
+      <stop offset="32%" stop-color="#5c361c"/>
+      <stop offset="100%" stop-color="#381e0c"/>
+    </linearGradient>
+    <linearGradient id="tr_sada_outfit" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="tr_sada_eye" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="40%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+    <clipPath id="tr_sada_clip">
+      <circle cx="256" cy="256" r="228"/>
+    </clipPath>
   </defs>
-  <circle cx="256" cy="256" r="228" fill="url(#tr_sada_bg)"/>
-  <g>
-    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="212,332 256,396 300,332" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <path d="M148,216 C136,316 176,368 256,368 C336,368 376,316 364,216 Z" fill="#78350f" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="256" cy="222" r="88" fill="#e2a982" stroke="#0f172a" stroke-width="10"/>
-    <path d="M164,206 C164,112 348,112 348,206 C306,182 206,182 164,206 Z" fill="#78350f" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="222" cy="232" r="11" fill="#0f172a"/><circle cx="290" cy="232" r="11" fill="#0f172a"/>
-    <circle cx="218" cy="228" r="4" fill="#fff"/><circle cx="286" cy="228" r="4" fill="#fff"/>
-    <path d="M234,274 Q256,292 278,274" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
-    <polygon points="222,346 234,376 246,346" fill="#f8fafc" stroke="#0f172a" stroke-width="4"/><polygon points="266,346 278,376 290,346" fill="#f8fafc" stroke="#0f172a" stroke-width="4"/>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_sada_bg)" stroke="#fb923c" stroke-opacity="0.58" stroke-width="7"/>
+  <g clip-path="url(#tr_sada_clip)">
+    <path d="M24,188 L272,0 L376,0 L24,296 Z" fill="#ffffff" opacity="0.045"/>
+    <circle cx="256" cy="256" r="204" fill="none" stroke="#fb923c" stroke-width="2.5" opacity="0.22"/>
+    <polygon points="256,48 420,146 420,336 256,434 92,336 92,146" fill="none" stroke="#fb923c" stroke-width="3" opacity="0.24"/>
+    <polygon points="108,136 122,154 108,172 94,154" fill="#fb923c" opacity="0.42"/>
+    <polygon points="406,144 418,160 406,176 394,160" fill="#ffffff" opacity="0.32"/>
+    <path d="M138,198 C110,256 140,304 114,362 C108,396 140,428 182,434 L330,434 C372,428 404,396 398,362 C372,304 402,256 374,198 Z" fill="#381e0c" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M154,210 C134,264 156,306 134,360 C132,390 160,414 194,420 L318,420 C352,414 380,390 378,360 C356,306 378,264 358,210 Z" fill="url(#tr_sada_hair)"/>
+    <path d="M148,286 Q164,322 146,368 M364,286 Q348,322 366,368" fill="none" stroke="#945c36" stroke-width="4" opacity="0.38" stroke-linecap="round"/>
+    <path d="M114,456 C118,356 162,316 214,316 L298,316 C350,316 394,356 398,456 Z" fill="url(#tr_sada_outfit)" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M119,452 C124,374 156,338 196,326 L180,452 Z" fill="#cbd5e1" opacity="0.55"/>
+    <path d="M393,452 C388,374 356,338 316,326 L332,452 Z" fill="#cbd5e1" opacity="0.55"/>
+    <path d="M164,374 Q172,408 168,446 M348,374 Q340,408 344,446" fill="none" stroke="#0f172a" stroke-width="3.5" opacity="0.28" stroke-linecap="round"/>
+    <path d="M138,356 Q168,324 202,320" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.32" stroke-linecap="round"/>
+    <path d="M374,356 Q344,324 310,320" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.2" stroke-linecap="round"/>
+    <polygon points="202,316 256,442 310,316" fill="#b91c1c" stroke="#0f172a" stroke-width="5.5"/>
+    <path d="M202,318 L178,374 L220,392 L246,448 M310,318 L334,374 L292,392 L266,448" fill="none" stroke="#0f172a" stroke-width="5.5"/>
+    <path d="M214,342 Q256,356 298,342" fill="none" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
+    <polygon points="220,344 230,378 240,344" fill="#fefce8" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+    <polygon points="246,350 256,390 266,350" fill="#fefce8" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+    <polygon points="272,344 282,378 292,344" fill="#fefce8" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+    <rect x="235" y="294" width="42" height="46" rx="14" fill="#d18e64" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M238,298 Q256,326 274,298 L274,318 Q256,334 238,318 Z" fill="#a6643c"/>
+    <ellipse cx="166" cy="242" rx="14" ry="20" fill="#d18e64" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M161,234 Q168,242 162,250" fill="none" stroke="#a6643c" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="346" cy="242" rx="14" ry="20" fill="#d18e64" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M351,234 Q344,242 350,250" fill="none" stroke="#a6643c" stroke-width="4" stroke-linecap="round"/>
+    <path d="M172,212 C172,144 340,144 340,212 C340,254 328,284 300,304 C282,316 268,318 256,318 C244,318 230,316 212,304 C184,284 172,254 172,212 Z" fill="url(#tr_sada_skin)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M174,196 Q256,214 338,196 L338,214 Q256,226 174,214 Z" fill="#a6643c" opacity="0.34"/>
+    <path d="M335,224 C332,268 306,302 260,312 C296,298 318,268 325,224 Z" fill="#a6643c" opacity="0.28"/>
+    <ellipse cx="216" cy="242" rx="18.5" ry="14.5" fill="#ffffff"/>
+    <path d="M198,231.5 Q216,238.5 234,231.5 L234,225.5 L198,225.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="216" cy="243" rx="12.6" ry="12.2" fill="url(#tr_sada_eye)"/>
+    <ellipse cx="216" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M208.5,251 Q216,256.5 223.5,251" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="210.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="221.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M195,232 Q216,223 236,236" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M204,225 Q216,220 228,225" fill="none" stroke="#a6643c" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M197,234 L190,230" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M206,255.5 Q216,258.5 226,255.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <ellipse cx="296" cy="242" rx="18.5" ry="14.5" fill="#ffffff"/>
+    <path d="M278,231.5 Q296,238.5 314,231.5 L314,225.5 L278,225.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="296" cy="243" rx="12.6" ry="12.2" fill="url(#tr_sada_eye)"/>
+    <ellipse cx="296" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M288.5,251 Q296,256.5 303.5,251" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="290.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="301.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M276,236 Q296,223 317,232" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M284,225 Q296,220 308,225" fill="none" stroke="#a6643c" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M315,234 L322,230" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M286,255.5 Q296,258.5 306,255.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <path d="M196,214 L235,222" stroke="#381e0c" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M316,214 L277,222" stroke="#381e0c" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M255,256 Q260,262 254,267" fill="none" stroke="#a6643c" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M238,282 Q256,294 274,280" fill="none" stroke="#0f172a" stroke-width="4.8" stroke-linecap="round"/>
+    <path d="M249,297 Q256,300 263,297" fill="none" stroke="#a6643c" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
+    <path d="M160,236 C158,132 354,132 352,236 L338,278 L326,200 L296,218 L272,188 L250,218 L220,188 L192,216 L174,278 Z" fill="url(#tr_sada_hair)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M196,164 Q224,148 248,158" fill="none" stroke="#945c36" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M266,158 Q290,148 316,164" fill="none" stroke="#945c36" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <polygon points="164,174 140,130 184,154" fill="#fefce8" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="348,174 372,130 328,154" fill="#fefce8" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M74,162 A216,216 0 0,1 398,94" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.22" stroke-linecap="round"/>
   </g>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#0f172a" stroke-width="8"/>
 </svg>

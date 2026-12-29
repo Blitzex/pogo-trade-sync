@@ -1,16 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#132 Ditto - Primavera 2026 (Estilo A) Shiny">
   <defs>
     <radialGradient id="c_c_132_spring_2026_a_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#2c393f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#2c393f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#162f42" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#162f42" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#c_c_132_spring_2026_a_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <path d="M126,356 C96,318 124,256 154,232 C142,184 190,152 232,174 C264,132 332,148 336,204 C382,216 408,284 378,344 C354,394 156,396 126,356 Z" fill="#91dcfe" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <circle cx="218" cy="248" r="8" fill="#1e293b"/><circle cx="294" cy="248" r="8" fill="#1e293b"/>
-    <path d="M214,274 Q256,304 298,274" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="256" cy="396" rx="146" ry="24" fill="#0284c7" opacity="0.38"/>
+    <path d="M108,358 C88,332 104,296 130,282 C102,262 94,224 122,208 C144,198 164,218 176,230 C172,184 192,148 224,152 C242,154 248,170 258,170 C268,170 278,144 304,152 C334,162 340,198 336,232 C352,216 376,200 396,214 C420,232 406,268 380,284 C408,302 422,338 398,364 C376,388 338,382 308,390 C280,398 232,398 202,388 C166,380 128,384 108,358 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M388,292 C410,322 408,358 380,374 C346,388 290,394 218,388 C294,380 358,364 382,318 Z" fill="#0284c7" opacity="0.62"/>
+    <path d="M188,188 C196,164 222,158 234,174 C222,182 204,192 188,188 Z" fill="#bae6fd" opacity="0.72"/>
+    <ellipse cx="298.0" cy="174.0" rx="22.0" ry="10.0" fill="#ffffff" opacity="0.55" transform="rotate(18.0 298.0 174.0)"/>
+    <ellipse cx="136.0" cy="232.0" rx="14.0" ry="8.0" fill="#ffffff" opacity="0.45" transform="rotate(-28.0 136.0 232.0)"/>
+    <circle cx="152" cy="342" r="10" fill="#bae6fd" opacity="0.52"/>
+    <circle cx="352" cy="342" r="12" fill="#0284c7" opacity="0.48"/>
+    <circle cx="212" cy="244" r="9.5" fill="#0f172a"/>
+    <circle cx="300" cy="244" r="9.5" fill="#0f172a"/>
+    <circle cx="209" cy="240" r="3" fill="#ffffff"/>
+    <circle cx="297" cy="240" r="3" fill="#ffffff"/>
+    <path d="M184,274 Q256,312 328,274" fill="none" stroke="#0f172a" stroke-width="7.5" stroke-linecap="round"/>
+    <path d="M178,268 Q186,278 192,276 M334,268 Q326,278 320,276" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
     <g><polygon points="256,126 204,96 204,154" fill="#3b82f6" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><polygon points="256,126 308,96 308,154" fill="#3b82f6" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="126" r="16" fill="#bae6fd" stroke="#0f172a" stroke-width="6"/></g>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>

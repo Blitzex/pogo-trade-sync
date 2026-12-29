@@ -1,19 +1,94 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer oak">
   <defs>
-    <radialGradient id="tr_oak_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#332c24" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#332c24" stop-opacity="0.0"/>
+    <radialGradient id="tr_oak_bg" cx="50%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#574936"/>
+      <stop offset="76%" stop-color="#1c1712"/>
+      <stop offset="100%" stop-color="#050811"/>
     </radialGradient>
+    <linearGradient id="tr_oak_skin" x1="25%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#edc099"/>
+      <stop offset="78%" stop-color="#edc099"/>
+      <stop offset="100%" stop-color="#c49066"/>
+    </linearGradient>
+    <linearGradient id="tr_oak_hair" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="32%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="tr_oak_outfit" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="tr_oak_eye" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="40%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <clipPath id="tr_oak_clip">
+      <circle cx="256" cy="256" r="228"/>
+    </clipPath>
   </defs>
-  <circle cx="256" cy="256" r="228" fill="url(#tr_oak_bg)"/>
-  <g>
-    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="212,332 256,396 300,332" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <circle cx="256" cy="222" r="88" fill="#f0c49a" stroke="#0f172a" stroke-width="10"/>
-    <path d="M164,206 C164,112 348,112 348,206 C306,182 206,182 164,206 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="222" cy="232" r="11" fill="#0f172a"/><circle cx="290" cy="232" r="11" fill="#0f172a"/>
-    <circle cx="218" cy="228" r="4" fill="#fff"/><circle cx="286" cy="228" r="4" fill="#fff"/>
-    <path d="M234,274 Q256,292 278,274" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
-    <rect x="242" y="344" width="28" height="58" rx="8" fill="#dc2626" stroke="#0f172a" stroke-width="5"/>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_oak_bg)" stroke="#fbbf24" stroke-opacity="0.58" stroke-width="7"/>
+  <g clip-path="url(#tr_oak_clip)">
+    <path d="M24,188 L272,0 L376,0 L24,296 Z" fill="#ffffff" opacity="0.045"/>
+    <circle cx="256" cy="256" r="204" fill="none" stroke="#fbbf24" stroke-width="2.5" opacity="0.22"/>
+    <circle cx="256" cy="236" r="172" fill="none" stroke="#fbbf24" stroke-width="2.5" opacity="0.22"/>
+    <line x1="60" y1="236" x2="112" y2="236" stroke="#fbbf24" stroke-width="3" opacity="0.26"/>
+    <line x1="400" y1="236" x2="452" y2="236" stroke="#fbbf24" stroke-width="3" opacity="0.26"/>
+    <circle cx="110" cy="144" r="6" fill="#fbbf24" opacity="0.55"/>
+    <circle cx="404" cy="144" r="6" fill="#fbbf24" opacity="0.55"/>
+    <path d="M114,456 C118,356 162,316 214,316 L298,316 C350,316 394,356 398,456 Z" fill="url(#tr_oak_outfit)" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M119,452 C124,374 156,338 196,326 L180,452 Z" fill="#cbd5e1" opacity="0.55"/>
+    <path d="M393,452 C388,374 356,338 316,326 L332,452 Z" fill="#cbd5e1" opacity="0.55"/>
+    <path d="M164,374 Q172,408 168,446 M348,374 Q340,408 344,446" fill="none" stroke="#0f172a" stroke-width="3.5" opacity="0.28" stroke-linecap="round"/>
+    <path d="M138,356 Q168,324 202,320" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.32" stroke-linecap="round"/>
+    <path d="M374,356 Q344,324 310,320" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.2" stroke-linecap="round"/>
+    <polygon points="214,316 256,434 298,316" fill="#be123c" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M224,318 L244,348 L256,336 L268,348 L288,318" fill="#be123c" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/><line x1="256" y1="336" x2="256" y2="386" stroke="#0f172a" stroke-width="4"/><circle cx="256" cy="356" r="3.5" fill="#f8fafc"/><circle cx="256" cy="374" r="3.5" fill="#f8fafc"/>
+    <polygon points="214,316 180,368 218,386 256,430 226,356" fill="#f8fafc" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
+    <polygon points="298,316 332,368 294,386 256,430 286,356" fill="#f8fafc" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
+    <rect x="292" y="394" width="38" height="28" rx="4" fill="#e2e8f0" stroke="#0f172a" stroke-width="3.5"/><line x1="302" y1="382" x2="302" y2="396" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/><line x1="312" y1="384" x2="312" y2="396" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+    <rect x="235" y="294" width="42" height="46" rx="14" fill="#edc099" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M238,298 Q256,326 274,298 L274,318 Q256,334 238,318 Z" fill="#c49066"/>
+    <ellipse cx="166" cy="242" rx="14" ry="20" fill="#edc099" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M161,234 Q168,242 162,250" fill="none" stroke="#c49066" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="346" cy="242" rx="14" ry="20" fill="#edc099" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M351,234 Q344,242 350,250" fill="none" stroke="#c49066" stroke-width="4" stroke-linecap="round"/>
+    <path d="M172,212 C172,144 340,144 340,212 C340,254 328,284 300,304 C282,316 268,318 256,318 C244,318 230,316 212,304 C184,284 172,254 172,212 Z" fill="url(#tr_oak_skin)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M174,196 Q256,214 338,196 L338,214 Q256,226 174,214 Z" fill="#c49066" opacity="0.34"/>
+    <path d="M335,224 C332,268 306,302 260,312 C296,298 318,268 325,224 Z" fill="#c49066" opacity="0.28"/>
+    <path d="M194,264 Q198,274 206,278 M318,264 Q314,274 306,278" fill="none" stroke="#c49066" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M236,192 Q256,188 276,192" fill="none" stroke="#c49066" stroke-width="3" opacity="0.6" stroke-linecap="round"/>
+    <ellipse cx="216" cy="242" rx="18.5" ry="16.5" fill="#ffffff"/>
+    <path d="M198,229.5 Q216,236.5 234,229.5 L234,223.5 L198,223.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="216" cy="243" rx="12.6" ry="13.8" fill="url(#tr_oak_eye)"/>
+    <ellipse cx="216" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M208.5,251 Q216,256.5 223.5,251" fill="none" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="210.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="221.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M196,236 Q216,221 236,236" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M204,225 Q216,220 228,225" fill="none" stroke="#c49066" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M206,257.5 Q216,260.5 226,257.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <ellipse cx="296" cy="242" rx="18.5" ry="16.5" fill="#ffffff"/>
+    <path d="M278,229.5 Q296,236.5 314,229.5 L314,223.5 L278,223.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="296" cy="243" rx="12.6" ry="13.8" fill="url(#tr_oak_eye)"/>
+    <ellipse cx="296" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M288.5,251 Q296,256.5 303.5,251" fill="none" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="290.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="301.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M276,236 Q296,221 316,236" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M284,225 Q296,220 308,225" fill="none" stroke="#c49066" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M286,257.5 Q296,260.5 306,257.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <path d="M196,215 Q216,208 235,215" fill="none" stroke="#64748b" stroke-width="7.2" stroke-linecap="round"/>
+    <path d="M277,215 Q296,208 316,215" fill="none" stroke="#64748b" stroke-width="7.2" stroke-linecap="round"/>
+    <path d="M255,256 Q260,262 254,267" fill="none" stroke="#c49066" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M238,280 Q256,295 274,280" fill="none" stroke="#0f172a" stroke-width="4.8" stroke-linecap="round"/>
+    <path d="M249,297 Q256,300 263,297" fill="none" stroke="#c49066" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
+    <path d="M158,228 C150,152 184,116 226,126 C244,110 268,110 286,126 C328,116 362,152 354,228 L340,248 L334,190 Q288,162 256,174 Q224,162 178,190 L172,248 Z" fill="url(#tr_oak_hair)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M196,156 Q226,142 250,154 M262,154 Q286,142 316,156" fill="none" stroke="#475569" stroke-width="4" opacity="0.55" stroke-linecap="round"/>
+    <path d="M196,164 Q224,148 248,158" fill="none" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M266,158 Q290,148 316,164" fill="none" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M74,162 A216,216 0 0,1 398,94" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.22" stroke-linecap="round"/>
   </g>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#0f172a" stroke-width="8"/>
 </svg>

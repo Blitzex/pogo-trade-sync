@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#706 Goodra (Kalos) Shiny">
+  <defs>
+    <radialGradient id="f_f_706_kalos_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3f3d2a" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3d2a" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_706_kalos_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
+    <path d="M276,348 C356,374 432,334 436,262 C434,218 394,202 372,226 C358,248 378,278 354,300 C332,316 304,316 280,312 Z" fill="#fef08a" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M294,352 C360,370 422,336 432,282 C408,314 362,338 302,330 Z" fill="#fb923c" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
+    <circle cx="388" cy="272" r="13" fill="#4ade80" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="352" cy="322" r="14" fill="#4ade80" stroke="#0f172a" stroke-width="4"/>
+    <path d="M214,132 C174,82 114,76 86,108 C108,118 144,124 196,154 Z" fill="#fef08a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M262,126 C294,76 346,72 372,102 C348,114 316,122 276,148 Z" fill="#fef08a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M180,342 L170,408 L216,412 L228,354 Z" fill="#fef08a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M266,342 L278,408 L236,412 L228,354 Z" fill="#fef08a" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M192,202 C164,258 158,352 232,374 C306,368 318,286 288,210 Z" fill="#fef08a" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M180,312 C202,296 226,316 248,300 C270,288 286,310 302,302 C298,348 268,370 232,372 C196,370 174,344 180,312 Z" fill="#fb923c" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M284,222 C310,276 300,348 242,368 C276,348 292,292 278,226 Z" fill="#000000" opacity="0.16"/>
+    <path d="M190,236 C144,230 112,248 112,272 C122,286 142,274 148,290 C162,294 176,274 196,266 Z" fill="#fef08a" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M278,236 C318,236 348,256 344,278 C332,290 318,278 308,292 C294,292 286,274 274,266 Z" fill="#fef08a" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <ellipse cx="236" cy="170" rx="52" ry="46" fill="#fef08a" stroke="#0f172a" stroke-width="8"/>
+    <path d="M214,210 C220,232 232,232 236,214 C244,228 256,226 258,210" fill="#fef08a" stroke="#0f172a" stroke-width="5.5" stroke-linecap="round"/>
+    <ellipse cx="218.0" cy="146.0" rx="18.0" ry="9.0" fill="#ffffff" opacity="0.30" transform="rotate(-20.0 218.0 146.0)"/>
+    <circle cx="198" cy="184" r="10" fill="#4ade80" stroke="#0f172a" stroke-width="3.5"/>
+    <circle cx="274" cy="184" r="10" fill="#4ade80" stroke="#0f172a" stroke-width="3.5"/>
+    <ellipse cx="216.0" cy="166.0" rx="10.5" ry="12.1" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="216.0" cy="167.0" rx="7.1" ry="8.6" fill="#16a34a"/>
+    <circle cx="216.0" cy="167.0" r="3.6" fill="#0f172a"/>
+    <circle cx="212.6" cy="162.2" r="2.9" fill="#ffffff"/>
+    <circle cx="218.9" cy="170.0" r="1.8" fill="#ffffff" opacity="0.88"/>
+    <ellipse cx="256.0" cy="166.0" rx="10.5" ry="12.1" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="256.0" cy="167.0" rx="7.1" ry="8.6" fill="#16a34a"/>
+    <circle cx="256.0" cy="167.0" r="3.6" fill="#0f172a"/>
+    <circle cx="252.6" cy="162.2" r="2.9" fill="#ffffff"/>
+    <circle cx="258.9" cy="170.0" r="1.8" fill="#ffffff" opacity="0.88"/>
+    <path d="M222,190 Q236,202 250,190" fill="none" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

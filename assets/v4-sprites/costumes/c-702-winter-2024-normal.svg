@@ -1,19 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#702 Dedenne - Traje festivo (Invierno 2024)">
   <defs>
     <radialGradient id="c_c_702_winter_2024_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3314" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3314" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3d2416" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d2416" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#c_c_702_winter_2024_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <circle cx="168" cy="156" r="42" fill="#feb700" stroke="#0f172a" stroke-width="9"/><circle cx="344" cy="156" r="42" fill="#feb700" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="256" cy="276" r="108" fill="#feb700" stroke="#0f172a" stroke-width="10"/>
-    <ellipse cx="256" cy="316" rx="68" ry="48" fill="#fcf8a7"/>
-    <circle cx="196" cy="264" r="20" fill="#93343a" stroke="#0f172a" stroke-width="5"/><circle cx="316" cy="264" r="20" fill="#93343a" stroke="#0f172a" stroke-width="5"/>
-    <circle cx="224" cy="236" r="12" fill="#1e293b"/><circle cx="288" cy="236" r="12" fill="#1e293b"/>
-    <g><path d="M196,136 Q252,58 318,124 L298,140 Z" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><rect x="190" y="128" width="128" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><circle cx="322" cy="124" r="14" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/></g>
+    <path d="M312,344 C382,354 426,306 410,256 C394,226 356,238 360,266" fill="none" stroke="#0f172a" stroke-width="18" stroke-linecap="round"/>
+    <path d="M312,344 C382,354 426,306 410,256 C394,226 356,238 360,266" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+    <polygon points="360,266 340,256 354,284 378,274" fill="#f97316" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
+    <ellipse cx="212" cy="392" rx="30" ry="18" fill="#f97316" stroke="#0f172a" stroke-width="7.5"/>
+    <ellipse cx="300" cy="392" rx="30" ry="18" fill="#f97316" stroke="#0f172a" stroke-width="7.5"/>
+    <circle cx="164" cy="154" r="46" fill="#1e293b" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="348" cy="154" r="46" fill="#1e293b" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="168" cy="160" r="28" fill="#fef3c7" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="344" cy="160" r="28" fill="#fef3c7" stroke="#0f172a" stroke-width="5"/>
+    <path d="M158,278 C152,202 184,156 256,156 C328,156 360,202 354,278 C350,352 316,392 256,394 C196,392 162,352 158,278 Z" fill="#f97316" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="336" rx="58" ry="48" fill="#fef3c7" stroke="#0f172a" stroke-width="5.5"/>
+    <ellipse cx="256" cy="252" rx="46" ry="26" fill="#fef3c7" stroke="#0f172a" stroke-width="4.5"/>
+    <path d="M344,226 C360,286 338,368 256,390 C306,374 338,324 338,230 Z" fill="#000000" opacity="0.18"/>
+    <ellipse cx="222.0" cy="184.0" rx="28.0" ry="12.0" fill="#ffffff" opacity="0.30" transform="rotate(-20.0 222.0 184.0)"/>
+    <ellipse cx="206" cy="316" rx="22" ry="14" transform="rotate(24 206 316)" fill="#f97316" stroke="#0f172a" stroke-width="6.5"/>
+    <ellipse cx="306" cy="316" rx="22" ry="14" transform="rotate(-24 306 316)" fill="#f97316" stroke="#0f172a" stroke-width="6.5"/>
+    <circle cx="192" cy="248" r="22" fill="#ef4444" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="320" cy="248" r="22" fill="#ef4444" stroke="#0f172a" stroke-width="6"/>
+    <path d="M174,244 L118,228 M172,256 L124,270" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+    <path d="M338,244 L394,228 M340,256 L388,270" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+    <ellipse cx="224.0" cy="222.0" rx="12.0" ry="13.8" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="224.0" cy="223.0" rx="8.2" ry="9.8" fill="#1e293b"/>
+    <circle cx="224.0" cy="223.0" r="4.1" fill="#0f172a"/>
+    <circle cx="220.2" cy="217.7" r="3.4" fill="#ffffff"/>
+    <circle cx="227.4" cy="226.6" r="1.8" fill="#ffffff" opacity="0.88"/>
+    <ellipse cx="288.0" cy="222.0" rx="12.0" ry="13.8" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="288.0" cy="223.0" rx="8.2" ry="9.8" fill="#1e293b"/>
+    <circle cx="288.0" cy="223.0" r="4.1" fill="#0f172a"/>
+    <circle cx="284.2" cy="217.7" r="3.4" fill="#ffffff"/>
+    <circle cx="291.4" cy="226.6" r="1.8" fill="#ffffff" opacity="0.88"/>
+    <polygon points="256,236 250,244 262,244" fill="#0f172a"/>
+    <path d="M238,252 Q256,268 274,252" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+    <rect x="250" y="256" width="12" height="9" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="3"/>
+    <g><g transform="translate(256 124.0) scale(0.94) translate(-256 -136)"><path d="M186,136 C194,76 260,50 326,108 L302,138 Z" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><path d="M214,96 Q256,74 294,104" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.32" stroke-linecap="round"/><rect x="178" y="124" width="150" height="26" rx="13" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><circle cx="332" cy="112" r="16" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><ellipse cx="208" cy="128" rx="16" ry="8" transform="rotate(-26 208 128)" fill="#16a34a" stroke="#0f172a" stroke-width="4"/><ellipse cx="232" cy="128" rx="16" ry="8" transform="rotate(24 232 128)" fill="#16a34a" stroke="#0f172a" stroke-width="4"/><circle cx="220" cy="130" r="6.5" fill="#ef4444" stroke="#0f172a" stroke-width="3"/><circle cx="228" cy="135" r="5" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/></g><polygon points="116,130 120,140 130,144 120,148 116,158 112,148 102,144 112,140" fill="#bae6fd" opacity="0.82"/><polygon points="396,120 399,128 407,131 399,134 396,142 393,134 385,131 393,128" fill="#e0f2fe" opacity="0.75"/></g>
   </g>
   
 </svg>

@@ -1,9 +1,16 @@
 """
-Authentic Normal <-> Shiny palette resolver backed by pixel-paired official PokéAPI color clusters.
+Joint Normal <-> Shiny authentic palette verifier & auto-corrector backed by pixel-paired
+official PokéAPI color clusters.
 
-Uses HSV-aware color-role matching so chromatic body parts NEVER collapse onto white/gray
-belly/shading clusters (e.g. Dondozo #977 keeps its real navy/blue body -> shiny white body,
-white belly, and bright blue whiskers/fins -> shiny golden-yellow whiskers/fins!).
+Design principles (v4.3):
+  1. Never muddy or corrupt an already-accurate, vivid curated vector palette (e.g. never
+     turn Shiny Wooper muddy gray, Shiny Mewtwo's green tail dark gray, Shiny Steelix white,
+     or Snorlax's cream belly mud brown).
+  2. Dark charcoal/slate tones (`v < 0.30`) are classified as dark/neutral rather than vivid
+     chromatic colors so `#1e293b` / `#2f3442` correctly match dark/black Pokémon bodies.
+  3. Only override a curated slot when that slot's Normal OR Shiny color genuinely disagrees
+     with EVERY official cluster in the PokéAPI sprite (e.g. invented/placeholder colors or
+     missing Shiny swaps), and only substitute with a high-confidence lit official cluster.
 """
 from __future__ import annotations
 
@@ -53,31 +60,53 @@ def _rgb_dist(a: Tuple[int, int, int], b: Tuple[int, int, int]) -> float:
     return ((2.0 + rm / 256.0) * dr * dr + 4.0 * dg * dg + (2.0 + (255.0 - rm) / 256.0) * db * db) ** 0.5
 
 
+def _classify_color(rgb: Tuple[int, int, int]) -> str:
+    """Broad semantic bucket: dark, light, mid_neutral, or chromatic."""
+    _h, s, v = _to_hsv(rgb)
+    if v < 0.36:
+        return "dark"
+    if s < 0.16:
+        return "light" if v > 0.72 else "mid_neutral"
+    return "chromatic"
+
+
 def _color_role_cost(target_rgb: Tuple[int, int, int], cand_rgb: Tuple[int, int, int]) -> float:
     """
-    Computes HSV-aware semantic color distance (0.0 = exact match, ~0.25 = same hue family,
-    > 0.65 = totally different color family).
-    Strongly penalizes matching a saturated chromatic color (e.g. blue body) to a neutral gray/white
-    or vice versa, while tolerating shading/brightness differences within the same hue!
+    Computes semantic color distance (0.0 = exact match, <= 0.35 = same color family,
+    >= 0.65 = clearly different color family).
+    Correctly treats dark charcoal/slate (`#1e293b`, `#2f3442`) as dark neutral rather than blue.
     """
     th, ts, tv = _to_hsv(target_rgb)
     ch, cs, cv = _to_hsv(cand_rgb)
+    tb = _classify_color(target_rgb)
+    cb = _classify_color(cand_rgb)
 
-    target_neutral = ts < 0.20 or tv < 0.18
-    cand_neutral = cs < 0.20 or cv < 0.18
+    if tb == "dark" and cb == "dark":
+        return abs(tv - cv) * 0.6
+    if tb == "dark" and cb == "mid_neutral" and cv < 0.52:
+        return abs(tv - cv) * 0.9
+    if cb == "dark" and tb == "mid_neutral" and tv < 0.52:
+        return abs(tv - cv) * 0.9
 
-    if target_neutral and cand_neutral:
-        return abs(tv - cv) * 0.9 + abs(ts - cs) * 0.5
+    if tb in ("light", "mid_neutral") and cb in ("light", "mid_neutral"):
+        return abs(tv - cv) * 0.85 + abs(ts - cs) * 0.4
 
-    if target_neutral != cand_neutral:
-        # Never confuse a vivid chromatic color with gray/white/black!
-        return 0.78 + abs(ts - cs) * 0.5 + abs(tv - cv) * 0.3
+    # Cream/off-white (#fef3c7, #fde68a) vs pure/warm white (#f9f7f0)
+    if tb == "chromatic" and tv > 0.88 and ts < 0.28 and cb == "light":
+        return 0.18 + abs(tv - cv) * 0.4
+    if cb == "chromatic" and cv > 0.88 and cs < 0.28 and tb == "light":
+        return 0.18 + abs(tv - cv) * 0.4
 
-    # Both chromatic: circular hue distance (0..0.5) is the dominant factor
+    if (tb == "chromatic") != (cb == "chromatic"):
+        # Allow soft pastel/muted HOME colors (s 0.12..0.28) to match curated chromatic colors moderately
+        if max(ts, cs) < 0.35 and abs(tv - cv) < 0.25:
+            return 0.42
+        return 0.78 + abs(ts - cs) * 0.35 + abs(tv - cv) * 0.3
+
     dh = abs(th - ch)
     if dh > 0.5:
         dh = 1.0 - dh
-    return dh * 2.2 + abs(ts - cs) * 0.35 + abs(tv - cv) * 0.35
+    return dh * 2.1 + abs(ts - cs) * 0.32 + abs(tv - cv) * 0.32
 
 
 def _derive_bg_aura(primary_hex: str) -> str:
@@ -87,15 +116,28 @@ def _derive_bg_aura(primary_hex: str) -> str:
     return _to_hex((int(nr * 255), int(ng * 255), int(nb * 255)))
 
 
-def _boost_dark_vivid(hex_col: str) -> str:
-    """Gently lifts overly dark HOME 3D shading so flat geometric SVG stays crisp and legible."""
+def _lift_vivid(hex_col: str) -> str:
+    """Lifts muddy 3D HOME shading slightly so auto-corrected colors stay clean in flat vector SVG."""
     r, g, b = _parse_hex(hex_col)
     h, s, v = _to_hsv((r, g, b))
-    if s > 0.35 and 0.16 < v < 0.48:
-        v = min(0.68, v * 1.28)
+    if s > 0.22 and 0.18 < v < 0.58:
+        v = min(0.76, v * 1.24)
+        s = min(0.92, s * 1.12)
         nr, ng, nb = colorsys.hsv_to_rgb(h, s, v)
         return _to_hex((int(nr * 255), int(ng * 255), int(nb * 255)))
     return hex_col
+
+
+def _best_cluster_cost(hex_col: str, clusters: List[dict], key: str) -> Tuple[float, int]:
+    rgb = _parse_hex(hex_col)
+    best_cost = 9.9
+    best_idx = 0
+    for idx, cl in enumerate(clusters):
+        c = _color_role_cost(rgb, _parse_hex(cl[key]))
+        if c < best_cost:
+            best_cost = c
+            best_idx = idx
+    return best_cost, best_idx
 
 
 def resolve_authentic_pair(
@@ -104,95 +146,74 @@ def resolve_authentic_pair(
     fallback_sp: Tuple[str, str, str, str, str],
 ) -> Tuple[Tuple[str, str, str, str, str], Tuple[str, str, str, str, str]]:
     """
-    Returns `(authentic_normal_pal, authentic_shiny_pal)` as 5-tuples `(bg, c1, c2, c3, eye)`.
-    Every color comes directly from pixel-paired official Normal & Shiny sprites.
+    Verifies a curated `(fallback_np, fallback_sp)` pair against official PokéAPI pixel-paired
+    Normal & Shiny clusters.
+    - Preserves crisp curated colors whenever they match the official Normal & Shiny color families.
+    - Auto-corrects ONLY slots that genuinely contradict the official sprite (invented/wrong hues
+      or missing Shiny color swaps).
     """
     cache = _load_cache()
     clusters = cache.get(str(pokeapi_id))
     if not clusters or len(clusters) < 2:
         return fallback_np, fallback_sp
 
-    parsed = [
-        (
-            _parse_hex(c["n"]),
-            _parse_hex(c["s"]),
-            _boost_dark_vivid(c["n"]),
-            _boost_dark_vivid(c["s"]),
-            int(c.get("w", 1)),
-            _rgb_dist(_parse_hex(c["n"]), _parse_hex(c["s"])),
-        )
-        for c in clusters
-    ]
+    # Filter out near-black 3D ambient shadow noise when picking replacement clusters
+    lit_clusters = [c for c in clusters if _to_hsv(_parse_hex(c["n"]))[2] >= 0.20] or clusters
 
-    fb_bg, fb_c1, fb_c2, fb_c3, fb_eye = fallback_np
-    used_indices: List[int] = []
+    out_n = list(fallback_np)
+    out_s = list(fallback_sp)
+    used_replacements: List[int] = []
 
-    def pick_cluster(target_hex: str, max_idx: int, max_cost: float, allow_reuse: bool = False) -> int:
-        target_rgb = _parse_hex(target_hex)
-        _, ts, tv = _to_hsv(target_rgb)
-        target_chromatic = ts > 0.30 and tv > 0.28
-        best_i = -1
-        best_cost = 1e9
-        for i in range(min(max_idx, len(parsed))):
-            if not allow_reuse and i in used_indices:
-                continue
-            area_bonus = 0.008 * i
-            cost = _color_role_cost(target_rgb, parsed[i][0]) + area_bonus
-            if cost < best_cost:
-                best_cost = cost
-                best_i = i
-        if best_i >= 0 and best_cost <= max_cost:
-            if best_i not in used_indices:
-                used_indices.append(best_i)
-            return best_i
-        # Fallback: if target is chromatic, prefer strongest unused CHROMATIC cluster (never collapse onto white cloud/belly!)
-        if target_chromatic:
-            for i in range(len(parsed)):
-                if i in used_indices:
+    for slot in (1, 2):
+        fn_hex = fallback_np[slot]
+        fs_hex = fallback_sp[slot]
+
+        # Never overwrite intentional dark/black inner-face, stripe, or hair-tuft accents in slot 2
+        if slot == 2 and _classify_color(_parse_hex(fn_hex)) == "dark":
+            continue
+
+        n_cost, n_idx = _best_cluster_cost(fn_hex, clusters, "n")
+        s_cost, _s_idx = _best_cluster_cost(fs_hex, clusters, "s")
+
+        # Case 1: Curated Normal primary/secondary color is completely absent from official Normal sprite -> replace pair
+        if n_cost > 0.58:
+            chosen = -1
+            for idx, cl in enumerate(lit_clusters):
+                if idx in used_replacements:
                     continue
-                _, cs, cv = _to_hsv(parsed[i][0])
-                if cs >= 0.24 and cv >= 0.22:
-                    used_indices.append(i)
-                    return i
-        for i in range(len(parsed)):
-            if i not in used_indices:
-                used_indices.append(i)
-                return i
-        return 0
+                chosen = idx
+                break
+            if chosen >= 0:
+                used_replacements.append(chosen)
+                out_n[slot] = _lift_vivid(lit_clusters[chosen]["n"])
+                out_s[slot] = _lift_vivid(lit_clusters[chosen]["s"])
+            continue
 
-    # c1 (main body): search across ALL clusters by HSV hue family so huge white clouds (Thundurus/Landorus) never hijack body color!
-    i1 = pick_cluster(fb_c1, max_idx=len(parsed), max_cost=0.56)
-    # c2 (secondary markings/belly/wings): search across all clusters by HSV role
-    i2 = pick_cluster(fb_c2, max_idx=len(parsed), max_cost=0.58)
-    # c3 (accent: fins/whiskers/claws/crest): prefer matching hue, or strongest unused cluster
-    i3 = pick_cluster(fb_c3, max_idx=len(parsed), max_cost=0.56)
+        # Case 2: Curated Normal color IS valid, check if curated Shiny color is completely wrong
+        paired_s_hex = clusters[n_idx]["s"]
+        paired_s_cost = _color_role_cost(_parse_hex(fs_hex), _parse_hex(paired_s_hex))
+        if s_cost > 0.60 and paired_s_cost > 0.55:
+            ps_hsv = _to_hsv(_parse_hex(paired_s_hex))
+            if ps_hsv[2] >= 0.24 or _to_hsv(_parse_hex(clusters[n_idx]["n"]))[2] < 0.25:
+                out_s[slot] = _lift_vivid(paired_s_hex)
 
-    # Eye: keep crisp dark pupils (#0f172a / #1e293b / #334155) intact, otherwise match authentic accent color
-    eye_rgb = _parse_hex(fb_eye)
-    if max(eye_rgb) < 75:
-        n_eye = fb_eye
-        s_eye = fb_eye
-    else:
-        ie = pick_cluster(fb_eye, max_idx=len(parsed), max_cost=0.60, allow_reuse=True)
-        n_eye = parsed[ie][2]
-        s_eye = parsed[ie][3]
-
-    n_c1, s_c1 = parsed[i1][2], parsed[i1][3]
-    n_c2, s_c2 = parsed[i2][2], parsed[i2][3]
-    n_c3, s_c3 = parsed[i3][2], parsed[i3][3]
-
-    # If Normal & Shiny ended up too similar while the real Shiny has a major color shift on another cluster,
-    # surface that authentic shifted cluster into c3 so the Shiny variant is unmistakably accurate!
-    total_shift = (
-        _rgb_dist(_parse_hex(n_c1), _parse_hex(s_c1))
-        + _rgb_dist(_parse_hex(n_c2), _parse_hex(s_c2))
-        + _rgb_dist(_parse_hex(n_c3), _parse_hex(s_c3))
+    # Case 3: Ensure Shiny isn't accidentally identical to Normal when the real Shiny clearly changes!
+    cur_shift = sum(
+        _rgb_dist(_parse_hex(out_n[i]), _parse_hex(out_s[i])) for i in (1, 2, 3)
     )
-    if total_shift < 55.0:
-        best_shift_i = max(range(len(parsed)), key=lambda i: parsed[i][5])
-        if parsed[best_shift_i][5] > 50.0 and best_shift_i not in (i1, i2):
-            n_c3, s_c3 = parsed[best_shift_i][2], parsed[best_shift_i][3]
+    if cur_shift < 36.0:
+        # Find the strongest real shiny shift among lit clusters
+        best_cl = max(
+            lit_clusters,
+            key=lambda cl: _rgb_dist(_parse_hex(cl["n"]), _parse_hex(cl["s"])),
+        )
+        real_shift = _rgb_dist(_parse_hex(best_cl["n"]), _parse_hex(best_cl["s"]))
+        if real_shift >= 65.0:
+            # Apply the real shift to whichever curated slot best matches best_cl["n"]
+            best_slot = min((1, 2, 3), key=lambda i: _color_role_cost(_parse_hex(out_n[i]), _parse_hex(best_cl["n"])))
+            out_s[best_slot] = _lift_vivid(best_cl["s"])
 
-    np_out = (_derive_bg_aura(n_c1), n_c1, n_c2, n_c3, n_eye)
-    sp_out = (_derive_bg_aura(s_c1), s_c1, s_c2, s_c3, s_eye)
-    return np_out, sp_out
+    # Keep crisp bg aura aligned with primary body color
+    out_n[0] = _derive_bg_aura(out_n[1])
+    out_s[0] = _derive_bg_aura(out_s[1])
+    return (out_n[0], out_n[1], out_n[2], out_n[3], out_n[4]), (out_s[0], out_s[1], out_s[2], out_s[3], out_s[4])

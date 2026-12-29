@@ -1,18 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#442 Spiritomb">
   <defs>
     <radialGradient id="p0442_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3038" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3038" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#2b1a3d" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2b1a3d" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0442_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <path d="M138,246 C116,136 226,84 256,112 C286,84 396,136 374,246 C364,316 148,316 138,246 Z" fill="#d493b6" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="176" cy="162" r="22" fill="#77d00c" stroke="#0f172a" stroke-width="5"/><circle cx="336" cy="162" r="22" fill="#77d00c" stroke="#0f172a" stroke-width="5"/>
-    <polygon points="184,316 328,316 306,402 206,402" fill="#a19488" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <circle cx="222" cy="212" r="18" fill="#77d00c" stroke="#0f172a" stroke-width="5"/><circle cx="290" cy="212" r="18" fill="#77d00c" stroke="#0f172a" stroke-width="5"/>
-    <path d="M204,264 L224,252 L244,268 L268,252 L288,268 L308,254" fill="none" stroke="#77d00c" stroke-width="10" stroke-linecap="round"/>
+    <polygon points="184,366 212,336 300,336 328,366 314,424 198,424" fill="#a89f91" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M224,344 L236,374 L218,402 M288,348 L272,380 L294,410 M242,386 L270,382" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M300,338 L326,366 L312,422 L256,422 C288,404 304,376 300,338 Z" fill="#000000" opacity="0.22"/>
+    <path d="M256,348 C184,348 118,308 110,236 C104,174 152,110 222,98 C258,72 326,82 362,124 C406,154 414,228 386,282 C364,324 316,348 256,348 Z" fill="#9333ea" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M256,316 C198,314 154,274 154,220 C154,166 204,126 260,130 C316,134 352,174 348,224 C344,264 310,294 268,296" fill="none" stroke="#0f172a" stroke-width="7" opacity="0.45" stroke-linecap="round"/>
+    <path d="M376,166 C408,218 394,296 328,334 C362,296 378,240 366,178 Z" fill="#000000" opacity="0.22"/>
+    <ellipse cx="206.0" cy="146.0" rx="36.0" ry="16.0" fill="#ffffff" opacity="0.26" transform="rotate(-28.0 206.0 146.0)"/>
+    <circle cx="136" cy="218" r="19" fill="#4ade80" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="164" cy="144" r="16" fill="#4ade80" stroke="#0f172a" stroke-width="5.5"/>
+    <circle cx="242" cy="110" r="18" fill="#4ade80" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="332" cy="134" r="17" fill="#4ade80" stroke="#0f172a" stroke-width="5.5"/>
+    <circle cx="378" cy="204" r="19" fill="#4ade80" stroke="#0f172a" stroke-width="6"/>
+    <circle cx="352" cy="284" r="15" fill="#4ade80" stroke="#0f172a" stroke-width="5.5"/>
+    <circle cx="162" cy="292" r="15" fill="#4ade80" stroke="#0f172a" stroke-width="5.5"/>
+    <path d="M196,204 C198,184 234,186 238,208 C240,224 216,232 200,222 Z" fill="#4ade80" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M316,204 C314,184 278,186 274,208 C272,224 296,232 312,222 Z" fill="#4ade80" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
+    <circle cx="218" cy="206" r="6" fill="#0f172a"/>
+    <circle cx="294" cy="206" r="6" fill="#0f172a"/>
+    <polygon points="196,246 218,266 236,244 256,272 276,244 294,266 316,246 300,292 276,274 256,298 236,274 212,292" fill="#4ade80" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
   </g>
   
 </svg>

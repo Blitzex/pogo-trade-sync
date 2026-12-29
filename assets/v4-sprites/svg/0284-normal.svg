@@ -1,19 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#284 Masquerain">
   <defs>
     <radialGradient id="p0284_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3030" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3030" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#22283a" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#22283a" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0284_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
-    <ellipse cx="148" cy="196" rx="84" ry="62" transform="rotate(-18 148 196)" fill="#e3d0d0" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="364" cy="196" rx="84" ry="62" transform="rotate(18 364 196)" fill="#e3d0d0" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="148" cy="196" rx="44" ry="30" fill="#fd9f89" stroke="#0f172a" stroke-width="6"/><circle cx="148" cy="196" r="14" fill="#b5d4e6"/>
-    <ellipse cx="364" cy="196" rx="44" ry="30" fill="#fd9f89" stroke="#0f172a" stroke-width="6"/><circle cx="364" cy="196" r="14" fill="#b5d4e6"/>
-    <ellipse cx="256" cy="296" rx="54" ry="74" fill="#e3d0d0" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="236" cy="284" r="9" fill="#b5d4e6"/><circle cx="276" cy="284" r="9" fill="#b5d4e6"/>
+    <path d="M234,312 C180,316 142,354 156,384 C182,396 218,376 240,342 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M278,312 C332,316 370,354 356,384 C330,396 294,376 272,342 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M242,334 C202,366 192,404 218,414 C238,412 248,386 250,352 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M270,334 C310,366 320,404 294,414 C274,412 264,386 262,352 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M238,236 C198,142 104,92 66,144 C46,196 92,272 192,278 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M274,236 C314,142 408,92 446,144 C466,196 420,272 320,278 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M98,176 C122,148 186,164 202,214 C172,248 112,238 98,176 Z" fill="#f97316" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <ellipse cx="152" cy="198" rx="22" ry="26" fill="#1e293b"/>
+    <circle cx="158" cy="194" r="8" fill="#ffffff"/>
+    <path d="M414,176 C390,148 326,164 310,214 C340,248 400,238 414,176 Z" fill="#f97316" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <ellipse cx="360" cy="198" rx="22" ry="26" fill="#1e293b"/>
+    <circle cx="354" cy="194" r="8" fill="#ffffff"/>
+    <path d="M214,268 C216,226 234,206 256,206 C278,206 296,226 298,268 C298,314 278,348 256,352 C234,348 214,314 214,268 Z" fill="#93c5fd" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="242.0" cy="232.0" rx="14.0" ry="7.0" fill="#ffffff" opacity="0.32" transform="rotate(-20.0 242.0 232.0)"/>
+    <ellipse cx="236.0" cy="274.0" rx="10.0" ry="11.5" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="236.0" cy="275.0" rx="6.8" ry="8.2" fill="#1e293b"/>
+    <circle cx="236.0" cy="275.0" r="3.4" fill="#0f172a"/>
+    <circle cx="232.8" cy="270.4" r="2.8" fill="#ffffff"/>
+    <circle cx="238.8" cy="277.8" r="1.8" fill="#ffffff" opacity="0.88"/>
+    <ellipse cx="276.0" cy="274.0" rx="10.0" ry="11.5" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="276.0" cy="275.0" rx="6.8" ry="8.2" fill="#1e293b"/>
+    <circle cx="276.0" cy="275.0" r="3.4" fill="#0f172a"/>
+    <circle cx="272.8" cy="270.4" r="2.8" fill="#ffffff"/>
+    <circle cx="278.8" cy="277.8" r="1.8" fill="#ffffff" opacity="0.88"/>
+    <path d="M248,298 Q256,304 264,298" fill="none" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
   </g>
   
 </svg>

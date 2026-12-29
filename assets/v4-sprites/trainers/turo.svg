@@ -1,19 +1,94 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer turo">
   <defs>
-    <radialGradient id="tr_turo_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#241e42" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#241e42" stop-opacity="0.0"/>
+    <radialGradient id="tr_turo_bg" cx="50%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#3a2370"/>
+      <stop offset="76%" stop-color="#130a29"/>
+      <stop offset="100%" stop-color="#050811"/>
     </radialGradient>
+    <linearGradient id="tr_turo_skin" x1="25%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#edc099"/>
+      <stop offset="78%" stop-color="#edc099"/>
+      <stop offset="100%" stop-color="#c49066"/>
+    </linearGradient>
+    <linearGradient id="tr_turo_hair" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="32%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="tr_turo_outfit" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="tr_turo_eye" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="40%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#c4b5fd"/>
+    </linearGradient>
+    <clipPath id="tr_turo_clip">
+      <circle cx="256" cy="256" r="228"/>
+    </clipPath>
   </defs>
-  <circle cx="256" cy="256" r="228" fill="url(#tr_turo_bg)"/>
-  <g>
-    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="212,332 256,396 300,332" fill="#a855f7" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <circle cx="256" cy="222" r="88" fill="#f0c49a" stroke="#0f172a" stroke-width="10"/>
-    <path d="M164,206 C164,112 348,112 348,206 C306,182 206,182 164,206 Z" fill="#334155" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="222" cy="232" r="11" fill="#0f172a"/><circle cx="290" cy="232" r="11" fill="#0f172a"/>
-    <circle cx="218" cy="228" r="4" fill="#fff"/><circle cx="286" cy="228" r="4" fill="#fff"/>
-    <path d="M196,268 Q256,326 316,268 L296,304 Q256,332 216,304 Z" fill="#334155" stroke="#0f172a" stroke-width="6"/>
-    <rect x="206" y="348" width="100" height="14" rx="7" fill="#a855f7" stroke="#0f172a" stroke-width="4"/>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_turo_bg)" stroke="#c084fc" stroke-opacity="0.58" stroke-width="7"/>
+  <g clip-path="url(#tr_turo_clip)">
+    <path d="M24,188 L272,0 L376,0 L24,296 Z" fill="#ffffff" opacity="0.045"/>
+    <circle cx="256" cy="256" r="204" fill="none" stroke="#c084fc" stroke-width="2.5" opacity="0.22"/>
+    <polygon points="256,48 420,146 420,336 256,434 92,336 92,146" fill="none" stroke="#c084fc" stroke-width="3" opacity="0.24"/>
+    <polygon points="108,136 122,154 108,172 94,154" fill="#c084fc" opacity="0.42"/>
+    <polygon points="406,144 418,160 406,176 394,160" fill="#ffffff" opacity="0.32"/>
+    <path d="M104,456 C108,356 152,314 214,314 L298,314 C360,314 404,356 408,456 Z" fill="url(#tr_turo_outfit)" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M109,452 C114,374 146,338 196,326 L180,452 Z" fill="#cbd5e1" opacity="0.55"/>
+    <path d="M403,452 C398,374 366,338 316,326 L332,452 Z" fill="#cbd5e1" opacity="0.55"/>
+    <path d="M154,374 Q162,408 158,446 M358,374 Q350,408 354,446" fill="none" stroke="#0f172a" stroke-width="3.5" opacity="0.28" stroke-linecap="round"/>
+    <path d="M128,356 Q158,324 202,320" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.32" stroke-linecap="round"/>
+    <path d="M384,356 Q354,324 310,320" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.2" stroke-linecap="round"/>
+    <polygon points="204,316 256,446 308,316" fill="#3b0764" stroke="#0f172a" stroke-width="5.5"/>
+    <path d="M206,318 L182,372 L222,392 L248,448 M306,318 L330,372 L290,392 L264,448" fill="none" stroke="#0f172a" stroke-width="5.5"/>
+    <path d="M220,348 L292,348 M232,374 L280,374" stroke="#a855f7" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M224,348 L288,348 M236,374 L276,374" stroke="#f5d0fe" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="256" cy="402" r="11" fill="#a855f7" stroke="#f8fafc" stroke-width="3"/>
+    <circle cx="256" cy="402" r="5" fill="#ffffff"/>
+    <rect x="232" y="294" width="48" height="46" rx="14" fill="#edc099" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M235,298 Q256,326 277,298 L277,318 Q256,334 235,318 Z" fill="#c49066"/>
+    <ellipse cx="166" cy="242" rx="14" ry="20" fill="#edc099" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M161,234 Q168,242 162,250" fill="none" stroke="#c49066" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="346" cy="242" rx="14" ry="20" fill="#edc099" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M351,234 Q344,242 350,250" fill="none" stroke="#c49066" stroke-width="4" stroke-linecap="round"/>
+    <path d="M172,212 C172,144 340,144 340,212 C340,254 328,284 300,304 C282,316 268,318 256,318 C244,318 230,316 212,304 C184,284 172,254 172,212 Z" fill="url(#tr_turo_skin)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M174,196 Q256,214 338,196 L338,214 Q256,226 174,214 Z" fill="#c49066" opacity="0.34"/>
+    <path d="M335,224 C332,268 306,302 260,312 C296,298 318,268 325,224 Z" fill="#c49066" opacity="0.28"/>
+    <ellipse cx="216" cy="242" rx="18.5" ry="14.5" fill="#ffffff"/>
+    <path d="M198,231.5 Q216,238.5 234,231.5 L234,225.5 L198,225.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="216" cy="243" rx="12.6" ry="12.2" fill="url(#tr_turo_eye)"/>
+    <ellipse cx="216" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M208.5,251 Q216,256.5 223.5,251" fill="none" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="210.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="221.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M195,234 Q216,226 237,234" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M204,225 Q216,220 228,225" fill="none" stroke="#c49066" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M206,255.5 Q216,258.5 226,255.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <ellipse cx="296" cy="242" rx="18.5" ry="14.5" fill="#ffffff"/>
+    <path d="M278,231.5 Q296,238.5 314,231.5 L314,225.5 L278,225.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="296" cy="243" rx="12.6" ry="12.2" fill="url(#tr_turo_eye)"/>
+    <ellipse cx="296" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M288.5,251 Q296,256.5 303.5,251" fill="none" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="290.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="301.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M275,234 Q296,226 317,234" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M284,225 Q296,220 308,225" fill="none" stroke="#c49066" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M286,255.5 Q296,258.5 306,255.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <path d="M196,215 Q216,208 235,215" fill="none" stroke="#0f172a" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M277,215 Q296,208 316,215" fill="none" stroke="#0f172a" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M255,256 Q260,262 254,267" fill="none" stroke="#c49066" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M214,286 Q256,322 298,286 L286,312 Q256,326 226,312 Z" fill="#334155" opacity="0.74" stroke="#0f172a" stroke-width="3.5"/>
+    <path d="M243,284 Q256,289 269,284" fill="none" stroke="#0f172a" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M249,297 Q256,300 263,297" fill="none" stroke="#c49066" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
+    <path d="M162,218 C158,134 212,104 256,106 C300,104 354,134 350,218 L336,184 Q282,166 256,178 Q230,166 176,184 Z" fill="url(#tr_turo_hair)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M206,138 Q256,122 306,138" fill="none" stroke="#64748b" stroke-width="4.5" opacity="0.55" stroke-linecap="round"/>
+    <path d="M236,152 Q248,194 230,210" fill="none" stroke="#334155" stroke-width="10" stroke-linecap="round"/>
+    <path d="M236,152 Q248,194 230,210" fill="none" stroke="#0f172a" stroke-width="3" opacity="0.5" stroke-linecap="round"/>
+    <path d="M196,164 Q224,148 248,158" fill="none" stroke="#64748b" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M266,158 Q290,148 316,164" fill="none" stroke="#64748b" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M74,162 A216,216 0 0,1 398,94" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.22" stroke-linecap="round"/>
   </g>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#0f172a" stroke-width="8"/>
 </svg>

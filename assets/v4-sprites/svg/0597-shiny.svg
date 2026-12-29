@@ -1,19 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#597 Ferroseed Shiny">
   <defs>
     <radialGradient id="p0597_s_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#30363f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#30363f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#1c2a38" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1c2a38" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0597_s_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.91) translate(-256 -264)">
-    <polygon points="236,158 256,82 276,158" fill="#47a7ce" stroke="#0f172a" stroke-width="8"/><polygon points="236,354 256,422 276,354" fill="#47a7ce" stroke="#0f172a" stroke-width="8"/>
-    <polygon points="158,236 82,256 158,276" fill="#47a7ce" stroke="#0f172a" stroke-width="8"/><polygon points="354,236 430,256 354,276" fill="#47a7ce" stroke="#0f172a" stroke-width="8"/>
-    <polygon points="178,196 126,126 206,168" fill="#47a7ce" stroke="#0f172a" stroke-width="7"/><polygon points="334,196 386,126 306,168" fill="#47a7ce" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="256" cy="256" r="102" fill="#bcc3ce" stroke="#0f172a" stroke-width="10"/>
-    <rect x="174" y="232" width="164" height="44" rx="16" fill="#1e293b"/>
-    <circle cx="222" cy="254" r="15" fill="#fccd00"/><circle cx="290" cy="254" r="15" fill="#fccd00"/>
+    <polygon points="232,148 256,64 280,148" fill="#38bdf8" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="232,364 256,448 280,364" fill="#38bdf8" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="148,232 64,256 148,280" fill="#38bdf8" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="364,232 448,256 364,280" fill="#38bdf8" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="164,196 106,114 202,160" fill="#38bdf8" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="348,196 406,114 310,160" fill="#38bdf8" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="164,316 106,398 202,352" fill="#38bdf8" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <polygon points="348,316 406,398 310,352" fill="#38bdf8" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <circle cx="256" cy="256" r="122" fill="#cbd5e1" stroke="#0f172a" stroke-width="9"/>
+    <path d="M138,242 Q256,222 374,242 L374,282 Q256,262 138,282 Z" fill="#334155" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M238,136 L274,136 L268,230 L244,230 Z" fill="#334155" stroke="#0f172a" stroke-width="5.5"/>
+    <path d="M244,282 L268,282 L274,376 L238,376 Z" fill="#334155" stroke="#0f172a" stroke-width="5.5"/>
+    <path d="M368,220 C384,294 334,374 256,376 C314,366 356,314 362,228 Z" fill="#000000" opacity="0.22"/>
+    <ellipse cx="210.0" cy="178.0" rx="28.0" ry="12.0" fill="#ffffff" opacity="0.34" transform="rotate(-26.0 210.0 178.0)"/>
+    <polygon points="197.0,247.0 231.0,255.1 225.1,265.0 201.2,262.3" fill="#fde047" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="315.0,247.0 281.0,255.1 286.9,265.0 310.8,262.3" fill="#fde047" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+    <circle cx="216.0" cy="257.0" r="6.5" fill="#0f172a"/>
+    <circle cx="296.0" cy="257.0" r="6.5" fill="#0f172a"/>
+    <circle cx="216.0" cy="257.0" r="3.1" fill="#0f172a"/>
+    <circle cx="296.0" cy="257.0" r="3.1" fill="#0f172a"/>
+    <circle cx="212.0" cy="254.0" r="2.7" fill="#ffffff"/>
+    <circle cx="292.0" cy="254.0" r="2.7" fill="#ffffff"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

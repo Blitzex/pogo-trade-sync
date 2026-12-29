@@ -8,9 +8,23 @@
   <circle cx="256" cy="264" r="220" fill="url(#s_681_filo_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g>
-    <polygon points="256,64 294,148 282,366 230,366 218,148" fill="#cbd5e1" stroke="#0f172a" stroke-width="10"/>
-    <rect x="164" y="296" width="184" height="30" rx="12" fill="#facc15" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="256" cy="216" r="24" fill="#7e22ce" stroke="#0f172a" stroke-width="7"/><circle cx="256" cy="216" r="9" fill="#fff"/>
+    <path d="M224,264 C156,246 96,268 78,314 C104,332 146,322 184,304" fill="none" stroke="#0f172a" stroke-width="26" stroke-linecap="round"/>
+    <path d="M224,264 C156,246 96,268 78,314 C104,332 146,322 184,304" fill="none" stroke="#7e22ce" stroke-width="14" stroke-linecap="round"/>
+    <path d="M288,264 C356,246 416,268 434,314 C408,332 366,322 328,304" fill="none" stroke="#0f172a" stroke-width="26" stroke-linecap="round"/>
+    <path d="M288,264 C356,246 416,268 434,314 C408,332 366,322 328,304" fill="none" stroke="#7e22ce" stroke-width="14" stroke-linecap="round"/>
+    <polygon points="374,218 436,242 426,334 374,368 322,334 312,242" fill="#facc15" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="374,240 412,256 404,318 374,342 344,318 336,256" fill="#475569" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="374,258 392,292 374,324 356,292" fill="#7e22ce"/>
+    <polygon points="244,58 288,136 276,336 212,336 200,136" fill="#cbd5e1" stroke="#0f172a" stroke-width="9.5" stroke-linejoin="round"/>
+    <polygon points="244,58 288,136 276,336 244,336" fill="#000000" opacity="0.14"/>
+    <line x1="244" y1="88" x2="244" y2="318" stroke="#ffffff" stroke-width="6" opacity="0.7" stroke-linecap="round"/>
+    <path d="M156,312 C178,284 310,284 332,312 L316,342 L172,342 Z" fill="#facc15" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <rect x="228" y="342" width="32" height="54" rx="10" fill="#facc15" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="244" cy="404" r="18" fill="#7e22ce" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="244" cy="212" rx="34" ry="26" fill="#7e22ce" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="244" cy="212" rx="22" ry="16" fill="#f8fafc"/>
+    <circle cx="244" cy="212" r="9" fill="#0f172a"/>
+    <circle cx="238" cy="206" r="4.5" fill="#ffffff"/>
   </g>
   
 </svg>

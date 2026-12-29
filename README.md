@@ -4,6 +4,11 @@ Aplicación Android nativa (Capacitor + React + TypeScript + Java) diseñada par
 
 ## Novedades recientes
 
+### v3.7.2 (Rediseño integral cel-shaded v4.3 de los 3.909 SVGs: Pokémon, Entrenadores, Disfraces de Invierno, Formas, Megas y Gigamax)
+- **Catálogo SVG v4.3 unificado al 100 % (modo pruebas desarrollador):** los 1.025 Pokémon base, 393 formas regionales/alternas, 337 disfraces/clones, 101 Megas/Primigenios, 35 Gigamax y 35 formas especiales pasan al nuevo estilo cel-shaded unificado con reglas comunes de calidad (`SVG_QUALITY_RULES.md`) y auditoría 1 a 1 (`audit_v4_sprites.py`), eliminando siluetas genéricas y paletas shiny corruptas.
+- **57 avatares de entrenador rediseñados en estilo retrato anime cel-shaded:** proporciones diferenciadas, expresiones, peinados/atuendos fieles y fondos temáticos por facción y región.
+- **Cobertura completa sin huecos:** añadidos los SVGs faltantes de disfraces invernales (`Tangela`, `Wooper de Paldea` con su silueta/paleta regional real, `Tangrowth` y `Clodsire`, además del rediseño festivo de `Wooloo`/`Dubwool`), las 54 formas nativas y las entradas padre agrupadas (`m-678-mega`, `m-978-mega`, `g-892-gmax`).
+
 ### v3.7.1 (MegaDex/GigaDex con `+ Forma`, Eventos en español con diseño unificado, Escáner doble UI + Japonés y Pulido visual)
 - **MegaDex y GigaDex refinados:** **Mega Clefable** y **Mega Staraptor** marcados como activos en Pokémon GO (**Mega Froslass** pendiente para su evento de enero) y variantes de forma agrupadas en una sola entrada con **`+ Forma`** (Mega Meowstic ♂/♀, Mega Magearna Normal/Vetusto, Mega Tatsugiri Curvada/Lánguida/Recta y Urshifu Gigamax Brusco/Fluido).
 - **Planificador de Eventos en español y diseño unificado:** traducción automática al español y japonés de disfraces, bonus y tareas de eventos en vivo, y tarjetas adaptadas al diseño común por generación con cabecera alineada.

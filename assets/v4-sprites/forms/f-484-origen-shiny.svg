@@ -20,6 +20,7 @@
     <polygon points="256,64 294,132 284,206 228,206 218,132" fill="#fce7f3" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <path d="M226,126 L256,92 L286,126" fill="none" stroke="#f43f5e" stroke-width="12" stroke-linecap="round"/>
     <circle cx="236" cy="162" r="10" fill="#facc15"/><circle cx="276" cy="162" r="10" fill="#facc15"/>
+    <circle cx="154" cy="226" r="26" fill="#ec4899" stroke="#0f172a" stroke-width="7"/><circle cx="358" cy="226" r="26" fill="#ec4899" stroke="#0f172a" stroke-width="7"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

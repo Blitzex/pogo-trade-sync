@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#980 Clodsire - Atuendo festivo (Invierno 2026) Shiny">
+  <defs>
+    <radialGradient id="c_c_980_winter_2026_s_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#241d38" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#241d38" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#c_c_980_winter_2026_s_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.99) translate(-256 -264)">
+    <path d="M366,316 C418,312 444,284 432,256 C416,238 380,256 364,286 Z" fill="#4c3575" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="146" cy="366" rx="28" ry="18" fill="#9f8cc4" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="218" cy="378" rx="30" ry="18" fill="#9f8cc4" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="308" cy="378" rx="30" ry="18" fill="#9f8cc4" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="368" cy="364" rx="26" ry="16" fill="#9f8cc4" stroke="#0f172a" stroke-width="7"/>
+    <path d="M88,318 C86,230 162,186 256,186 C350,186 426,230 424,318 C422,366 356,376 256,376 C156,376 90,366 88,318 Z" fill="#4c3575" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <ellipse cx="218.0" cy="214.0" rx="52.0" ry="16.0" fill="#ffffff" opacity="0.24" transform="rotate(-12.0 218.0 214.0)"/>
+    <path d="M418,284 C422,344 366,372 256,374 C332,364 388,342 406,288 Z" fill="#000000" opacity="0.18"/>
+    <path d="M96,326 C148,358 364,358 416,326 C404,364 344,376 256,376 C168,376 108,364 96,326 Z" fill="#9f8cc4" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <ellipse cx="186" cy="222" rx="22" ry="14" transform="rotate(-14 186 222)" fill="#ddd6fe" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="256" cy="208" rx="24" ry="14" fill="#ddd6fe" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="326" cy="222" rx="22" ry="14" transform="rotate(14 326 222)" fill="#ddd6fe" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="364" cy="264" rx="18" ry="12" transform="rotate(20 364 264)" fill="#ddd6fe" stroke="#0f172a" stroke-width="4.5"/>
+    <circle cx="178.0" cy="286.0" r="10.5" fill="#0f172a"/>
+    <circle cx="274.0" cy="286.0" r="10.5" fill="#0f172a"/>
+    <circle cx="174.8" cy="282.9" r="3.4" fill="#ffffff"/>
+    <circle cx="270.9" cy="282.9" r="3.4" fill="#ffffff"/>
+    <path d="M168,314 Q226,342 284,314" fill="none" stroke="#0f172a" stroke-width="6.5" stroke-linecap="round"/>
+    <g><g transform="translate(256 154.0) scale(0.92) translate(-256 -136)"><path d="M186,136 C194,76 260,50 326,108 L302,138 Z" fill="#dc2626" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/><path d="M214,96 Q256,74 294,104" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.32" stroke-linecap="round"/><rect x="178" y="124" width="150" height="26" rx="13" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><circle cx="332" cy="112" r="16" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><ellipse cx="208" cy="128" rx="16" ry="8" transform="rotate(-26 208 128)" fill="#16a34a" stroke="#0f172a" stroke-width="4"/><ellipse cx="232" cy="128" rx="16" ry="8" transform="rotate(24 232 128)" fill="#16a34a" stroke="#0f172a" stroke-width="4"/><circle cx="220" cy="130" r="6.5" fill="#ef4444" stroke="#0f172a" stroke-width="3"/><circle cx="228" cy="135" r="5" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/></g><polygon points="116,130 120,140 130,144 120,148 116,158 112,148 102,144 112,140" fill="#bae6fd" opacity="0.82"/><polygon points="396,120 399,128 407,131 399,134 396,142 393,134 385,131 393,128" fill="#e0f2fe" opacity="0.75"/></g>
+  </g>
+  <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
+</svg>

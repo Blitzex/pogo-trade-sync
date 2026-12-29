@@ -1,17 +1,74 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer arlo">
   <defs>
-    <radialGradient id="tr_arlo_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#2b1c36" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#2b1c36" stop-opacity="0.0"/>
+    <radialGradient id="tr_arlo_bg" cx="50%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#5c1836"/>
+      <stop offset="76%" stop-color="#1c0814"/>
+      <stop offset="100%" stop-color="#050811"/>
     </radialGradient>
+    <linearGradient id="tr_arlo_skin" x1="25%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#f5d0b3"/>
+      <stop offset="78%" stop-color="#f5d0b3"/>
+      <stop offset="100%" stop-color="#d1a07c"/>
+    </linearGradient>
+    <linearGradient id="tr_arlo_hair" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#fca5a5"/>
+      <stop offset="32%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="tr_arlo_outfit" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#27272a"/>
+      <stop offset="100%" stop-color="#18181b"/>
+    </linearGradient>
+    <linearGradient id="tr_arlo_eye" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="40%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#fca5a5"/>
+    </linearGradient>
+    <clipPath id="tr_arlo_clip">
+      <circle cx="256" cy="256" r="228"/>
+    </clipPath>
   </defs>
-  <circle cx="256" cy="256" r="228" fill="url(#tr_arlo_bg)"/>
-  <g>
-    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#1e293b" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="212,332 256,396 300,332" fill="#ef4444" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <circle cx="256" cy="222" r="88" fill="#f5cfa8" stroke="#0f172a" stroke-width="10"/>
-    <path d="M164,206 C164,112 348,112 348,206 C306,182 206,182 164,206 Z" fill="#dc2626" stroke="#0f172a" stroke-width="9"/>
-    <rect x="190" y="214" width="132" height="34" rx="14" fill="#ef4444" stroke="#0f172a" stroke-width="7"/>
-    <path d="M234,274 Q256,292 278,274" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_arlo_bg)" stroke="#f43f5e" stroke-opacity="0.58" stroke-width="7"/>
+  <g clip-path="url(#tr_arlo_clip)">
+    <path d="M24,188 L272,0 L376,0 L24,296 Z" fill="#ffffff" opacity="0.045"/>
+    <circle cx="256" cy="256" r="204" fill="none" stroke="#f43f5e" stroke-width="2.5" opacity="0.22"/>
+    <g opacity="0.14" stroke="#f43f5e" stroke-width="10">
+    <line x1="54" y1="184" x2="184" y2="54"/>
+    <line x1="72" y1="226" x2="226" y2="72"/>
+    <line x1="336" y1="450" x2="460" y2="326"/>
+    </g>
+    <circle cx="256" cy="256" r="184" fill="none" stroke="#f43f5e" stroke-width="3" stroke-dasharray="22 14" opacity="0.32"/>
+    <path d="M114,456 C118,356 162,316 214,316 L298,316 C350,316 394,356 398,456 Z" fill="url(#tr_arlo_outfit)" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M119,452 C124,374 156,338 196,326 L180,452 Z" fill="#18181b" opacity="0.55"/>
+    <path d="M393,452 C388,374 356,338 316,326 L332,452 Z" fill="#18181b" opacity="0.55"/>
+    <path d="M164,374 Q172,408 168,446 M348,374 Q340,408 344,446" fill="none" stroke="#0f172a" stroke-width="3.5" opacity="0.28" stroke-linecap="round"/>
+    <path d="M138,356 Q168,324 202,320" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.32" stroke-linecap="round"/>
+    <path d="M374,356 Q344,324 310,320" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.2" stroke-linecap="round"/>
+    <path d="M128,364 L188,328 L198,354 L138,388 Z" fill="#ef4444" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M384,364 L324,328 L314,354 L374,388 Z" fill="#ef4444" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M138,364 L186,338" stroke="#ffffff" stroke-width="2.5" opacity="0.45" stroke-linecap="round"/>
+    <path d="M210,316 L256,360 L302,316 L290,342 L256,374 L222,342 Z" fill="#0f172a" stroke="#52525b" stroke-width="4.5" stroke-linejoin="round"/>
+    <text x="256" y="428" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="60" fill="#dc2626" stroke="#0f172a" stroke-width="3">R</text>
+    <rect x="235" y="294" width="42" height="46" rx="14" fill="#f5d0b3" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M238,298 Q256,326 274,298 L274,318 Q256,334 238,318 Z" fill="#d1a07c"/>
+    <ellipse cx="166" cy="242" rx="14" ry="20" fill="#f5d0b3" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M161,234 Q168,242 162,250" fill="none" stroke="#d1a07c" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="346" cy="242" rx="14" ry="20" fill="#f5d0b3" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M351,234 Q344,242 350,250" fill="none" stroke="#d1a07c" stroke-width="4" stroke-linecap="round"/>
+    <path d="M172,212 C172,144 340,144 340,212 C340,254 328,284 300,304 C282,316 268,318 256,318 C244,318 230,316 212,304 C184,284 172,254 172,212 Z" fill="url(#tr_arlo_skin)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M174,196 Q256,214 338,196 L338,214 Q256,226 174,214 Z" fill="#d1a07c" opacity="0.34"/>
+    <path d="M335,224 C332,268 306,302 260,312 C296,298 318,268 325,224 Z" fill="#d1a07c" opacity="0.28"/>
+    <path d="M180,214 L332,214 L324,256 Q256,268 188,256 Z" fill="#dc2626" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M192,222 L254,222 L226,248 L194,248 Z" fill="#fecaca" opacity="0.54"/>
+    <path d="M266,222 L284,222 L262,248 L244,248 Z" fill="#ffffff" opacity="0.34"/>
+    <path d="M255,256 Q260,262 254,267" fill="none" stroke="#d1a07c" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M238,284 Q262,288 280,276" fill="none" stroke="#0f172a" stroke-width="4.8" stroke-linecap="round"/>
+    <path d="M249,297 Q256,300 263,297" fill="none" stroke="#d1a07c" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
+    <path d="M162,216 C152,138 202,92 278,92 C336,92 366,136 352,216 L334,176 L306,194 L278,158 L242,192 L208,166 L180,194 Z" fill="url(#tr_arlo_hair)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M210,126 Q258,108 312,132" fill="none" stroke="#fca5a5" stroke-width="5.5" opacity="0.65" stroke-linecap="round"/>
+    <path d="M196,164 Q224,148 248,158" fill="none" stroke="#fca5a5" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M266,158 Q290,148 316,164" fill="none" stroke="#fca5a5" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M74,162 A216,216 0 0,1 398,94" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.22" stroke-linecap="round"/>
   </g>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#0f172a" stroke-width="8"/>
 </svg>

@@ -1,19 +1,101 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer steven">
   <defs>
-    <radialGradient id="tr_steven_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#182d42" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#182d42" stop-opacity="0.0"/>
+    <radialGradient id="tr_steven_bg" cx="50%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#1c476e"/>
+      <stop offset="76%" stop-color="#091829"/>
+      <stop offset="100%" stop-color="#050811"/>
     </radialGradient>
+    <linearGradient id="tr_steven_skin" x1="25%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#fce4d4"/>
+      <stop offset="78%" stop-color="#fce4d4"/>
+      <stop offset="100%" stop-color="#dab294"/>
+    </linearGradient>
+    <linearGradient id="tr_steven_hair" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="32%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="tr_steven_outfit" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="tr_steven_eye" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="40%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+    <clipPath id="tr_steven_clip">
+      <circle cx="256" cy="256" r="228"/>
+    </clipPath>
   </defs>
-  <circle cx="256" cy="256" r="228" fill="url(#tr_steven_bg)"/>
-  <g>
-    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#1e293b" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="212,332 256,396 300,332" fill="#38bdf8" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <circle cx="256" cy="222" r="88" fill="#fde2cc" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="164,212 146,142 196,158 222,96 256,142 290,96 316,158 366,142 348,212" fill="#94a3b8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <circle cx="222" cy="232" r="11" fill="#0f172a"/><circle cx="290" cy="232" r="11" fill="#0f172a"/>
-    <circle cx="218" cy="228" r="4" fill="#fff"/><circle cx="286" cy="228" r="4" fill="#fff"/>
-    <path d="M234,274 Q256,292 278,274" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
-    <polygon points="256,348 274,368 256,388 238,368" fill="#38bdf8" stroke="#0f172a" stroke-width="5"/>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_steven_bg)" stroke="#7dd3fc" stroke-opacity="0.58" stroke-width="7"/>
+  <g clip-path="url(#tr_steven_clip)">
+    <path d="M24,188 L272,0 L376,0 L24,296 Z" fill="#ffffff" opacity="0.045"/>
+    <circle cx="256" cy="256" r="204" fill="none" stroke="#7dd3fc" stroke-width="2.5" opacity="0.22"/>
+    <g stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" opacity="0.24">
+    <line x1="256" y1="36" x2="256" y2="84"/>
+    <line x1="112" y1="92" x2="146" y2="128"/>
+    <line x1="400" y1="92" x2="366" y2="128"/>
+    <line x1="64" y1="210" x2="110" y2="218"/>
+    <line x1="448" y1="210" x2="402" y2="218"/>
+    <line x1="94" y1="326" x2="134" y2="304"/>
+    <line x1="418" y1="326" x2="378" y2="304"/>
+    </g>
+    <polygon points="106,144 112,158 126,162 112,166 106,180 100,166 86,162 100,158" fill="#7dd3fc" opacity="0.72"/>
+    <polygon points="404,132 409,143 420,147 409,151 404,162 399,151 388,147 399,143" fill="#fef9c3" opacity="0.68"/>
+    <path d="M114,456 C118,356 162,316 214,316 L298,316 C350,316 394,356 398,456 Z" fill="url(#tr_steven_outfit)" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M119,452 C124,374 156,338 196,326 L180,452 Z" fill="#0f172a" opacity="0.55"/>
+    <path d="M393,452 C388,374 356,338 316,326 L332,452 Z" fill="#0f172a" opacity="0.55"/>
+    <path d="M164,374 Q172,408 168,446 M348,374 Q340,408 344,446" fill="none" stroke="#0f172a" stroke-width="3.5" opacity="0.28" stroke-linecap="round"/>
+    <path d="M138,356 Q168,324 202,320" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.32" stroke-linecap="round"/>
+    <path d="M374,356 Q344,324 310,320" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.2" stroke-linecap="round"/>
+    <polygon points="214,316 256,418 298,316" fill="#f8fafc" stroke="#0f172a" stroke-width="5.5" stroke-linejoin="round"/>
+    <polygon points="216,318 242,348 256,336 270,348 296,318" fill="#ffffff" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="246,336 266,336 270,418 256,438 242,418" fill="#dc2626" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+    <line x1="256" y1="346" x2="256" y2="418" stroke="#ffffff" stroke-width="2.5" opacity="0.28"/>
+    <path d="M210,318 L182,368 L222,384 L256,428 L290,384 L330,368 L302,318" fill="none" stroke="#64748b" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="296,396 322,390 326,404 298,408" fill="#dc2626" stroke="#0f172a" stroke-width="2.5"/>
+    <polygon points="256,346 272,364 256,382 240,364" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/>
+    <polygon points="256,353 264,364 256,375 248,364" fill="#e0f2fe"/>
+    <rect x="235" y="294" width="42" height="46" rx="14" fill="#fce4d4" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M238,298 Q256,326 274,298 L274,318 Q256,334 238,318 Z" fill="#dab294"/>
+    <ellipse cx="166" cy="242" rx="14" ry="20" fill="#fce4d4" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M161,234 Q168,242 162,250" fill="none" stroke="#dab294" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="346" cy="242" rx="14" ry="20" fill="#fce4d4" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M351,234 Q344,242 350,250" fill="none" stroke="#dab294" stroke-width="4" stroke-linecap="round"/>
+    <path d="M172,212 C172,144 340,144 340,212 C340,254 328,284 300,304 C282,316 268,318 256,318 C244,318 230,316 212,304 C184,284 172,254 172,212 Z" fill="url(#tr_steven_skin)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M174,196 Q256,214 338,196 L338,214 Q256,226 174,214 Z" fill="#dab294" opacity="0.34"/>
+    <path d="M335,224 C332,268 306,302 260,312 C296,298 318,268 325,224 Z" fill="#dab294" opacity="0.28"/>
+    <ellipse cx="216" cy="242" rx="18.5" ry="14.5" fill="#ffffff"/>
+    <path d="M198,231.5 Q216,238.5 234,231.5 L234,225.5 L198,225.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="216" cy="243" rx="12.6" ry="12.2" fill="url(#tr_steven_eye)"/>
+    <ellipse cx="216" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M208.5,251 Q216,256.5 223.5,251" fill="none" stroke="#7dd3fc" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="210.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="221.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M195,234 Q216,226 237,234" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M204,225 Q216,220 228,225" fill="none" stroke="#dab294" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M206,255.5 Q216,258.5 226,255.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <ellipse cx="296" cy="242" rx="18.5" ry="14.5" fill="#ffffff"/>
+    <path d="M278,231.5 Q296,238.5 314,231.5 L314,225.5 L278,225.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="296" cy="243" rx="12.6" ry="12.2" fill="url(#tr_steven_eye)"/>
+    <ellipse cx="296" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M288.5,251 Q296,256.5 303.5,251" fill="none" stroke="#7dd3fc" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="290.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="301.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M275,234 Q296,226 317,234" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M284,225 Q296,220 308,225" fill="none" stroke="#dab294" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M286,255.5 Q296,258.5 306,255.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <path d="M196,215 Q216,208 235,215" fill="none" stroke="#475569" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M277,215 Q296,208 316,215" fill="none" stroke="#475569" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M255,256 Q260,262 254,267" fill="none" stroke="#dab294" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M238,282 Q256,294 274,280" fill="none" stroke="#0f172a" stroke-width="4.8" stroke-linecap="round"/>
+    <path d="M249,297 Q256,300 263,297" fill="none" stroke="#dab294" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
+    <path d="M160,228 C154,140 204,102 268,104 C328,106 360,148 352,228 L334,192 L298,218 L272,182 L226,222 L188,188 Z" fill="url(#tr_steven_hair)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M214,132 L248,186 M294,130 L282,186" stroke="#475569" stroke-width="3.5" opacity="0.45" stroke-linecap="round"/>
+    <path d="M196,164 Q224,148 248,158" fill="none" stroke="#f1f5f9" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M266,158 Q290,148 316,164" fill="none" stroke="#f1f5f9" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M74,162 A216,216 0 0,1 398,94" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.22" stroke-linecap="round"/>
   </g>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#0f172a" stroke-width="8"/>
 </svg>
