@@ -20,6 +20,7 @@
     <polygon points="294,162 360,88 270,142" fill="#e2e8f0" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
     <polygon points="256,96 296,154 278,214 234,214 216,154" fill="#1d4ed8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <circle cx="236" cy="166" r="10" fill="#dc2626"/><circle cx="276" cy="166" r="10" fill="#dc2626"/>
+    <ellipse cx="256" cy="186" rx="146" ry="26" fill="none" stroke="#38bdf8" stroke-width="10"/>
   </g>
   
 </svg>

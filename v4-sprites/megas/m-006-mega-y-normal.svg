@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#006 Mega Charizard Y">
   <defs>
     <radialGradient id="m_006_mega_y_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2c14" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2c14" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f2314" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f2314" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#m_006_mega_y_n_bg)"/>
@@ -10,13 +10,13 @@
   <g>
     <polygon points="256,30 274,58 256,86 238,58" fill="none" stroke="#ec4899" stroke-width="5" opacity="0.9"/>
     <circle cx="256" cy="58" r="7" fill="#38bdf8"/>
-    <polygon points="184,238 42,96 78,216 58,284 192,286" fill="#d77901" stroke="#0f172a" stroke-width="10"/><polygon points="328,238 470,96 434,216 454,284 320,286" fill="#d77901" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="172,246 86,144 108,266 178,272" fill="#007898"/><polygon points="340,246 426,144 404,266 334,272" fill="#007898"/>
-    <polygon points="256,74 236,146 276,146" fill="#d77901" stroke="#0f172a" stroke-width="8"/>
-    <ellipse cx="256" cy="318" rx="82" ry="90" fill="#d77901" stroke="#0f172a" stroke-width="10"/>
-    <ellipse cx="256" cy="330" rx="48" ry="64" fill="#fdfc8e"/>
-    <polygon points="202,176 256,134 310,176 298,242 214,242" fill="#d77901" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="230" cy="186" r="12" fill="#fca500"/><circle cx="282" cy="186" r="12" fill="#fca500"/>
+    <polygon points="184,238 42,96 78,216 58,284 192,286" fill="#ea580c" stroke="#0f172a" stroke-width="10"/><polygon points="328,238 470,96 434,216 454,284 320,286" fill="#ea580c" stroke="#0f172a" stroke-width="10"/>
+    <polygon points="172,246 86,144 108,266 178,272" fill="#0d9488"/><polygon points="340,246 426,144 404,266 334,272" fill="#0d9488"/>
+    <polygon points="256,74 236,146 276,146" fill="#ea580c" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="256" cy="318" rx="82" ry="90" fill="#ea580c" stroke="#0f172a" stroke-width="10"/>
+    <ellipse cx="256" cy="330" rx="48" ry="64" fill="#fde68a"/>
+    <polygon points="202,176 256,134 310,176 298,242 214,242" fill="#ea580c" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="230" cy="186" r="12" fill="#facc15"/><circle cx="282" cy="186" r="12" fill="#facc15"/>
   </g>
   
 </svg>

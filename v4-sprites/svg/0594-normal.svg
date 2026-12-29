@@ -1,16 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#594 Alomomola">
   <defs>
     <radialGradient id="p0594_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2f32" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2f32" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3d2030" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d2030" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0594_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
-    <path d="M256,376 L146,246 A68,68 0 0,1 256,176 A68,68 0 0,1 366,246 Z" fill="#e592a5" stroke="#0f172a" stroke-width="10"/>
-    <ellipse cx="256" cy="264" rx="58" ry="44" fill="#fbcbd4"/>
-    <circle cx="206" cy="242" r="12" fill="#1e293b"/>
+    <path d="M244,154 C258,84 318,68 342,102 C316,122 302,146 296,174 Z" fill="#fb7185" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M244,358 C258,428 318,444 342,410 C316,390 302,366 296,338 Z" fill="#fb7185" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M356,222 C406,192 436,216 420,256 C436,296 406,320 356,290 Z" fill="#fbcfe8" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M108,256 C108,166 196,120 278,148 C346,172 384,216 384,256 C384,296 346,340 278,364 C196,392 108,346 108,256 Z" fill="#f472b6" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M174,174 C216,154 276,164 316,204 C272,188 214,190 174,218 Z" fill="#fbcfe8" opacity="0.82"/>
+    <path d="M174,338 C216,358 276,348 316,308 C272,324 214,322 174,294 Z" fill="#fbcfe8" opacity="0.82"/>
+    <ellipse cx="218.0" cy="178.0" rx="34.0" ry="14.0" fill="#ffffff" opacity="0.30" transform="rotate(-16.0 218.0 178.0)"/>
+    <path d="M214,256 C252,232 308,236 334,256 C308,276 252,280 214,256 Z" fill="#fbcfe8" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <ellipse cx="172.0" cy="238.0" rx="14.0" ry="16.1" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="172.0" cy="239.0" rx="9.5" ry="11.5" fill="#38bdf8"/>
+    <circle cx="172.0" cy="239.0" r="4.8" fill="#0f172a"/>
+    <circle cx="167.5" cy="233.0" r="3.9" fill="#ffffff"/>
+    <circle cx="175.9" cy="243.3" r="2.1" fill="#ffffff" opacity="0.88"/>
+    <path d="M114,262 Q132,272 146,262" fill="none" stroke="#0f172a" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="94" cy="196" r="9" fill="#bae6fd" stroke="#0f172a" stroke-width="3.5" opacity="0.75"/>
+    <circle cx="114" cy="168" r="6" fill="#e0f2fe" stroke="#0f172a" stroke-width="3" opacity="0.75"/>
   </g>
   
 </svg>

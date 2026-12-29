@@ -1,19 +1,90 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer rei">
   <defs>
-    <radialGradient id="tr_rei_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#162a45" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#162a45" stop-opacity="0.0"/>
+    <radialGradient id="tr_rei_bg" cx="50%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#1c4073"/>
+      <stop offset="76%" stop-color="#09152b"/>
+      <stop offset="100%" stop-color="#050811"/>
     </radialGradient>
+    <linearGradient id="tr_rei_skin" x1="25%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#f5d0b3"/>
+      <stop offset="78%" stop-color="#f5d0b3"/>
+      <stop offset="100%" stop-color="#d3a37e"/>
+    </linearGradient>
+    <linearGradient id="tr_rei_hair" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="32%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d14"/>
+    </linearGradient>
+    <linearGradient id="tr_rei_outfit" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="tr_rei_eye" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="40%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <clipPath id="tr_rei_clip">
+      <circle cx="256" cy="256" r="228"/>
+    </clipPath>
   </defs>
-  <circle cx="256" cy="256" r="228" fill="url(#tr_rei_bg)"/>
-  <g>
-    <path d="M126,436 C126,316 386,316 386,436 Z" fill="#2563eb" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="212,332 256,396 300,332" fill="#f8fafc" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
-    <circle cx="256" cy="222" r="88" fill="#f5cfa8" stroke="#0f172a" stroke-width="10"/>
-    <path d="M164,202 C164,122 348,122 348,202 Z" fill="#1e293b" stroke="#0f172a" stroke-width="9"/>
-    <rect x="164" y="172" width="184" height="32" rx="12" fill="#f8fafc" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="222" cy="232" r="11" fill="#0f172a"/><circle cx="290" cy="232" r="11" fill="#0f172a"/>
-    <circle cx="218" cy="228" r="4" fill="#fff"/><circle cx="286" cy="228" r="4" fill="#fff"/>
-    <path d="M234,274 Q256,292 278,274" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_rei_bg)" stroke="#60a5fa" stroke-opacity="0.58" stroke-width="7"/>
+  <g clip-path="url(#tr_rei_clip)">
+    <path d="M24,188 L272,0 L376,0 L24,296 Z" fill="#ffffff" opacity="0.045"/>
+    <circle cx="256" cy="256" r="204" fill="none" stroke="#60a5fa" stroke-width="2.5" opacity="0.22"/>
+    <path d="M56,174 Q82,154 112,166 Q134,152 156,172" fill="none" stroke="#60a5fa" stroke-width="6" stroke-linecap="round" opacity="0.28"/>
+    <path d="M356,166 Q380,148 408,162 Q430,152 454,170" fill="none" stroke="#60a5fa" stroke-width="6" stroke-linecap="round" opacity="0.28"/>
+    <circle cx="110" cy="128" r="4.5" fill="#fef08a" opacity="0.6"/>
+    <circle cx="398" cy="126" r="4.5" fill="#fef08a" opacity="0.6"/>
+    <path d="M122,456 C126,356 170,318 214,318 L298,318 C342,318 386,356 390,456 Z" fill="url(#tr_rei_outfit)" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M127,452 C132,374 164,338 196,326 L180,452 Z" fill="#172554" opacity="0.55"/>
+    <path d="M385,452 C380,374 348,338 316,326 L332,452 Z" fill="#172554" opacity="0.55"/>
+    <path d="M172,374 Q180,408 176,446 M340,374 Q332,408 336,446" fill="none" stroke="#0f172a" stroke-width="3.5" opacity="0.28" stroke-linecap="round"/>
+    <path d="M146,356 Q176,324 202,320" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.32" stroke-linecap="round"/>
+    <path d="M366,356 Q336,324 310,320" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.2" stroke-linecap="round"/>
+    <path d="M210,316 L286,448 M302,316 L246,398" stroke="#f8fafc" stroke-width="15" stroke-linecap="round"/>
+    <path d="M210,316 L286,448 M302,316 L246,398" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M194,316 Q256,352 318,316" fill="none" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="294" cy="384" r="12" fill="none" stroke="#f8fafc" stroke-width="4" opacity="0.8"/>
+    <rect x="238" y="294" width="36" height="46" rx="14" fill="#f5d0b3" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M241,298 Q256,326 271,298 L271,318 Q256,334 241,318 Z" fill="#d3a37e"/>
+    <ellipse cx="166" cy="242" rx="14" ry="20" fill="#f5d0b3" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M161,234 Q168,242 162,250" fill="none" stroke="#d3a37e" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="346" cy="242" rx="14" ry="20" fill="#f5d0b3" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M351,234 Q344,242 350,250" fill="none" stroke="#d3a37e" stroke-width="4" stroke-linecap="round"/>
+    <path d="M170,216 C170,146 342,146 342,216 C342,262 316,306 256,312 C196,306 170,262 170,216 Z" fill="url(#tr_rei_skin)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M174,196 Q256,214 338,196 L338,214 Q256,226 174,214 Z" fill="#d3a37e" opacity="0.34"/>
+    <path d="M335,224 C332,268 306,302 260,312 C296,298 318,268 325,224 Z" fill="#d3a37e" opacity="0.28"/>
+    <ellipse cx="216" cy="242" rx="18.5" ry="14.5" fill="#ffffff"/>
+    <path d="M198,231.5 Q216,238.5 234,231.5 L234,225.5 L198,225.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="216" cy="243" rx="12.6" ry="12.2" fill="url(#tr_rei_eye)"/>
+    <ellipse cx="216" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M208.5,251 Q216,256.5 223.5,251" fill="none" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="210.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="221.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M195,232 Q216,223 236,236" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M204,225 Q216,220 228,225" fill="none" stroke="#d3a37e" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M206,255.5 Q216,258.5 226,255.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <ellipse cx="296" cy="242" rx="18.5" ry="14.5" fill="#ffffff"/>
+    <path d="M278,231.5 Q296,238.5 314,231.5 L314,225.5 L278,225.5 Z" fill="#cbd5e1" opacity="0.55"/>
+    <ellipse cx="296" cy="243" rx="12.6" ry="12.2" fill="url(#tr_rei_eye)"/>
+    <ellipse cx="296" cy="243" rx="6" ry="7" fill="#0f172a"/>
+    <path d="M288.5,251 Q296,256.5 303.5,251" fill="none" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="290.5" cy="235" r="4.6" fill="#ffffff"/>
+    <circle cx="301.2" cy="248" r="2.2" fill="#ffffff" opacity="0.92"/>
+    <path d="M276,236 Q296,223 317,232" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M284,225 Q296,220 308,225" fill="none" stroke="#d3a37e" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+    <path d="M286,255.5 Q296,258.5 306,255.5" fill="none" stroke="#0f172a" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <path d="M196,214 L235,222" stroke="#090d14" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M316,214 L277,222" stroke="#090d14" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M255,256 Q260,262 254,267" fill="none" stroke="#d3a37e" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M238,282 Q256,294 274,280" fill="none" stroke="#0f172a" stroke-width="4.8" stroke-linecap="round"/>
+    <path d="M249,297 Q256,300 263,297" fill="none" stroke="#d3a37e" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
+    <path d="M160,236 C158,132 354,132 352,236 L338,278 L326,200 L296,218 L272,188 L250,218 L220,188 L192,216 L174,278 Z" fill="url(#tr_rei_hair)" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M158,192 C164,124 348,124 354,192 Q256,174 158,192 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="7"/>
+    <path d="M188,172 Q256,158 324,172" fill="none" stroke="#2563eb" stroke-width="9" stroke-linecap="round"/>
+    <path d="M242,134 L214,94 L256,120 L298,94 L270,134 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M74,162 A216,216 0 0,1 398,94" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.22" stroke-linecap="round"/>
   </g>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#0f172a" stroke-width="8"/>
 </svg>

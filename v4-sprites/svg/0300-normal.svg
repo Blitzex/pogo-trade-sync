@@ -1,19 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#300 Skitty">
   <defs>
     <radialGradient id="p0300_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f2e34" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f2e34" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3d2433" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3d2433" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0300_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.90) translate(-256 -264)">
-    <path d="M312,334 Q404,316 394,218" fill="none" stroke="#fa9ebd" stroke-width="18" stroke-linecap="round"/>
-    <circle cx="394" cy="204" r="28" fill="#fef6c1" stroke="#0f172a" stroke-width="7"/>
-    <ellipse cx="256" cy="316" rx="68" ry="68" fill="#fa9ebd" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="256" cy="196" r="68" fill="#fa9ebd" stroke="#0f172a" stroke-width="9"/>
-    <path d="M196,216 Q256,266 316,216 Z" fill="#fef6c1"/>
-    <path d="M214,204 Q228,192 242,204 M270,204 Q284,192 298,204" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round"/>
+    <path d="M312,334 C378,320 404,254 388,188" fill="none" stroke="#0f172a" stroke-width="24" stroke-linecap="round"/>
+    <path d="M312,334 C378,320 404,254 388,188" fill="none" stroke="#f472b6" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="386" cy="176" r="28" fill="#fef3c7" stroke="#0f172a" stroke-width="7"/>
+    <path d="M380,150 L368,116 M392,150 L402,114 M404,164 L434,144" stroke="#0f172a" stroke-width="11" stroke-linecap="round"/>
+    <path d="M380,150 L368,116 M392,150 L402,114 M404,164 L434,144" stroke="#facc15" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="368" cy="114" r="7" fill="#f472b6" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="402" cy="112" r="7" fill="#f472b6" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="436" cy="142" r="7" fill="#f472b6" stroke="#0f172a" stroke-width="4"/>
+    <ellipse cx="246" cy="336" rx="68" ry="62" fill="#f472b6" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="246" cy="348" rx="42" ry="42" fill="#fef3c7"/>
+    <path d="M310,316 C312,366 284,394 238,396 C272,386 296,358 302,316 Z" fill="#000000" opacity="0.16"/>
+    <ellipse cx="204" cy="392" rx="22" ry="15" fill="#f472b6" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="288" cy="392" rx="22" ry="15" fill="#f472b6" stroke="#0f172a" stroke-width="7"/>
+    <path d="M168,186 C132,124 166,86 220,136 Z" fill="#f472b6" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M324,186 C360,124 326,86 272,136 Z" fill="#f472b6" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M174,174 C156,138 176,118 206,144 Z" fill="#fef3c7"/>
+    <path d="M318,174 C336,138 316,118 286,144 Z" fill="#fef3c7"/>
+    <ellipse cx="246" cy="216" rx="86" ry="74" fill="#f472b6" stroke="#0f172a" stroke-width="8"/>
+    <path d="M166,226 C188,204 218,224 246,220 C274,224 304,204 326,226 C318,274 282,290 246,290 C210,290 174,274 166,226 Z" fill="#fef3c7" stroke="#0f172a" stroke-width="4.5"/>
+    <circle cx="236" cy="150" r="6" fill="#facc15" stroke="#0f172a" stroke-width="3.5"/>
+    <circle cx="256" cy="150" r="6" fill="#facc15" stroke="#0f172a" stroke-width="3.5"/>
+    <ellipse cx="214.0" cy="174.0" rx="24.0" ry="10.0" fill="#ffffff" opacity="0.28" transform="rotate(-20.0 214.0 174.0)"/>
+    <path d="M192,232 Q208,216 224,232" fill="none" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M268,232 Q284,216 300,232" fill="none" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+    <polygon points="240,244 252,244 246,252" fill="#f472b6" stroke="#0f172a" stroke-width="3"/>
+    <path d="M230,256 Q238,266 246,256 Q254,266 262,256" fill="none" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
   </g>
   
 </svg>

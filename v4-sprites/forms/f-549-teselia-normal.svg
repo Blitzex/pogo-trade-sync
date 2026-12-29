@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#549 Lilligant (Teselia)">
+  <defs>
+    <radialGradient id="f_f_549_teselia_n_bg" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#213f2c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#213f2c" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="264" r="220" fill="url(#f_f_549_teselia_n_bg)"/>
+  <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
+  <g transform="translate(256 264) scale(0.98) translate(-256 -264)">
+    <path d="M214,196 C158,198 134,256 154,304 C174,284 196,262 214,242 Z" fill="#4ade80" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M298,196 C354,198 378,256 358,304 C338,284 316,262 298,242 Z" fill="#4ade80" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M196,266 C144,304 128,366 158,396 C194,414 232,398 256,412 C280,398 318,414 354,396 C384,366 368,304 316,266 Z" fill="#4ade80" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M218,280 C192,326 190,374 218,398 C236,386 248,370 256,398 C264,370 276,386 294,398 C322,374 320,326 294,280 Z" fill="#fef3c7" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M356,316 C370,362 346,396 294,404 C328,390 348,360 346,316 Z" fill="#000000" opacity="0.16"/>
+    <path d="M204,260 L228,302 L256,284 L284,302 L308,260 Z" fill="#4ade80" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M216,252 C192,262 184,296 206,306 C220,308 230,290 228,274 Z" fill="#4ade80" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M296,252 C320,262 328,296 306,306 C292,308 282,290 284,274 Z" fill="#4ade80" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <circle cx="256" cy="212" r="46" fill="#fef3c7" stroke="#0f172a" stroke-width="8"/>
+    <path d="M206,204 C212,162 298,162 306,204 C284,190 268,196 256,184 C244,196 228,190 206,204 Z" fill="#4ade80" stroke="#0f172a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M224,158 C184,142 182,94 224,96 C230,66 282,66 288,96 C330,94 328,142 288,158 C274,174 238,174 224,158 Z" fill="#ef4444" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <circle cx="256" cy="122" r="22" fill="#f59e0b" stroke="#0f172a" stroke-width="5.5"/>
+    <circle cx="256" cy="122" r="9" fill="#fef3c7" stroke="#0f172a" stroke-width="3.5"/>
+    <ellipse cx="234.0" cy="96.0" rx="16.0" ry="8.0" fill="#ffffff" opacity="0.34" transform="rotate(-22.0 234.0 96.0)"/>
+    <ellipse cx="236.0" cy="214.0" rx="10.5" ry="12.1" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="236.0" cy="215.0" rx="7.1" ry="8.6" fill="#f59e0b"/>
+    <circle cx="236.0" cy="215.0" r="3.6" fill="#0f172a"/>
+    <circle cx="232.6" cy="210.2" r="2.9" fill="#ffffff"/>
+    <circle cx="238.9" cy="218.0" r="1.8" fill="#ffffff" opacity="0.88"/>
+    <ellipse cx="276.0" cy="214.0" rx="10.5" ry="12.1" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="276.0" cy="215.0" rx="7.1" ry="8.6" fill="#f59e0b"/>
+    <circle cx="276.0" cy="215.0" r="3.6" fill="#0f172a"/>
+    <circle cx="272.6" cy="210.2" r="2.9" fill="#ffffff"/>
+    <circle cx="278.9" cy="218.0" r="1.8" fill="#ffffff" opacity="0.88"/>
+    <ellipse cx="223.4" cy="225.6" rx="8.9" ry="4.7" fill="#f472b6" opacity="0.48"/>
+    <ellipse cx="288.6" cy="225.6" rx="8.9" ry="4.7" fill="#f472b6" opacity="0.48"/>
+    <path d="M248,238 Q256,244 264,238" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  
+</svg>

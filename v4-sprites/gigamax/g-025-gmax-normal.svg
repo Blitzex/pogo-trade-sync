@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#025 Pikachu Gigamax">
   <defs>
     <radialGradient id="g_025_gmax_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3814" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3814" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#3f3715" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3f3715" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#g_025_gmax_n_bg)"/>
@@ -12,10 +12,34 @@
     <circle cx="156" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
     <circle cx="256" cy="62" r="26" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
     <circle cx="356" cy="72" r="22" fill="#f43f5e" stroke="#0f172a" stroke-width="5"/>
-    <polygon points="184,176 148,96 226,156" fill="#fad001" stroke="#0f172a" stroke-width="9"/><polygon points="328,176 364,96 286,156" fill="#fad001" stroke="#0f172a" stroke-width="9"/>
-    <ellipse cx="256" cy="296" rx="134" ry="122" fill="#fad001" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="192" cy="242" r="22" fill="#d91e48"/><circle cx="320" cy="242" r="22" fill="#d91e48"/>
-    <circle cx="222" cy="212" r="13" fill="#1e293b"/><circle cx="290" cy="212" r="13" fill="#1e293b"/>
+    <polygon points="316,336 376,282 352,262 436,162 414,254 446,272 344,376" fill="#f8fafc" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="334,334 382,286 364,268 424,196 406,256 428,270 350,358" fill="#facc15" opacity="0.78"/>
+    <path d="M196,174 L142,88 L228,154 Z" fill="#facc15" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <polygon points="142,88 184,118 164,132" fill="#0f172a"/>
+    <path d="M316,174 L370,88 L284,154 Z" fill="#facc15" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <polygon points="370,88 328,118 348,132" fill="#0f172a"/>
+    <ellipse cx="192" cy="406" rx="34" ry="18" fill="#facc15" stroke="#0f172a" stroke-width="8"/>
+    <ellipse cx="320" cy="406" rx="34" ry="18" fill="#facc15" stroke="#0f172a" stroke-width="8"/>
+    <path d="M134,296 C134,174 188,144 256,144 C324,144 378,174 378,296 C378,382 326,412 256,412 C186,412 134,382 134,296 Z" fill="#facc15" stroke="#0f172a" stroke-width="9.5" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="336" rx="84" ry="52" fill="#f8fafc" opacity="0.88"/>
+    <ellipse cx="210.0" cy="190.0" rx="30.0" ry="14.0" fill="#ffffff" opacity="0.34" transform="rotate(-22.0 210.0 190.0)"/>
+    <path d="M368,264 C380,342 332,404 256,408 C312,398 356,348 360,268 Z" fill="#000000" opacity="0.16"/>
+    <path d="M148,274 C112,262 104,296 132,312 L162,304 Z" fill="#facc15" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M364,274 C400,262 408,296 380,312 L350,304 Z" fill="#facc15" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <circle cx="182" cy="242" r="24" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="330" cy="242" r="24" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
+    <ellipse cx="218.0" cy="212.0" rx="14.0" ry="16.1" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="218.0" cy="213.0" rx="9.5" ry="11.5" fill="#1e293b"/>
+    <circle cx="218.0" cy="213.0" r="4.8" fill="#0f172a"/>
+    <circle cx="213.5" cy="207.0" r="3.9" fill="#ffffff"/>
+    <circle cx="221.9" cy="217.3" r="2.1" fill="#ffffff" opacity="0.88"/>
+    <ellipse cx="294.0" cy="212.0" rx="14.0" ry="16.1" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+    <ellipse cx="294.0" cy="213.0" rx="9.5" ry="11.5" fill="#1e293b"/>
+    <circle cx="294.0" cy="213.0" r="4.8" fill="#0f172a"/>
+    <circle cx="289.5" cy="207.0" r="3.9" fill="#ffffff"/>
+    <circle cx="297.9" cy="217.3" r="2.1" fill="#ffffff" opacity="0.88"/>
+    <polygon points="250,226 262,226 256,234" fill="#0f172a"/>
+    <path d="M234,244 Q245,254 256,244 Q267,254 278,244" fill="none" stroke="#0f172a" stroke-width="5.5" stroke-linecap="round"/>
   </g>
   
 </svg>

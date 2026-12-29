@@ -3,16 +3,16 @@
   "artStyle": "bespoke_geometric_v2_3plus_colors",
   "targetRelease": "4.0.0",
   "appliedToApp": false,
-  "updatedAt": "2026-12-28T13:06:39Z",
+  "updatedAt": "2026-12-28T21:05:49Z",
   "completedSpeciesCount": 1025,
   "totalTargetSpecies": 1025,
-  "completedFormsCount": 339,
-  "completedCostumesAndClonesCount": 333,
-  "completedMegasAndPrimalsCount": 99,
-  "completedGigamaxCount": 34,
+  "completedFormsCount": 393,
+  "completedCostumesAndClonesCount": 337,
+  "completedMegasAndPrimalsCount": 101,
+  "completedGigamaxCount": 35,
   "completedSpecialBattleFormsCount": 35,
   "completedTrainerAvatarsCount": 57,
-  "totalSvgFiles": 3787,
+  "totalSvgFiles": 3909,
   "nextStartDexId": 1026,
   "base": [
     {
@@ -7194,11 +7194,27 @@
   "forms": [
     {
       "dexId": 19,
+      "formId": "f-19-kanto",
+      "name": "Rattata",
+      "formLabel": "Kanto",
+      "normal": "forms/f-19-kanto-normal.svg",
+      "shiny": "forms/f-19-kanto-shiny.svg"
+    },
+    {
+      "dexId": 19,
       "formId": "f-19-alola",
       "name": "Rattata",
       "formLabel": "Alola",
       "normal": "forms/f-19-alola-normal.svg",
       "shiny": "forms/f-19-alola-shiny.svg"
+    },
+    {
+      "dexId": 20,
+      "formId": "f-20-kanto",
+      "name": "Raticate",
+      "formLabel": "Kanto",
+      "normal": "forms/f-20-kanto-normal.svg",
+      "shiny": "forms/f-20-kanto-shiny.svg"
     },
     {
       "dexId": 20,
@@ -7210,11 +7226,27 @@
     },
     {
       "dexId": 26,
+      "formId": "f-26-kanto",
+      "name": "Raichu",
+      "formLabel": "Kanto",
+      "normal": "forms/f-26-kanto-normal.svg",
+      "shiny": "forms/f-26-kanto-shiny.svg"
+    },
+    {
+      "dexId": 26,
       "formId": "f-26-alola",
       "name": "Raichu",
       "formLabel": "Alola",
       "normal": "forms/f-26-alola-normal.svg",
       "shiny": "forms/f-26-alola-shiny.svg"
+    },
+    {
+      "dexId": 27,
+      "formId": "f-27-kanto",
+      "name": "Sandshrew",
+      "formLabel": "Kanto",
+      "normal": "forms/f-27-kanto-normal.svg",
+      "shiny": "forms/f-27-kanto-shiny.svg"
     },
     {
       "dexId": 27,
@@ -7226,11 +7258,27 @@
     },
     {
       "dexId": 28,
+      "formId": "f-28-kanto",
+      "name": "Sandslash",
+      "formLabel": "Kanto",
+      "normal": "forms/f-28-kanto-normal.svg",
+      "shiny": "forms/f-28-kanto-shiny.svg"
+    },
+    {
+      "dexId": 28,
       "formId": "f-28-alola",
       "name": "Sandslash",
       "formLabel": "Alola",
       "normal": "forms/f-28-alola-normal.svg",
       "shiny": "forms/f-28-alola-shiny.svg"
+    },
+    {
+      "dexId": 37,
+      "formId": "f-37-kanto",
+      "name": "Vulpix",
+      "formLabel": "Kanto",
+      "normal": "forms/f-37-kanto-normal.svg",
+      "shiny": "forms/f-37-kanto-shiny.svg"
     },
     {
       "dexId": 37,
@@ -7242,11 +7290,27 @@
     },
     {
       "dexId": 38,
+      "formId": "f-38-kanto",
+      "name": "Ninetales",
+      "formLabel": "Kanto",
+      "normal": "forms/f-38-kanto-normal.svg",
+      "shiny": "forms/f-38-kanto-shiny.svg"
+    },
+    {
+      "dexId": 38,
       "formId": "f-38-alola",
       "name": "Ninetales",
       "formLabel": "Alola",
       "normal": "forms/f-38-alola-normal.svg",
       "shiny": "forms/f-38-alola-shiny.svg"
+    },
+    {
+      "dexId": 50,
+      "formId": "f-50-kanto",
+      "name": "Diglett",
+      "formLabel": "Kanto",
+      "normal": "forms/f-50-kanto-normal.svg",
+      "shiny": "forms/f-50-kanto-shiny.svg"
     },
     {
       "dexId": 50,
@@ -7258,11 +7322,27 @@
     },
     {
       "dexId": 51,
+      "formId": "f-51-kanto",
+      "name": "Dugtrio",
+      "formLabel": "Kanto",
+      "normal": "forms/f-51-kanto-normal.svg",
+      "shiny": "forms/f-51-kanto-shiny.svg"
+    },
+    {
+      "dexId": 51,
       "formId": "f-51-alola",
       "name": "Dugtrio",
       "formLabel": "Alola",
       "normal": "forms/f-51-alola-normal.svg",
       "shiny": "forms/f-51-alola-shiny.svg"
+    },
+    {
+      "dexId": 52,
+      "formId": "f-52-kanto",
+      "name": "Meowth",
+      "formLabel": "Kanto",
+      "normal": "forms/f-52-kanto-normal.svg",
+      "shiny": "forms/f-52-kanto-shiny.svg"
     },
     {
       "dexId": 52,
@@ -7282,11 +7362,27 @@
     },
     {
       "dexId": 53,
+      "formId": "f-53-kanto",
+      "name": "Persian",
+      "formLabel": "Kanto",
+      "normal": "forms/f-53-kanto-normal.svg",
+      "shiny": "forms/f-53-kanto-shiny.svg"
+    },
+    {
+      "dexId": 53,
       "formId": "f-53-alola",
       "name": "Persian",
       "formLabel": "Alola",
       "normal": "forms/f-53-alola-normal.svg",
       "shiny": "forms/f-53-alola-shiny.svg"
+    },
+    {
+      "dexId": 58,
+      "formId": "f-58-kanto",
+      "name": "Growlithe",
+      "formLabel": "Kanto",
+      "normal": "forms/f-58-kanto-normal.svg",
+      "shiny": "forms/f-58-kanto-shiny.svg"
     },
     {
       "dexId": 58,
@@ -7298,11 +7394,27 @@
     },
     {
       "dexId": 59,
+      "formId": "f-59-kanto",
+      "name": "Arcanine",
+      "formLabel": "Kanto",
+      "normal": "forms/f-59-kanto-normal.svg",
+      "shiny": "forms/f-59-kanto-shiny.svg"
+    },
+    {
+      "dexId": 59,
       "formId": "f-59-hisui",
       "name": "Arcanine",
       "formLabel": "Hisui",
       "normal": "forms/f-59-hisui-normal.svg",
       "shiny": "forms/f-59-hisui-shiny.svg"
+    },
+    {
+      "dexId": 74,
+      "formId": "f-74-kanto",
+      "name": "Geodude",
+      "formLabel": "Kanto",
+      "normal": "forms/f-74-kanto-normal.svg",
+      "shiny": "forms/f-74-kanto-shiny.svg"
     },
     {
       "dexId": 74,
@@ -7314,11 +7426,27 @@
     },
     {
       "dexId": 75,
+      "formId": "f-75-kanto",
+      "name": "Graveler",
+      "formLabel": "Kanto",
+      "normal": "forms/f-75-kanto-normal.svg",
+      "shiny": "forms/f-75-kanto-shiny.svg"
+    },
+    {
+      "dexId": 75,
       "formId": "f-75-alola",
       "name": "Graveler",
       "formLabel": "Alola",
       "normal": "forms/f-75-alola-normal.svg",
       "shiny": "forms/f-75-alola-shiny.svg"
+    },
+    {
+      "dexId": 76,
+      "formId": "f-76-kanto",
+      "name": "Golem",
+      "formLabel": "Kanto",
+      "normal": "forms/f-76-kanto-normal.svg",
+      "shiny": "forms/f-76-kanto-shiny.svg"
     },
     {
       "dexId": 76,
@@ -7330,11 +7458,27 @@
     },
     {
       "dexId": 77,
+      "formId": "f-77-kanto",
+      "name": "Ponyta",
+      "formLabel": "Kanto",
+      "normal": "forms/f-77-kanto-normal.svg",
+      "shiny": "forms/f-77-kanto-shiny.svg"
+    },
+    {
+      "dexId": 77,
       "formId": "f-77-galar",
       "name": "Ponyta",
       "formLabel": "Galar",
       "normal": "forms/f-77-galar-normal.svg",
       "shiny": "forms/f-77-galar-shiny.svg"
+    },
+    {
+      "dexId": 78,
+      "formId": "f-78-kanto",
+      "name": "Rapidash",
+      "formLabel": "Kanto",
+      "normal": "forms/f-78-kanto-normal.svg",
+      "shiny": "forms/f-78-kanto-shiny.svg"
     },
     {
       "dexId": 78,
@@ -7346,11 +7490,27 @@
     },
     {
       "dexId": 79,
+      "formId": "f-79-kanto",
+      "name": "Slowpoke",
+      "formLabel": "Kanto",
+      "normal": "forms/f-79-kanto-normal.svg",
+      "shiny": "forms/f-79-kanto-shiny.svg"
+    },
+    {
+      "dexId": 79,
       "formId": "f-79-galar",
       "name": "Slowpoke",
       "formLabel": "Galar",
       "normal": "forms/f-79-galar-normal.svg",
       "shiny": "forms/f-79-galar-shiny.svg"
+    },
+    {
+      "dexId": 80,
+      "formId": "f-80-kanto",
+      "name": "Slowbro",
+      "formLabel": "Kanto",
+      "normal": "forms/f-80-kanto-normal.svg",
+      "shiny": "forms/f-80-kanto-shiny.svg"
     },
     {
       "dexId": 80,
@@ -7362,11 +7522,27 @@
     },
     {
       "dexId": 83,
+      "formId": "f-83-kanto",
+      "name": "Farfetch’d",
+      "formLabel": "Kanto",
+      "normal": "forms/f-83-kanto-normal.svg",
+      "shiny": "forms/f-83-kanto-shiny.svg"
+    },
+    {
+      "dexId": 83,
       "formId": "f-83-galar",
       "name": "Farfetch’d",
       "formLabel": "Galar",
       "normal": "forms/f-83-galar-normal.svg",
       "shiny": "forms/f-83-galar-shiny.svg"
+    },
+    {
+      "dexId": 88,
+      "formId": "f-88-kanto",
+      "name": "Grimer",
+      "formLabel": "Kanto",
+      "normal": "forms/f-88-kanto-normal.svg",
+      "shiny": "forms/f-88-kanto-shiny.svg"
     },
     {
       "dexId": 88,
@@ -7378,11 +7554,27 @@
     },
     {
       "dexId": 89,
+      "formId": "f-89-kanto",
+      "name": "Muk",
+      "formLabel": "Kanto",
+      "normal": "forms/f-89-kanto-normal.svg",
+      "shiny": "forms/f-89-kanto-shiny.svg"
+    },
+    {
+      "dexId": 89,
       "formId": "f-89-alola",
       "name": "Muk",
       "formLabel": "Alola",
       "normal": "forms/f-89-alola-normal.svg",
       "shiny": "forms/f-89-alola-shiny.svg"
+    },
+    {
+      "dexId": 100,
+      "formId": "f-100-kanto",
+      "name": "Voltorb",
+      "formLabel": "Kanto",
+      "normal": "forms/f-100-kanto-normal.svg",
+      "shiny": "forms/f-100-kanto-shiny.svg"
     },
     {
       "dexId": 100,
@@ -7394,11 +7586,27 @@
     },
     {
       "dexId": 101,
+      "formId": "f-101-kanto",
+      "name": "Electrode",
+      "formLabel": "Kanto",
+      "normal": "forms/f-101-kanto-normal.svg",
+      "shiny": "forms/f-101-kanto-shiny.svg"
+    },
+    {
+      "dexId": 101,
       "formId": "f-101-hisui",
       "name": "Electrode",
       "formLabel": "Hisui",
       "normal": "forms/f-101-hisui-normal.svg",
       "shiny": "forms/f-101-hisui-shiny.svg"
+    },
+    {
+      "dexId": 103,
+      "formId": "f-103-kanto",
+      "name": "Exeggutor",
+      "formLabel": "Kanto",
+      "normal": "forms/f-103-kanto-normal.svg",
+      "shiny": "forms/f-103-kanto-shiny.svg"
     },
     {
       "dexId": 103,
@@ -7410,11 +7618,27 @@
     },
     {
       "dexId": 105,
+      "formId": "f-105-kanto",
+      "name": "Marowak",
+      "formLabel": "Kanto",
+      "normal": "forms/f-105-kanto-normal.svg",
+      "shiny": "forms/f-105-kanto-shiny.svg"
+    },
+    {
+      "dexId": 105,
       "formId": "f-105-alola",
       "name": "Marowak",
       "formLabel": "Alola",
       "normal": "forms/f-105-alola-normal.svg",
       "shiny": "forms/f-105-alola-shiny.svg"
+    },
+    {
+      "dexId": 110,
+      "formId": "f-110-kanto",
+      "name": "Weezing",
+      "formLabel": "Kanto",
+      "normal": "forms/f-110-kanto-normal.svg",
+      "shiny": "forms/f-110-kanto-shiny.svg"
     },
     {
       "dexId": 110,
@@ -7426,11 +7650,27 @@
     },
     {
       "dexId": 122,
+      "formId": "f-122-kanto",
+      "name": "Mr. Mime",
+      "formLabel": "Kanto",
+      "normal": "forms/f-122-kanto-normal.svg",
+      "shiny": "forms/f-122-kanto-shiny.svg"
+    },
+    {
+      "dexId": 122,
       "formId": "f-122-galar",
       "name": "Mr. Mime",
       "formLabel": "Galar",
       "normal": "forms/f-122-galar-normal.svg",
       "shiny": "forms/f-122-galar-shiny.svg"
+    },
+    {
+      "dexId": 128,
+      "formId": "f-128-kanto",
+      "name": "Tauros",
+      "formLabel": "Kanto",
+      "normal": "forms/f-128-kanto-normal.svg",
+      "shiny": "forms/f-128-kanto-shiny.svg"
     },
     {
       "dexId": 128,
@@ -7458,11 +7698,27 @@
     },
     {
       "dexId": 144,
+      "formId": "f-144-kanto",
+      "name": "Articuno",
+      "formLabel": "Kanto",
+      "normal": "forms/f-144-kanto-normal.svg",
+      "shiny": "forms/f-144-kanto-shiny.svg"
+    },
+    {
+      "dexId": 144,
       "formId": "f-144-galar",
       "name": "Articuno",
       "formLabel": "Galar",
       "normal": "forms/f-144-galar-normal.svg",
       "shiny": "forms/f-144-galar-shiny.svg"
+    },
+    {
+      "dexId": 145,
+      "formId": "f-145-kanto",
+      "name": "Zapdos",
+      "formLabel": "Kanto",
+      "normal": "forms/f-145-kanto-normal.svg",
+      "shiny": "forms/f-145-kanto-shiny.svg"
     },
     {
       "dexId": 145,
@@ -7474,11 +7730,27 @@
     },
     {
       "dexId": 146,
+      "formId": "f-146-kanto",
+      "name": "Moltres",
+      "formLabel": "Kanto",
+      "normal": "forms/f-146-kanto-normal.svg",
+      "shiny": "forms/f-146-kanto-shiny.svg"
+    },
+    {
+      "dexId": 146,
       "formId": "f-146-galar",
       "name": "Moltres",
       "formLabel": "Galar",
       "normal": "forms/f-146-galar-normal.svg",
       "shiny": "forms/f-146-galar-shiny.svg"
+    },
+    {
+      "dexId": 157,
+      "formId": "f-157-johto",
+      "name": "Typhlosion",
+      "formLabel": "Johto",
+      "normal": "forms/f-157-johto-normal.svg",
+      "shiny": "forms/f-157-johto-shiny.svg"
     },
     {
       "dexId": 157,
@@ -7490,11 +7762,27 @@
     },
     {
       "dexId": 194,
+      "formId": "f-194-johto",
+      "name": "Wooper",
+      "formLabel": "Johto",
+      "normal": "forms/f-194-johto-normal.svg",
+      "shiny": "forms/f-194-johto-shiny.svg"
+    },
+    {
+      "dexId": 194,
       "formId": "f-194-paldea",
       "name": "Wooper",
       "formLabel": "Paldea",
       "normal": "forms/f-194-paldea-normal.svg",
       "shiny": "forms/f-194-paldea-shiny.svg"
+    },
+    {
+      "dexId": 199,
+      "formId": "f-199-johto",
+      "name": "Slowking",
+      "formLabel": "Johto",
+      "normal": "forms/f-199-johto-normal.svg",
+      "shiny": "forms/f-199-johto-shiny.svg"
     },
     {
       "dexId": 199,
@@ -7506,11 +7794,27 @@
     },
     {
       "dexId": 211,
+      "formId": "f-211-johto",
+      "name": "Qwilfish",
+      "formLabel": "Johto",
+      "normal": "forms/f-211-johto-normal.svg",
+      "shiny": "forms/f-211-johto-shiny.svg"
+    },
+    {
+      "dexId": 211,
       "formId": "f-211-hisui",
       "name": "Qwilfish",
       "formLabel": "Hisui",
       "normal": "forms/f-211-hisui-normal.svg",
       "shiny": "forms/f-211-hisui-shiny.svg"
+    },
+    {
+      "dexId": 215,
+      "formId": "f-215-johto",
+      "name": "Sneasel",
+      "formLabel": "Johto",
+      "normal": "forms/f-215-johto-normal.svg",
+      "shiny": "forms/f-215-johto-shiny.svg"
     },
     {
       "dexId": 215,
@@ -7522,11 +7826,27 @@
     },
     {
       "dexId": 222,
+      "formId": "f-222-johto",
+      "name": "Corsola",
+      "formLabel": "Johto",
+      "normal": "forms/f-222-johto-normal.svg",
+      "shiny": "forms/f-222-johto-shiny.svg"
+    },
+    {
+      "dexId": 222,
       "formId": "f-222-galar",
       "name": "Corsola",
       "formLabel": "Galar",
       "normal": "forms/f-222-galar-normal.svg",
       "shiny": "forms/f-222-galar-shiny.svg"
+    },
+    {
+      "dexId": 263,
+      "formId": "f-263-hoenn",
+      "name": "Zigzagoon",
+      "formLabel": "Hoenn",
+      "normal": "forms/f-263-hoenn-normal.svg",
+      "shiny": "forms/f-263-hoenn-shiny.svg"
     },
     {
       "dexId": 263,
@@ -7538,11 +7858,27 @@
     },
     {
       "dexId": 264,
+      "formId": "f-264-hoenn",
+      "name": "Linoone",
+      "formLabel": "Hoenn",
+      "normal": "forms/f-264-hoenn-normal.svg",
+      "shiny": "forms/f-264-hoenn-shiny.svg"
+    },
+    {
+      "dexId": 264,
       "formId": "f-264-galar",
       "name": "Linoone",
       "formLabel": "Galar",
       "normal": "forms/f-264-galar-normal.svg",
       "shiny": "forms/f-264-galar-shiny.svg"
+    },
+    {
+      "dexId": 503,
+      "formId": "f-503-teselia",
+      "name": "Samurott",
+      "formLabel": "Teselia",
+      "normal": "forms/f-503-teselia-normal.svg",
+      "shiny": "forms/f-503-teselia-shiny.svg"
     },
     {
       "dexId": 503,
@@ -7554,11 +7890,27 @@
     },
     {
       "dexId": 549,
+      "formId": "f-549-teselia",
+      "name": "Lilligant",
+      "formLabel": "Teselia",
+      "normal": "forms/f-549-teselia-normal.svg",
+      "shiny": "forms/f-549-teselia-shiny.svg"
+    },
+    {
+      "dexId": 549,
       "formId": "f-549-hisui",
       "name": "Lilligant",
       "formLabel": "Hisui",
       "normal": "forms/f-549-hisui-normal.svg",
       "shiny": "forms/f-549-hisui-shiny.svg"
+    },
+    {
+      "dexId": 554,
+      "formId": "f-554-teselia",
+      "name": "Darumaka",
+      "formLabel": "Teselia",
+      "normal": "forms/f-554-teselia-normal.svg",
+      "shiny": "forms/f-554-teselia-shiny.svg"
     },
     {
       "dexId": 554,
@@ -7570,11 +7922,27 @@
     },
     {
       "dexId": 555,
+      "formId": "f-555-teselia",
+      "name": "Darmanitan",
+      "formLabel": "Teselia",
+      "normal": "forms/f-555-teselia-normal.svg",
+      "shiny": "forms/f-555-teselia-shiny.svg"
+    },
+    {
+      "dexId": 555,
       "formId": "f-555-galar",
       "name": "Darmanitan",
       "formLabel": "Galar",
       "normal": "forms/f-555-galar-normal.svg",
       "shiny": "forms/f-555-galar-shiny.svg"
+    },
+    {
+      "dexId": 562,
+      "formId": "f-562-teselia",
+      "name": "Yamask",
+      "formLabel": "Teselia",
+      "normal": "forms/f-562-teselia-normal.svg",
+      "shiny": "forms/f-562-teselia-shiny.svg"
     },
     {
       "dexId": 562,
@@ -7586,11 +7954,27 @@
     },
     {
       "dexId": 570,
+      "formId": "f-570-teselia",
+      "name": "Zorua",
+      "formLabel": "Teselia",
+      "normal": "forms/f-570-teselia-normal.svg",
+      "shiny": "forms/f-570-teselia-shiny.svg"
+    },
+    {
+      "dexId": 570,
       "formId": "f-570-hisui",
       "name": "Zorua",
       "formLabel": "Hisui",
       "normal": "forms/f-570-hisui-normal.svg",
       "shiny": "forms/f-570-hisui-shiny.svg"
+    },
+    {
+      "dexId": 571,
+      "formId": "f-571-teselia",
+      "name": "Zoroark",
+      "formLabel": "Teselia",
+      "normal": "forms/f-571-teselia-normal.svg",
+      "shiny": "forms/f-571-teselia-shiny.svg"
     },
     {
       "dexId": 571,
@@ -7602,11 +7986,27 @@
     },
     {
       "dexId": 618,
+      "formId": "f-618-teselia",
+      "name": "Stunfisk",
+      "formLabel": "Teselia",
+      "normal": "forms/f-618-teselia-normal.svg",
+      "shiny": "forms/f-618-teselia-shiny.svg"
+    },
+    {
+      "dexId": 618,
       "formId": "f-618-galar",
       "name": "Stunfisk",
       "formLabel": "Galar",
       "normal": "forms/f-618-galar-normal.svg",
       "shiny": "forms/f-618-galar-shiny.svg"
+    },
+    {
+      "dexId": 628,
+      "formId": "f-628-teselia",
+      "name": "Braviary",
+      "formLabel": "Teselia",
+      "normal": "forms/f-628-teselia-normal.svg",
+      "shiny": "forms/f-628-teselia-shiny.svg"
     },
     {
       "dexId": 628,
@@ -7618,11 +8018,27 @@
     },
     {
       "dexId": 705,
+      "formId": "f-705-kalos",
+      "name": "Sliggoo",
+      "formLabel": "Kalos",
+      "normal": "forms/f-705-kalos-normal.svg",
+      "shiny": "forms/f-705-kalos-shiny.svg"
+    },
+    {
+      "dexId": 705,
       "formId": "f-705-hisui",
       "name": "Sliggoo",
       "formLabel": "Hisui",
       "normal": "forms/f-705-hisui-normal.svg",
       "shiny": "forms/f-705-hisui-shiny.svg"
+    },
+    {
+      "dexId": 706,
+      "formId": "f-706-kalos",
+      "name": "Goodra",
+      "formLabel": "Kalos",
+      "normal": "forms/f-706-kalos-normal.svg",
+      "shiny": "forms/f-706-kalos-shiny.svg"
     },
     {
       "dexId": 706,
@@ -7634,11 +8050,27 @@
     },
     {
       "dexId": 713,
+      "formId": "f-713-kalos",
+      "name": "Avalugg",
+      "formLabel": "Kalos",
+      "normal": "forms/f-713-kalos-normal.svg",
+      "shiny": "forms/f-713-kalos-shiny.svg"
+    },
+    {
+      "dexId": 713,
       "formId": "f-713-hisui",
       "name": "Avalugg",
       "formLabel": "Hisui",
       "normal": "forms/f-713-hisui-normal.svg",
       "shiny": "forms/f-713-hisui-shiny.svg"
+    },
+    {
+      "dexId": 724,
+      "formId": "f-724-alola",
+      "name": "Decidueye",
+      "formLabel": "Alola",
+      "normal": "forms/f-724-alola-normal.svg",
+      "shiny": "forms/f-724-alola-shiny.svg"
     },
     {
       "dexId": 724,
@@ -12902,6 +13334,42 @@
       "eventName": "Evento 2026",
       "normal": "costumes/c-999-coin-a2-2026-normal.svg",
       "shiny": "costumes/c-999-coin-a2-2026-shiny.svg"
+    },
+    {
+      "dexId": 114,
+      "costumeId": "c-114-winter-2026",
+      "name": "Tangela",
+      "costumeName": "Atuendo festivo (Invierno 2026)",
+      "eventName": "Fiestas de Invierno 2026",
+      "normal": "costumes/c-114-winter-2026-normal.svg",
+      "shiny": "costumes/c-114-winter-2026-shiny.svg"
+    },
+    {
+      "dexId": 194,
+      "costumeId": "c-194-paldea-winter-2026",
+      "name": "Wooper de Paldea",
+      "costumeName": "Atuendo festivo (Invierno 2026)",
+      "eventName": "Fiestas de Invierno 2026",
+      "normal": "costumes/c-194-paldea-winter-2026-normal.svg",
+      "shiny": "costumes/c-194-paldea-winter-2026-shiny.svg"
+    },
+    {
+      "dexId": 465,
+      "costumeId": "c-465-winter-2026",
+      "name": "Tangrowth",
+      "costumeName": "Atuendo festivo (Invierno 2026)",
+      "eventName": "Fiestas de Invierno 2026",
+      "normal": "costumes/c-465-winter-2026-normal.svg",
+      "shiny": "costumes/c-465-winter-2026-shiny.svg"
+    },
+    {
+      "dexId": 980,
+      "costumeId": "c-980-winter-2026",
+      "name": "Clodsire",
+      "costumeName": "Atuendo festivo (Invierno 2026)",
+      "eventName": "Fiestas de Invierno 2026",
+      "normal": "costumes/c-980-winter-2026-normal.svg",
+      "shiny": "costumes/c-980-winter-2026-shiny.svg"
     }
   ],
   "megas": [
@@ -13453,6 +13921,13 @@
     },
     {
       "dexId": 678,
+      "formId": "m-678-mega",
+      "name": "Mega Meowstic",
+      "normal": "megas/m-678-mega-normal.svg",
+      "shiny": "megas/m-678-mega-shiny.svg"
+    },
+    {
+      "dexId": 678,
       "formId": "m-678-mega-m",
       "name": "Mega Meowstic ♂",
       "normal": "megas/m-678-mega-m-normal.svg",
@@ -13569,6 +14044,13 @@
       "name": "Mega Glimmora",
       "normal": "megas/m-970-mega-normal.svg",
       "shiny": "megas/m-970-mega-shiny.svg"
+    },
+    {
+      "dexId": 978,
+      "formId": "m-978-mega",
+      "name": "Mega Tatsugiri",
+      "normal": "megas/m-978-mega-normal.svg",
+      "shiny": "megas/m-978-mega-shiny.svg"
     },
     {
       "dexId": 978,
@@ -13816,6 +14298,13 @@
       "name": "Duraludon Gigamax",
       "normal": "gigamax/g-884-gmax-normal.svg",
       "shiny": "gigamax/g-884-gmax-shiny.svg"
+    },
+    {
+      "dexId": 892,
+      "formId": "g-892-gmax",
+      "name": "Urshifu Gigamax",
+      "normal": "gigamax/g-892-gmax-normal.svg",
+      "shiny": "gigamax/g-892-gmax-shiny.svg"
     },
     {
       "dexId": 892,

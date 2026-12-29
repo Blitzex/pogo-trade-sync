@@ -1,19 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#709 Trevenant">
   <defs>
     <radialGradient id="p0709_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3f3328" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3f3328" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#262620" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#262620" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0709_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(1.00) translate(-256 -264)">
-    <path d="M176,368 L96,418 M216,376 L176,422 M296,376 L336,422 M336,368 L416,418" stroke="#815e40" stroke-width="22" stroke-linecap="round"/>
-    <path d="M168,264 L72,216 L96,264 M344,264 L440,216 L416,264" fill="none" stroke="#815e40" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="176" cy="136" r="56" fill="#01cf87" stroke="#0f172a" stroke-width="9"/><circle cx="256" cy="108" r="64" fill="#01cf87" stroke="#0f172a" stroke-width="9"/><circle cx="336" cy="136" r="56" fill="#01cf87" stroke="#0f172a" stroke-width="9"/>
-    <polygon points="168,176 344,176 322,386 190,386" fill="#815e40" stroke="#0f172a" stroke-width="10" stroke-linejoin="round"/>
-    <polygon points="212,248 256,216 300,248 286,298 226,298" fill="#27323a" stroke="#0f172a" stroke-width="7"/>
-    <circle cx="256" cy="256" r="22" fill="#b49371" stroke="#0f172a" stroke-width="5"/><circle cx="256" cy="256" r="8" fill="#fef08a"/>
+    <path d="M126,164 C96,126 126,76 176,88 C196,52 256,42 296,74 C346,56 400,86 386,138 C406,166 376,204 334,196 L178,196 C136,204 108,186 126,164 Z" fill="#16a34a" stroke="#0f172a" stroke-width="8.5" stroke-linejoin="round"/>
+    <ellipse cx="210.0" cy="92.0" rx="34.0" ry="14.0" fill="#ffffff" opacity="0.24" transform="rotate(-18.0 210.0 92.0)"/>
+    <path d="M210,334 L138,396 L164,412 L226,356 Z" fill="#6b4226" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M236,348 L208,414 L236,418 L254,358 Z" fill="#6b4226" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M276,348 L304,414 L276,418 L258,358 Z" fill="#6b4226" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M302,334 L374,396 L348,412 L286,356 Z" fill="#6b4226" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M196,246 L112,216 L66,244 L104,264 L82,294 L126,282 L144,252 L202,276 Z" fill="#6b4226" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M316,246 L400,216 L446,244 L408,264 L430,294 L386,282 L368,252 L310,276 Z" fill="#6b4226" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <ellipse cx="146" cy="222" rx="34" ry="22" transform="rotate(-18 146 222)" fill="#16a34a" stroke="#0f172a" stroke-width="6.5"/>
+    <ellipse cx="366" cy="222" rx="34" ry="22" transform="rotate(18 366 222)" fill="#16a34a" stroke="#0f172a" stroke-width="6.5"/>
+    <path d="M196,178 L184,136 L220,164 L256,128 L292,164 L328,136 L316,178 C328,236 322,318 300,356 L212,356 C190,318 184,236 196,178 Z" fill="#6b4226" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M214,296 L210,342 M298,296 L302,342" stroke="#0f172a" stroke-width="5" opacity="0.45" stroke-linecap="round"/>
+    <path d="M310,188 C324,242 318,314 298,352 L266,352 C290,314 300,252 302,190 Z" fill="#000000" opacity="0.22"/>
+    <path d="M214,224 L256,204 L298,224 L286,276 L256,294 L226,276 Z" fill="#1e293b" stroke="#0f172a" stroke-width="6.5" stroke-linejoin="round"/>
+    <circle cx="256" cy="242" r="22" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
+    <circle cx="256" cy="242" r="10" fill="#fef08a"/>
+    <circle cx="256" cy="242" r="4.5" fill="#0f172a"/>
+    <path d="M228,284 L242,272 L256,288 L270,272 L284,284" fill="none" stroke="#0f172a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   
 </svg>

@@ -16,6 +16,7 @@
     <path d="M226,236 L286,236 M226,284 L286,284 M226,332 L286,332" stroke="#94a3b8" stroke-width="16" stroke-linecap="round"/>
     <polygon points="196,156 256,88 316,156 286,204 226,204" fill="#94a3b8" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
     <circle cx="232" cy="162" r="11" fill="#38bdf8"/><circle cx="280" cy="162" r="11" fill="#38bdf8"/>
+    <path d="M126,186 L68,126 M386,186 L444,126 M126,284 L68,348 M386,284 L444,348" stroke="#dc2626" stroke-width="14" stroke-linecap="round"/>
   </g>
   <g fill="#fde047" opacity="0.92"><polygon points="424,78 432,98 452,106 432,114 424,134 416,114 396,106 416,98"/><polygon points="94,112 99,124 111,129 99,134 94,146 89,134 77,129 89,124"/></g>
 </svg>

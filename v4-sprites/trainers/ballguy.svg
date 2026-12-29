@@ -1,17 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trainer ballguy">
   <defs>
-    <radialGradient id="tr_ballguy_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#3d1c1c" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#3d1c1c" stop-opacity="0.0"/>
+    <radialGradient id="tr_ballguy_bg" cx="50%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#701f24"/>
+      <stop offset="76%" stop-color="#24090d"/>
+      <stop offset="100%" stop-color="#050811"/>
     </radialGradient>
+    <linearGradient id="tr_ballguy_skin" x1="25%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="78%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="tr_ballguy_hair" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#fca5a5"/>
+      <stop offset="32%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="tr_ballguy_outfit" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="tr_ballguy_eye" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="40%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <clipPath id="tr_ballguy_clip">
+      <circle cx="256" cy="256" r="228"/>
+    </clipPath>
   </defs>
-  <circle cx="256" cy="256" r="228" fill="url(#tr_ballguy_bg)"/>
-  <g>
-    <ellipse cx="256" cy="368" rx="116" ry="76" fill="#f8fafc" stroke="#0f172a" stroke-width="10"/>
-    <circle cx="256" cy="212" r="102" fill="#f8fafc" stroke="#0f172a" stroke-width="10"/>
-    <path d="M154,212 A102,102 0 0,1 358,212 Z" fill="#dc2626" stroke="#0f172a" stroke-width="8"/>
-    <line x1="154" y1="212" x2="358" y2="212" stroke="#0f172a" stroke-width="18"/>
-    <circle cx="256" cy="212" r="28" fill="#f8fafc" stroke="#0f172a" stroke-width="9"/>
-    <circle cx="218" cy="176" r="10" fill="#fff"/><circle cx="294" cy="176" r="10" fill="#fff"/>
+  <circle cx="256" cy="256" r="228" fill="url(#tr_ballguy_bg)" stroke="#f87171" stroke-opacity="0.58" stroke-width="7"/>
+  <g clip-path="url(#tr_ballguy_clip)">
+    <path d="M24,188 L272,0 L376,0 L24,296 Z" fill="#ffffff" opacity="0.045"/>
+    <circle cx="256" cy="256" r="204" fill="none" stroke="#f87171" stroke-width="2.5" opacity="0.22"/>
+    <polygon points="88,40 166,40 242,320 144,320" fill="#f87171" opacity="0.08"/>
+    <polygon points="424,40 346,40 270,320 368,320" fill="#f87171" opacity="0.08"/>
+    <polygon points="106,136 111,147 122,151 111,155 106,166 101,155 90,151 101,147" fill="#f87171" opacity="0.62"/>
+    <polygon points="406,132 410,141 419,144 410,147 406,156 402,147 393,144 402,141" fill="#ffffff" opacity="0.5"/>
+    <path d="M104,456 C108,356 152,314 214,314 L298,314 C360,314 404,356 408,456 Z" fill="url(#tr_ballguy_outfit)" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M109,452 C114,374 146,338 196,326 L180,452 Z" fill="#991b1b" opacity="0.55"/>
+    <path d="M403,452 C398,374 366,338 316,326 L332,452 Z" fill="#991b1b" opacity="0.55"/>
+    <path d="M154,374 Q162,408 158,446 M358,374 Q350,408 354,446" fill="none" stroke="#0f172a" stroke-width="3.5" opacity="0.28" stroke-linecap="round"/>
+    <path d="M128,356 Q158,324 202,320" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.32" stroke-linecap="round"/>
+    <path d="M384,356 Q354,324 310,320" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.2" stroke-linecap="round"/>
+    <path d="M190,320 L256,368 L322,320" fill="none" stroke="#2563eb" stroke-width="16" stroke-linecap="round"/>
+    <rect x="246" y="348" width="20" height="108" fill="#f8fafc" stroke="#0f172a" stroke-width="4"/>
+    <line x1="256" y1="350" x2="256" y2="454" stroke="#0f172a" stroke-width="3" stroke-dasharray="6 5"/>
+    <path d="M132,356 L186,332 M380,356 L326,332" stroke="#f8fafc" stroke-width="11" stroke-linecap="round"/>
+    <rect x="234" y="294" width="44" height="44" rx="14" fill="#2563eb" stroke="#0f172a" stroke-width="6.5"/>
+    <circle cx="256" cy="206" r="108" fill="#f8fafc" stroke="#0f172a" stroke-width="8"/>
+    <path d="M148,206 A108,108 0 0,1 364,206 Z" fill="url(#tr_ballguy_outfit)" stroke="#0f172a" stroke-width="7"/>
+    <ellipse cx="212" cy="144" rx="38" ry="19" fill="#ffffff" opacity="0.38" transform="rotate(-24 212 144)"/>
+    <circle cx="192" cy="166" r="7" fill="#ffffff" opacity="0.45"/>
+    <path d="M162,252 A104,104 0 0,0 350,252 A108,82 0 0,1 162,252 Z" fill="#cbd5e1" opacity="0.68"/>
+    <rect x="146" y="194" width="220" height="24" fill="#0f172a"/>
+    <circle cx="256" cy="206" r="34" fill="#f8fafc" stroke="#0f172a" stroke-width="9"/>
+    <circle cx="256" cy="206" r="18" fill="#e2e8f0" stroke="#0f172a" stroke-width="4.5"/>
+    <circle cx="249" cy="199" r="5.5" fill="#ffffff"/>
+    <path d="M74,162 A216,216 0 0,1 398,94" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.22" stroke-linecap="round"/>
   </g>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#0f172a" stroke-width="8"/>
 </svg>

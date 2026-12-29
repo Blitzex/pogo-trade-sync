@@ -1,21 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="#913 Quaxwell">
   <defs>
     <radialGradient id="p0913_n_bg" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#30383f" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#30383f" stop-opacity="0.0"/>
+      <stop offset="0%" stop-color="#162c45" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#162c45" stop-opacity="0.0"/>
     </radialGradient>
   </defs>
   <circle cx="256" cy="264" r="220" fill="url(#p0913_n_bg)"/>
   <ellipse cx="256" cy="424" rx="124" ry="22" fill="#000000" opacity="0.28"/>
   <g transform="translate(256 264) scale(0.95) translate(-256 -264)">
-    <path d="M226,348 L194,418 M286,348 L334,404" stroke="#137ad2" stroke-width="20" stroke-linecap="round"/>
-    <polygon points="194,264 96,216 122,296 206,296" fill="#e7e8e9" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="318,264 416,216 390,296 306,296" fill="#e7e8e9" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <ellipse cx="256" cy="306" rx="64" ry="82" fill="#e7e8e9" stroke="#0f172a" stroke-width="10"/>
-    <path d="M188,162 Q232,74 348,118 L314,166 Q262,156 188,162 Z" fill="#137ad2" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
-    <circle cx="256" cy="184" r="54" fill="#e7e8e9" stroke="#0f172a" stroke-width="10"/>
-    <polygon points="234,198 256,228 278,198" fill="#458ee4" stroke="#0f172a" stroke-width="6"/>
-    <circle cx="232" cy="180" r="10" fill="#1e293b"/><circle cx="280" cy="180" r="10" fill="#1e293b"/>
+    <path d="M294,324 C362,334 402,286 382,250 C362,244 344,274 298,288 Z" fill="#2563eb" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M326,304 C368,308 394,278 384,256" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>
+    <path d="M224,332 L212,418 L244,418 L248,338 Z" fill="#2563eb" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M266,338 L292,388 L332,374 L320,398 L280,408 L254,352 Z" fill="#2563eb" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M214,244 C206,294 214,344 256,348 C298,344 306,294 298,244 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="8"/>
+    <path d="M212,308 Q256,326 300,308 L296,338 Q256,352 216,338 Z" fill="#2563eb" stroke="#0f172a" stroke-width="5.5"/>
+    <path d="M214,256 C158,236 126,262 146,294 C166,306 196,298 214,284 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <path d="M298,256 C352,226 384,248 366,282 C348,298 316,296 298,284 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="7.5" stroke-linejoin="round"/>
+    <circle cx="256" cy="186" r="56" fill="#f8fafc" stroke="#0f172a" stroke-width="8"/>
+    <path d="M196,174 C180,114 216,74 260,82 C296,72 346,98 336,162 C320,174 302,158 292,146 C268,158 232,158 196,174 Z" fill="#2563eb" stroke="#0f172a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M216,134 Q256,108 308,132" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round"/>
+    <ellipse cx="244.0" cy="110.0" rx="20.0" ry="8.0" fill="#ffffff" opacity="0.35" transform="rotate(-18.0 244.0 110.0)"/>
+    <polygon points="215.0,180.5 241.0,187.2 236.4,195.5 218.2,193.2" fill="#ffffff" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="297.0,180.5 271.0,187.2 275.6,195.5 293.8,193.2" fill="#ffffff" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+    <circle cx="230.0" cy="189.0" r="5.4" fill="#2563eb"/>
+    <circle cx="282.0" cy="189.0" r="5.4" fill="#2563eb"/>
+    <circle cx="230.0" cy="189.0" r="2.6" fill="#0f172a"/>
+    <circle cx="282.0" cy="189.0" r="2.6" fill="#0f172a"/>
+    <circle cx="226.0" cy="186.0" r="2.5" fill="#ffffff"/>
+    <circle cx="278.0" cy="186.0" r="2.5" fill="#ffffff"/>
+    <path d="M228,214 Q256,198 284,214 Q282,236 256,240 Q230,236 228,214 Z" fill="#facc15" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
   </g>
   
 </svg>
